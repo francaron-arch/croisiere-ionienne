@@ -55,6 +55,18 @@ function voyFusion(base,mien,leur){const r=Object.assign({},leur);
   for(const k of voyCles(Object.assign({},base,mien)))if(JSON.stringify(mien[k])!==JSON.stringify(base[k])){if(mien[k]===undefined)delete r[k];else r[k]=mien[k]}
   return r}
 
+/* un point douteux, et pourquoi (ticket 511) : étape inconnue, sans position, ou supposée à la reprise du voyage ;
+   "" sinon. « sur » : les étapes que le skipper vient de dire vérifiées. */
+function voyDouteux(e,lieu,suppose,d,sur){if(voyEtapeInconnue(e))return"étape inconnue";if(!lieu)return"pas de position";if(sur&&sur[e.id])return"";
+  const C=["jours/"+d+"/etapes/"+e.id,"lieux/"+e.lieu],s=(suppose||[]).find(x=>{const o=String(x.ou||"");return C.some(c=>o===c||o.indexOf(c+"/")===0)});return s?s.quoi:""}
+/* Un geste sur plusieurs points cochés : « type », « moyen » (du trajet) ou « sur » (vérifié). Les autres ne bougent
+   pas ; « avecDepart » : le premier point a un trajet (on arrive de la veille). */
+function voyLot(etapes,coches,quoi,val,avecDepart){return(etapes||[]).map((e,i)=>{if(!coches[e.id])return e;const r=Object.assign({},e);
+  if(quoi==="type"){r.type=val;r.preuve="saisi"}
+  else if(quoi==="moyen"){if(!i&&!avecDepart)return e;const t=Object.assign({},e.trajet);if((t.moyen||"")===val)return e;t.moyen=val;delete t.points;delete t.source;r.trajet=t}
+  else if(quoi==="sur"&&voyEtapeInconnue(e)){r.preuve="saisi";if(r.type==="inconnu")r.type="passage"}
+  return r})}
+
 /* les étapes, une par une : mes ajouts, retraits et champs changés par-dessus les leurs ; l'ordre est le mien
    seulement si je l'ai changé */
 function voyFusionEtapes(base,mien,leur){const J=JSON.stringify,de=L=>{const r={};for(const e of L||[])r[e.id]=e;return r},B=de(base),M=de(mien),T=de(leur);

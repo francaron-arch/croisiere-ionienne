@@ -171,6 +171,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U2400 | À la manœuvre : sens des moteurs, arrivée, voisin touché, quai trop vite (#240) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
+| U5110 | Anciens voyages : points douteux signalés ; un geste sur les points cochés ne touche pas les autres (#511) | unit |
 | U5120 | Album : lien Google Photos seul accepté, chiffré avec une clé par voyage (#512) | unit |
 | U3910 | Un voyage exporté pour une IA se relit à l’identique sous une clé neuve ; bavardage ignoré (#391) | unit |
 | U472 | Vote : le même choix écrit deux fois ne compte qu'une fois, tel qu'écrit d'abord (#472) | unit |
@@ -701,6 +702,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4048 | Changer de compte avec « Par personne » ouvert : les adresses de l'ancien compte quittent l'écran ; pendant qu'un voyage s'efface, la page d'un autre le dit ; un voyage effacé n'est plus à cocher et ne reçoit plus d'accès (#402) | auto (voyages-e2e.js) |
 | E4049 | Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n'est écrit (#404) | auto (voyages-e2e.js) |
 | E4051 | Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; saisie au doigt ; enregistrer puis annuler ; journée changée ailleurs : on choisit ; aucun bouton chez la personne désignée (#405) | auto (voyages-e2e.js) |
+| E5110 | Corriger : cocher plusieurs points (ou les douteux), changer leur type, les retirer d'un coup, annuler, enregistrer ; les points non touchés gardent leur alerte ; aucun bouton chez la personne désignée (#511) | auto (voyages-e2e.js) |
 | E4061 | Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; la même note sur une autre étape est un second ajout ; retirer et annuler ; le skipper nomme et retire (#406) | auto (voyages-e2e.js) |
 | E4062 | Ajout écrit sans réseau, appli fermée puis rouverte avec du réseau : il part seul, sans ouvrir « Mes voyages », puis plus rien ne rouvre la connexion (#461) | auto (voyages-e2e.js) |
 | E4731 | Journée d'un voyage passé : photo de tête en grand ; sans réseau, la vignette reste, sans message (#498) | auto (voyages-e2e.js) |

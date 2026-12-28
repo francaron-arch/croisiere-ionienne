@@ -1905,7 +1905,7 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, TextDecoder, Uint8Array, atob, btoa, crypto: require('node:crypto').webcrypto, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js', 'voyage-bateau-regles.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyQui,voyQuiNet,voyStatut,voyPrenom,albumOk,albumFerme,albumOuvre,voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
+    ';Object.assign(globalThis,{voyQui,voyQuiNet,voyStatut,voyPrenom,albumOk,albumFerme,albumOuvre,voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyDouteux,voyLot,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -3006,4 +3006,21 @@ test('U5121 (#512) sauvegarde des voyages passés : la clé des albums (dossier 
   const { voyACopier } = require('../backup/lib.js'), v = { equipage: { album: { c: 'x' } }, cle: { album: { k: 'SECRET' } }, fiche: {} };
   assert.deepEqual(Object.keys(voyACopier(v)), ['equipage', 'fiche']);
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'backup', 'voyages.mjs'), 'utf8').includes('Object.entries(voyACopier(voyage))'), 'la copie ne passe plus par le filtre');
+});
+
+test('U5110 (#511) points douteux signalés ; un geste sur les points cochés ne touche pas les autres', () => {
+  const E = [{ id: 'a', lieu: 'l1', preuve: 'photo', type: 'bain', trajet: { moyen: 'voilier', points: [[1, 2]], mn: 4 } },
+    { id: 'b', lieu: 'l2', preuve: 'aucune', type: 'inconnu' }, { id: 'c', preuve: 'saisi' }, { id: 'd', lieu: 'l4', preuve: 'position', type: 'port' }];
+  const S = [{ ou: 'lieux/l4', quoi: 'Port supposé' }], L = { a: 1, o: 2 };
+  assert.equal(VF.voyDouteux(E[0], L, S, '2031-05-10'), '');
+  assert.equal(VF.voyDouteux(E[1], L, S, '2031-05-10'), 'étape inconnue');
+  assert.equal(VF.voyDouteux(E[2], undefined, S, '2031-05-10'), 'pas de position');
+  assert.equal(VF.voyDouteux(E[3], L, S, '2031-05-10'), 'Port supposé');
+  assert.equal(VF.voyDouteux(E[3], L, S, '2031-05-10', { d: 1 }), '', 'dit vérifié');
+  const t = plain(VF.voyLot(E, { b: 1, d: 1 }, 'type', 'nuit', true));
+  assert.deepEqual([t[0].type, t[1].type, t[1].preuve, t[3].type], ['bain', 'nuit', 'saisi', 'nuit']);
+  const m = plain(VF.voyLot(E, { a: 1, b: 1 }, 'moyen', 'moteur', false));
+  assert.deepEqual(m[0], plain(E[0]), 'le premier point sans veille n’a pas de trajet'); assert.deepEqual(m[1].trajet, { moyen: 'moteur' });
+  assert.equal(plain(VF.voyLot(E, { a: 1 }, 'moyen', 'moteur', true))[0].trajet.points, undefined, 'un autre transport : l’ancien tracé part');
+  const s = plain(VF.voyLot(E, { b: 1 }, 'sur', '', true)); assert.deepEqual([s[1].preuve, s[1].type, s[0].preuve], ['saisi', 'passage', 'photo']);
 });

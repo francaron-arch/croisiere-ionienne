@@ -101,6 +101,8 @@
 .vysel,.vych1{display:block;margin:0 0 8px}.vych1 span{display:block;font-weight:700;font-size:13px;margin-bottom:2px}
 .vysel select,.vych1 input,.vych1 select,.vych1 textarea{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .vyduo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vyco.coche{border-color:var(--navy)}.vydoute{margin:2px 0 6px;font-weight:700;font-size:14px}
+.vylot{position:sticky;bottom:0;z-index:2;background:var(--panel);border:2px solid var(--navy);border-radius:14px;padding:6px 12px;margin:8px 0}.vylot p{margin:0 0 4px}
 .vyco{background:var(--panel);border-radius:14px;padding:6px 12px;border:2px solid transparent}.vyco.sel{border-color:var(--accent)}
 .vyzoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:6px;z-index:2}.vyzoom .btn{min-width:44px;min-height:44px;font-size:20px}
 .vycarte.vrai .vyzoom{display:none}#vyCoSvg svg{touch-action:pan-y}.vybar .btn:disabled{opacity:.45}.vymk.on{background:#ff6a3d}

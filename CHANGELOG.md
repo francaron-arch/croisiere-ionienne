@@ -14,6 +14,7 @@ Dans la vraie appli : 3.1.0
 - Un nouveau voyage : le skipper importe le fichier du bateau, l'équipage voit sa page.
 - Jeu : « Arriver au quai », le bateau à piloter avec ses deux moteurs.
 - Liste du programme : le skipper range les idées de chaque jour avec deux flèches.
+- Voyages passés : en corrigeant une journée, plusieurs points se cochent et se retirent ou se changent d’un coup ; les points douteux sont signalés.
 - Voyages passés : la carte sans réseau a des côtes plus fines.
 - Sur ordinateur et tablette, l'accueil et la barre du bas sont centrés et les boutons se mettent côte à côte.
 - La même barre en bas sur tous les écrans, voyages passés compris : Accueil, Programme, Équipage, Infos, Plus. Les boutons du haut qui faisaient double emploi sont partis.

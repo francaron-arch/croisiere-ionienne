@@ -975,6 +975,30 @@ T('E4051', 'Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point
   await dansVoyage(q, DESIGNE, g2); ok(!(await has(q, '[data-vy="choix"]')), 'choisir visible'); await clic(q, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 700);
   ok(!(await has(q, '[data-vy="corriger"]')) && !(await has(q, '[data-vy="choix"]')) && /Le mien/.test(await txt(q, '#vyB')), 'désigné'); return q;
 });
+T('E5110', 'Corriger : cocher plusieurs points (ou les douteux), changer leur type, les retirer d\'un coup, annuler, enregistrer ; les points non touchés gardent leur alerte ; aucun bouton chez la personne désignée', async () => {
+  const g = await graine(), id = Object.keys(g.voyages)[0], C = g.voyages[id].cols, D = '2031-05-10';
+  C.prive.suppose = { liste: [{ ou: 'jours/' + D + '/etapes/e01', quoi: 'Départ supposé' }, { ou: 'jours/' + D + '/etapes/e02', quoi: 'Mouillage supposé' }] };
+  const p = await page(); await dansVoyage(p, SK, g);
+  await clic(p, '#vyB [data-vy="jour"][data-id="' + D + '"]', 700); ok(/Douteux : Mouillage supposé/.test(await txt(p, '#vyB')), 'pas signalé à la lecture');
+  await clic(p, '[data-vy="corriger"]', 900);
+  const J = async () => (await etat(p)).voyages[id].cols.jours[D], n = () => p.$$eval('#vyCoL .vyco', L => L.length), coches = () => p.$$eval('#vyCoL .vyco.coche', L => L.length);
+  ok(!(await has(p, '.vylot')), 'barre sans rien de coché');
+  await clic(p, '[data-vy="co-douteux"]'); ok(await coches() === 2, 'douteux : ' + await coches());
+  await clic(p, '[data-vy="co-coche"][data-id="e02"]'); ok(await coches() === 1, 'décoché'); await clic(p, '[data-vy="co-tout"]'); ok(await coches() === 2, 'tout');
+  await sel(p, '[data-co="lot-type"]', 'nuit'); ok((await p.$$eval('[data-co="type"]', L => L.map(e => e.value))).join() === 'nuit,nuit', 'type non appliqué');
+  await clic(p, '[data-vy="co-undo"]'); ok((await p.$$eval('[data-co="type"]', L => L.map(e => e.value))).join() !== 'nuit,nuit', 'un seul Annuler');
+  await sansDebord(p, 'lot'); await shot(p, 'E5110-lot');
+  await clic(p, '[data-vy="co-lot-ote"]'); ok(await n() === 0, 'pas retirés'); ok((await J()).etapes.length === 2, 'écrit avant « Enregistrer »');
+  await clic(p, '[data-vy="co-undo"]'); ok(await n() === 2, 'pas revenus');
+  /* « vérifié » sur un seul point : lui seul perd son alerte */
+  if (await coches() === 2) await clic(p, '[data-vy="co-tout"]');
+  await clic(p, '[data-vy="co-coche"][data-id="e01"]'); await clic(p, '[data-vy="co-lot-sur"]'); await clic(p, '[data-vy="co-ok"]', 1500);
+  const S = (await etat(p)).voyages[id].cols.prive.suppose.liste.map(x => x.quoi).join(); ok(S === 'Mouillage supposé', 'alertes restantes : ' + S);
+  ok(await p.$$eval('#vyCoL .vydoute', L => L.length) === 1, 'une seule alerte');
+  const g2 = await etat(p); await p.ctx.close(); const q = await page(); g2.acces[id + '_' + DESIGNE.mel] = { v: id, a: DESIGNE.mel, p: SK.uid };
+  await dansVoyage(q, DESIGNE, g2); await clic(q, '#vyB [data-vy="jour"][data-id="' + D + '"]', 700);
+  ok(!(await has(q, '[data-vy="corriger"]')) && !/Douteux : Mouillage/.test(await txt(q, '#vyB')), 'désigné'); return q;
+});
 T('E4061', 'Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; retirer et annuler ; une autre personne ne peut que cacher ; le skipper nomme et retire', async () => {
   const { g, id } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g);
   const A = async () => Object.values((await etat(p)).voyages[id].cols.ajouts || {});
