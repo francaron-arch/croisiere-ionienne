@@ -77,7 +77,7 @@ Un robot de GitHub tire les petits tickets sûrs quand un ticket change : il fai
 - Un petit ticket prêt (une heure au plus, rien à attendre de toi, rien sur les données, les droits ou la navigation) peut partir seul ; venu de l'appli, il lui faut ton accord.
 - Une petite idée jugée bonne, sans question pour toi, et un petit défaut entrent seuls dans « À faire », aux mêmes conditions.
 - Un retour envoyé depuis l'appli est travaillé par les agents sans que tu le demandes ; le coder attend ton accord.
-- Jamais plus de 20 tickets en recette (une version que tu as entièrement validée ne compte pas), de 15 en affinage, de 10 prêts dans « À faire », ni plus de cinq chantiers à la fois.
+- Chaque colonne a un maximum par origine (agents / toi / boîte à idées) : en affinage 7/5/3, « À faire » 5/3/2, en cours 2/2/1, en recette 10/7/5 (une version que tu as entièrement validée ne compte pas). Ce que tu places ou lances toi-même n'est jamais bloqué.
 - Tu signales un défaut sur un ticket en recette : il repasse « En cours » pendant la correction.
 - Les tickets finis pendant qu'une recette est en test partent ensemble dans la suivante : une seule version à essayer.
 - Un ticket posé à la main dans « En cours », sans départ ni avancement noté, est lancé après 3 heures sans nouvelle.
