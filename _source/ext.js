@@ -43,6 +43,7 @@
 /*@inclure ext/fond.js*/
 /*@inclure ext/securite.js*/
 /*@inclure ext/jeu.js*/
+/*@inclure ext/manoeuvre.js*/
 /*@inclure ext/carnet.js*/
 /*@inclure ext/carnet-meteo.js*/
 /*@inclure ext/carnet-recit.js*/

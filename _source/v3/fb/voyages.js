@@ -63,7 +63,7 @@ export function accesVoyages(o){
   const mienne=()=>query(collection(db,"acces"),where("a","==",mel()));
   const designe=async()=>tout(await tard(getDocsFromServer(mienne()))).map(a=>a.v).filter(ici);
   /* les accès que j'ai donnés, tous voyages confondus */
-  const donnes=async()=>tout(await tard(getDocsFromServer(query(collection(db,"acces"),where("p","==",u().uid))))).filter(a=>ici(a.v)).map(a=>({id:a.id,v:a.v,a:a.a}));
+  const donnes=async()=>tout(await tard(getDocsFromServer(query(collection(db,"acces"),where("p","==",u().uid))))).filter(a=>ici(a.v)).map(a=>({id:a.id,v:a.v,a:a.a,s:a.s||"equipier",n:a.n||""}));
   const heure=x=>x&&typeof x.toMillis==="function"?x.toMillis():0;
 
   const Y={
@@ -131,17 +131,24 @@ export function accesVoyages(o){
     /* ---------- 4. accès par personne (propriétaire) ---------- */
     /* Les personnes désignées d'un voyage : {id, a} (l'adresse, que seul le propriétaire relit, pour retirer). */
     async acces(v){if(!ici(v)||!u())return refus();
-      return(await donnes()).filter(a=>a.v===v).map(a=>({id:a.id,a:a.a}))},
+      return(await donnes()).filter(a=>a.v===v).map(a=>({id:a.id,a:a.a,s:a.s,n:a.n}))},
     /* tous les accès donnés : {id, v, a}, en une demande (écran « Par personne ») */
     async tousAcces(){if(!u())return refus();return donnes()},
     /* Désigner : une fiche par voyage et par adresse, au nom imposé par les règles (voyage + empreinte de
        l'adresse) ; la refaire ne change rien. {code:"adresse"} si ce n'est pas une adresse. */
-    async designer(v,adresse){if(!ici(v)||!u())return refus();const a=adressePropre(adresse);if(!a)throw{code:"adresse"};
+    async designer(v,adresse,s,n){if(!ici(v)||!u())return refus();const a=adressePropre(adresse);if(!a)throw{code:"adresse"};
       const id=v+"_"+await empreinte(a),moi=u().uid;
-      try{await ecrire(tx=>tx.set(at("acces/"+id),{v,a,p:moi}))}
-      catch(e){/* déjà désignée PAR MOI : la base refuse de réécrire la fiche, et c'est très bien */
+      /* déjà désignée par moi : on ne touche à rien, seul changerStatut modifie un accès (#483) */
+      const deja=await un("acces/"+id);if(deja&&deja.p===moi)return id;
+      try{await ecrire(tx=>tx.set(at("acces/"+id),Object.assign({v,a,p:moi,s:s==="invite"?"invite":"equipier"},n?{n:String(n).slice(0,40)}:{})))}
+      catch(e){/* désignée au même moment d'un autre appareil : la base refuse la réécriture */
         if(!interdit(e))throw e;const f=await un("acces/"+id);if(!f||f.p!==moi)throw e}
       return id},
+    /* Changer le statut d'un accès que j'ai donné : seul ce champ (et le prénom) peut changer. */
+    async changerStatut(id,s){if(typeof id!=="string"||!nom(id)||!ici(id.split("_")[0]))return refus();
+      await ecrire(tx=>tx.update(at("acces/"+id),{s:s==="invite"?"invite":"equipier"}));return true},
+    /* Mon statut sur un voyage où l'on m'a désigné (#483). */
+    async monStatut(v){if(!u()||!mel())throw{code:"unauthenticated"};const x=tout(await tard(getDocsFromServer(mienne()))).find(a=>a.v===v);if(!x)return refus();return x.s==="invite"?"invite":"equipier"},
     /* Retirer. Le nom de la fiche commence par le voyage : la recette ne retire que sur un voyage « rec- ».
        Une fiche déjà retirée, ou celle d'un autre : la base refuse pareil, on ne sait pas les distinguer. */
     async retirerAcces(id){if(typeof id!=="string"||!nom(id)||!ici(id.split("_")[0]))return refus();

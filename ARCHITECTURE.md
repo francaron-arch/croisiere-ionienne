@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **27/12/2026**. Version de l'équipage : **v3.1.0** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **28/12/2026**. Version de l'équipage : **v3.3.1** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+Arrivé avec la 3.3.1 (depuis la 3.1.0) : les statuts et « Qui a accès » des voyages passés, l'album chiffré, le bateau d'un voyage à venir, « Mes réglages », la barre du bas sur tous les écrans, et les quatre pages de la première ouverture passées une à une.
 
 Arrivé avec la 3.1.0 (depuis la 3.0.8) : plusieurs photos montrées d'un coup, le bouton « Installer l'appli », la première ouverture en quatre pages et le journal joint aux soucis.
 
@@ -49,6 +51,8 @@ Les modules du code, leur assemblage en fichiers publiés et les contrôles.
 Chaque rubrique de la base, ses champs, qui lit et qui écrit. Les règles exactes sont dans [firestore.rules](firestore.rules).
 
 [![5. Modèle de données et droits](docs/archi/5-donnees.png)](docs/archi/5-donnees.png)
+
+Depuis la 3.2.0 (voyages) : chaque accès porte un statut (`s`, invité ou équipier) et un prénom ; l'album de photos est chiffré, sa clé est dans `voyages/{id}/cle`, lue par les seules personnes désignées et jamais sauvegardée.
 
 ## 6. Connexion, hors ligne et synchronisation
 

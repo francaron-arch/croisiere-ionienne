@@ -46,7 +46,7 @@ function vyPanneau(){let p=$("vyP");if(p)return p;
   p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);
     else if(d.ch==="fichiers")vyChFichiers(t);else if(d.ch==="range")vyChRange(d.id,t.value);else if(t.id==="btFichier")btChoisi(t);else if(d.co)vyCoSaisie(t);else if(d.fo)vyFoSaisie(t);else if(d.aj)vyAjNomme(t)});
   p.addEventListener("input",neSaisie);p.addEventListener("change",neSaisie);
-  p.addEventListener("input",e=>{if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
+  p.addEventListener("input",e=>{if(e.target.id==="vyPrenom"&&VYE.pa)VYE.pa.prenom=e.target.value;if(e.target.name==="vyst"&&VYE.pa)VYE.pa.statut=e.target.value;if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
     /* le formulaire d'ajout retient la frappe sans se redessiner */
     if(e.target.dataset.co&&e.target.tagName!=="SELECT")vyCoSaisie(e.target);
     const c=e.target.dataset.fo;if((c==="texte"||c==="nom")&&VYE.fo)VYE.fo[c]=e.target.value});
@@ -86,10 +86,10 @@ function vyRetour(){
   if(n.vue==="liste"&&(VYE.relire||(!VYE.liste&&!VYE.etat))){VYE.relire=false;vyCharge()}
   else vyCouvReviens()}
 function vyDessine(){const h=vyHaut(),b=$("vyB");if(!h||!b)return;
-  $("vyP").querySelector('[data-vy="retour"]').hidden=VYE.pile.length<2;
-  b.className="vy-"+h.vue;
-  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="bateau"?btHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="histo"?hiHtml(h):h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
-  vyAnnulDessine();if(h.vue==="voyage"&&VYE.v)vyGVoir();
+  {const r=$("vyP").querySelector('[data-vy="retour"]'),t=h.vue==="voyage"?"‹ Mes voyages":h.vue==="jour"?"‹ Le voyage":"‹";r.hidden=VYE.pile.length<2;r.textContent=t;r.classList.toggle("mot",t!=="‹");r.setAttribute("aria-label",t==="‹"?"Revenir en arrière":t.slice(2))}
+  b.className="vy-"+h.vue+(h.vue==="voyage"?" vyo-"+(VYE.ong||"jours"):"");
+  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?(VYE.v?vyOnglets("carte"):"")+vyCarteHtml():h.vue==="qui"?vyQuiHtml():h.vue==="bateau"?btHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="histo"?hiHtml(h):h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
+  vyAnnulDessine();if(h.vue==="voyage"&&VYE.v){vyGVoir();vyPlusVoir()}
   if(h.vue==="carte")vyCarteApres();if(h.vue==="corriger")vyCoApres();if(h.vue==="bateau")btApres()}
 /* quelque chose de tapé ou en train de partir : on demande avant de fermer l'écran */
 function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;

@@ -133,8 +133,8 @@ async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTo
 /* La mention « hors ligne » suit le réseau sans redessiner l'écran. */
 ["online","offline"].forEach(t=>addEventListener(t,()=>{const e=$("qzOff");if(e)e.hidden=navigator.onLine!==false}));
 /* Accueil du jeu : podium, ma place, séries, épreuves. */
-function tJeu(){if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
-  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):quizJouer())+quizPodium()+secJeu()}
+function tJeu(){if(MAN)return manHtml();if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
+  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):quizJouer())+quizPodium()+manBouton()+secJeu()}
 /* Le grand bouton du haut (#475) : la première série, dans l'ordre des familles, où il reste à gagner.
    Tout joué : pas de bouton, les séries restent à rejouer dans la liste. Après une partie, « Série
    suivante » le remplace. */

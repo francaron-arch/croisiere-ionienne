@@ -40,6 +40,8 @@ const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
 /* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte, l'aide d'installation ou « Une remarque ? » */
 const occupe=()=>reading()||!!document.querySelector("#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;
 let askedMe=false,amT=0;
+/* « Urgences » a interrompu la présentation avant la fin (#514) : elle reviendra, à la même page, quand on aura fini. */
+function presReprend(){askedMe=false;schedAskMe()}
 /* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
 function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
   if(occupe()){schedAskMe();return}
@@ -168,7 +170,7 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
 var OUTOPEN=false; /* var : un premier dessin peut arriver avant cette ligne, quand un spot est déjà écarté */
 function deletedSpots(){const linked=new Set(allIdeas().map(i=>i.prog).filter(Boolean));
   return Object.keys(PROG).filter(id=>PROG[id]._del&&id!==VOYAGE.roles.base&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
-function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out),D=deletedSpots(),n=I.length+L.length+D.length;if(!n)return"";
+function outList(fam){if(VIS)return"";const I=DATA.ideasOut.filter(i=>!fam||familleIdee(i)===fam),L=STOPS.filter(o=>o.out&&(!fam||familleIdee({stop:o.type})===fam)),D=deletedSpots().filter(o=>!fam||familleIdee({stop:o.type})===fam),n=I.length+L.length+D.length;if(!n)return"";
   const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id,sk)=>'<button class="btn s sm'+(sk?" skm":"")+'" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
   const bloc=(titre,rows)=>rows.length?'<h4>'+titre+'</h4><ul class="lst">'+rows.join("")+'</ul>':'';
   return'<details class="outd" id="outD"'+(OUTOPEN?" open":"")+'><summary>Écartés ('+n+')</summary>'+

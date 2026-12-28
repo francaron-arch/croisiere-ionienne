@@ -168,6 +168,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3201 | La 3.0 dans la vraie appli (#461) : tous ses fichiers y sont, sans interrupteur ni outil d'essai ; la connexion des voyages ne s'ouvre pas au lancement ; la démo n'en porte rien | unit |
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
+| U2400 | À la manœuvre : sens des moteurs, arrivée, voisin touché, quai trop vite (#240) | unit |
+| U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
+| U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
+| U5110 | Anciens voyages : points douteux signalés ; un geste sur les points cochés ne touche pas les autres (#511) | unit |
+| U5111 | Anciens voyages : seules les alertes des points vraiment changés sont levées (#511) | unit |
+| U5120 | Album : lien Google Photos seul accepté, chiffré avec une clé par voyage (#512) | unit |
+| U3910 | Un voyage exporté pour une IA se relit à l’identique sous une clé neuve ; bavardage ignoré (#391) | unit |
 | U472 | Vote : le même choix écrit deux fois ne compte qu'une fois, tel qu'écrit d'abord (#472) | unit |
 | U2820 | Lien d'invitation : faux seulement si la base a tout dit vide, sans propriétaire, et jamais pour un skipper ; clé d'un lien visiteur (#282) | unit |
 | U2821 | Lien pas encore vérifié : on note ce que le téléphone ouvrait, on y revient s'il est faux (#282) | unit |
@@ -357,6 +364,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3463 | Sans prénom, un geste le demande et repart ; prénom retiré : « Qui es-tu ? » | auto |
 | E3464 | Présentation entière sur 320 × 568, « Urgences » touchable | auto |
 | E3465 | Présentation après l'espace équipage ; fermée à côté, elle ne revient pas ; prénom non latin retrouvé | auto |
+| E5141 | Première ouverture : une page par « Suivant » ; ni croix, ni à côté, ni Échap, ni « retour » avant la quatrième ; croix en haut à droite ensuite (#514) | auto |
+| E5142 | Présentation interrompue : rechargement, « Urgences » (même page), geste qui demande un prénom (#514) | auto |
 | E3466 | Sans prénom : double toucher sur « Je prends » (trois tailles d'écran), la fenêtre reste ouverte et rien n'est choisi ; le prénom écrit prend ensuite l'objet | auto |
 | E13 | Texte piégé dans une annonce, un apport ou une idée : affiché tel quel, jamais exécuté | auto |
 | E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
@@ -381,6 +390,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, résas avant l'équipage | auto |
 | E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
+| E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
+| E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
+| E2400 | À la manœuvre : on pilote les deux moteurs, on touche, on recommence, on réussit ; petit écran (#240) | auto |
+| E3320 | Liste : le skipper range les idées d’un jour avec les flèches, l’ordre reste, rien pour un équipier (#332) | auto |
+| E4950 | Grand écran (ordinateur, tablette) : accueil et barre centrés ; le téléphone ne change pas (#495) | auto |
+| E5100 | La même barre en bas partout : écran ouvert surligné, boutons en double partis, « Plus » par-dessus, saisie commencée protégée, libellés entiers à 320 (#510) | auto |
+| E5101 | La barre du bas reste dans « Mes voyages » et un voyage passé ; un onglet en sort (#510) | auto (voyages-e2e.js) |
 | E28 | Fermer « Préparer ensemble » ou les infos ramène à l'accueil ou au programme selon l'origine (✕, Échap, rechargement, après une fiche), sans montrer la carte | auto |
 | E29 | Le nom du bateau saisi dans la fiche suit sur l'accueil et la page Le bateau, y compris à la réouverture | auto |
 | E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
@@ -565,6 +581,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
+| E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
@@ -623,6 +640,8 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 
 | N° | Vérification | Type |
 |---|---|---|
+| E4910 | Bateau d’un second voyage : importé après aperçu, remplace la page d’attente, retiré (#491) | auto (second-e2e.js) |
+| E3910 | Import : la réponse d’une IA collée entre sans photos, après aperçu ; export du voyage (#391) | auto (voyages-e2e.js) |
 | E3961 | Import : aperçu avant tout envoi, envoi, bilan ; les images parties ne portent ni position, ni tampon, ni octets en trop ; toutes fermées (#396) | auto (voyages-e2e.js) |
 | E3962 | Import coupé par le réseau : pause dite à l'écran, voyage « inachevé » invisible d'un désigné, reprise sans doublon jusqu'à « Complet » (#396) | auto (voyages-e2e.js) |
 | E3963 | Relance sur un voyage complet : prévenu avant, « Ne rien changer » ne change rien ; « Remplacer » garde les droits et retire ce qui a disparu du fichier (#396) | auto (voyages-e2e.js) |
@@ -660,6 +679,9 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
+| E4830 | Statuts et « Qui a accès » : Invité proposé, aucune adresse montrée, invité sans ajout, passage en Équipier (#483) | auto (voyages-e2e.js) |
+| E5120 | Album Google Photos chiffré, ouvert par la personne désignée, hors ligne, ôté (#512) | auto (voyages-e2e.js) |
+| E4550 | Gabarit des voyages passés : retour nommé, Urgences, onglets Jours, Carte, Météo, Gérer (#455) | auto (voyages-e2e.js) |
 | E4024 | Lien direct : connecté, on arrive sur le voyage ; l'adresse est nettoyée, l'identifiant ne reste nulle part ; « retour » mène à la liste puis à l'accueil ; touché appli ouverte, il ouvre sans recharger (#402) | auto (voyages-e2e.js) |
 | E4025 | Lien direct sans droit : même écran que le voyage existe ou non, ni titre ni nombre, le compte utilisé est montré ; sans Google, connexion d'abord ; sans réseau, jamais l'écran de refus (#402) | auto (voyages-e2e.js) |
 | E4026 | Lien direct : il ouvre le voyage dès le premier toucher ; chez un visiteur, il ouvre sans l'inscrire, et « Mes voyages » reste sur l'accueil (#402) | auto (voyages-e2e.js) |
@@ -684,6 +706,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4048 | Changer de compte avec « Par personne » ouvert : les adresses de l'ancien compte quittent l'écran ; pendant qu'un voyage s'efface, la page d'un autre le dit ; un voyage effacé n'est plus à cocher et ne reçoit plus d'accès (#402) | auto (voyages-e2e.js) |
 | E4049 | Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n'est écrit (#404) | auto (voyages-e2e.js) |
 | E4051 | Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; saisie au doigt ; enregistrer puis annuler ; journée changée ailleurs : on choisit ; aucun bouton chez la personne désignée (#405) | auto (voyages-e2e.js) |
+| E5110 | Corriger : cocher plusieurs points (ou les douteux), changer leur type, les retirer d'un coup, annuler, enregistrer ; les points non touchés gardent leur alerte ; aucun bouton chez la personne désignée (#511) | auto (voyages-e2e.js) |
 | E4061 | Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; la même note sur une autre étape est un second ajout ; retirer et annuler ; le skipper nomme et retire (#406) | auto (voyages-e2e.js) |
 | E4062 | Ajout écrit sans réseau, appli fermée puis rouverte avec du réseau : il part seul, sans ouvrir « Mes voyages », puis plus rien ne rouvre la connexion (#461) | auto (voyages-e2e.js) |
 | E4731 | Journée d'un voyage passé : photo de tête en grand ; sans réseau, la vignette reste, sans message (#498) | auto (voyages-e2e.js) |
@@ -826,6 +849,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U393 | Journal regroupé : chaque version dans un groupe et un seul (#393) | unit |
 | U3931 | Journal regroupé : mention de recette par groupe (#393) | unit |
 | U3932 | Fichier des groupes : ordre, titre, une à trois lignes, aucun groupe vide (#393) | unit |
+| U4490 | Famille d'une idée : le type d'escale passe avant le genre (#449) | unit |
 | U2384 | Exemple de recette : cinq semaines closes, gestes connus (#238) | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
@@ -1051,3 +1075,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.8 | Nouvel accueil (#479, #420) : U479, E479, E4791, E420 nouveaux. Les essais qui touchaient les anciens boutons suivent la barre, « Plus » et le « Urgences » du haut (E23, E34, E87, E105, E109, E150, E153, E284, E412, R1 entre autres) ; aucun retiré. |
 | 27/12/2026 | v3.0.9 | Montrer plusieurs photos d'un coup (#504) : E4740 nouveau ; corriger-emu.mjs gagne C5 (300 photos en un envoi, avec les règles). |
 | 27/12/2026 | v3.1.0 | Installation dès l'accueil (#506) et journal joint aux soucis (#507) : U507, E507 nouveaux, plus les essais de l'installation. |
+| 28/12/2026 | v3.2.0 | Barre du bas partout (#510), messages de l’accueil (#416), super badges (#355), filtre des idées (#449) : E5100, E5101, E4160, E4490, U4490 nouveaux ; unitaires, suites des voyages et essais touchés rejoués ; la série complète passe sur GitHub à la recette. |
+| 28/12/2026 | v3.3.0 | Présentation à passer page par page (#514) : E5141, E5142 nouveaux ; E3461, E3463 à E3466, E1 et les essais qui fermaient la présentation la parcourent d’abord ; E3464 ajoute le téléphone couché. |
+| 28/12/2026 | v3.3.1 | Chercher un lieu depuis une idée sans jour (#330) : E330 nouveau (échoue avec l’ancien code) ; E327 et unitaires rejoués. |

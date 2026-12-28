@@ -334,6 +334,28 @@ await denied(setDoc(at(ami, aj + ami.uid + '_02'), ajout(ami)), 'ajout créé ap
 await denied(updateDoc(at(ami, ph + 'o1'), cacher(ami)), 'photo cachée après le retrait de l’accès');
 { const lot = writeBatch(ami.db); lot.set(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }); lot.delete(at(ami, aj + ami.uid + '_99')); await lot.commit(); } // accès retiré : on retire encore le sien, avec sa marque, dans le même envoi
 await deleteDoc(at(pr, aj + ami.uid + '_00'));
+/* B36 (suite) : statuts (#483) et album chiffré (#512). Un invité lit et peut cacher, n'ajoute rien ; la clé d'album
+   n'est lue que du propriétaire et des désignés. */
+{ const PRO = 'proche-' + T + '@example.com', proche = await parGoogle('g-proche-' + T, PRO);
+  await denied(setDoc(at(pr, acc(V, PRO)), { v: V, a: PRO, p: pr.uid, s: 'skipper' }), 'statut inconnu');
+  await denied(setDoc(at(pr, acc(V, PRO)), { v: V, a: PRO, p: pr.uid, n: 'x'.repeat(41) }), 'prénom trop long');
+  await setDoc(at(pr, acc(V, PRO)), { v: V, a: PRO, p: pr.uid, s: 'invite', n: 'Proche inventé' });
+  assert.ok(await lire(proche, vp), 'l’invité lit le voyage');
+  await setDoc(at(proche, au + proche.uid), { a: PRO });
+  await denied(setDoc(at(proche, aj + proche.uid + '_00'), ajout(proche)), 'ajout par un invité');
+  await setDoc(at(pr, vp + '/equipage/acces'), { l: [{ n: 'Proche inventé', s: 'invite' }] }); assert.ok(await lire(proche, vp + '/equipage/acces'));
+  await denied(setDoc(at(proche, vp + '/equipage/acces'), { l: [] }), 'liste « Qui a accès » écrite par un désigné');
+  await setDoc(at(pr, vp + '/cle/album'), { k: 'AAAA' }); await setDoc(at(pr, vp + '/equipage/album'), { c: 'x', iv: 'y' });
+  assert.ok(await lire(proche, vp + '/cle/album'), 'clé lue par la personne désignée');
+  await denied(setDoc(at(proche, vp + '/cle/album'), { k: 'B' }), 'clé écrite par un désigné');
+  for (const [q, x] of Object.entries(tous)) if (x !== pr) await denied(getDoc(at(x, vp + '/cle/album')), 'clé d’album lue par : ' + q);
+  await denied(updateDoc(at(proche, acc(V, PRO)), { s: 'equipier' }), 'invité qui se promeut');
+  await denied(updateDoc(at(pr, acc(V, PRO)), { a: AMI }), 'adresse changée sur un accès');
+  await denied(updateDoc(at(pr, acc(V, PRO)), { s: 'skipper' }), 'statut inconnu par mise à jour');
+  await denied(setDoc(at(pr, acc(V, PRO)), { v: V, a: PRO, p: pr.uid }), 'invité réécrit sans statut (application d\'avant la 3.2)');
+  await updateDoc(at(pr, acc(V, PRO)), { s: 'equipier' }); await setDoc(at(proche, aj + proche.uid + '_00'), ajout(proche)); await deleteDoc(at(pr, aj + proche.uid + '_00'));
+  await deleteDoc(at(pr, acc(V, PRO))); await denied(getDoc(at(proche, vp + '/cle/album')), 'clé lue après retrait de l’accès');
+  await deleteDoc(at(pr, vp + '/cle/album')); await deleteDoc(at(pr, vp + '/equipage/album')); await deleteDoc(at(pr, vp + '/equipage/acces')); }
 console.log('B36 ajouts des personnes désignées : OK');
 
 /* B37 : historique (#407). Avant, pendant, après avoir annulé. */

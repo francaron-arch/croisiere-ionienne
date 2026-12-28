@@ -4,7 +4,7 @@ Tenu par l'agent « documentation » d'après CHAINE-AGENTIQUE.md (qui fait foi)
 chantier et flux.py. Le dessin est dans schema_dessin.py ; doc_page.py en fait un chapitre de la page.
 Sommaire : détails des cartes (D) · arrêts de chaque étape (ETP) · ordre du dessin (RANGS).
 """
-# Relu le 27/12/2026.
+# Relu le 28/12/2026.
 
 X=lambda D,i,c:{'k':'X','id':i,'c':c,'t':D[i]['t']}  # une ligne d'arrêt dans le dessin
 P=lambda s:{'phase':s}                               # un titre de phase

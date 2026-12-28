@@ -8,7 +8,7 @@
    Le serveur d'abord. Voyage gardé sur ce téléphone : hors ligne, la copie tout de suite ; en ligne, elle s'affiche si
    rien n'est venu quatre secondes après le toucher, et la lecture continue derrière (un refus tardif ferme tout). */
 async function vyOuvreVoyage(id){if(VYE.occupe)return;VYE.occupe=true;vyLache(); /* double toucher : un seul écran */
-  const tour=++VYE.tourV,la=()=>tour===VYE.tourV;VYE.v=null;VYE.vEtat="charge";VYE.grandes={};VYE.msg="";vyVa({vue:"voyage",id});let mi=0;
+  const tour=++VYE.tourV,la=()=>tour===VYE.tourV;VYE.v=null;VYE.ong="";VYE.plus=null;VYE.vEtat="charge";VYE.grandes={};VYE.msg="";vyVa({vue:"voyage",id});let mi=0;
   try{const C=await vyCopieLire(id);if(!la())return;
     if(C&&!navigator.onLine){vyPose(C);return}
     if(C)mi=setTimeout(()=>{if(la()&&!VYE.v&&vyCompteCle()===C.uid){vyPose(C);VYE.occupe=false}},4000);
@@ -42,7 +42,7 @@ async function vyLit(id,tour,C,doux){const la=()=>tour===VYE.tourV;let code="",B
   return false}
 /* refusé, absent, retiré : le même message, retour à la liste, relue (le voyage n'y est plus) */
 function vySortRefus(code){vySortListe(vyMsg(code||"refus"))}
-function vySortListe(msg){btLache();vyFoSauve();vyLache();vyGStop();VYE.tourV++;VYE.occupe=false;VYE.msg=msg;VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.pa=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
+function vySortListe(msg){btLache();vyFoSauve();vyLache();vyGStop();VYE.tourV++;VYE.occupe=false;VYE.msg=msg;VYE.v=null;VYE.plus=null;VYE.grandes={};VYE.photo=null;VYE.pa=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
   while(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)<0)VYE.pile.pop();
   if(!vyHaut())VYE.pile=[{vue:"liste"}];vyCarteOte();vyDessine();syncHist();vyCharge()}
 /* La grande image : celle de la copie du téléphone si elle y est (même empreinte), sinon le serveur. */
@@ -59,6 +59,14 @@ function vyPhotoJour(d){const v=VYE.v,L=voyPhotosDuJour(v.photos,d),j=v.jours[d]
 const vyImg=(p,cls)=>'<img'+(cls?' class="'+cls+'"':"")+' src="'+esc(VYE.grandes[p.id]||p.img)+'" data-grande="'+esc(p.id)+'" alt="'+esc(p.legende||"")+'" loading="lazy" decoding="async">';
 
 /* ---------- couverture et jours ---------- */
+/* les onglets d'un voyage et d'une journée (#455) : en haut, la barre commune restant en bas. « Gérer » et « Météo »
+   sont des parties de la page du voyage, montrées une à la fois ; la carte est son écran. */
+function vyOnglets(actif){return'<nav class="vyong" aria-label="Le voyage">'+[["jours","Jours"],["carte","Carte"],["meteo","Météo"],["gerer","Gérer"]].map(([k,n])=>
+  '<button data-vy="'+(k==="carte"?"carte":"ong")+'" data-id="'+k+'"'+(k===actif?' class="on" aria-current="true"':"")+'>'+n+'</button>').join("")+'</nav>'}
+/* une ligne par jour navigué : d'où à où, les milles, le temps qu'il a fait */
+function vyTrajetsHtml(v,dates){return dates.map(d=>{const j=v.jours[d],J=voyJournee(j,[],v.lieux),N=J.etapes.map(x=>x.nom);if(!N.length)return"";
+  const de=N[0],a=N[N.length-1],M=voyMillesJour(j),meteo=voyMeteoJour(j&&j.meteo),niv=voyNiveauJour(j&&j.meteo);
+  return'<button class="vytraj'+(niv?" cnv"+(niv-1):"")+'" data-vy="jour" data-id="'+d+'"><b>'+esc(voyJourNom(d))+' · '+esc(de===a?de:de+" → "+a)+'</b><span>'+esc([j.moyen==="voilier"?voyMillesTexte(M):"",meteo||"météo inconnue"].filter(Boolean).join(" · "))+'</span></button>'}).join("")}
 function vyVoyageHtml(){const v=VYE.v;
   if(VYE.vEtat==="charge")return'<p class="hint2 vyatt" role="status">J\'ouvre le voyage…</p>';
   if(!v)return'<div class="empty">'+(VYE.vEtat==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":VYE.vEtat==="panne"?"Ça n'a pas marché. Réessaie dans un instant.":"Il faut du réseau pour ouvrir ce voyage.")+'<br><button class="btn s sm" data-vy="reessayer">Réessayer</button></div>';
@@ -71,13 +79,11 @@ function vyVoyageHtml(){const v=VYE.v;
   h+='<p class="vyres">'+(f.zone?'<b>'+esc(f.zone)+'</b> · ':"")+esc(voyMillesTexte(mi))+' · '+esc(voyMeteoTexte(f.meteo))+'</p>';
   {const eau=voyEau(v.jours);if(eau!==null)h+='<p class="vyeau">💧 Eau de mer : <b>'+eau+' °C</b></p>'}
   if(f.resume)h+='<p class="vytxt">'+esc(f.resume)+'</p>';
-  /* comme sur la maquette : la météo jour par jour, puis la carte, avant les jours */
-  h+=vyMeteoHtml(v.jours,dates)+vyMiniCarte(null);
-  h+='<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>';
-  if(f.bat||(v.mien&&!v.copie&&f.etat==="complet"))h+='<button class="btn s vybc" data-vy="bateau">⛵ '+(f.bat?"Le bateau":"Ajouter le bateau")+'</button>';
-  if(v.mien&&!v.copie)h+=vyRetraitsBouton(v)+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"");
+  h+='<div id="vyAlb">'+vyAlbumHtml()+'</div>';
   if(vyPeutAjouter())h+='<button class="btn skm vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
   h+=vyBrHtml(v.id);
+  /* une demande de retrait à traiter se voit dès l'arrivée, pas seulement dans « Gérer » */
+  const dem=v.mien&&!v.copie?vyDemandes(v):0;if(dem)h+=vyRetraitsBouton(v);
   /* les jours en photos ; un jour dont on ne voit aucune photo s'affiche comme un jour sans photo */
   h+=dates.map(d=>{const j=v.jours[d],p=vyPhotoJour(d),n=voyPhotosDuJour(v.photos,d).length,J=voyJournee(j,[],v.lieux),noms=[];
     for(const x of J.etapes)if(noms.indexOf(x.nom)<0)noms.push(x.nom);
@@ -86,6 +92,13 @@ function vyVoyageHtml(){const v=VYE.v;
       vyPastille(m)+
       '<b>'+esc(voyJourNom(d))+'</b><span>'+esc(noms.join(" · ")||"Rien de connu ce jour-là")+(n?' · '+n+(n>1?" photos":" photo"):"")+'</span></button>'}).join("");
   h+=vyTextesHtml(voyTextesSansJour(v.textes,v.jours));
+  /* « Météo » : le graphe de la semaine, puis un trajet par ligne */
+  const meteo=(vyMeteoHtml(v.jours,dates)||'<div class="empty">Météo inconnue pour ce voyage.</div>')+vyMiniCarte(null)+vyTrajetsHtml(v,dates);
+  /* « Gérer » : les actions, regroupées */
+  let g='';{let h='';
+  if(!v.copie&&f.etat==="complet")h+='<button class="btn s vybc" data-vy="qui">👥 Qui a accès</button>';
+  if(f.bat||(v.mien&&!v.copie&&f.etat==="complet"))h+='<button class="btn s vybc" data-vy="bateau">⛵ '+(f.bat?"Le bateau":"Ajouter le bateau")+'</button>';
+  if(v.mien&&!v.copie)h+=(dem?"":vyRetraitsBouton(v))+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"")+(f.etat==="complet"?'<button class="btn s vybc" data-vy="exporter">Exporter pour une IA</button>':"");
   h+='<div id="vyG" class="vygarde">'+vyGHtml()+'</div>';
   /* pour le skipper seul : ce qui a été supposé à la reprise, la place prise, effacer */
   if(v.mien&&!v.copie){
@@ -94,7 +107,8 @@ function vyVoyageHtml(){const v=VYE.v;
     /* comptées sur ce qui est là : une photo effacée depuis l'import ne compte plus */
     const T=v.photos.concat(v.retirees||[]);h+='<p class="hint2 vypl">'+T.length+(T.length>1?" photos":" photo")+', '+vyMo(T.reduce((n,p)=>n+(p.po||0),0)||v.entree.octets)+' utilisés. Une photo fermée n\'est visible que de toi.</p>'+
       '<button class="btn d vyeff" data-vy="effacer"'+(VYE.eff?" disabled":"")+'>'+(VYE.eff?"⏳ "+(VYE.effDe===v.id?esc(VYE.eff):"Un autre voyage s'efface…"):f.etat==="retrait"?"Finir d'effacer ce voyage":"Effacer ce voyage")+'</button>'}
-  return h}
+  g=h}
+  return vyOnglets(VYE.ong||"jours")+'<div class="vyo vyo-jours">'+h+'</div><div class="vyo vyo-meteo">'+meteo+'</div><div class="vyo vyo-gerer">'+g+'</div>'}
 
 /* ---------- un jour ---------- */
 function vyTypeTxt(t){return{depart:"Départ",passage:"Passage",bain:"Baignade",port:"Port",nuit:"Nuit"}[t]||""}
@@ -127,7 +141,7 @@ function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
   /* la photo de tête en grand (la vignette d'une photo en hauteur, étirée, est floue) : demandée à chaque ouverture, la vignette reste sans réseau */
   {const t=vyPhotoJour(d);if(t)vyGrandeDe(t.id,VYE.tourV)}const f=v.fiche,dates=voyDates(f.debut,f.fin),j=v.jours[d],P=voyPhotosDuJour(v.photos,d),J=voyJournee(j,P,v.lieux),p=vyPhotoJour(d),mi=voyMillesJour(j);
   let h='<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
-    '<button class="btn s sm" data-vy="retour">‹ Le voyage</button>'+
+    vyOnglets("jours")+
     '<figure class="cnhero vyhero">'+(p?'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo du jour">'+vyImg(p)+'</button>':'<div class="vysans"></div>')+'<div><h2>'+esc(voyJourNom(d))+'</h2><span>'+esc(j&&j.titre||"")+'</span></div></figure>';
   /* ce qui manque est dit, sans trou ni erreur */
   {const m=j&&j.meteo,nv=voyNiveauJour(m),mil=j&&j.moyen==="voilier"?(mi.connu?String(mi.mn).replace(".",",")+" milles":"milles inconnus"):"";
@@ -135,7 +149,7 @@ function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
     h+=(m&&(nv||voyMeteoJour(m))?'<div class="cnmet'+(nv?" cnv"+(nv-1):"")+'">'+(nv?'<b>'+esc(voyNiveauNom(nv))+'</b>':"")+'<p class="cnwx">'+(voyCielIco(m.ciel)?voyCielIco(m.ciel)+" ":"")+esc(voyMeteoJour(m))+'</p>'+(mil?'<small>'+esc(mil)+'</small>':"")+'</div>':'<p class="vyres">'+(voyMoments(m).length?"":"Météo inconnue"+(mil?" · ":""))+(mil?esc(mil):"")+'</p>')+vyMomentsHtml(m)+vyMiniCarte(d)}
   if(j&&j.note)h+='<p class="vytxt">'+esc(j.note)+'</p>';
   if(!J.etapes.length)h+='<div class="empty">Aucune étape connue ce jour-là.</div>';
-  h+=J.etapes.map((x,i)=>'<section class="vyet'+(voyEtapeInconnue(x.e)?" inc":"")+'"><h3><i>'+(i+1)+'</i> '+esc(x.nom)+'</h3><p class="vypr">'+esc([voyEtapeInconnue(x.e)?"":vyTypeTxt(x.e.type),x.e.h||"",voyEtapeInconnue(x.e)?"Ni position ni photo ce jour-là : rien n'est deviné.":x.preuve].filter(Boolean).join(" · "))+'</p>'+
+  h+=J.etapes.map((x,i)=>'<section class="vyet'+(voyEtapeInconnue(x.e)?" inc":"")+'"><h3><i>'+(i+1)+'</i> '+esc(x.nom)+'</h3>'+(v.mien&&!voyEtapeInconnue(x.e)&&voyDouteux(x.e,v.lieux[x.e.lieu],v.suppose,d)?'<p class="vydoute">⚠ Douteux : '+esc(voyDouteux(x.e,v.lieux[x.e.lieu],v.suppose,d))+'</p>':"")+'<p class="vypr">'+esc([voyEtapeInconnue(x.e)?"":vyTypeTxt(x.e.type),x.e.h||"",voyEtapeInconnue(x.e)?"Ni position ni photo ce jour-là : rien n'est deviné.":x.preuve].filter(Boolean).join(" · "))+'</p>'+
     (x.e.note&&!voyEtapeInconnue(x.e)?'<p class="vytxt">'+esc(x.e.note)+'</p>':"")+(x.photos.length?vyVignettes(x.photos):"")+'</section>').join("");
   if(J.reste.length)h+='<section class="vyet"><h3>'+(J.etapes.length?"Autres photos du jour":"Photos du jour")+'</h3>'+vyVignettes(J.reste)+'</section>';
   if(!P.length)h+='<p class="hint2 vynp">Pas de photo ce jour-là.</p>';
@@ -146,6 +160,9 @@ function vyTextesHtml(L){return L.length?'<section class="vyet vytx">'+L.map(t=>
 
 /* ---------- gestes dans un voyage ---------- */
 function vyClicVoyage(a,t){const id=t.dataset.id;
+  if(a==="ong"){const h=vyHaut();VYE.ong=id==="jours"?"":id;/* depuis une journée ou sa carte : on remonte jusqu'au voyage en une fois */
+    if(h.vue!=="voyage"){while(VYE.pile.length>1&&vyHaut().vue!=="voyage")VYE.pile.pop();vyCarteOte()}
+    vyDessine();syncHist();$("vyP").scrollTop=0;return}
   if(a==="jour"){if(!VYE.v)return;const h=vyHaut();
     /* d'un jour à l'autre par la frise : on reste au même niveau, « retour » revient au voyage */
     if(h.vue==="jour"){h.d=id;vyDessine();$("vyP").scrollTop=0}else vyVa({vue:"jour",d:id})}
@@ -157,7 +174,7 @@ function vyClicVoyage(a,t){const id=t.dataset.id;
   else if(a==="zx")history.back()
   else if(a==="zp"||a==="zs")vyPhotoPas(a==="zs"?1:-1)
   else if(a==="zr")vyPhotoCharge()
-  else if(!btClic(a)&&!vyClicRetrait(a,t)&&!vyClicPartage(a,t)&&!vyClicGarde(a)&&!vyClicChoix(a,t)&&!vyClicCorriger(a,t)&&!vyClicAjout(a,t))vyClicImport(a,t)}
+  else if(!btClic(a)&&!vyClicQui(a)&&!vyClicRetrait(a,t)&&!vyClicPartage(a,t)&&!vyClicGarde(a)&&!vyClicChoix(a,t)&&!vyClicCorriger(a,t)&&!vyClicAjout(a,t))vyClicImport(a,t)}
 
 /* ---------- photo en grand ----------
    La grande image n'est lue qu'ici, au toucher. Si elle n'arrive pas, on le dit ; si l'accès a été retiré

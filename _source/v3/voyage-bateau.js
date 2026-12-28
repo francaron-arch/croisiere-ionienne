@@ -64,7 +64,7 @@ function btHtml(){const v=VYE.v,I=BT.imp;if(!v)return"";
     /* illisible : le propriétaire peut toujours la remplacer */
     (gere&&BT.etat==="absent"?btChoix("Remplacer le bateau","s"):"");
   return tete+msg+'<div class="btpage">'+batHtml(BT.b,p=>BT.img[p.id]||"")+'</div><div id="btM">'+btManqueHtml()+'</div>'+
-    (gere?'<div class="btgere">'+(BT.occ?'<p class="hint2" role="status">⏳ Je retire le bateau…</p>':btChoix("Remplacer le bateau","s")+' <button class="btn d" data-vy="bt-ote">Retirer le bateau</button>')+'</div>':"")}
+    (gere?'<div class="btgere">'+(BT.occ?'<p class="hint2" role="status">⏳ Je retire le bateau…</p>':btChoix("Remplacer le bateau","s")+' <button type="button" class="btn s" data-vy="bt-ia">Exporter pour une IA</button> <button class="btn d" data-vy="bt-ote">Retirer le bateau</button>')+'</div>':"")}
 function btImpHtml(I){const v=VYE.v;
   if(I.etat==="lecture")return'<p class="hint2" role="status" id="btAv">'+esc(I.av)+'</p>';
   if(I.etat==="erreur")return'<p class="alr" role="alert">'+esc(I.erreur)+'</p><p class="vytxt">Rien n\'a été envoyé.</p>'+btChoix("Autre fichier","s")+' <button class="btn s" data-vy="bt-non">Annuler</button>';
@@ -78,7 +78,16 @@ function btImpHtml(I){const v=VYE.v;
     '<div class="btgere"><button class="btn skm" data-vy="bt-go">'+(I.vu?"Remplacer":"Ajouter")+' dans « '+esc(v.fiche.titre)+' »</button></div>'}
 
 /* ---------- lire un fichier ---------- */
-async function btPaquet(file){const n0=voyEnteteLong(),e=batEntete(await vyOctets(file.slice(0,n0)));if(e.erreur)return e;
+/* le texte rendu par une IA (#391) : la page sans photos, par le même filtre */
+function btPaquetTexte(t){const j=voyTexteObjet(t);if(j.erreur)return j;j.o.photos=[];const f=batFiltre(j.o);return f.ok?{b:f.b,lire:null}:{erreur:f.erreur}}
+function btExporte(){const b=BT.b;if(!b||!btGere())return;
+  if(!confirm("Ce que tu donnes à ton IA part chez son éditeur. Continuer ?"))return;
+  vyTelecharge("bateau-pour-ia.txt",["PAGE D'UN BATEAU, format 1. Modifie-la, ou écris celle d'un autre bateau au même format.",
+    "Règles : réponds par UN SEUL bloc JSON complet. Ni lien, ni adresse e-mail dans les textes. N'invente aucune mesure.","",
+    JSON.stringify({format:1,nom:b.nom,modele:b.modele,blocs:b.blocs,annonce:b.annonce,photos:[]},null,1)].join("\n"))}
+async function btPaquet(file){const n0=voyEnteteLong(),debut=await vyOctets(file.slice(0,n0)),e=batEntete(debut);
+  if(e.erreur){if(file.size<=batMax().json&&!/-PAQUET /.test(new TextDecoder("utf-8").decode(debut))){const t=new TextDecoder("utf-8").decode(await vyOctets(file));if(t.indexOf("{")>=0)return btPaquetTexte(t)}
+    return e}
   const j=voyJson(new TextDecoder("utf-8").decode(await vyOctets(file.slice(n0,n0+e.n))));if(j.erreur)return{erreur:"Ce fichier est abîmé (texte du bateau illisible)."};
   const t=batTable(j.o.paquet,n0+e.n,file.size);if(t.erreur)return t;
   const f=batFiltre(j.o);if(!f.ok)return{erreur:f.erreur};
@@ -97,7 +106,8 @@ async function btChoisi(input){const f=input.files&&input.files[0];input.value="
       images[p.id]=(await vyEncoder(o)).grande}
     catch(e){rate("Photo « "+(p.mot||p.id)+" » : "+(e&&e.pourquoi||"image illisible")+".");return}
     if(!la())return}
-  Object.assign(I,{b:P.b,images,v:btVersion()});btApercu(I,"")}
+  Object.assign(I,{b:P.b,images,v:btVersion()});
+  btApercu(I,!N&&BT.b&&BT.b.photos.length?"Ce texte n'a pas de photos : celles de la page actuelle seront retirées.":"")}
 /* huit signes de l'heure et trois au hasard : deux téléphones ne tombent pas sur la même version */
 function btVersion(){return Date.now().toString(36).slice(-8)+Math.floor(Math.random()*46656).toString(36).padStart(3,"0")}
 /* l'aperçu retient le bateau en place à cet instant : s'il change avant la validation, l'envoi refuse et on redemande */
@@ -142,7 +152,7 @@ async function btOte(){const v=VYE.v,B=vyBase();if(BT.occ||BT.imp||!btGere()||!B
 /* ---------- gestes et sortie ---------- */
 function btClic(a){
   if(a==="bateau")btOuvre();else if(a==="bt-relire")btCharge();else if(a==="bt-photos"){BT.sans=false;btManque();btPhotos()}
-  else if(a==="bt-go")btEnvoie();else if(a==="bt-ote")btOte();
+  else if(a==="bt-go")btEnvoie();else if(a==="bt-ia")btExporte();else if(a==="bt-ote")btOte();
   else if(a==="bt-non"){const I=BT.imp;if(I&&I.etat!=="encours"){const en=I.etat==="pause";I.stop=true;BT.imp=null;btCharge();if(en)btLaisse(I)}}
   else return false;
   return true}

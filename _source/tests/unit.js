@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -938,7 +938,7 @@ test('U140 genre d’une idée : « mouillage » seulement pour qui l’a déjà
   assert.deepEqual(plain(C.genresIdee(K, 'mouillage')), K);
   assert.equal(C.genreCoche(['plage', 'resto'], 'mouillage'), 'plage');
   assert.equal(C.genreCoche(K, 'mouillage'), 'mouillage');
-  assert.equal(C.genreCoche(['plage', 'resto'], undefined), 'resto');
+  assert.equal(C.genreCoche(['plage', 'resto', 'autre'], undefined), 'autre'); // sans choix : « Autre » (#449)
   assert.equal(C.genreEnregistre('', 'mouillage'), 'mouillage');
   assert.equal(C.genreEnregistre('', undefined), 'autre');
   assert.equal(C.genreEnregistre('nuit', 'resto'), 'mouillage');
@@ -1207,6 +1207,9 @@ test('U370 équipier retiré : ni ses votes ni ses pouces ne comptent, son objet
   assert.deepEqual(plain(C.envyWho([{ id: 'p', s: ['k'], r: [] }], 'k', null)), ['p']);
   const L = [{ id: 'x', day: 'mar', at: 1, likes: { a: true } }, { id: 'y', day: 'mar', at: 2, likes: { p: true, q: true } }];
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}).map(i => i.id)), ['y', 'x']);
+  /* U3320 (#332) : l'ordre du skipper passe devant ; les flèches s'arrêtent aux bouts */
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}, ['a'], ['x']).map(i => i.id)), ['x', 'y']);
+  assert.deepEqual(plain([C.deplaceId(['a', 'b', 'c'], 'b', -1), C.deplaceId(['a', 'b'], 'a', -1), C.deplaceId(['a', 'b'], 'b', 1), C.deplaceId(['a'], 'z', 1)]), [['b', 'a', 'c'], ['a', 'b'], ['a', 'b'], ['a']]);
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}, ['a']).map(i => i.id)), ['x', 'y']);
 });
 test('U3161 bas de journée : les 8 jours ont leur place dans la semaine, même sans fiche (#316)', () => {
@@ -1900,9 +1903,9 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
-const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
+const VF = (() => { const b = { TextEncoder, TextDecoder, Uint8Array, atob, btoa, crypto: require('node:crypto').webcrypto, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js', 'voyage-bateau-regles.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
+    ';Object.assign(globalThis,{voyQui,voyQuiNet,voyStatut,voyPrenom,albumOk,albumFerme,albumOuvre,voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyDouteux,voyLot,voyAlertesLevees,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2259,6 +2262,9 @@ test('U3975 filtres durcis : identifiant « constructor », texte énorme, valeu
   const c = { voyage: v.voyage, lieux: { a: { nom: 'A', a: 40, o: 12 }, b: { nom: 'B', a: 40.2, o: 12.2 }, c: { nom: 'C', a: 40.4, o: 12.4 } },
     jours: { '2031-05-10': { moyen: 'voilier', etapes: [{ id: 'e1', lieu: 'a', type: 'depart', preuve: 'position' }, { id: 'e2', lieu: 'b', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry' } }, { id: 'e3', lieu: 'c', type: 'nuit', preuve: 'position', trajet: { moyen: 'voilier' } }] } } };
   eqv(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).traits.map(t => t.sorte), ['autre', 'estime'], 'un ferry sans tracé reste un ferry');
+  /* U4310 (#431) : deux lieux aux mêmes coordonnées : un seul repère, les deux noms */
+  c.lieux.b = { nom: 'B', a: 40, o: 12 };
+  assert.equal(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).reperes[0].nom, 'A · B');
   assert.match(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /rafales jusqu'à 30 nd/); assert.doesNotMatch(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /vent jusqu'à 0/);
   /* l'échelle des fichiers préparés : 1 calme à 4 musclé ; un simple « non » n'est pas une valeur mal écrite */
   const w = INV.voyage(); w.jours['2031-05-11'].meteo.niveau = 4; w.photos.p001.vedette = false; w.photos.p001.choisie = false; const fw = filtre(w);
@@ -2960,4 +2966,73 @@ test('U476 menu du skipper : trois groupes, rien de perdu, autre écran intact',
   t.forEach((_, i) => assert.ok(h.includes('<p>b' + i + '</p>')));
   assert.ok(h.indexOf('b3<') < h.indexOf('b5<') && h.indexOf('b5<') < h.indexOf('b4<'), 'lien visiteur avec l\'équipage, compte à la fin');
   assert.equal(C.menuGroupes('<h2>Le voyage</h2><h3>Carnet</h3>'), '<h2>Le voyage</h2><h3>Carnet</h3>');
+});
+
+test('U4490 famille d’une idée : le type d’escale passe avant le genre (#449)', () => {
+  assert.deepEqual([{ cat: 'resto' }, { cat: 'bar' }, { cat: 'plage' }, { cat: 'rando' }, { cat: 'visite' }, { cat: 'mouillage' }, {}].map(C.familleIdee), ['manger', 'manger', 'baigner', 'marcher', 'marcher', 'bateau', 'autres']);
+  assert.deepEqual([{ stop: 'bain', cat: 'autre' }, { stop: 'nuit' }, { stop: 'port', cat: 'resto' }, { stop: 'rando' }, { stop: 'resto' }].map(C.familleIdee), ['baigner', 'bateau', 'bateau', 'marcher', 'manger']);
+});
+
+test('U3910 (#391) un voyage exporté pour une IA se relit à l\'identique, sous une clé neuve ; le bavardage est ignoré', () => {
+  const v = filtre(INV.voyage()).v, t = VF.voyExportTexte(VF.voyExport({ fiche: v.voyage, jours: v.jours, lieux: v.lieux }));
+  const r = VF.voyTexteLu('Voici ta réponse :\n```json\n' + t.slice(t.indexOf('{')) + '\n```\nBonne mer !');
+  assert.equal(r.ok, true); assert.match(r.v.voyage.cle, /^ia-/); assert.notEqual(r.v.voyage.cle, v.voyage.cle);
+  eqv(r.v.lieux, v.lieux); eqv(r.v.jours, v.jours); eqv(r.v.photos, {});
+  assert.equal(VF.voyTexteLu(t).v.voyage.cle, r.v.voyage.cle, 'même texte, même clé');
+  assert.ok(VF.voyTexteLu('pas de bloc').erreur); assert.ok(VF.voyTexteLu('{ "format": 1, "voyage": ').erreur);
+});
+
+test('U2400 (#240) à la manœuvre : le moteur gauche fait tourner à droite ; arrivée, voisin, quai trop vite', () => {
+  assert.equal(C.manFin(Object.assign(C.manDepart(), { x: 31, y: 95, h: 135 })), 'voisin', 'coin du voisin dans la coque');
+  let s = C.manDepart(); s.l = 1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.h > 90 && s.v > 0);
+  s = C.manDepart(); s.l = s.r = -1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.v < 0 && s.x < 28, 'marche arrière');
+  const f = o => C.manFin(Object.assign(C.manDepart(), { x: 50, h: 0, y: 118 }, o));
+  assert.deepEqual([f({}), f({ l: 1 }), f({ y: 70 }), f({ x: 34 }), f({ y: 124, v: -5 }), f({ y: 5 })], ['ok', '', '', 'voisin', 'quai', 'large']);
+});
+
+test('U4830 (#483) qui a accès : prénoms et statuts, jamais d\'adresse ; sans statut, équipier', () => {
+  const L = [{ v: 'a', a: 'z@e.fr', n: 'Zoé', s: 'invite' }, { v: 'a', a: 'b@e.fr' }, { v: 'b', a: 'c@e.fr', n: 'Autre' }, { v: 'a', a: 'd@e.fr', n: 'Ali x@y.fr', s: 'skipper' }, null];
+  assert.deepEqual(plain(VF.voyQui(L, 'a')), [{ n: '', s: 'equipier' }, { n: 'Ali', s: 'equipier' }, { n: 'Zoé', s: 'invite' }]);
+  assert.equal(VF.voyQuiNet(undefined, true), null); assert.deepEqual(plain(VF.voyQuiNet({ l: 'x' })), []);
+});
+test('U5120 (#512) album : seul un lien Google Photos ; chiffré, illisible sans la clé du voyage', async () => {
+  for (const u of ['https://photos.app.goo.gl/Ab12', 'https://photos.google.com/share/AF1?key=x']) assert.ok(VF.albumOk(u), u);
+  for (const u of ['http://photos.app.goo.gl/a', 'https://photos.app.goo.gl.evil.fr/a', 'javascript:alert(1)', 'https://photos.google.com/a"x', '']) assert.ok(!VF.albumOk(u), u);
+  const u = 'https://photos.app.goo.gl/Ab12', a = await VF.albumFerme(u), b = await VF.albumFerme(u);
+  assert.ok(!JSON.stringify(a.lien).includes('goo.gl') && a.cle.k !== b.cle.k && a.lien.c !== b.lien.c);
+  assert.equal(await VF.albumOuvre(a.lien, a.cle), u); assert.equal(await VF.albumOuvre(a.lien, b.cle), null); assert.equal(await VF.albumOuvre(a.lien, undefined), null);
+});
+test('U5121 (#512) sauvegarde des voyages passés : la clé des albums (dossier cle) n’est jamais copiée, le lien chiffré oui', () => {
+  const { voyACopier } = require('../backup/lib.js'), v = { equipage: { album: { c: 'x' } }, cle: { album: { k: 'SECRET' } }, fiche: {} };
+  assert.deepEqual(Object.keys(voyACopier(v)), ['equipage', 'fiche']);
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'backup', 'voyages.mjs'), 'utf8').includes('Object.entries(voyACopier(voyage))'), 'la copie ne passe plus par le filtre');
+});
+
+test('U5110 (#511) points douteux signalés ; un geste sur les points cochés ne touche pas les autres', () => {
+  const E = [{ id: 'a', lieu: 'l1', preuve: 'photo', type: 'bain', trajet: { moyen: 'voilier', points: [[1, 2]], mn: 4 } },
+    { id: 'b', lieu: 'l2', preuve: 'aucune', type: 'inconnu' }, { id: 'c', preuve: 'saisi' }, { id: 'd', lieu: 'l4', preuve: 'position', type: 'port' }];
+  const S = [{ ou: 'lieux/l4', quoi: 'Port supposé' }], L = { a: 1, o: 2 };
+  assert.equal(VF.voyDouteux(E[0], L, S, '2031-05-10'), '');
+  assert.equal(VF.voyDouteux(E[1], L, S, '2031-05-10'), 'étape inconnue');
+  assert.equal(VF.voyDouteux(E[2], undefined, S, '2031-05-10'), 'pas de position');
+  assert.equal(VF.voyDouteux(E[3], L, S, '2031-05-10'), 'Port supposé');
+  assert.equal(VF.voyDouteux(E[3], L, S, '2031-05-10', { d: 1 }), '', 'dit vérifié');
+  const t = plain(VF.voyLot(E, { b: 1, d: 1 }, 'type', 'nuit', true));
+  assert.deepEqual([t[0].type, t[1].type, t[1].preuve, t[3].type], ['bain', 'nuit', 'saisi', 'nuit']);
+  const m = plain(VF.voyLot(E, { a: 1, b: 1 }, 'moyen', 'moteur', false));
+  assert.deepEqual(m[0], plain(E[0]), 'le premier point sans veille n’a pas de trajet'); assert.deepEqual(m[1].trajet, { moyen: 'moteur' });
+  assert.equal(plain(VF.voyLot(E, { a: 1 }, 'moyen', 'moteur', true))[0].trajet.points, undefined, 'un autre transport : l’ancien tracé part');
+  const s = plain(VF.voyLot(E, { b: 1 }, 'sur', '', true)); assert.deepEqual([s[1].preuve, s[1].type, s[0].preuve], ['saisi', 'passage', 'photo']);
+});
+
+test('U5111 (#511) seules les alertes des points vraiment changés sont levées', () => {
+  const E = [{ id: 'a', lieu: 'l1', type: 'depart' }, { id: 'b', lieu: 'l2', type: 'nuit', preuve: 'photo', trajet: { moyen: 'voilier', mn: 4 } }], p = 'jours/2031-05-10/etapes/';
+  const lev = (apres, sur, cites) => plain(VF.voyAlertesLevees('2031-05-10', E, apres, sur || {}, cites || { l1: 1, l2: 1 }));
+  assert.deepEqual(lev(E), []);
+  assert.deepEqual(lev([{ id: 'b', lieu: 'l2', type: 'nuit', preuve: 'photo', trajet: { moyen: 'voilier' } }], null, { l2: 1 }), [p + 'a', 'lieux/l1'], 'le voisin qui perd son trajet garde son alerte');
+  assert.deepEqual(lev([E[1]], null, { l1: 1, l2: 1 }), [p + 'a'], 'lieu encore cité ailleurs');
+  assert.deepEqual(lev([E[0], Object.assign({}, E[1], { type: 'bain' })]), [p + 'b'], 'changer le type ne vérifie pas le lieu');
+  assert.deepEqual(lev([E[0], Object.assign({}, E[1], { trajet: { moyen: 'voilier', mn: 7 } })]), [p + 'b/trajet']);
+  assert.deepEqual(lev(E, { b: 1 }), [p + 'b', 'lieux/l2']);
+  assert.equal(plain(VF.voyLot(E, { b: 1 }, 'type', 'nuit', true))[1].preuve, 'photo', 'même type : rien ne change');
 });

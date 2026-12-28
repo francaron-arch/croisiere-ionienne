@@ -17,7 +17,8 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
   if(!sansPrenom(ME,GOT.crew,DATA.crew)){if(GOT.crew){cb();return}toast("L'équipage n'est pas encore arrivé : réessaie dans un instant, avec du réseau",4000);return}
   afterWho=cb;openWho("court")}
 /* ---------- qui es-tu (#346) ----------
-   Une seule fenêtre, trois usages : « pres » (première ouverture, à quoi sert l'appli puis le prénom), « court »
+   Une seule fenêtre, trois usages : « pres » (première ouverture : quatre pages à passer une à une, puis le prénom ;
+   on ne la ferme qu'à la quatrième, #514), « court »
    (le prénom seul, au premier geste ou depuis « Qui es-tu ? ») et « relire » (depuis l'onglet Groupe).
    Le prénom s'écrit, sans liste à toucher (choix de François) : un prénom déjà pris demande « C'est toi ? ». */
 /* Le toucher qui ouvre la fenêtre, redoublé, tombait dessus : elle se refermait et le geste était perdu (#357).
@@ -25,7 +26,9 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
    touchers dedans passent (« OK », puis le prénom corrigé et « OK » de nouveau), le clavier aussi (detail 0).
    Le champ prend la main dès « mousedown », avant le clic : sans le retenir là aussi, le clavier montait seul (#381). */
 let dernierDehors=null;
-const redouble=(e,t)=>$("whoM").contains(e.target)&&doubleToucher({ici:dernierDehors},"qui",t,e.clientX,e.clientY);
+/* De même juste après « Suivant » : à la dernière page, le prénom prend sa place, et un second toucher montait le
+   clavier (#514). */
+const redouble=(e,t)=>$("whoM").contains(e.target)&&((presT>0&&t-presT<350)||doubleToucher({ici:dernierDehors},"qui",t,e.clientX,e.clientY));
 document.addEventListener("mousedown",e=>{if(redouble(e,performance.now()))e.preventDefault()},true);
 document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.now();
   if(!$("whoM").contains(e.target)){dernierDehors={t,x:e.clientX,y:e.clientY};return}
@@ -38,26 +41,50 @@ const PRESP=[["⛵","Le voyage à venir","La semaine, jour par jour, avec la car
   ["🎓","Le quiz du mousse","Apprends les gestes du bord et le mouillage avant de partir, et vois ta place au classement."],
   ["📸","Les voyages précédents","Les photos, les cartes et les étapes des croisières passées. Il faut installer l'appli et te connecter avec ton compte Google."],
   ["📲","Installe l'appli, crée ton compte","C'est nécessaire pour accéder aux voyages précédents. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Voir tous les voyages » ou « Mes voyages »."]];
-function presHtml(){return'<div class="pres" id="presS" tabindex="0" aria-label="Présentation, à faire glisser">'+PRESP.map(([i,t,x],k)=>'<section><i aria-hidden="true">'+i+'</i><h3>'+t+'</h3><p>'+x+'</p>'+
-    (k===PRESP.length-1&&!isStandalone()&&!window.DEMO?'<button type="button" class="btn" data-pres="inst">📲 Installer l\'appli</button>':'')+'</section>').join("")+
+function presPages(){return PRESP.map(([i,t,x],k)=>'<section><i aria-hidden="true">'+i+'</i><h3>'+t+'</h3><p>'+x+'</p>'+
+    (k===PRESP.length-1&&!isStandalone()&&!window.DEMO?'<button type="button" class="btn" data-pres="inst">📲 Installer l\'appli</button>':'')+'</section>').join("")}
+/* relecture : les pages se font glisser, ou par les points */
+function presHtml(){return'<div class="pres" id="presS" tabindex="0" aria-label="Présentation, à faire glisser">'+presPages()+
   '</div><div class="presd">'+PRESP.map((p,k)=>'<button type="button" data-pres="'+k+'" aria-label="Page '+(k+1)+' sur '+PRESP.length+'"'+(k?'':' aria-current="true"')+'></button>').join("")+'</div>'}
+/* Première ouverture (#514) : les pages sont empilées au même endroit et une seule est visible. Rien à faire glisser,
+   rien à toucher ni à atteindre au clavier sur les pages suivantes, et tourner le téléphone ne coupe pas une page.
+   presK : la page atteinte, gardée si « Urgences » interrompt. presT : contre le double toucher sur « Suivant ». */
+let presK=0,presT=0;
+function presUne(){return'<div class="pres un" id="presS" aria-live="polite">'+presPages()+'</div><div class="presd" id="presD" role="img">'+PRESP.map(()=>'<span></span>').join("")+'</div>'}
+/* La fenêtre refuse-t-elle de se fermer ? Seulement à la première ouverture, avant la dernière page, et si elle se
+   voit : cachée par un écran d'attente, elle ne doit retenir ni « retour » ni Échap. */
+function presBloque(){const w=$("whoM");return w.classList.contains("on")&&!!w.querySelector("#presS.un")&&presK<PRESP.length-1&&getComputedStyle(w).display!=="none"}
+/* Montre la page presK. À la dernière : le prénom et la croix remplacent « Suivant », et la présentation est notée
+   comme vue (avant, l'appli refermée ou rechargée la remontre). */
+function presMontre(){const fin=presK===PRESP.length-1;
+  $("presS").querySelectorAll("section").forEach((s,k)=>s.classList.toggle("ici",k===presK));
+  $("presD").setAttribute("aria-label","Page "+(presK+1)+" sur "+PRESP.length);
+  [...$("presD").children].forEach((d,k)=>d.classList.toggle("ici",k===presK));
+  $("presN").classList.toggle("cache",fin);$("presF").classList.toggle("cache",!fin);$("whoX").classList.toggle("cache",!fin);
+  if(fin){LS.set(presKey(),"1");$("whoM").firstElementChild.scrollTop=0}}
 /* les points suivent le doigt, et se touchent */
 function presSuit(){const S=$("presS");if(!S)return;S.onscroll=()=>{const k=Math.round(S.scrollLeft/(S.clientWidth||1));S.nextElementSibling.querySelectorAll("button").forEach((b,i)=>i===k?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"))}}
 $("whoM").addEventListener("click",e=>{const b=e.target.closest("[data-pres]");if(!b)return;
   if(b.dataset.pres==="inst"){doInstall();return}
+  if(b.dataset.pres==="suite"){const t=performance.now();if(t-presT<350||presK>=PRESP.length-1)return;presT=t;presK++;presMontre();return}
   const S=$("presS");S.scrollTo({left:+b.dataset.pres*S.clientWidth,behavior:"smooth"})});
 function openWho(mode){
+  /* un prénom demandé avant d'avoir vu les quatre pages passe par elles ; le geste qui attendait est gardé */
+  const demande=mode==="court";
+  if(demande&&doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))mode="pres";
   const court=mode==="court",relire=mode==="relire",connu=!sansPrenom(ME,GOT.crew,DATA.crew);
   /* présentation ou relecture : aucun geste n'attend (Urgences ou l'accueil ont pu fermer la fenêtre sans l'abandonner) */
-  if(!court)afterWho=null;
+  if(!demande)afterWho=null;
   askedMe=true; /* une demande courte vaut pour l'ouverture : la présentation ne surgit pas derrière */
-  if(mode==="pres")LS.set(presKey(),"1"); /* posé à l'affichage : quelle que soit la façon de fermer, elle ne revient pas */
   const form='<form class="addf" id="whoF"><input name="n" placeholder="Ton prénom" aria-label="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form>';
-  $("whoD").innerHTML=(court?'<h2>Toi, c\'est qui ?</h2><p>Ton prénom, pour que chacun sache qui fait quoi. Déjà inscrit ? Écris le même.</p>'+form
-      :'<h2>Bienvenue à bord !</h2>'+presHtml()+(relire&&connu?'':'<p class="qui">Toi, c\'est qui ?</p><p class="presn">Déjà inscrit ? Écris le même prénom.</p>'+form))+
-    '<button class="btn s skip" id="whoX">'+(court?"Plus tard":relire?"Fermer":"Je regarde d\'abord")+'</button>';
+  const qui='<p class="qui">Toi, c\'est qui ?</p><p class="presn">Déjà inscrit ? Écris le même prénom.</p>'+form;
+  if(mode==="pres")$("whoD").innerHTML='<button type="button" class="nvx cache" id="whoX" aria-label="Fermer">✕</button><h2 class="presh">Bienvenue à bord !</h2>'+presUne()+
+    '<div class="presb"><button type="button" class="btn" id="presN" data-pres="suite">Suivant</button><div id="presF" class="cache">'+qui+'</div></div>';
+  else $("whoD").innerHTML=(court?'<h2>Toi, c\'est qui ?</h2><p>Ton prénom, pour que chacun sache qui fait quoi. Déjà inscrit ? Écris le même.</p>'+form
+      :'<h2>Bienvenue à bord !</h2>'+presHtml()+(relire&&connu?'':qui))+
+    '<button class="btn s skip" id="whoX">'+(court?"Plus tard":"Fermer")+'</button>';
   $("whoM").setAttribute("aria-label",court?"Qui es-tu ?":"À quoi sert l'appli");
-  $("whoM").classList.add("on");presSuit()}
+  $("whoM").classList.add("on");if(mode==="pres")presMontre();else presSuit()}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
@@ -73,7 +100,7 @@ const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
-function openCrew(t){if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
+function openCrew(t){IDF="";if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
 function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
@@ -98,7 +125,7 @@ function dessinCrew(){
   /* « skipper » : le menu du skipper (#363), une rubrique sans onglets ; rôle perdu, on revient à l'équipage */
   if(!CT)CT=rubriqueUtile();if(CT==="skipper"&&!ISSK)CT="crew";
   const sk=CT==="skipper",cg=groupOf(CT);if(cg)LASTSUB[cg]=CT;
-  if(CT!=="jeu"){SEC.game=null;SEC.rub=""}
+  if(CT!=="jeu"){SEC.game=null;SEC.rub="";manStop()}
   const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
   $("crT").innerHTML=sk?'':'<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
     Object.keys(GROUPS).map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
@@ -147,7 +174,7 @@ function affBlock(){if(VIS||!(window.CSS&&CSS.supports("color","light-dark(#000,
   return'<h3>Affichage</h3><div class="aff" role="group" aria-label="Affichage">'+[["","Auto"],["light","Clair"],["dark","Sombre"]].map(([v,l])=>'<button type="button" class="btn s" data-aff="'+v+'" aria-pressed="'+(c===v)+'">'+l+'</button>').join("")+'</div><p class="hint2">Auto suit le réglage du téléphone. Ton choix reste sur ce téléphone.</p>'}
 /* sans redessiner l'onglet : le doigt et la saisie en cours restent en place */
 function choisirAffichage(v){LS.set("ion27:theme",v||null);poseAffichage(v);
-  $("crB").querySelectorAll("[data-aff]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.aff===v))}
+  document.querySelectorAll("[data-aff]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.aff===v))}
 function installHelp(){if(window.DEMO)return""; /* la démo (#345) ne s'installe pas et n'invite personne */
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
@@ -156,16 +183,20 @@ function installHelp(){if(window.DEMO)return""; /* la démo (#345) ne s'installe
 /* Ses propres badges comptent comme dans l'onglet Jeu (copie du téléphone comprise), pour un même total. */
 const badgesDe=m=>earned(m.id===ME?myBadges().mine:m.badges);
 const supersDe=l=>superBadges(CATEGORIES,l.map(b=>b.id)).filter(c=>c.fini);
-function crewBadges(m){const l=badgesDe(m);if(!l.length)return'';
-  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+supersDe(l).map(c=>'<i class="med sup on mini" role="img" aria-label="Super badge '+esc(c.nom)+'" title="Super badge '+esc(c.nom)+'">'+c.icone+'</i>').join("")+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
+/* Cinq ronds sous chaque prénom, un par super badge, toujours dans le même ordre : en couleur s'il est gagné,
+   grisé en pointillé sinon (#355). Les petits badges et le total suivent pour qui en a. */
+function crewBadges(m){const l=badgesDe(m),s=superBadges(CATEGORIES,l.map(b=>b.id));
+  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'"><span class="sups">'+s.map(c=>{const t='Super badge '+c.nom+(c.fini?' : gagné':' : à gagner');return'<i class="med sup mini'+(c.fini?' on':'')+'" role="img" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+c.icone+'</i>'}).join("")+'</span>'+
+    (l.length?l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length):'')+'</button>'}
 function tCrew(){
   const ms=members();
   let h='<h2>L\'équipage</h2>'+TETE_CREW.map(f=>f()).join("")+syncLine()+(ISSK?'<p class="hint2 skleg"><span class="skm">Liseré doré</span> = réservé au skipper, les autres ne le voient pas.</p>':'');
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="'+avCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x skm" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
+  if(!window.DEMO&&!VIS&&TK)h+='<p class="hint2" id="quiAcces">Qui a accès : les inscrits ci-dessus, et toute personne qui a le lien d\'équipage, car il ouvre aussi l\'appli.</p>';
   h+=(ISSK?'<p><button class="btn s skm" data-a="skMenu">Menu skipper ›</button></p>':'')+newsBlock()+(window.DEMO?'':'<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>');
   h+=skBlock();
-  return h+affBlock()+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Une remarque sur l\'appli ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
+  return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Une remarque sur l\'appli ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
 /* vrai pour le second toucher d'un même bouton à bascule : il est ignoré (#245) */
 const VUS={},rebond=(cle,e)=>doubleToucher(VUS,cle,performance.now(),e&&e.clientX,e&&e.clientY);
@@ -179,9 +210,10 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   if((a==="take"||a==="drop")&&rebond("bring:"+id,e)||a==="vote"&&rebond("poll:"+id+":"+t.dataset.i,e))return;
   const act={
     bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(!m)return;const l=badgesDe(m),s=supersDe(l),
+      reste=superBadges(CATEGORIES,l.map(b=>b.id)).filter(c=>!c.fini),
       tete=s.length?"super badge"+(s.length>1?"s":"")+" "+s.map(c=>c.nom).join(", ")+" · ":"",
       /* au-delà de huit, la liste ne tient plus sur un petit écran : on donne le nombre */
-      t=m.name+" : "+tete+(l.length>8?l.length+" badges sur "+BREVETS.length:l.map(b=>b.nom).join(", "));
+      t=m.name+" : "+tete+(l.length>8?l.length+" badges sur "+BREVETS.length:l.length?l.map(b=>b.nom).join(", "):"pas encore de badge")+(reste.length?". Super badges à gagner : "+reste.map(c=>c.nom).join(", "):"");
       toast(t,Math.min(12000,Math.max(5000,t.length*60)))},
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},

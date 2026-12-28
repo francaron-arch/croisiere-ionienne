@@ -67,7 +67,7 @@ a{color:#0a6f96;color:light-dark(#0a6f96,#62cdea)}
 #dock.mini #grip svg{transform:rotate(180deg)}
 #cards{--cw:min(86vw,390px);display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px max(12px,calc((100vw - var(--cw))/2)) 8px;overscroll-behavior-x:contain}
 #cards::-webkit-scrollbar{display:none}
-.card{--c:var(--turq);flex:0 0 var(--cw);height:min(318px,42svh);scroll-snap-align:center;scroll-snap-stop:always;border-radius:22px;background:var(--bg);box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column;cursor:pointer;outline:2.5px solid transparent;outline-offset:-2.5px;transition:outline-color .2s,transform .25s}
+.card{--c:var(--turq);flex:0 0 var(--cw);height:min(318px,calc((100svh - var(--barH,0px))*.42));scroll-snap-align:center;scroll-snap-stop:always;border-radius:22px;background:var(--bg);box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column;cursor:pointer;outline:2.5px solid transparent;outline-offset:-2.5px;transition:outline-color .2s,transform .25s}
 .card.act{outline-color:var(--c)}
 .im{position:relative;flex:1 1 0;min-height:0;background:linear-gradient(140deg,var(--c),#0a3b58)}
 .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}

@@ -226,7 +226,15 @@ $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDe
 $("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){const v=e.target.value;if(v==="__pin"){startPin();return}if(v==="__ici")return;XP.near=v;XP.q="";XP.browse=true;runExplore()}});
 $("shB").addEventListener("input",e=>{if(e.target.id==="xpQ")onXpInput(e.target.value)});
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();
-  if(!(IDR&&IDR.from)){if(quitSheet())openExplore("");return}
+  if(!(IDR&&IDR.from)){
+    /* idée sans jour : une saisie mise de côté ne doit ni s'y mêler ni disparaître sans question (#330).
+       On ne l'abandonne qu'une fois les deux questions acceptées, et jamais pour une recherche sans réseau */
+    const autre=!!(XP.from&&XP.brouillon&&XP.sale);
+    if(autre&&!navigator.onLine){toast("Sans réseau, pas de recherche : écris ton idée ici",4000);return}
+    if(autre&&!confirm("Une autre idée commencée attend. L'abandonner et chercher pour celle-ci ?"))return;
+    if(!quitSheet())return;
+    if(autre)XP.brouillon=null;
+    openExplore("");return}
   /* depuis une journée (#316) : la saisie est mise de côté, avec son jour. Sans réseau, on reste dans le formulaire */
   if(!navigator.onLine){toast("Sans réseau, pas de recherche : écris ton idée ici",4000);return}
   /* une autre saisie attend déjà dans la recherche : on ne la remplace pas sans le dire (#327) */

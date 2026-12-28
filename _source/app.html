@@ -36,7 +36,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <span class="sp"></span>
     <nav id="pills" role="tablist" aria-label="Choisir un jour"></nav>
     <button class="ib txt" id="vueB"></button>
-    <button class="ib txt" id="crewB" aria-label="Espace équipage"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span><i class="dot" id="crewDot"></i></button>
+    <button class="ib txt" id="crewB" aria-label="Espace équipage"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span></button>
     <button class="ib txt" id="infoB" aria-label="Infos et sécurité"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Infos</span></button>
   </header>
   <div id="mapbox">
@@ -75,9 +75,10 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     <div class="spft"><div class="spcred" id="spCred"></div><div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button></div>
   </div>
-  <!-- barre du bas (#479) : hors de la zone qui défile, pour rester sous le pouce -->
-  <nav id="accB" aria-label="Menu de l'accueil"><button id="instT" hidden><i>📲</i><span>Installer</span></button><button id="goProg"><i>🗺️</i><span>Programme</span></button><button id="goCrew"><i>👥</i><span>Équipage</span></button><button id="goInfo" aria-label="Infos et sécurité"><i>ℹ️</i><span>Infos</span></button><button id="goPlus" aria-haspopup="dialog"><i>⋯</i><span>Plus</span></button></nav>
 </div>
+
+<!-- barre du bas (#479, #510) : la même sur tous les écrans, hors de l'accueil et des panneaux -->
+<nav id="accB" aria-label="Menu"><button id="goAcc"><i>🏠</i><span>Accueil</span></button><button id="instT" hidden><i>📲</i><span>Installer</span></button><button id="goProg"><i>🗺️</i><span>Programme</span></button><button id="goCrew"><i>👥</i><span>Équipage</span><b class="dot" id="crewDot"></b></button><button id="goInfo" aria-label="Infos et sécurité"><i>ℹ️</i><span>Infos</span></button><button id="goPlus" aria-haspopup="dialog"><i>⋯</i><span>Plus</span></button></nav>
 
 <!-- présent dès le départ : un lecteur d'écran n'annonce que ce qui change dans une zone déjà là (#150) -->
 <div class="toast" id="toast" role="status"></div>
@@ -92,7 +93,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
   <nav class="itabs" id="crT"></nav>
   <section class="ipane on" id="crB"></section>
 </aside>
-<div class="dlg" id="plusM" role="dialog" aria-modal="true" aria-label="Plus"><div><h2>Plus</h2><div class="plusl"><button id="plusCn">📖 Carnet de bord</button><button class="inst" id="goInst" hidden>📲 Installer l'appli</button><button id="spRet" data-ret hidden>💬 Une remarque ?</button><button id="plusJ">🆕 Journal des versions</button></div><button class="btn s" id="plusX">Fermer</button></div></div>
+<div class="dlg" id="plusM" role="dialog" aria-modal="true" aria-label="Plus"><div><h2>Plus</h2><div class="plusl"><button id="plusCn">📖 Carnet de bord</button><button class="inst" id="goInst" hidden>📲 Installer l'appli</button><button id="spRet" data-ret hidden>💬 Une remarque ?</button><button id="plusJ">🆕 Journal des versions</button></div><div id="regS"></div><button class="btn s" id="plusX">Fermer</button></div></div>
 <div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="fondM" role="dialog" aria-modal="true" aria-label="Carte détaillée"><div id="fondD"></div></div>
 <div class="dlg" id="nvM" role="dialog" aria-modal="true" aria-label="Nouveau dans l'appli"><div id="nvD"></div></div>
@@ -290,7 +291,8 @@ function start(d){d=d||{};S.long=!!d.long&&joursLongs().length>0;S.day=d.day||(P
   /* dernier choix liste ou carte (#109) ; la carte à la première ouverture */
   S.vue=LS.get("ion27:vue")==="liste"?"liste":"carte";syncVue();
   if(showSplash)startSlides();else{$("splash").classList.add("off");entered=true}}
-const ro=new ResizeObserver(()=>{if(!S.vb)return;if(S.touched)setV(S.vb);else{anim++;setV(curView())}});ro.observe(svg);
+/* poser un point cache la barre du bas, donc la carte grandit : on ne remplace pas la vue qui s'anime vers l'épingle */
+const ro=new ResizeObserver(()=>{if(!S.vb)return;if(S.touched||S.placing&&S.placing.pt)setV(S.vb);else{anim++;setV(curView())}});ro.observe(svg);
 if(hot&&hot.ready)hot.ready(start);else start({});
 window.OUVERT=true; /* tout s'est ouvert : sinon v3/tot/secours.js prend le relais (ticket 466) */
 })();

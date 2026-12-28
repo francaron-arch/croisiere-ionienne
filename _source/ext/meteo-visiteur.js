@@ -217,13 +217,15 @@ function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
 
 /* Annonces vues sur cet appareil : ancien format (une date, ion27:news:<k>) et nouveau (liste de dates, ion27:news2:<k>). Voir unreadNews dans core.js. */
 function newsSeen(){const old=+(LS.get("ion27:news:"+TK)||0);let L=[];try{L=JSON.parse(LS.get("ion27:news2:"+TK)||"[]")}catch(_){}return{old,L:Array.isArray(L)?L:[]}}
-function newsUnread(){return unreadNews(newsList(),newsSeen(),Date.now())}
+/* « OK, vu » tient jusqu'à la fermeture de l'appli, même quand la mémoire du téléphone refuse d'enregistrer (#416) */
+const NEWSVU=new Set();
+function newsUnread(){return unreadNews(newsList().filter(n=>!NEWSVU.has(n.at)),newsSeen(),Date.now())}
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
   const me=ME&&DATA.crew.find(m=>m.id===ME),hi=(me||ISSK)?'<span class="kick visb hello">👋 '+esc(me?hello(me.name).replace(/ !$/,""):"Bonjour capitaine")+'</span>':'';
   const hb=ISSK?'<div class="skh">'+hi+skBouton()+'</div>':hi;
   if(!U.length){el.innerHTML=hb;return}
   el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);NEWSVU.add(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 /* sk : dans le menu du skipper, avec de quoi publier et retirer ; dans Équipage, chacun ne fait que lire (#363) */
 function newsBlock(sk){const L=newsList().slice(0,5);let h='';
   if(sk)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Rendez-vous à 14 h à la marina"></textarea><div class="acts"><button class="btn s skm">📣 Publier l\'annonce</button></div></form>';

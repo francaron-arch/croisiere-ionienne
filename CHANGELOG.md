@@ -2,7 +2,31 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.1.0
+Dans la vraie appli : 3.3.1
+
+## 3.3.1 · 28/12
+- Chercher un lieu depuis une idée sans jour ne reprend plus le jour ni le texte d'une autre idée commencée : on demande d'abord avant de l'abandonner.
+
+## 3.3.0 · 28/12
+- À la première ouverture, les quatre pages de présentation se passent une à une avec « Suivant » ; à la quatrième, une croix ferme la fenêtre.
+
+## 3.2.0 · 28/12
+- Voyages passés, partage : un prénom et un statut par personne (« Invité » en lecture seule, proposé d'office ; « Équipier » peut ajouter). Chacun voit « Qui a accès », sans adresse.
+- Voyages passés : un lien vers un album Google Photos, chiffré, visible des seules personnes désignées.
+- Voyages passés : nouveaux écrans, onglets Jours, Carte, Météo, Gérer en haut et un trajet par ligne dans Météo.
+- Sans lien : « Retrouver mes voyages avec Google », à côté de la démonstration.
+- « Plus » a maintenant « Mes réglages » : ton prénom et le choix clair ou sombre (qui quitte Équipage).
+- Voyages passés : « Exporter pour une IA », puis sa réponse se colle dans « Importer un voyage » (sans photos).
+- Un nouveau voyage : le skipper importe le fichier du bateau, l'équipage voit sa page.
+- Jeu : « Arriver au quai », le bateau à piloter avec ses deux moteurs.
+- Liste du programme : le skipper range les idées de chaque jour avec deux flèches.
+- Voyages passés : en corrigeant une journée, plusieurs points se cochent et se retirent ou se changent d’un coup ; les points douteux sont signalés.
+- Voyages passés : la carte sans réseau a des côtes plus fines.
+- Sur ordinateur et tablette, l'accueil et la barre du bas sont centrés et les boutons se mettent côte à côte.
+- La même barre en bas sur tous les écrans, voyages passés compris : Accueil, Programme, Équipage, Infos, Plus. Les boutons du haut qui faisaient double emploi sont partis.
+- Les messages de l'accueil se ferment mieux : un double toucher ne part plus sur l'écran derrière.
+- Équipage : sous chaque prénom, cinq ronds montrent les super badges gagnés et ceux à gagner.
+- Idées : à partir de dix, un menu « Voir » n'en montre qu'une famille (manger, se baigner, marcher, en bateau).
 
 ## 3.1.0 · 27/12
 - « Une remarque » : un souci emporte le journal des 10 dernières minutes (ce que tu as touché et les erreurs, rien de ce que tu écris). « Voir le journal joint » le montre avant l'envoi.

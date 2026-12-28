@@ -4,7 +4,7 @@
 .cvh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.cvh span{min-width:0;overflow-wrap:anywhere}.cvh small{display:block;color:var(--muted)}.cvh .btn{flex:none}
 .cvp{display:flex;align-items:center;gap:10px}.cvp img{width:64px;height:48px;object-fit:cover;border-radius:8px}.cvp span{flex:1;min-width:0;overflow-wrap:anywhere}
 .cvph img{display:block;max-width:100%;max-height:180px;border-radius:12px;margin:8px 0}.cvph [hidden]{display:none!important}
-#cvN{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);border:0;border-radius:999px;padding:12px 18px;min-height:44px;background:#0a3b58;color:#fff;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap}
+#cvN{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(var(--barH,env(safe-area-inset-bottom)) + 8px);border:0;border-radius:999px;padding:12px 18px;min-height:44px;background:#0a3b58;color:#fff;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap}
 /* jamais sur une saisie ni sur « Placer ici » : la pastille revient après */
 body:has(#placeB.on,#edF,#dayF,#cvF) #cvN{display:none}
 #cvS{font-size:13px;margin:6px 0;opacity:.9}

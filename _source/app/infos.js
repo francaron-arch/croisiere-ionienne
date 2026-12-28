@@ -2,7 +2,8 @@
 /* ---------- infos ---------- */
 /* Infos ou l'espace équipage ouverts depuis l'accueil (« info » / « crew ») : les fermer y ramène.
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
-let FROMHOME=null;
+let FROMHOME=null,BARRE_DEPUIS=false; /* BARRE_DEPUIS : la barre vient de fermer un panneau lui-même ouvert depuis l'accueil */
+const deLAccueil=()=>!$("splash").classList.contains("off")||BARRE_DEPUIS;
 function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
@@ -19,7 +20,7 @@ function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g
 $("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t)setTab(b.dataset.t);else if(b.dataset.ig)setTab(document.querySelector('#itabs [data-g="'+b.dataset.ig+'"]').dataset.t)});
 $("infoB").onclick=()=>openInfo();$("inX").onclick=()=>userClose("info");
 $("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;SKRET=false;/* le fond ferme tout : pas de retour à l'équipage (#363) */closeSheet();if(w)userClose(w);closeInfo();closeCrew();usFerme()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on"))$("whoM").classList.remove("on");else if(S.placing){$("placeX").click()}else if($("plusM").classList.contains("on"))$("plusM").classList.remove("on");else if($("instM").classList.contains("on")){$("instM").classList.remove("on")}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if(!$("splash").classList.contains("off"))enter()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on")&&!$("instM").classList.contains("on")){if(!presBloque())$("whoM").classList.remove("on")}else if(S.placing){$("placeX").click()}else if($("plusM").classList.contains("on"))$("plusM").classList.remove("on");else if($("instM").classList.contains("on")){$("instM").classList.remove("on")}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if(!$("splash").classList.contains("off"))enter()}});
 { /* vol */
  const W=600,H=340,lo0=-6,lo1=26,la0=52,la1=35.5,kx=W/(lo1-lo0),ky=H/(la0-la1);
  const Q=(la,lo)=>[((lo-lo0)*kx).toFixed(1),((la0-la)*ky).toFixed(1)];
@@ -64,10 +65,11 @@ function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:520
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!vertical()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
-$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};
+$("goB").onclick=enter;$("goCrew").onclick=()=>{const h=deLAccueil();enter();openCrew();if(h)FROMHOME="crew"};$("goInfo").onclick=()=>{const h=deLAccueil();enter();openInfo(infoHome());if(h)FROMHOME="info"};
 /* « Urgences » : toujours en haut de l'accueil (#479), et au-dessus des fenêtres d'ouverture (#101) */
-$("urgTop").onclick=()=>{const h=!$("splash").classList.contains("off");["whoM","nvM","instM","plusM","retM"].forEach(i=>{const e=$(i);if(e)e.classList.remove("on")});
+$("urgTop").onclick=()=>{const h=!$("splash").classList.contains("off"),pres=presBloque();["whoM","nvM","instM","plusM","retM"].forEach(i=>{const e=$(i);if(e)e.classList.remove("on")});
   afterWho=null; /* comme « Plus tard » : l'action qui attendait le prénom est abandonnée */
+  if(pres)presReprend();
   if(h)enter();openInfo("urg");if(h)FROMHOME="info"};
 $("homeB").onclick=()=>goHome();
 

@@ -45,7 +45,7 @@ $("zIn").onclick=()=>{anim++;S.touched=true;zoomAt(.6,...zoomC())};
 $("zOut").onclick=()=>{anim++;S.touched=true;zoomAt(1/.6,...zoomC())};
 $("zFit").onclick=()=>{if(placeXY()){goV(placeView(Math.min(S.vb.w,5)));return}S.touched=false;goV(curView())};
 /* sur un petit téléphone, 💡 rejoint la colonne de gauche (#253) */
-const petit=matchMedia("(max-width:899px) and (max-height:760px) and (min-height:451px)");
+const petit=matchMedia("(max-width:899px) and (max-height:826px) and (min-height:517px)");
 function rangeIdee(){const b=$("ideaB");if(petit.matches)document.querySelector(".mtr").appendChild(b);else document.querySelector(".mctl").insertBefore(b,$("zFit"))}
 petit.addEventListener("change",rangeIdee);rangeIdee();
 /* place prise par les boutons posés sur la carte : aucun nom ne s'écrit dessous (#253) */

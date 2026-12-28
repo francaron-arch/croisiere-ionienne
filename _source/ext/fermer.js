@@ -72,7 +72,8 @@ const LAYERS=[
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
   [()=>on("plusM"),()=>plusFerme()],
   [()=>on("fondM"),()=>$("fondM").classList.remove("on")],
-  [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
+  /* première ouverture (#514) : comptée comme ouverte, mais « retour » ne la ferme pas avant la dernière page */
+  [()=>on("whoM"),()=>{if(presBloque())return;$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&!spotRetour()&&quitSheet())closeSheet()}],
   /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */

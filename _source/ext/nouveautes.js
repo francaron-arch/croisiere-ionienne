@@ -18,6 +18,9 @@ function nvMontrer(){
     '</ul><button class="btn nvok" data-nv="ok">OK</button><button class="nvd" data-chg data-nv="detail">Voir le détail</button>';
   $("nvM").classList.add("on")}
 /* « Voir le détail » : data-chg ouvre le journal (app.html), la fenêtre se ferme derrière */
-$("nvM").addEventListener("click",e=>{if(e.target===$("nvM")||e.target.closest("[data-nv]"))$("nvM").classList.remove("on")},true);
+let nvFerme=0;
+$("nvM").addEventListener("click",e=>{if(e.target===$("nvM")||e.target.closest("[data-nv]")){$("nvM").classList.remove("on");nvFerme=Date.now()}},true);
+/* un double toucher sur « OK » : le second tombait sur l'accueil découvert et ouvrait un autre écran (#416) */
+addEventListener("click",e=>{if(e.isTrusted&&Date.now()-nvFerme<500){e.preventDefault();e.stopImmediatePropagation()}},true);
 /* après les fichiers suivants (fermer.js, carte.js) */
 addEventListener("load",()=>setTimeout(nvMontrer,900));
