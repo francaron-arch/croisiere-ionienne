@@ -17,6 +17,12 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 /* Lien collé par quelqu'un (idée) : une apostrophe droite est courante (« l'île ») et désigne la même page une fois
    écrite %27. La convertir plutôt que de jeter le lien (#380) ; le reste passe par okUrl, et aucune apostrophe ne sort d'ici. */
 const okLien=x=>{const u=typeof x==="string"?x.replace(/'/g,"%27"):"";return okUrl(u)?u:""};
+/* Adresse tapée à la main (#385). Le clavier met parfois une majuscule (« Https:// ») : le début, quel qu'il soit, devient
+   « https:// » une seule fois (ce qui répare aussi un « https://Https://… » déjà enregistré). */
+function avecHttps(x){const t=String(x==null?"":x).trim();return t?"https://"+t.replace(/^(https?:\/\/)+/i,""):""}
+/* Ce qu'un formulaire doit enregistrer : "" (case vide), l'adresse gardée, ou null si les filtres la jetteraient
+   à la lecture : le formulaire doit alors le dire et garder la saisie, jamais enregistrer sans elle. */
+function lienSaisi(x){const u=avecHttps(x);return u?okLien(u)||null:""}
 /* Une rando devenue « Resto & bar » garde en base sa durée, sa distance, son dénivelé, son niveau, « À prévoir »
    et son tracé : rien de cela ne s'affiche sur un resto, et tout revient si la fiche redevient une rando (#384).
    Pour l'affichage seulement : ne jamais enregistrer ce que cette fonction rend. */
@@ -85,7 +91,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="maj"){if(numOf(v)>0)q[k]=v} /* date du dernier changement du skipper (#275) */
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
     if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
-    if(q.navily&&!okUrl(q.navily))q.navily="";
+    if(q.navily)q.navily=okLien(q.navily); /* apostrophe gardée, comme pour une idée (#385) */
     if(q.near&&!okId(q.near))q.near="";
     if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
     out[id]=q}

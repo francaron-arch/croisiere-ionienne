@@ -272,7 +272,7 @@ $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if
   else if(a==="explore")openExplore(t.dataset.near||"")},true);
 $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="news"&&k!=="doc")return;e.preventDefault();e.stopImmediatePropagation();const fd=new FormData(f);
   if(k==="news"){const t=String(fd.get("t")||"").trim();if(!t)return;ST.add("news",{t,by:ME||"skipper",at:now()});f.reset();toast("Annonce publiée");return}
-  needMe(()=>{const g=n=>String(fd.get(n)||"").trim();let url=g("url");if(url&&!/^https:\/\//.test(url))url="https://"+url.replace(/^https?:\/\//,"");
+  needMe(()=>{const g=n=>String(fd.get(n)||"").trim();const url=avecHttps(g("url"));
     const d={cat:g("cat")||"autre",who:g("who"),t:g("t"),when:g("when"),ref:g("ref"),tel:g("tel"),url,note:g("note")};if(!d.t){toast("Donne un titre");return}
     /* supprimée par quelqu'un d'autre pendant que je l'écrivais : elle ne renaît pas toute seule, ma saisie
        reste dans le formulaire, qui propose de l'ajouter (#159) */

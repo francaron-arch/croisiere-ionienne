@@ -136,6 +136,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
+| U385 | « Https:// » reconnu, adresse impossible à garder signalée, lien Navily à apostrophe gardé (#385) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
@@ -381,6 +382,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
 | E3361 | Lien d'une idée sur la fiche de l'escale : touchable (escale déjà au programme ou retenue à l'instant), nouvel onglet, texte inchangé, rien d'autre touchable, visiteur compris (#336) | auto |
 | E380 | Idée déjà enregistrée ou saisie avec un lien à apostrophe : « Voir le lien » est là et pointe la bonne page (#380) | auto |
+| E385 | Idée, fiche du skipper, réservation : « Https:// » gardé, refus avec message et saisie intacte (#385) | auto |
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
 | E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
 | E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
@@ -1095,3 +1097,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.5 | Relecture de la présentation avec la même règle qu'à la première ouverture (#514) : E3462 étendu. |
 | 28/12/2026 | v3.3.6 | Chercher un lieu sans réseau depuis une idée sans jour (#520) : E520 nouveau (échoue avec l’ancien code) ; E330, E327 et unitaires rejoués. |
 | 28/12/2026 | v3.3.7 | Ordre de Résas & infos (#526) : U526, E526 nouveaux (échouent avec l'ancien tri) ; E7, E472 et unitaires rejoués. |
+| 28/12/2026 | v3.3.8 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |

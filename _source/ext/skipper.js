@@ -41,7 +41,11 @@ function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   o.star=fd.get("star")?1:0;const ph=fd.get("ph");o.ph=ph==="url"?String(fd.get("phu")||"").trim():ph;o._day=fd.get("day");return o}
 function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;delete o._day;delete o.id;
   if(!o.name){toast("Il faut un nom");return}
-  const A=ACT_T.includes(o.type),keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
+  const A=ACT_T.includes(o.type);
+  /* adresses tapées à la main : gardées telles que les filtres les reliront, ou refusées avec un message (#385) */
+  if(!A&&o.type!=="resto"){const u=lienSaisi(o.navily);if(u===null){lienRefuse($("edF").elements.navily);return}o.navily=u}
+  if(o.ph&&!PH[o.ph]&&!PHOTOS[o.ph]){const u=lienSaisi(o.ph);if(u===null){lienRefuse($("edF").elements.phu);return}o.ph=u}
+  const keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
   const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
   if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
   const intacte=jour&&jour.base===dayKey(jour.id); /* avant mes écritures : personne d'autre n'a touché à la journée ouverte (#159) */

@@ -1866,6 +1866,19 @@ test('U380 lien d\'idée avec une apostrophe : gardé en %27 ; le reste toujours
   assert.equal(C.morceauxLiens('Lien : ' + url("https://x.fr/l'eau")).filter(m => m[1])[0][0], 'https://x.fr/l%27eau');
 });
 
+test('U385 adresse saisie à la main : « Https:// » reconnu, ce qui serait jeté à la lecture est signalé (#385)', () => {
+  for (const [s, attendu] of [['Https://x.fr/a', 'https://x.fr/a'], ['HTTP://x.fr', 'https://x.fr'], ['http://x.fr', 'https://x.fr'], ['x.fr/a', 'https://x.fr/a'],
+    ['  https://x.fr  ', 'https://x.fr'], ['https://Https://x.fr', 'https://x.fr'], ["Https://navily.com/l'anse", 'https://navily.com/l%27anse'], ['', ''], ['   ', ''], [undefined, '']])
+    assert.equal(C.lienSaisi(s), attendu, String(s));
+  for (const s of ['x.fr/a b', 'https://x.fr/"a"', 'x.fr/<b>', 'x.fr/`', 'x.fr/a\\b', 'https://']) assert.equal(C.lienSaisi(s), null, s);
+  /* les réservations gardent tout ce qui est tapé, seul le début est remis d'aplomb */
+  assert.equal(C.avecHttps('Https://x.fr/a b'), 'https://x.fr/a b');
+  assert.equal(C.avecHttps(''), '');
+  const nav = u => C.cleanProg({ a: { navily: u } }).a.navily;
+  assert.equal(nav("https://www.navily.com/fr/mouillage/l'anse"), 'https://www.navily.com/fr/mouillage/l%27anse');
+  assert.equal(nav('http://x.fr'), '');
+});
+
 /* ---------- journal regroupé (#393) et « Nouveau dans l'appli » (#392) ---------- */
 const JG = [{ de: '2.10.0', titre: 'B', lignes: ['b1', 'b2', 'b3', 'b4'] }, { de: '2.3.0', titre: 'A', lignes: ['a'] }, { de: '1.0', titre: 'Z', lignes: ['z'] }];
 const JC = '## 2.10.1 · x\n- neuf\n## 2.10.0 · x\n## 2.9.5 · x\n- vieux\n## 2.3.0 · x\n## 1.15 · x\n## 1.0 · x\n- début';

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.1
 
+## 3.3.8 · 28/12
+- Liens saisis : « Https:// » avec une majuscule est reconnu, un lien Navily avec une apostrophe reste, et une adresse impossible à garder est signalée au lieu de disparaître.
+
 ## 3.3.7 · 28/12
 - Résas & infos : les lignes sans date viennent après les lignes datées, et non plus en tête.
 
