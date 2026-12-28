@@ -14,19 +14,21 @@ async function vyQuiEcrit(v,L){const B=vyBase();if(!B||!navigator.onLine)return;
   if(JSON.stringify(avant)!==JSON.stringify(l))await voyAppel(B.lot(v,[["equipage","acces",{l}]]))}
 function vyQuiHtml(){const v=VYE.v,P=VYE.plus;if(!v||!P)return"";const L=P.qui;
   const ligne=(x)=>'<li><span>'+VY_STATUT[x.s][0]+' '+esc(x.n||"Une personne")+'</span><em>'+VY_STATUT[x.s][1]+'</em></li>';
-  return'<h1>Qui a accès</h1><h2>'+esc(v.fiche.titre)+'</h2>'+(L===null?'<p class="hint2" role="status">'+(navigator.onLine?"Je lis la liste…":"La liste demande du réseau.")+'</p>':
+  return'<h1>Qui a accès</h1><h2>'+esc(v.fiche.titre)+'</h2>'+(L===null?'<p class="hint2" role="status">'+(!navigator.onLine?"La liste demande du réseau.":P.lue?"La liste n'est pas encore disponible. Elle apparaît dès que le skipper ouvre ce voyage.":"Je lis la liste…")+'</p>':
     '<ul class="vyacc">'+ligne({s:"skipper",n:"Le skipper"})+L.map(ligne).join("")+'</ul>'+(navigator.onLine?"":'<p class="hint2">Dernière liste lue. Les changements demandent du réseau.</p>'))+
     '<p class="hint2">⛵ Équipier : lit, ajoute ses photos et ses notes. 👀 Invité : lit seulement, et peut faire retirer une photo où cette personne figure. Les adresses ne sont montrées à personne.</p>'}
 
 /* ---------- chargement ---------- appelé après chaque dessin du voyage : une seule lecture par voyage ouvert */
 function vyPlusVoir(){const v=VYE.v;if(!v||VYE.plus&&VYE.plus.v===v.id&&!(VYE.plus.album===null&&!VYE.plus.tente&&navigator.onLine))return;
-  const P=VYE.plus={v:v.id,statut:VY_ST[v.id]||"",qui:VY_QUI[v.id]||null,album:null,tente:false,form:false,msg:"",occupe:false};
+  const P=VYE.plus={v:v.id,statut:VY_ST[v.id]||v.statut||"",qui:VY_QUI[v.id]||null,album:null,tente:false,form:false,msg:"",occupe:false};
   vyPlusLit(P,v)}
 async function vyPlusLit(P,v){const B=vyBase();if(!B||!navigator.onLine)return;P.tente=true;
   const essaie=async f=>{try{await f()}catch(_){/* refus ou panne : l'écran dit ce qu'il n'a pas pu lire */}};
-  await essaie(async()=>{if(!v.mien){P.statut=VY_ST[v.id]=await voyAppel(B.monStatut(v.id))}});
-  await essaie(async()=>{const d=(await voyAppel(B.dossier(v.id,"equipage"))).find(x=>x.id==="acces"),l=v.mien?voyQui(await voyAppel(B.tousAcces()),v.id):voyQuiNet(d);
-    P.qui=VY_QUI[v.id]=l});
+  await essaie(async()=>{if(!v.mien){P.statut=v.statut=VY_ST[v.id]=await voyAppel(B.monStatut(v.id));await vyGNote(v.id,P.statut)}});
+  await essaie(async()=>{const d=(await voyAppel(B.dossier(v.id,"equipage"))).find(x=>x.id==="acces"),T=v.mien?await voyAppel(B.tousAcces()):null,l=T?voyQui(T,v.id):voyQuiNet(d,true);
+    /* le propriétaire remet la liste à jour en ouvrant son voyage : les accès d'avant la 3.2 y entrent */
+    if(T&&v.fiche.etat==="complet"&&!v.copie&&(d||l.length))await vyQuiEcrit(v.id,T);
+    P.qui=l;P.lue=true;if(l)VY_QUI[v.id]=l});
   await essaie(async()=>{const c=(await voyAppel(B.dossier(v.id,"equipage"))).find(x=>x.id==="album");
     if(!c){P.album="";return}
     const k=(await voyAppel(B.dossier(v.id,"cle"))).find(x=>x.id==="album");P.album=await albumOuvre(c,k)});

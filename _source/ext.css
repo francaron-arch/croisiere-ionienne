@@ -835,7 +835,8 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 @media(orientation:landscape) and (max-height:340px){#splash .sbt>.cta{white-space:normal;font-size:14px;line-height:1.15}#splash .sbt>.cta span{white-space:normal}}
 
 /* à la manœuvre (#240) */
-.manmer{display:block;width:100%;max-height:52vh;margin:8px 0;border-radius:14px;background:#bfe3f2}
-.manlevs{display:flex;gap:10px}.manlev{flex:1;display:flex;flex-direction:column;gap:6px;text-align:center}
-.manlev .btn{min-height:48px}.manlev .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.manmer{display:block;width:100%;height:calc(100vh - 500px);height:calc(100dvh - 500px);min-height:110px;max-height:52vh;margin:8px 0;border-radius:14px;background:#bfe3f2}
+.manlevs{display:flex;gap:10px}.manlev{flex:1;display:flex;flex-direction:column;gap:4px;text-align:center}
+#crB .manh{margin:6px 0 4px}#crB .manmer+.manlevs{margin-top:0}#crB .note[role=status]{margin:0}
+.manlev .btn{min-height:44px;margin:0}.manlev .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .note.manok{border-color:#1f7a52}

@@ -1029,7 +1029,9 @@ function manCoins(s){const a=s.h*Math.PI/180,f=[Math.sin(a),-Math.cos(a)],d=[Mat
 /* "" en route ; "voisin", "quai" (arrivé trop vite), "large" (sorti) ; "ok" : arrière dans la place, droit, moteurs
    coupés et presque arrêté */
 function manFin(s){const C=manCoins(s);
-  if(C.some(([x,y])=>MAN_VOISINS.some(([x1,y1,x2,y2])=>x>x1&&x<x2&&y>y1&&y<y2)))return"voisin";
+  /* un coin de ma coque chez le voisin, ou un coin du voisin dans ma coque */
+  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<11.5&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<7};
+  if(MAN_VOISINS.some(([x1,y1,x2,y2])=>C.some(([x,y])=>x>x1&&x<x2&&y>y1&&y<y2)||[[x1,y1],[x2,y1],[x1,y2],[x2,y2]].some(([x,y])=>dedans(x,y))))return"voisin";
   const bas=Math.max(...C.map(c=>c[1]));
   if(bas>134&&Math.abs(s.v)>2||bas>137)return"quai";
   if(C.some(([x,y])=>x<0||x>100||y<0))return"large";

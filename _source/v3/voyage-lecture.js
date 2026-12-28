@@ -158,7 +158,9 @@ function vyTextesHtml(L){return L.length?'<section class="vyet vytx">'+L.map(t=>
 
 /* ---------- gestes dans un voyage ---------- */
 function vyClicVoyage(a,t){const id=t.dataset.id;
-  if(a==="ong"){const h=vyHaut();VYE.ong=id==="jours"?"":id;if(h.vue==="voyage"){vyDessine();$("vyP").scrollTop=0}else history.back();return}
+  if(a==="ong"){const h=vyHaut();VYE.ong=id==="jours"?"":id;/* depuis une journée ou sa carte : on remonte jusqu'au voyage en une fois */
+    if(h.vue!=="voyage"){while(VYE.pile.length>1&&vyHaut().vue!=="voyage")VYE.pile.pop();vyCarteOte()}
+    vyDessine();syncHist();$("vyP").scrollTop=0;return}
   if(a==="jour"){if(!VYE.v)return;const h=vyHaut();
     /* d'un jour à l'autre par la frise : on reste au même niveau, « retour » revient au voyage */
     if(h.vue==="jour"){h.d=id;vyDessine();$("vyP").scrollTop=0}else vyVa({vue:"jour",d:id})}

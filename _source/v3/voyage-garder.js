@@ -37,7 +37,7 @@ async function vyCompteVu(uid){if(!LS.get("ion27:vyc")||vyCompteCle()===uid)retu
 function vyGRelit(uid,r){if(!r||r.f!==VYGF||typeof r.id!=="string")return null;const fiche=cleanVFiche(r.fiche);if(!fiche||fiche.etat!=="complet")return null;delete fiche.proprio;
   const l=o=>Object.keys(o||{}).map(k=>Object.assign({},o[k],{id:k})),mien=r.mien===true;
   const bateau=fiche.bat&&r.bateau?cleanBat(r.bateau):null;
-  return{id:r.id,uid,mien,copie:true,fiche,bateau:bateau&&bateau.v===fiche.bat.v?bateau:null,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),textes:cleanVTextes(r.textes,fiche),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
+  return{id:r.id,uid,mien,copie:true,statut:r.statut==="invite"?"invite":"",fiche,bateau:bateau&&bateau.v===fiche.bat.v?bateau:null,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),textes:cleanVTextes(r.textes,fiche),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
 async function vyCopies(){const uid=vyCompteCle();if(!uid)return[];
   try{return(await vyGFais("readonly",o=>o("voyages").getAll(vyGPlage(uid+"/")))).map(r=>vyGRelit(uid,r)).filter(Boolean)}catch(_){return[]}}
 async function vyCopieLire(id){const uid=vyCompteCle();if(!uid)return null;
@@ -49,7 +49,10 @@ async function vyCopieImage(v,p){const uid=vyCompteCle();if(!uid||!p||(v.uid&&v.
 /* ---------- tenir à jour ----------
    v vient d'être lu sur le serveur : si ce voyage est gardé, la copie le suit. Une photo retirée, fermée ou changée en
    sort aussitôt ; une nouvelle compte comme manquante. */
-const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,textes:v.textes||[],photos:v.photos,bateau:v.bateau||null,quand:Date.now()});
+const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,textes:v.textes||[],photos:v.photos,bateau:v.bateau||null,statut:v.statut||VY_ST[v.id]||"",quand:Date.now()});
+/* le statut « Invité » reste avec la copie : sans réseau, pas de bouton d'ajout non plus (#483) */
+async function vyGNote(id,statut){const uid=vyCompteCle();if(!uid)return;const k=uid+"/"+id;
+  try{await vyGFais("readwrite",o=>{const g=o("voyages").get(k);g.onsuccess=()=>{if(g.result)o("voyages").put(Object.assign(g.result,{statut}),k)}})}catch(_){/* pas de copie */}}
 /* le bateau (ticket 488) se garde avec le voyage : son texte dans la fiche rangée, ses photos avec les autres,
    sous la version du bateau en guise d'empreinte. Un bateau remplacé ou retiré sort de la copie comme une photo. */
 const vyGToutes=(photos,b)=>photos.concat(b?b.photos.map(p=>({id:p.id,src:b.v,bat:true})):[]);

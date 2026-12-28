@@ -142,6 +142,9 @@ export function accesVoyages(o){
       catch(e){/* déjà désignée PAR MOI : la base refuse de réécrire la fiche, et c'est très bien */
         if(!interdit(e))throw e;const f=await un("acces/"+id);if(!f||f.p!==moi)throw e}
       return id},
+    /* Changer le statut d'un accès que j'ai donné : seul ce champ (et le prénom) peut changer. */
+    async changerStatut(id,s){if(typeof id!=="string"||!nom(id)||!ici(id.split("_")[0]))return refus();
+      await ecrire(tx=>tx.update(at("acces/"+id),{s:s==="invite"?"invite":"equipier"}));return true},
     /* Mon statut sur un voyage où l'on m'a désigné (#483). */
     async monStatut(v){if(!u()||!mel())throw{code:"unauthenticated"};const x=tout(await tard(getDocsFromServer(mienne()))).find(a=>a.v===v);if(!x)return refus();return x.s==="invite"?"invite":"equipier"},
     /* Retirer. Le nom de la fiche commence par le voyage : la recette ne retire que sur un voyage « rec- ».

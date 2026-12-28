@@ -119,6 +119,7 @@ function vyMemoire(o){
     /* accès à un voyage : lus et retirés par son propriétaire */
     async acces(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();
       return Object.keys(db.acces).filter(id=>db.acces[id].v===v&&db.acces[id].p===moi.uid).map(id=>({id,a:db.acces[id].a,s:db.acces[id].s||"equipier",n:db.acces[id].n||""}))},
+    async changerStatut(id,s){const r=reseau()||panne();if(r)return r;const a=db.acces[id];if(!a||a.p!==moi.uid)return refus();ecrits++;a.s=s==="invite"?"invite":"equipier";return fait()},
     async monStatut(v){const r=reseau();if(r)return r;const x=Object.values(db.acces).find(a=>a.v===v&&a.a===moi.mel);return x?(x.s==="invite"?"invite":"equipier"):refus()},
     async retirerAcces(id){const r=reseau()||panne();if(r)return r;const a=db.acces[id];
       if(!a||a.p!==moi.uid)return refus();ecrits++;delete db.acces[id];return fait()},

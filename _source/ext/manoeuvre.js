@@ -12,9 +12,9 @@ const manT2=s=>"translate("+s.x.toFixed(2)+" "+s.y.toFixed(2)+") rotate("+s.h.to
 function manPose(){const b=$("manB");if(b){b.setAttribute("transform",manT2(MAN.s));b.man=MAN.s}} /* b.man : l'état du bateau, lu par les essais */
 function manHtml(){const s=MAN.s,f=MAN.fin,
   lev=(c,nom)=>'<div class="manlev" role="group" aria-label="Moteur '+nom+'"><b>'+nom+'</b>'+[[1,"▲ Avant"],[0,"● Point mort"],[-1,"▼ Arrière"]].map(([v,l])=>'<button type="button" class="btn s" data-man="'+c+v+'" aria-pressed="'+(s[c]===v)+'"'+(f?" disabled":"")+'>'+l+'</button>').join("")+'</div>';
-  const txt={"":"Amène l'arrière du bateau dans la place, puis arrête-toi.",voisin:"Tu as touché le bateau voisin. Au port, on s'approche tout doucement.",quai:"Tu as cogné le quai. Coupe les moteurs avant d'arriver.",
+  const txt={"":"Recule dans la place, puis arrête-toi.",voisin:"Tu as touché le bateau voisin. Au port, on s'approche tout doucement.",quai:"Tu as cogné le quai. Coupe les moteurs avant d'arriver.",
     large:"Tu es sorti du port.",ok:"Geste fait. À bord, fais-toi montrer : le vent et l'amarre changent tout."}[f];
-  return'<button class="btn s sm" data-man="quit">← Le jeu</button><h3>Arriver au quai en marche arrière</h3><p class="note'+(f==="ok"?" manok":"")+'" role="status">'+txt+'</p>'+
+  return'<button class="btn s sm" data-man="quit">← Le jeu</button><h3 class="manh">Arriver au quai</h3><p class="note'+(f==="ok"?" manok":"")+'" role="status">'+txt+'</p>'+
     '<svg class="manmer" viewBox="0 0 100 140" role="img" aria-label="Le port vu du dessus"><rect width="100" height="140" class="vymer" fill="#bfe3f2"/>'+
     '<rect y="134" width="100" height="6" fill="#8d8173"/><rect x="38" y="122" width="24" height="12" fill="none" stroke="#1f7a52" stroke-width=".8" stroke-dasharray="2 2"/>'+
     MAN_VOISINS.map(([x,y,x2,y2])=>'<rect x="'+x+'" y="'+y+'" width="'+(x2-x)+'" height="'+(y2-y)+'" rx="7" fill="#c9c2b4" stroke="#6b6458"/>').join("")+

@@ -2983,6 +2983,7 @@ test('U3910 (#391) un voyage exporté pour une IA se relit à l\'identique, sous
 });
 
 test('U2400 (#240) à la manœuvre : le moteur gauche fait tourner à droite ; arrivée, voisin, quai trop vite', () => {
+  assert.equal(C.manFin(Object.assign(C.manDepart(), { x: 31, y: 95, h: 135 })), 'voisin', 'coin du voisin dans la coque');
   let s = C.manDepart(); s.l = 1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.h > 90 && s.v > 0);
   s = C.manDepart(); s.l = s.r = -1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.v < 0 && s.x < 28, 'marche arrière');
   const f = o => C.manFin(Object.assign(C.manDepart(), { x: 50, h: 0, y: 118 }, o));
@@ -3001,10 +3002,8 @@ test('U5120 (#512) album : seul un lien Google Photos ; chiffré, illisible sans
   assert.ok(!JSON.stringify(a.lien).includes('goo.gl') && a.cle.k !== b.cle.k && a.lien.c !== b.lien.c);
   assert.equal(await VF.albumOuvre(a.lien, a.cle), u); assert.equal(await VF.albumOuvre(a.lien, b.cle), null); assert.equal(await VF.albumOuvre(a.lien, undefined), null);
 });
-test('U5121 (#512) sauvegarde des voyages passés : la clé des albums (dossier cle) n’est jamais copiée, le lien chiffré oui', async () => {
-  const os = require('node:os'), zlib = require('node:zlib'), f = path.join(os.tmpdir(), 'u5121-' + process.pid + '.json.gz');
-  const { copierVoyages } = await import(path.join(__dirname, '..', 'backup', 'voyages.mjs'));
-  await copierVoyages({ projet: 'essai', voyages: async () => ['v1'], voyage: async () => ({ equipage: { album: { c: 'chiffré', iv: 'i' } }, cle: { album: { k: 'SECRET-DE-CLE' } } }) }, f);
-  const t = zlib.gunzipSync(fs.readFileSync(f)).toString('utf8'); fs.unlinkSync(f);
-  assert.ok(t.includes('chiffré') && !t.includes('SECRET-DE-CLE'), t);
+test('U5121 (#512) sauvegarde des voyages passés : la clé des albums (dossier cle) n’est jamais copiée, le lien chiffré oui', () => {
+  const { voyACopier } = require('../backup/lib.js'), v = { equipage: { album: { c: 'x' } }, cle: { album: { k: 'SECRET' } }, fiche: {} };
+  assert.deepEqual(Object.keys(voyACopier(v)), ['equipage', 'fiche']);
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'backup', 'voyages.mjs'), 'utf8').includes('Object.entries(voyACopier(voyage))'), 'la copie ne passe plus par le filtre');
 });

@@ -265,7 +265,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.proprio == request.auth.uid
         // ni pendant ni après un effacement : cet accès revivrait si le voyage était importé de nouveau
         && !(get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.get('etat', '') in ['retrait', 'retire']);
-      allow update: if false;
+      // Le propriétaire change le statut ou le prénom, rien d'autre (#483) : l'accès n'est jamais retiré pour cela.
+      allow update: if signed() && resource.data.p == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s', 'n'])
+        && request.resource.data.diff(resource.data).affectedKeys().size() > 0
+        && request.resource.data.get('s', 'equipier') in ['equipier', 'invite']
+        && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40;
       allow delete: if signed() && resource.data.p == request.auth.uid;
     }
     // UN VOYAGE PASSÉ (ou un voyage passé en historique, recopié ici par l'appli du propriétaire).

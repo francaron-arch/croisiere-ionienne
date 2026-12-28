@@ -5087,6 +5087,9 @@ T('E2400', 'À la manœuvre : les deux moteurs pilotent le bateau ; choc dit, «
   const p = await page({ width: 320, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'jeu');
   const va = async s => { await p.$eval('#crB [data-man="' + s + '"]', e => e.click()); await sleep(200); };
   await va('go'); const pos = () => p.$eval('#manB', e => e.getAttribute('transform')); const d = await pos(); await noOverflow(p, 'manœuvre');
+  /* les deux moteurs se touchent du doigt sans faire défiler */
+  await shot(p, 'E2400_petit');
+  ok(await p.$$eval('.manlev button', L => L.length === 6 && L.every(b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; })), 'un bouton moteur est caché');
   await va('l1'); await sleep(1200); ok((await pos()) !== d, 'le bateau ne bouge pas');
   await p.$eval('#manB', e => { Object.assign(e.man, { x: 34, y: 118, h: 0, v: 0, w: 0, l: 0, r: 0 }); }); await sleep(400);
   ok(/bateau voisin/.test(await txt(p, '#crB')), 'choc non dit'); await va('go');

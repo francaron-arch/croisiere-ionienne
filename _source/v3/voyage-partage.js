@@ -31,16 +31,18 @@ async function vyPaFais(f,vrai){const P=VYE.pa,B=vyBase(),h=vyHaut();if(!P||P.oc
   P.occupe=false;if(VYE.pa===P)vyPaDessine();return bon}
 const vyPaDonne=(v,a,s,n)=>vyPaFais(async(B,L)=>{const id=await B.designer(v,a,s,n),R=L.some(x=>x.v===v&&x.a===a)?L:L.concat([{id,v,a,s,n}]);await vyPaQui(v,R);return R},L=>L.some(x=>x.v===v&&x.a===a));
 const vyPaOte=x=>vyPaFais(async(B,L)=>{await B.retirerAcces(x.id);const R=L.filter(y=>y.id!==x.id);await vyPaQui(x.v,R);return R},L=>!L.some(y=>y.id===x.id));
-/* changer de statut : la base ne réécrit pas un accès, on le retire puis on le redonne */
-const vyPaStatut=(x,s)=>vyPaFais(async(B,L)=>{await B.retirerAcces(x.id);await B.designer(x.v,x.a,s,x.n);const R=L.map(y=>y.id===x.id?Object.assign({},y,{s}):y);await vyPaQui(x.v,R);return R},L=>L.some(y=>y.id===x.id&&y.s===s));
+/* changer de statut : en un seul envoi, la personne ne perd jamais son accès en route */
+const vyPaStatut=(x,s)=>vyPaFais(async(B,L)=>{await B.changerStatut(x.id,s);const R=L.map(y=>y.id===x.id?Object.assign({},y,{s}):y);await vyPaQui(x.v,R);return R},L=>L.some(y=>y.id===x.id&&y.s===s));
 /* la liste des prénoms suit ; ratée, l'accès reste bon et elle sera réécrite à la prochaine ouverture de « Partager » */
 async function vyPaQui(v,L){try{await vyQuiEcrit(v,L)}catch(_){/* rattrapée plus tard */}VYE.plus=null}
-/* statut et prénom d'une personne déjà connue sur un autre voyage, sinon « Invité » (#483) */
-function vyPaConnu(P,a){const x=(P.tous||[]).find(y=>y.a===a);return{s:x?x.s:P.statut||"invite",n:x&&x.n||P.prenom||""}}
+/* « Partager » a le choix à l'écran : il l'emporte toujours. « Par personne » n'en a pas : la personne garde le statut
+   qu'elle a ailleurs, sinon « Invité » (#483). */
+function vyPaChoix(P,a){const x=(P.tous||[]).find(y=>y.a===a),ecran=(vyHaut()||{}).vue==="partage";
+  return{s:ecran?P.statut||"invite":x?voyStatut(x.s):"invite",n:ecran&&P.prenom||x&&x.n||""}}
 /* Donner un accès. Première personne d'un voyage : d'abord le rappel de prévenir celles qu'on voit sur les photos. */
 async function vyPaVeut(v,a,prevenu,q){const P=VYE.pa;if(!P||P.occupe||!P.tous)return;P.msg="";
-  q=q||vyPaConnu(P,a);if(!prevenu&&!P.tous.some(x=>x.v===v)){P.demande={v,a,q};vyPaDessine();return}
-  P.demande=null;P.remis=null;if(await vyPaDonne(v,a,q.s,q.n)&&VYE.pa===P&&P.saisie.trim().toLowerCase()===a){P.saisie="";P.prenom="";vyPaDessine()}}
+  q=q||vyPaChoix(P,a);if(!prevenu&&!P.tous.some(x=>x.v===v)){P.demande={v,a,q};vyPaDessine();return}
+  P.demande=null;P.remis=null;if(await vyPaDonne(v,a,q.s,q.n)&&VYE.pa===P&&P.saisie.trim().toLowerCase()===a){P.saisie="";P.prenom="";P.statut="";vyPaDessine()}}
 const vyPaRappel=P=>P.demande?'<div class="vyrt vyrap" role="alertdialog" aria-label="Avant de partager"><p><b>Avant de partager.</b> As-tu prévenu les personnes que l\'on voit sur les photos, enfants compris ? Chacune pourra faire retirer une photo d\'elle.</p><button class="btn skm sm" data-vy="pa-prev"'+(P.occupe?" disabled":"")+'>C\'est fait, donner l\'accès</button> <button class="btn s sm" data-vy="pa-plus">Pas encore</button></div>':"";
 /* champ d'adresse, partagé par « Partager » et « Par personne » */
 const vyPaChamp=(P,bouton)=>'<p class="vymel"><label for="vyMel">Adresse Google de la personne</label><input id="vyMel" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" value="'+esc(P.saisie)+'"><button class="btn skm sm" data-vy="pa-add"'+(P.occupe?" disabled":"")+'>'+bouton+'</button></p>'+

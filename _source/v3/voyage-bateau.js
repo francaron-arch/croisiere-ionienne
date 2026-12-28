@@ -81,6 +81,7 @@ function btImpHtml(I){const v=VYE.v;
 /* le texte rendu par une IA (#391) : la page sans photos, par le même filtre */
 function btPaquetTexte(t){const j=voyTexteObjet(t);if(j.erreur)return j;j.o.photos=[];const f=batFiltre(j.o);return f.ok?{b:f.b,lire:null}:{erreur:f.erreur}}
 function btExporte(){const b=BT.b;if(!b||!btGere())return;
+  if(!confirm("Ce que tu donnes à ton IA part chez son éditeur. Continuer ?"))return;
   vyTelecharge("bateau-pour-ia.txt",["PAGE D'UN BATEAU, format 1. Modifie-la, ou écris celle d'un autre bateau au même format.",
     "Règles : réponds par UN SEUL bloc JSON complet. Ni lien, ni adresse e-mail dans les textes. N'invente aucune mesure.","",
     JSON.stringify({format:1,nom:b.nom,modele:b.modele,blocs:b.blocs,annonce:b.annonce,photos:[]},null,1)].join("\n"))}

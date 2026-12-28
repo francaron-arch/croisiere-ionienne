@@ -349,6 +349,10 @@ await deleteDoc(at(pr, aj + ami.uid + '_00'));
   assert.ok(await lire(proche, vp + '/cle/album'), 'clé lue par la personne désignée');
   await denied(setDoc(at(proche, vp + '/cle/album'), { k: 'B' }), 'clé écrite par un désigné');
   for (const [q, x] of Object.entries(tous)) if (x !== pr) await denied(getDoc(at(x, vp + '/cle/album')), 'clé d’album lue par : ' + q);
+  await denied(updateDoc(at(proche, acc(V, PRO)), { s: 'equipier' }), 'invité qui se promeut');
+  await denied(updateDoc(at(pr, acc(V, PRO)), { a: AMI }), 'adresse changée sur un accès');
+  await denied(updateDoc(at(pr, acc(V, PRO)), { s: 'skipper' }), 'statut inconnu par mise à jour');
+  await updateDoc(at(pr, acc(V, PRO)), { s: 'equipier' }); await setDoc(at(proche, aj + proche.uid + '_00'), ajout(proche)); await deleteDoc(at(pr, aj + proche.uid + '_00'));
   await deleteDoc(at(pr, acc(V, PRO))); await denied(getDoc(at(proche, vp + '/cle/album')), 'clé lue après retrait de l’accès');
   await deleteDoc(at(pr, vp + '/cle/album')); await deleteDoc(at(pr, vp + '/equipage/album')); await deleteDoc(at(pr, vp + '/equipage/acces')); }
 console.log('B36 ajouts des personnes désignées : OK');

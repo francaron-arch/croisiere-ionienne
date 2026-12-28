@@ -678,6 +678,10 @@ T('E4830', 'Statuts : « Invité » proposé avec le prénom ; la personne dési
   const t = await txt(d, '#vyB'); ok(/Camille/.test(t) && /Invité/.test(t) && /Skipper/.test(t) && !/@/.test(t), 'Qui a accès : ' + t); await shot(d, 'E4830-qui'); await sansDebord(d, 'qui a accès');
   await clic(p, '[data-vy="pa-st"]', 800); E = await etat(p); a = E.acces[id + '_camille@example.com']; ok(a.s === 'equipier' && a.n === 'Camille', 'statut pas changé : ' + JSON.stringify(a));
   const e = await page(); await dansVoyage(e, moi, E); await attend(e, () => VYT.E.plus && VYT.E.plus.statut === 'equipier' && !!document.querySelector('#vyB [data-vy="ajout"]'), 'équipier sans bouton d\'ajout', 8000);
+  /* le choix de l'écran l'emporte sur le statut que la personne a sur un autre voyage */
+  const E2 = await etat(p); E2.acces['rec-autre_camille@example.com'] = { v: 'rec-autre', a: 'camille@example.com', p: SK.uid, s: 'equipier', n: 'Camille' }; delete E2.acces[id + '_camille@example.com'];
+  const q = await page(); await dansVoyage(q, SK, E2); await clic(q, '#vyB .vyong [data-id="gerer"]', 200); await clic(q, '#vyB [data-vy="partage"]', 600); await saisit(q, 'camille@example.com'); await clic(q, '[data-vy="pa-add"]', 300); if (await has(q, '[data-vy="pa-prev"]')) await clic(q, '[data-vy="pa-prev"]', 800);
+  a = (await etat(q)).acces[id + '_camille@example.com']; ok(a && a.s === 'invite' && a.n === 'Camille', 'statut de l\'écran ignoré : ' + JSON.stringify(a));
   return p;
 });
 T('E5120', 'Album Google Photos : lien refusé s\'il n\'en est pas un, chiffré en base, ouvert par la personne désignée, réseau demandé hors ligne (#512)', async () => {
