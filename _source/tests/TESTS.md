@@ -429,6 +429,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E340 | Carnet : liseré doré et ⚓ sur les boutons que seul le skipper a, aucun chez l'équipier (#340) | auto |
 | E371 | Carnet : proposition publiée ailleurs pendant sa correction, « Enregistrer » prend le repère du skipper, saisie gardée (#371) | auto |
 | E372 | Rubriques « À bord » : noms entiers à 320, 360, 390 et 412 points, avec 0, 1, 3 ou 21 à relire, sans se toucher ni passer sous la pastille ; rubriques de l’équipage non rognées à 320 (#372) | auto |
+| E377 | Fin d'épreuve sans prénom : « Épreuve réussie », ni badge ni super badge ; le badge suit sur la fiche au choix du prénom (#377) | auto |
 | E3155 | Carnet à 100 photos : rien de dessiné fermé, une photo par jour en semaine (#315) | auto |
 | E3156 | Carnet : feuille d'ajout rangée sans rien perdre, « retour » après un ajout, météo saisie qui suit, propositions bornées (#315) | auto |
 | E3157 | Carnet : graphe de la semaine, matin midi soir, « pas de relevé », correction par fusion (#315) | auto |
@@ -552,6 +553,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E473 | Carnet : frise sur une ligne, météo manquante en tiret expliqué une fois, plus de « Bon vent ! » (#473) | auto |
 | E476 | « Retirer du programme » dernier bouton ; menu Skipper en trois groupes ; rien pour un équipier (#476) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
+| E326 | Carte couchée (667×375, 640×360, 740×350, 568×320) : recherche autour d'un point, filtre et « Ma position » : chaque bouton se touche, chaque ligne des bandeaux se lit, aucune escale filtrée sous un bouton (#326) | auto |
+| E3261 | Les mêmes gestes debout (320×480, 360×500, 320×568, 390×710) et sur grand écran (950×700) (#326) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
 | E2750 | À bord : jour réel marqué et retrouvé, milles avec leur unité, « Nuit » ouvre la fiche ; rien hors croisière (#275) | auto |
 | E2751 | Programme modifié : accueil et jour concerné, « OK, vu », rien à la première visite, spot supprimé (#275) | auto |
@@ -1098,4 +1101,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.5 | Relecture de la présentation avec la même règle qu'à la première ouverture (#514) : E3462 étendu. |
 | 28/12/2026 | v3.3.6 | Chercher un lieu sans réseau depuis une idée sans jour (#520) : E520 nouveau (échoue avec l’ancien code) ; E330, E327 et unitaires rejoués. |
 | 28/12/2026 | v3.3.7 | Ordre de Résas & infos (#526) : U526, E526 nouveaux (échouent avec l'ancien tri) ; E7, E472 et unitaires rejoués. |
-| 28/12/2026 | v3.3.8 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |
+| 28/12/2026 | v3.3.8 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
+| 28/12/2026 | v3.3.9 | Badge tu sans prénom choisi (#377) : E377 nouveau (échoue avec l'ancien code) ; unitaires, E181, E236, E285, E178, E134, I8 et Q rejoués en local, le reste par GitHub. |
+| 28/12/2026 | v3.3.9 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |

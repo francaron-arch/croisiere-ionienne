@@ -13,8 +13,9 @@ function ob(){if(desk())return 0;const[,H]=size();return Math.min(H*.76,dock.get
 /* Hauteur de carte vraiment visible au-dessus des cartes : [marge du haut, hauteur utile]. Sur un petit
    écran la marge se réduit, sinon une partie du parcours passerait sous les cartes. */
 function freeH(){const free=size()[1]-ob(),top=free<260?free*.08:50;return[top,Math.max(60,free-top-(free<260?14:6))]}
-function fitPts(pts,pad){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{const q=P(p[0],p[1]);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});
-  const[W]=size(),[top,Ha]=freeH(),w=x1-x0+2*pad,h=y1-y0+2*pad,s=Math.max(w/(W-20),h/Ha);return{x:(x0+x1)/2-W*s/2,y:(y0+y1)/2-(Ha/2+top)*s,w:W*s}}
+/* haut : marge minimale en haut, en points d'écran, quand une rangée de boutons y est posée (#326) */
+function fitPts(pts,pad,haut=0){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{const q=P(p[0],p[1]);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});
+  const[W]=size(),[t0,H0]=freeH(),top=Math.max(t0,haut),Ha=Math.max(40,H0-(top-t0)),w=x1-x0+2*pad,h=y1-y0+2*pad,s=Math.max(w/(W-20),h/Ha);return{x:(x0+x1)/2-W*s/2,y:(y0+y1)/2-(Ha/2+top)*s,w:W*s}}
 function centerOn(la,lo,w){const[W,H]=size(),q=P(la,lo),k=w/W,Ha=H-ob(),sh=desk()&&$("sheet").classList.contains("on")?Math.min(520,innerWidth)/2:0;return{x:q[0]-(W/2-sh)*k,y:q[1]-(Ha/2+20)*k,w}}
 /* Le dézoom maximal tient compte de la hauteur réellement visible (le dock des cartes en cache une partie) :
    sinon, sur un petit écran, la largeur demandée par fitPts était rabotée et la semaine sortait du champ. */
