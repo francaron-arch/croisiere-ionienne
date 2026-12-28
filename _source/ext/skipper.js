@@ -28,12 +28,13 @@ function openEditor(id,draft){
    Ce qui est tapé suit dans le brouillon ; les cases qui disparaissent gardent leur valeur. La photo et son
    lien sont reposés tels quels : « Lien vers une image » sans lien, ou « Aucune », ne se devinent pas.
    Une photo du téléphone en préparation serait perdue : le type attend. */
-function typeChange(sel){if(!EDR||(sel.value==="resto")===(EDR.o.type==="resto"))return;
-  if($("edF").querySelector(".acts .btn:not(.s)").disabled){sel.value=EDR.o.type;toast("La photo se prépare : change le type juste après");return}
-  const e=$("edF").elements,ph=e.ph.value,phu=e.phu.value;
+function typeChange(sel){if(!EDR)return;const avant=EDR.choisi||EDR.o.type; /* rando, visite, point de vue : rien à redessiner, mais le choix se retient */
+  if((sel.value==="resto")===(EDR.o.type==="resto")){EDR.choisi=sel.value;return}
+  if($("edF").querySelector(".acts .btn:not(.s)").disabled){sel.value=avant;toast("La photo se prépare : change le type juste après");return}
+  const e=$("edF").elements,ph=e.ph.value,phu=e.phu.value,photos=[...e.ph.options];
   const d=readEditor(),{id,isNew,afterDay,fromIdea}=EDR,y=$("sheet").scrollTop;d.id=id;SALE=true;
   openEditor(isNew?null:id,d);Object.assign(EDR,{id,isNew,afterDay,fromIdea});
-  const n=$("edF").elements;n.ph.value=ph;n.phu.value=phu;n.ph.dispatchEvent(new Event("change"));
+  const n=$("edF").elements;photos.forEach(o=>{if(![...n.ph.options].some(x=>x.value===o.value))n.ph.add(new Option(o.text,o.value),1)});n.ph.value=ph;n.phu.value=phu;n.ph.dispatchEvent(new Event("change"));
   $("sheet").scrollTop=y;n.type.focus({preventScroll:true})}
 function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   ["type","lvl","near",...F_ACT.map(x=>x[0]),...F_NAV.map(x=>x[0])].forEach(k=>{if(f.elements[k])o[k]=String(fd.get(k)||"").trim()});
