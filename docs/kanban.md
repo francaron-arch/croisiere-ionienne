@@ -1,6 +1,6 @@
 # Le kanban
 
-État au 26/12/2026.
+État au 28/12/2026.
 
 Le kanban est le **tableau de suivi** : une page privée, fabriquée à partir des tickets (une fiche par demande). On ne la modifie pas à la main. Elle n'est pas en direct : elle suit les changements quelques minutes après. Les règles exactes sont dans [tickets.md](../.claude/rules/tickets.md).
 
