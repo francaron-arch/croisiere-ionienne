@@ -1,0 +1,11 @@
+/* Entrée avec Google (#535) : pleine page, sous le bouton « Urgences ». */
+#porte{position:fixed;inset:0;z-index:58;background:var(--bg);color:var(--ink);display:none;flex-direction:column;gap:14px;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 70px) 22px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#porte.on{display:flex}html.aporte #urgTop{display:block;z-index:59}html.aporte #accB{display:none!important}
+#porte h2{font-family:var(--fh);font-size:27px;line-height:1.15;margin:0}
+#porte ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}#porte li{display:flex;gap:14px;align-items:center}
+#porte li i{width:44px;height:44px;border-radius:14px;background:var(--panel);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;flex:none}
+#porte li span{display:block;color:var(--muted);font-size:15px}#porte .pon{color:var(--muted);margin:0}
+#porte .pob{margin-top:auto;display:flex;flex-direction:column;gap:10px}#porte .pob .btn{min-height:52px;width:100%}
+#porte .btn.lnk{background:none;color:var(--muted);text-decoration:underline;min-height:40px}
+#porte .btn.pog{background:var(--navy);color:#fff}
+.popts{display:flex;gap:8px;justify-content:center;margin:0}.popts span{width:9px;height:9px;border-radius:5px;background:var(--line)}.popts span.ici{width:26px;background:var(--navy)}

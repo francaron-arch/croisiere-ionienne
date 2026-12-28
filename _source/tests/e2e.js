@@ -281,6 +281,59 @@ const fen = p => cls(p, '#whoM', 'on');
 /* présentation (#514) : « Suivant » jusqu'à la dernière page ; sans effet sur les autres fenêtres */
 async function passe(p) { for (let i = 0; i < 4 && await vis(p, '#presN'); i++) { await p.$eval('#presN', e => e.click()); await sleep(400); } }
 async function ferme(p) { await passe(p); await p.$eval('#whoX', e => e.click()); }
+/* entrée avec Google (#535) : la porte du faux Firebase, posée avant le chargement */
+async function porteOuvre(p, { porte = null, code = null, sk = false, wait = 2500, me = null } = {}) {
+  await p.goto('about:blank');
+  await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
+  await p.evaluate((porte, code, me) => { localStorage.clear(); localStorage.setItem('ion27:porte-essai', '1'); if (me) localStorage.setItem('ion27:me:demo', me);
+    localStorage.setItem('ion27db:demo', JSON.stringify(porte ? { porte: { etat: porte, code: '', membres: {}, bannis: {}, ...(code ? { code } : {}) } } : {})); }, porte, code, me);
+  await p.goto('about:blank');
+  await p.goto(BASE + '/index.html?local#k=demo' + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
+  await sleep(wait);
+}
+const po = (p, a) => p.$eval('#porte [data-po="' + a + '"]', e => e.click());
+const poOuverte = p => cls(p, '#porte', 'on');
+T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de voyage ; trois pages, pourquoi Google, puis le prénom', async () => {
+  const p = await page(); await porteOuvre(p, { porte: 'on', wait: 400 });
+  ok(await poOuverte(p), 'pas de première page tout de suite');
+  const t1 = await txt(p, '#porte'); ok(/Kairos/.test(t1) && /Le bon moment, le bon endroit, les bonnes personnes\./.test(t1) && !/Ionienne|Lagoon|catamaran/i.test(t1), 'page 1 : ' + t1);
+  await shot(p, 'E5351-page1'); await po(p, 'p2'); await po(p, 'p3'); await sleep(1500);
+  const t3 = await txt(p, '#porte'); ok(/Pourquoi Google/.test(t3) && /Continuer avec Google/.test(t3) && /Voir la démo/.test(t3), 'page 3 : ' + t3);
+  ok(await vis(p, '#urgTop'), '« Urgences » caché'); await shot(p, 'E5351-page3');
+  await po(p, 'google'); await sleep(3500);
+  ok(!(await poOuverte(p)), 'la porte reste fermée après Google');
+  ok(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).porte.membres).length === 1), 'pas inscrit');
+  ok((await p.$eval('#whoF input', e => e.value).catch(() => null)) === 'Camille', 'prénom non prérempli');
+  await shot(p, 'E5351-prenom'); return p;
+});
+T('E5352', 'Entrée par le lien (#535) : lien coupé, puis adresse retirée : message clair, rien n\'est inscrit', async () => {
+  const p = await page(); await porteOuvre(p, { porte: 'on', code: 'neuf' });
+  await po(p, 'p3'); await sleep(300); await po(p, 'google'); await sleep(1500);
+  ok(await poOuverte(p) && /plus valable/.test(await txt(p, '#porte')), 'lien coupé : ' + await txt(p, '#porte'));
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.bannis['camille@example.com'] = { a: 'camille@example.com' }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  ok(await poOuverte(p) && /ne t'est pas ouvert/.test(await txt(p, '#porte')), 'retiré : ' + await txt(p, '#porte'));
+  ok(await p.evaluate(() => !Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).porte.membres).length), 'un retiré s\'est inscrit'); return p;
+});
+T('E5353', 'Entrée par le lien (#535) : déjà dans l\'équipage, on se connecte une fois ; porte « off » : rien n\'est demandé', async () => {
+  const p = await page(); await porteOuvre(p, { porte: 'on', me: 'paul' });
+  ok(await poOuverte(p) && /Pourquoi Google/.test(await txt(p, '#porte')), 'pas de demande de connexion');
+  await po(p, 'google'); await sleep(3500);
+  ok(!(await poOuverte(p)), 'reste fermée'); ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo') === 'paul'), 'prénom perdu');
+  await porteOuvre(p, { porte: 'off', me: 'paul' }); ok(!(await poOuverte(p)), 'porte off : demande quand même'); return p;
+});
+T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {
+  const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
+  await p.evaluate(() => { localStorage.setItem('ion27:gg', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(3000);
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).porte.etat) === 'on', 'porte pas allumée');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.membres.x = { uid: 'x', a: 'nina@example.com', n: 'Nina' }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await skmenu(p); await sleep(1200);
+  ok(/Qui a accès/.test(await txt(p, '#crB')) && /nina@example\.com/.test(await txt(p, '#crB')), 'liste : ' + await txt(p, '#crB'));
+  await shot(p, 'E5354-qui');
+  await p.$eval('#crB [data-po="retirer"]', e => e.click()); await sleep(1500);
+  const d = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).porte);
+  ok(!d.membres.x && d.bannis['nina@example.com'] && d.code, 'retrait ou coupure : ' + JSON.stringify(d)); return p;
+});
 T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans liste, une seule fois ; ensuite « Qui es-tu ? »', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   ok(await fen(p), 'pas de présentation');

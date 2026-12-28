@@ -1,0 +1,53 @@
+/* L'entrée avec Google (#535), côté base. Règles : portes/, comptes/ (firestore.rules).
+   K : la clé du voyage ouvert, « rec_ » compris en recette. Lu sur le serveur : la copie du téléphone ne ferme ni n'ouvre rien.
+   Sommaire : lire · s'inscrire · le skipper (ouvrir, membres, retirer, couper) */
+import {doc,collection,getDocFromServer,getDocsFromServer,setDoc,deleteDoc,writeBatch,serverTimestamp,onSnapshot} from "firebase/firestore";
+import {signOut} from "firebase/auth";
+
+const delai=(p,ms=10000)=>Promise.race([p,new Promise((_,non)=>setTimeout(()=>non({code:"timeout"}),ms))]);
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const refus=e=>!!e&&e.code==="permission-denied";
+
+export function porteApi(db,auth,K){
+  const P="portes/"+K,at=p=>doc(db,p),
+    /* null : n'existe pas. undefined : pas de réponse (hors ligne, lecture refusée) : on ne conclut rien */
+    lu=async p=>{try{const s=await delai(getDocFromServer(at(p)));return s.exists()?s.data():null}catch(_){return undefined}},
+    u=()=>auth.currentUser,
+    compte=()=>{const x=u(),p=x&&x.providerData.find(p=>p.providerId==="google.com");return p||null},
+    mel=()=>{const p=compte();return p&&p.email?p.email.toLowerCase():""};
+  return{
+    /* « absente » quand les règles d'avant refusent le chemin, comme pour le propriétaire */
+    async etat(){try{const s=await delai(getDocFromServer(at(P)));if(!s.exists())return"absente";const e=s.data().etat;return["off","prepare","on"].includes(e)?e:"off"}catch(e){return refus(e)?"off":"inconnue"}},
+    google:()=>!!compte(),
+    prenomGoogle(){const p=compte();return p&&p.displayName?String(p.displayName).trim().split(/\s+/)[0].slice(0,24):""},
+    /* {membre: true|false|null (pas de réponse), banni: true|false} */
+    async moi(){const m=mel();if(!m)return{membre:false,banni:false};
+      const[f,b]=await Promise.all([lu(P+"/membres/"+u().uid),lu(P+"/bannis/"+await sha(m))]);
+      return{membre:f===undefined?null:!!f&&f.a===m,banni:!!b}},
+    /* code : celui du lien, "" sans code. Erreur : {code:"lien"} (lien coupé ou périmé), {code:"banni"} */
+    async entrer(code){const m=mel();if(!m)throw{code:"google"};await u().getIdToken(true);
+      const ref=at(P+"/membres/"+u().uid),deja=await lu(P+"/membres/"+u().uid);
+      if(deja&&deja.a===m)return;
+      try{if(deja)await delai(deleteDoc(ref));await delai(setDoc(ref,{a:m,at:serverTimestamp(),i:String(code||"").slice(0,64)}))}
+      catch(e){if(!refus(e))throw e;throw{code:(await lu(P+"/bannis/"+await sha(m)))?"banni":"lien"}}},
+    async nommer(n){try{await delai(setDoc(at(P+"/membres/"+u().uid),{n:String(n||"").slice(0,40)},{merge:true}))}catch(_){/* un nom manque à la liste, sans plus */}},
+    async noter(){try{await delai(setDoc(at("comptes/"+u().uid+"/voyages/"+K),{at:serverTimestamp()}))}catch(_){}},
+    async codeLire(){const d=await lu(P+"/prive/code");return d&&typeof d.code==="string"?d.code:null},
+    async changer(){await signOut(auth)},
+    /* le skipper : la porte s'ouvre toute seule à sa première visite, jamais par-dessus un « off » posé à la main.
+       Le code d'abord : sans lui personne ne s'inscrit. "" laisse entrer les liens déjà envoyés. */
+    async ouvrir(){if(await lu(P)!==null)return false;
+      if(await lu(P+"/prive/code")===null)await delai(setDoc(at(P+"/prive/code"),{code:""}));
+      await delai(setDoc(at(P),{etat:"on"}));return true},
+    async membres(){const s=await delai(getDocsFromServer(collection(db,P+"/membres")));return s.docs.map(d=>({uid:d.id,...d.data()}))},
+    /* retirer : toutes les fiches de cette adresse, et l'adresse bannie, d'un seul envoi */
+    async retirer(adresse){const b=writeBatch(db),L=await this.membres();
+      L.filter(x=>x.a===adresse).forEach(x=>b.delete(at(P+"/membres/"+x.uid)));
+      b.set(at(P+"/bannis/"+await sha(adresse)),{a:adresse,at:serverTimestamp()});await delai(b.commit())},
+    async bannis(){const s=await delai(getDocsFromServer(collection(db,P+"/bannis")));return s.docs.map(d=>({id:d.id,...d.data()}))},
+    async remettre(id){await delai(deleteDoc(at(P+"/bannis/"+id)))},
+    /* couper le lien : un code neuf. Les inscrits restent. */
+    async couper(){const a=new Uint8Array(12);crypto.getRandomValues(a);const code=[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
+      await delai(setDoc(at(P+"/prive/code"),{code}));return code},
+    /* ma fiche disparaît pendant que l'appli est ouverte : retiré. Réponses du serveur seulement. */
+    suivre(cb){return onSnapshot(at(P+"/membres/"+u().uid),{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites&&!s.exists())cb()},()=>{})}}}

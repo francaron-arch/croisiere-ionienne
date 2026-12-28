@@ -95,7 +95,7 @@ let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:
    la connexion Google du skipper) sans avoir de lien à retrouver. */
 if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(window.DBG&&TK)DBG.voyage(tagVoyage(TK)); /* les lignes du journal sont rangées par voyage (#507) */
-if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
+if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"));if(QS.get("i"))LS.set("ion27:i:"+TK,QS.get("i"))}
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
 const linkElsewhere=()=>coAilleurs(location.hash,{k:TK,s:SKC,v:VK});
@@ -134,7 +134,8 @@ let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se r
 /* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
    reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
 function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
-const crewLink=()=>location.origin+location.pathname+coFin("w",TK);
+/* le code du lien (#535) voyage avec lui : sans lui, un lien coupé puis refait n'inscrirait personne */
+const crewLink=()=>{const i=LS.get("ion27:i:"+TK);return location.origin+location.pathname+coFin("w",TK)+(i?"&i="+encodeURIComponent(i):"")};
 const skLink=()=>location.origin+location.pathname+coFin("w",TK,SKC);
 
 /* Mode démo (?local) : même interface que makeFire (fb-entry.js), mais tout reste dans le
@@ -187,6 +188,17 @@ function makeLocal(K){
     // connexion Google simulée : en démo, « Se connecter avec Google » réussit toujours
     isGoogle(){return LS.get("ion27:gg")==="1"},email(){return"skipper@example.com"},async unlink(){LS.set("ion27:gg",null)},async google(){LS.set("ion27:gg","1");return{ok:true}},
     async getOwner(){if(LS.get("ion27:noowner")==="1")return undefined/* tests : rôle illisible */;return db.meta&&db.meta.owner?db.meta.owner.uid:null},
+    /* essais de l'entrée avec Google (#535) : la porte du faux Firebase, seulement si l'essai la demande */
+    porte:LS.get("ion27:porte-essai")!=="1"?undefined:(()=>{const G=()=>LS.get("ion27:gg")==="1",MEL="camille@example.com",P=()=>(db.porte=db.porte||{etat:"absente",code:null,membres:{},bannis:{}});
+      return{async etat(){load();return P().etat},google:G,prenomGoogle:()=>G()?"Camille":"",
+        async moi(){load();return{membre:!!P().membres[uid],banni:!!P().bannis[MEL]}},
+        async entrer(i){load();const p=P();if(p.bannis[MEL])throw{code:"banni"};if(p.code===null||String(i||"")!==p.code)throw{code:"lien"};p.membres[uid]={uid,a:MEL};save()},
+        async nommer(n){load();if(P().membres[uid]){P().membres[uid].n=n;save()}},async noter(){},async codeLire(){return P().code},async changer(){LS.set("ion27:gg",null)},
+        async ouvrir(){load();const p=P();if(p.etat!=="absente")return false;if(p.code===null)p.code="";p.etat="on";save();return true},
+        async membres(){load();return Object.values(P().membres)},async bannis(){load();return Object.entries(P().bannis).map(([id,x])=>({id,...x}))},
+        async retirer(a){load();const p=P();for(const k in p.membres)if(p.membres[k].a===a)delete p.membres[k];p.bannis[a]={a};save()},
+        async remettre(id){load();delete P().bannis[id];save()},async couper(){load();P().code=rid(12);save();return P().code},
+        suivre(){return()=>{}}}})(),
     async claimOwner(){if(LS.get("ion27:deny")==="1")throw{code:"permission-denied"};if(db.meta&&db.meta.owner)throw new Error("déjà un propriétaire");if(db.meta&&db.meta.skkey&&!ISSK)throw new Error("code skipper requis");if(!S.isGoogle())throw new Error("Google requis");db.meta=db.meta||{};db.meta.owner={uid};save();return true}};
   return S}
 

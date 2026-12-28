@@ -760,6 +760,16 @@ T('E4028', 'Adresse retouchée après « Tu voulais dire » : elle n\'est pas pe
   await p.evaluate(() => { VYT.base().designer = () => new Promise((_, non) => setTimeout(() => non({ code: 'resource-exhausted' }), 900)); }); await clic(p, '[data-vy="pa-prev"]', 100); await retour(p); await attend(p, () => /juste avant/.test(document.getElementById('toast').innerText), 'échec dit', 3000); ok(!/limite/.test(await txt(p, '#vyB')), 'message collé au mauvais écran'); return p;
 });
 
+T('E4029', 'Lien direct sans droit : « Demander au skipper » ; lui voit la demande sur sa liste, l\'accepte, et la personne ouvre le voyage (#535)', async () => {
+  const { g, id } = await ouvert('quelquun@example.com'), p = await page(); await comme(p, DESIGNE, g, { hash: lienDe(id) }); await attend(p, () => VYT.E.lienE === 'refus', 'refus');
+  ok(!(await acces(p)).some(a => a.startsWith(DESIGNE.mel)), 'déjà désignée'); await clic(p, '[data-vy="lien-dem"]', 600); ok(/Demande envoyée/.test(await txt(p, '#vyB')) && !/Inventées/.test(await txt(p, '#vyB')), 'envoi : ' + await txt(p, '#vyB')); await shot(p, 'E4029-envoyée');
+  const demande = await etat(p); ok(!Object.values(demande.acces).some(a => a.a === DESIGNE.mel), 'la demande a donné un droit');
+  await comme(p, SK, demande); await mesVoyages(p); await listePrete(p); await attend(p, () => /1 demande de lecture/.test(document.getElementById('vyB').innerText), 'repère sur la liste');
+  await ouvreVoyage(p); ok(/Partager ce voyage · 1 demande/.test(await p.$eval('#vyB [data-vy="partage"]', e => e.textContent)), 'repère sur le bouton'); await clic(p, '[data-vy="partage"]', 700);
+  ok(/attendent ta réponse \(1\)/i.test(await txt(p, '#vyB')) && (await txt(p, '#vyB')).includes(DESIGNE.mel), 'demande : ' + await txt(p, '#vyB')); await shot(p, 'E4029-réponse');
+  await clic(p, '[data-vy="pa-acc"]', 700); ok((await acces(p)).includes(DESIGNE.mel + ' ' + id) && !/attendent ta réponse/i.test(await txt(p, '#vyB')), 'accepter');
+  const apres = await etat(p); await comme(p, DESIGNE, apres, { hash: lienDe(id) }); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!VYT.E.v, 'voyage ouvert'); return p;
+});
 /* =================== GARDER (ticket 403) =================== */
 const copie = p => p.evaluate(async () => { const n = (await indexedDB.databases()).map(d => d.name); if (!n.includes('voyages-gardes-rec')) return { n, v: [], i: [], t: '' };
   const d = await new Promise((o, x) => { const r = indexedDB.open('voyages-gardes-rec'); r.onsuccess = () => o(r.result); r.onerror = () => x(r.error); }), tout = (s, m) => new Promise(o => { const r = d.transaction(s).objectStore(s)[m](); r.onsuccess = () => o(r.result); });

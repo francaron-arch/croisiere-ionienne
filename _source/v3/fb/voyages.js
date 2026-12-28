@@ -154,6 +154,16 @@ export function accesVoyages(o){
     async retirerAcces(id){if(typeof id!=="string"||!nom(id)||!ici(id.split("_")[0]))return refus();
       await ecrire(tx=>tx.delete(at("acces/"+id)));return true},
 
+    /* ---------- demandes de lecture (#535) : « lien + Google », la réponse reste au propriétaire ----------
+       Une fiche par adresse, au nom imposé par les règles. La refaire ne change rien. */
+    async demander(v){if(!ici(v)||!mel())return refus();const chemin=base(v)+"/demandes/"+await empreinte(mel());
+      if(await un(chemin))return true;
+      const n=String(u().displayName||"").trim().split(/\s+/)[0].slice(0,40);
+      await ecrire(tx=>tx.set(at(chemin),Object.assign({a:mel()},n?{n}:{})));return true},
+    async demandes(v){if(!ici(v)||!u())return refus();
+      return tout(await tard(getDocsFromServer(collection(db,base(v)+"/demandes")))).filter(d=>typeof d.a==="string").map(d=>({id:d.id,a:d.a,n:typeof d.n==="string"?d.n.slice(0,40):""}))},
+    async refuser(v,id){if(!ici(v)||!nom(id))return refus();await ecrire(tx=>tx.delete(at(base(v)+"/demandes/"+id)));return true},
+
     /* ---------- 5. retirer une photo (#401) ---------- */
     /* Cacher. Une personne désignée laisse d'abord son adresse au propriétaire (auteurs/, dans un envoi à part : la
        règle regarde l'état d'avant), puis signe et date à l'heure du serveur, sans rien changer d'autre. Le

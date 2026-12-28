@@ -2752,7 +2752,7 @@ const neForm = o => ({ nom: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-
 test('U4421 liens d\'un second voyage : écrits puis relus ; un lien de recette refusé par la vraie appli ; aucun masque d\'avant ne laisse voir la clé', () => {
   for (const rec of [true, false]) for (const o of [{ q: 'w', k: SK1, s: '' }, { q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1, s: '' }]) for (const fin of ['', '&v3=1', '&ap=0']) assert.deepEqual(plain(SEC.coLien('https://exemple.test/' + SEC.coEcrit(o, rec) + fin, rec)), { ...o, ap: false });
   /* le journal technique (app.html) masque aussi une barre encodée */
-  const acc = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8').match(/\.replace\(\/\\b\(trips\|pub\)[^\n]*?•••"\)/)[0], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
+  const acc = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8').match(/\.replace\(\/\\b\(trips\|pub[^)\n]*\)[^\n]*?•••"\)/)[0], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
   assert.equal(SEC.coLien(SEC.coEcrit({ q: 'w', k: SK1 }, true), false), null, 'un voyage de recette ouvert dans la vraie appli');
   assert.equal(SEC.coLien('#x=pub/' + SK1 + '&v3=1&ap=1', true).ap, true); assert.equal(SEC.coLien('#w=trips%2Frec_' + SK1, true).k, SK1);
   for (const h of ['', '#k=' + SK1, '#v=' + SK1, '#w=pub/' + SK1, '#x=trips/' + SK1, '#w=trips/court', '#w=trips/../' + SK1, '#w=trips/' + SK1 + '/x', '#x=pub/' + SK1 + '-' + SCODE]) assert.equal(SEC.coLien(h, true), null, h);
@@ -2880,12 +2880,12 @@ const vraiAcces = async existe => {
   const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
     collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
     writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
-    getAuth: () => ({ currentUser: u, authStateReady: rien }), signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
+    getAuth: () => ({ currentUser: u, authStateReady: rien }), signOut: rien, signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
     GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
-  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
+  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
   /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
-  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
-  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
+  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
+  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/porte.js') + '\n' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
   return { S: await f(...Object.values(M)), W };
 };
 /* des arguments qui font vraiment écrire chaque méthode ; une nouvelle prend ceux du cas général */
@@ -2907,13 +2907,18 @@ test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la 
     assert.deepEqual(r.ecrits, [], m + ' écrit dans une croisière rangée'); assert.ok(r.refus > 0, m + ' ne dit pas son refus');
     assert.ok((await essaieAcces(false, m)).ecrits.length, m + ' n\'écrit rien quand la croisière est ouverte : l\'essai ne prouve rien, compléter ARGS'); }
   /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
-  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets, ['histoire'], 'objet qui échappe à la lecture seule');
+  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets.sort(), ['histoire', 'porte'], 'objet qui échappe à la lecture seule');
+  /* la porte (#535) dit qui entre, elle n'écrit jamais dans la croisière : hors de la lecture seule, mais tenue à ses chemins */
+  assert.deepEqual(Object.keys(S.porte).sort(), ['bannis', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
+  for (const existe of [() => true, () => false]) { const { S, W } = await vraiAcces(existe); W.length = 0;
+    for (const [m, a] of [['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['remettre', ['x']], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
+    for (const p of W) assert.match(p, /^(portes\/croisiereessaicle1|comptes\/moi\/voyages\/croisiereessaicle1)(\/|$)/, 'la porte écrit hors de son dossier : ' + p); }
   assert.deepEqual(Object.getOwnPropertyNames(S.histoire).sort(), ['enlever', 'etat', 'etatDe', 'lire', 'oter', 'poser', 'rev', 'suivre', 'vider'], 'S.histoire ne passe pas par la lecture seule : elle ne sert qu\'au passage');
   /* enlever : seulement des photos du carnet, juste avant de rouvrir (H10) ; etatDe ne fait que lire */
   { const { S, W } = await vraiAcces(() => true); W.length = 0; await S.histoire.etatDe('autrecroisiere1'); await assert.rejects(S.histoire.enlever([['prog', 'a']])); assert.deepEqual(W, []); await S.histoire.enlever([['carnet', 'a'], ['carnetp', 'b']]); assert.deepEqual(W, ['trips/croisiereessaicle1/carnet/a', 'trips/croisiereessaicle1/carnetp/b']); }
-  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']], ['v3/fb/porte.js', ['porteApi']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.deepEqual([...t.matchAll(/^export (?!\*)(?:async )?(?:function|const|let|class)? ?(\w+)/gm)].map(x => x[1]).sort(), attendu, f); assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|\bS\s*\[|Object\.(assign|defineProperty)\(S\b/, f);
-    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
+    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages', 'porte'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
   /* une remarque reste permise */
   { const { S, W } = await vraiAcces(() => true); VF.hiEnveloppe(S, () => true, () => {}, () => {}); await S.confirme('retours', { t: 1 }); assert.equal(W.length, 1); }
   /* une méthode posée après coup par un écran échapperait à l'enveloppe : elle doit déjà être connue. Et aucun écran n'écrit sans passer par ST. */
@@ -3096,6 +3101,20 @@ test('U526 résas : les lignes datées d\'abord par heure, les sans date ensuite
   assert.deepEqual(l.map(d => d.id), avant, 'la liste reçue n\'est pas modifiée');
 });
 /* U534 (#534) : d'une connexion Google ratée, le journal ne garde que le code */
+test('U5351 entrée avec Google (#535) : on ne ferme que sur une réponse de la base ; retiré, connexion, inscription', () => {
+  const f = o => C.porteSuite({ porte: 'on', google: true, membre: true, banni: false, proprio: false, ...o });
+  for (const porte of ['off', 'absente', 'inconnue']) assert.equal(f({ porte, google: false, membre: false }), 'rien', porte);
+  assert.equal(f({ proprio: true, google: false, membre: false }), 'rien', 'le skipper n\'est jamais enfermé dehors');
+  assert.equal(f({ banni: true }), 'refus'); assert.equal(f({ google: false }), 'connexion'); assert.equal(f({ porte: 'prepare', google: false }), 'rien');
+  assert.equal(f({ membre: false }), 'inscrire'); assert.equal(f({ porte: 'prepare', membre: false }), 'inscrire');
+  assert.equal(f({ membre: null }), 'rien', 'sans réponse, on ne réinscrit pas'); assert.equal(f({}), 'rien');
+});
+test('U5352 messageries qui gênent la connexion Google ; le lien porte son code (#535)', () => {
+  for (const ua of ['Mozilla/5.0 [FBAN/FBIOS]', 'x FBAV/400', 'x Instagram 300', 'x Line/12.1']) assert.ok(C.dansMessagerie(ua), ua);
+  for (const ua of ['Mozilla/5.0 (iPhone) Version/18 Safari/604.1', 'Chrome/130 Mobile', 'WhatsApp/2', undefined]) assert.ok(!C.dansMessagerie(ua), String(ua));
+  assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&s=code12&i=neuf23')), { k: 'abc', s: 'code12', i: 'neuf23' });
+  assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&i=neuf23.')), { k: 'abc', s: '', i: 'neuf23' });
+});
 test('U534 connexion Google ratée : le code seul', () => {
   assert.equal(C.googleRate('auth/popup-closed-by-user'), 'connexion Google ratée popup-closed-by-user');
   assert.equal(C.googleRate('timeout'), 'connexion Google ratée timeout');

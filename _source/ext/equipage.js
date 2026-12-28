@@ -150,7 +150,7 @@ function rejoindre(v){SS.set("ion27:lienfaux",null);if(coRejoint(v))return;const
   if(vit){location.hash="v="+vit;location.reload();return}
   if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
   /* la clé est gardée au redémarrage, comme pour un lien touché : c'est là qu'on note le voyage d'avant (coNouveauLien) */
-  location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
+  location.hash="k="+i.k+(i.s?"&s="+i.s:"")+(i.i?"&i="+i.i:"");location.reload()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2>'+(lienDit()?'<p class="note" role="status">'+LIENDIT+'</p>':'')+'<p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
 function tBring(){const ids=crewSur(),L=DATA.bring.map(b=>({...b,who:porteurPresent(b.who,ids)})).sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+

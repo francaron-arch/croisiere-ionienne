@@ -14,7 +14,10 @@ function vyPaRange(){const P=VYE.pa;if(P)Object.assign(P,{demande:null,doute:"",
 const vyPaVue=()=>["partage","personnes","personne"].indexOf((vyHaut()||{}).vue)>=0;
 function vyPaDessine(){if(!vyPaVue())return;const c=document.activeElement,f=c&&c.id==="vyMel";vyDessine();if(f&&$("vyMel"))$("vyMel").focus()}
 async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charge";P.msg="";vyPaDessine();
-  try{if(!B)throw voyErreur("reseau");P.tous=await voyAppel(B.tousAcces());P.etat="ok";if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
+  try{if(!B)throw voyErreur("reseau");P.tous=await voyAppel(B.tousAcces());
+    /* les demandes reçues par le lien ; illisibles (règles pas encore publiées) : l'écran reste utilisable */
+    if((vyHaut()||{}).vue==="partage"&&VYE.v)try{P.dem=await voyAppel(B.demandes(VYE.v.id))}catch(_){P.dem=[]}
+    P.etat="ok";if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
   if(VYE.pa===P)vyPaDessine()}
 function vyPaOuvre(e){VYE.pa={tous:null,etat:"charge",msg:"",saisie:"",doute:"",demande:null,remis:null,occupe:false};vyVa(e);vyPaCharge()}
 /* f : le geste, qui rend la nouvelle liste ; vrai : ce qu'on voulait est-il vrai dans une liste relue ? */
@@ -29,7 +32,14 @@ async function vyPaFais(f,vrai){const P=VYE.pa,B=vyBase(),h=vyHaut();if(!P||P.oc
     /* on a changé d'écran : dit sans se coller sous le nom d'une autre personne */
     if(P.msg&&vyHaut()!==h){toast("Accès demandé juste avant : "+P.msg,7000);P.msg=""}}
   P.occupe=false;if(VYE.pa===P)vyPaDessine();return bon}
-const vyPaDonne=(v,a,s,n)=>vyPaFais(async(B,L)=>{const id=await B.designer(v,a,s,n),R=L.some(x=>x.v===v&&x.a===a)?L:L.concat([{id,v,a,s,n}]);await vyPaQui(v,R);return R},L=>L.some(x=>x.v===v&&x.a===a));
+const vyPaDonne=(v,a,s,n)=>vyPaFais(async(B,L)=>{const id=await B.designer(v,a,s,n),R=L.some(x=>x.v===v&&x.a===a)?L:L.concat([{id,v,a,s,n}]);await vyPaQui(v,R);await vyPaSert(B,v,a);return R},L=>L.some(x=>x.v===v&&x.a===a));
+/* accès donné : sa demande est servie. Ratée, elle reste affichée et « Accepter » la referme. */
+async function vyPaSert(B,v,a){const P=VYE.pa,d=P&&(P.dem||[]).find(x=>x.a===a);if(!d||!VYE.v||VYE.v.id!==v)return;
+  try{await B.refuser(v,d.id);P.dem=P.dem.filter(x=>x!==d);vyVeutNote(v,P.dem.length)}catch(_){/* rattrapée plus tard */}}
+async function vyPaRefuse(v,d){const P=VYE.pa,B=vyBase();if(!P||P.occupe||!B)return;P.occupe=true;P.msg="";vyPaDessine();
+  try{await B.refuser(v,d.id);P.dem=P.dem.filter(x=>x!==d);vyVeutNote(v,P.dem.length)}catch(_){P.msg="Il faut du réseau : la demande est toujours là."}
+  P.occupe=false;if(VYE.pa===P)vyPaDessine()}
+const vyVeutNote=(v,n)=>{if(!VYE.veut)return;if(n)VYE.veut[v]=n;else delete VYE.veut[v]};
 const vyPaOte=x=>vyPaFais(async(B,L)=>{await B.retirerAcces(x.id);const R=L.filter(y=>y.id!==x.id);await vyPaQui(x.v,R);return R},L=>!L.some(y=>y.id===x.id));
 /* changer de statut : en un seul envoi, la personne ne perd jamais son accès en route */
 const vyPaStatut=(x,s)=>vyPaFais(async(B,L)=>{await B.changerStatut(x.id,s);const R=L.map(y=>y.id===x.id?Object.assign({},y,{s}):y);await vyPaQui(x.v,R);return R},L=>L.some(y=>y.id===x.id&&y.s===s));
@@ -61,10 +71,11 @@ function vyPartageHtml(){const v=VYE.v,P=VYE.pa;if(!v||!P)return"";
     '<p class="vyres">'+(vues?vues+(vues>1?" photos visibles":" photo visible"):"0 photo visible : elles liraient les jours, les étapes et la carte, sans image")+(fermees?" · "+fermees+(fermees>1?" fermées":" fermée")+" (toi seul)":"")+(ret?" · "+ret+(ret>1?" retirées":" retirée"):"")+'</p>';
   if(v.fiche.etat!=="complet")h+='<p class="alr" role="status">'+(v.id===HI.id&&!HI.mien?'La croisière n\'est pas encore en historique : les personnes ajoutées ici la reliront après le passage.':'Ce voyage est en cours de remplacement ou d\'effacement : personne d\'autre que toi ne le lit pour l\'instant.')+'</p>';
   h+=vyPaTete(P);if(P.etat!=="ok")return h;
+  if(P.dem&&P.dem.length)h+='<h3>Attendent ta réponse ('+P.dem.length+')</h3><ul class="vyacc">'+P.dem.map(x=>'<li><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+'</span><button class="btn skm sm" data-vy="pa-acc" data-id="'+esc(x.id)+'"'+(P.occupe?" disabled":"")+'>Accepter</button> <button class="btn s sm" data-vy="pa-refu" data-id="'+esc(x.id)+'"'+(P.occupe?" disabled":"")+'>Refuser</button></li>').join("")+'</ul>';
   h+='<h3>Peuvent ouvrir ('+L.length+')</h3>'+(L.length?'<ul class="vyacc">'+L.map(x=>'<li><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+'</span><button class="btn s sm" data-vy="pa-st" data-id="'+esc(x.id)+'"'+(P.occupe?" disabled":"")+' aria-label="Statut de '+esc(x.a)+' : '+VY_STATUT[voyStatut(x.s)][1]+'. Toucher pour changer">'+VY_STATUT[voyStatut(x.s)].join(" ")+'</button><button class="btn s sm" data-vy="pa-ote" data-id="'+esc(x.id)+'" aria-label="Retirer '+esc(x.a)+'"'+(P.occupe?" disabled":"")+'>Retirer</button></li>').join("")+'</ul>':'<p class="hint2">Personne pour l\'instant : toi seul le vois.</p>');
   if(P.remis&&P.remis.v===v.id)h+='<p class="hint2" role="status">Accès retiré. <button class="btn s sm" data-vy="pa-rem"'+(P.occupe?" disabled":"")+'>Remettre</button></p>';
   h+=P.demande?vyPaRappel(P):vyPaQuoi(P)+vyPaChamp(P,"Donner l'accès");
-  if(L.length)h+='<button class="btn vybc" data-vy="lien-env" data-id="'+esc(v.id)+'">Envoyer le lien</button><p class="hint2">Il ouvre ce voyage après connexion avec Google, avec l\'adresse ci-dessus. C\'est toi qui l\'envoies, l\'appli n\'écrit à personne.</p>'+vyLienTexte(v.id);
+  if(v.fiche.etat==="complet")h+='<button class="btn vybc" data-vy="lien-env" data-id="'+esc(v.id)+'">Envoyer le lien</button><p class="hint2">Il ouvre ce voyage après connexion avec Google, avec une adresse ci-dessus ; les autres peuvent te demander à le lire. C\'est toi qui l\'envoies, l\'appli n\'écrit à personne.</p>'+vyLienTexte(v.id);
   return h+'<button class="btn s vybc" data-vy="pa-act">Actualiser</button><p class="hint2">Un accès retiré ferme le voyage tout de suite. Une copie gardée sur un téléphone s\'efface quand il retrouve du réseau : un téléphone jamais reconnecté garde sa copie.</p>'}
 
 /* ---------- par personne ---------- */
@@ -121,14 +132,19 @@ async function vyLien(){const id=VYE.lien,tour=++VYE.tourL,la=()=>tour===VYE.tou
     if(e.etat==="lue"&&(e.fiche.etat!=="retire")){if(la())vyLienVa(id);return}
     dit(await vyPourquoi(id,false)==="ferme"?"ferme":"refus")}
   catch(e){dit(e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne")}}
+/* « Demander au skipper » (#535) : la demande ne donne aucun droit, elle attend sa réponse */
+async function vyLienDemande(){const id=VYE.lien,B=vyBase();if(!id||!B||VYE.gg)return;VYE.gg=true;VYE.lienM="";
+  try{await B.demander(id);VYE.lienE="demande"}catch(e){VYE.lienM=voyIssue(e)==="reseau"?"Il faut du réseau.":"La demande n'a pas pu partir : le lien est peut-être périmé."}
+  VYE.gg=false;if(VYE.lien===id&&(vyHaut()||{}).vue==="lien")vyDessine()}
 /* le voyage s'ouvre : l'écran du lien lui laisse la place, « retour » mène à la liste */
 function vyLienVa(id){vyLienOte();if((!TK||VIS)&&!LS.get("ion27:vyc")){LS.set("ion27:vyc","1");vyEntree()}
   VYE.pile=[{vue:"liste"}];vyOuvreVoyage(id)}
 function vyLienHtml(){const e=VYE.lienE||"charge",B=vyBase(),b=(a,t,c)=>'<button class="btn '+(c||"s")+'" data-vy="'+a+'">'+t+'</button> ',c=B&&B.compte?B.compte():"";
   let h='<h1>Voyage partagé</h1>';
+  if(e==="demande")return h+'<p class="vytxt" role="status">Demande envoyée. Quand le skipper aura accepté, reviens avec ce lien ou ouvre « Mes voyages ».</p>'+b("lien-re","Vérifier"," ");
   if(e==="charge")return h+'<p class="hint2" role="status">J\'ouvre le voyage…</p>';
   if(e==="google")return h+'<p class="vytxt">Connecte-toi avec Google, avec l\'adresse que tu as donnée au skipper.</p>'+b("lien-g","Se connecter avec Google"," ")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
-  if(e==="refus")return h+'<p class="alr" role="alert">Ce voyage ne peut pas s\'ouvrir avec ce compte.</p><p class="vytxt">'+(c?"Compte utilisé : <b>"+esc(c)+"</b>. Donne cette adresse au skipper, ou change de compte.":"Google ne donne pas d'adresse vérifiée pour ce compte : prends-en un autre.")+'</p>'+b("lien-g","Changer de compte"," ")+b("lien-re","Réessayer")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
+  if(e==="refus")return h+'<p class="alr" role="alert">Ce voyage ne peut pas s\'ouvrir avec ce compte.</p><p class="vytxt">'+(c?"Compte utilisé : <b>"+esc(c)+"</b>. Demande au skipper de te l'ouvrir, ou change de compte.":"Google ne donne pas d'adresse vérifiée pour ce compte : prends-en un autre.")+'</p>'+(c?b("lien-dem","Demander au skipper"," "):"")+b("lien-g","Changer de compte",c?"s":" ")+b("lien-re","Réessayer")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
   return h+'<p class="alr" role="alert">'+esc(e==="ferme"?vyMsg("ferme"):e==="reseau"?"Il faut du réseau pour ouvrir ce voyage.":e==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":"Ça n'a pas marché. Réessaie dans un instant.")+'</p>'+b("lien-re","Réessayer"," ")}
 /* un lien touché alors que l'appli est ouverte ne change que la fin de l'adresse (nos propres remplacements ne
    préviennent pas) : on ouvre sans recharger */
@@ -179,6 +195,8 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
     vyChange(B).then(()=>{VYE.gg=false;if(!vyAutreCompte(B))vyLien()},e=>{VYE.gg=false;VYE.lienM=e&&/^(popup-closed-by-user|cancelled-popup-request|user-cancelled)$/.test(e.code)?"Fenêtre Google fermée. Réessaie quand tu veux.":"La connexion Google n'a pas abouti. Si tu lis ce lien dans une messagerie, ouvre-le dans Safari ou Chrome.";if((vyHaut()||{}).vue==="lien")vyDessine()})}
   else if(a==="lien-re"){VYE.lienM="";vyLien()}
   else if(a==="lien-env")vyLienEnvoie(id);
+  else if(a==="lien-dem")vyLienDemande();
+  else if(a==="pa-acc"||a==="pa-refu"){const d=P&&(P.dem||[]).find(x=>x.id===id);if(d&&VYE.v)a==="pa-acc"?vyPaVeut(VYE.v.id,d.a,false,{s:"invite",n:d.n}):vyPaRefuse(VYE.v.id,d)}
   else if(a==="cpt-ch")vyCompteFais(vyChange);
   else if(a==="cpt-de")vyCompteFais(B=>vyQuitte(B));
   else if(!P)return false;

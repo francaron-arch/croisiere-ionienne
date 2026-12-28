@@ -329,7 +329,19 @@ function choixVote(t){const vus=new Set();return String(t||"").split("\n").map(x
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
    voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
-  const k=get("k");return k?{k,s:get("s")}:null}
+  const k=get("k"),i=get("i");return k?{k,s:get("s"),...(i?{i}:{})}:null}
+/* ---------- entrée avec Google (#535) ----------
+   Que faire à l'ouverture ? porte : « off », « prepare », « on », « absente » ou « inconnue » (hors ligne). membre :
+   true, false ou null (pas de réponse). On ne ferme que sur une réponse : hors ligne, la copie du téléphone reste lisible.
+   « refus » : retiré. « connexion » : il faut Google. « inscrire » : connecté, pas encore inscrit. « rien ». */
+function porteSuite({porte,google,membre,banni,proprio}){
+  if(proprio||porte==="off"||porte==="absente"||porte==="inconnue")return"rien";
+  if(banni)return"refus";
+  if(!google)return porte==="on"?"connexion":"rien";
+  return membre===false?"inscrire":"rien"}
+/* Les messageries qui ouvrent les liens dans leur propre navigateur, où Google refuse souvent de se connecter.
+   WhatsApp ne se reconnaît pas. */
+function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua||""))}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui

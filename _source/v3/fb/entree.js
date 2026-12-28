@@ -6,6 +6,7 @@ import {getApp,getApps,initializeApp} from "firebase/app";
 import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,getDocsFromServer,collection,runTransaction,waitForPendingWrites,writeBatch,onSnapshot,serverTimestamp,terminate,clearIndexedDbPersistence} from "firebase/firestore";
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
+import {porteApi} from "./porte.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
 export * from "../../fb-entry.js";
 
@@ -154,6 +155,7 @@ export async function makeFire(cfg,K,emu,name){
   /* Les voyages passés : S.ouvrirVoyages() ouvre leur connexion à part et pose S.voyages ; un échec se réessaie.
      Le démarrage de la croisière ne l'attend pas. */
   S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);
+  S.porte=porteApi(db,auth,K);
   /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
      « Se connecter avec Google » du mode skipper (pas de fenêtre Google dans un essai) */
   if(emu&&globalThis.V3_GOOGLE_LIE&&!S.isGoogle()){try{await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_LIE));await auth.currentUser.getIdToken(true)}catch(_){/* l'essai le verra */}}

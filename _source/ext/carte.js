@@ -39,7 +39,7 @@ $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b
    recouvrir, on repassera quand la personne aura fini. */
 const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
 /* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte, l'aide d'installation ou « Une remarque ? » */
-const occupe=()=>reading()||!!document.querySelector("#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;
+const occupe=()=>reading()||!!document.querySelector("#porte.on,#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;
 let askedMe=false,amT=0;
 /* « Urgences » a interrompu la présentation avant la fin (#514) : elle reviendra, à la même page, quand on aura fini. */
 function presReprend(){askedMe=false;schedAskMe()}

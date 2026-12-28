@@ -55,7 +55,7 @@ function vyPanneau(){let p=$("vyP");if(p)return p;
 function vyOuvrir(){const p=vyPanneau();VYE.pile=[{vue:"liste"}];VYE.msg="";p.classList.add("on");vyDessine();vyCharge();syncHist();
   setTimeout(()=>{const b=p.querySelector('[data-vy="fermer"]');if(b)b.focus()},60)}
 /* à la fermeture, tout est lâché : liste, voyage ouvert, images, carte */
-function vyFermer(){const p=$("vyP");btLache();vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
+function vyFermer(){const p=$("vyP");btLache();vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.veut={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
   if(HI.recharge){location.reload();return} /* téléphone vidé pendant que ce panneau était ouvert */
   vyCarteOte();if(p){p.classList.remove("on");$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
 /* ouvrir un écran : la place de lecture de celui qu'on quitte est retenue, pour y revenir au même endroit */
@@ -138,7 +138,7 @@ async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* 
    d'abord, et eux si rien n'est venu quatre secondes après le toucher (la lecture continue derrière). */
 /* doux : la liste est déjà à l'écran (retour sur l'appli) ; elle reste telle quelle pendant la relecture et si elle échoue */
 async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=()=>["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0,dessine=()=>{if(sur())vyDessine()};
-  if(!doux){VYE.liste=null;VYE.couv={};VYE.couvDe={};VYE.etat="charge";VYE.dem={};dessine()}
+  if(!doux){VYE.liste=null;VYE.couv={};VYE.couvDe={};VYE.etat="charge";VYE.dem={};VYE.veut={};dessine()}
   /* les brouillons sont sur le téléphone : montrés même sans réseau */
   vyBrCharge().then(c=>{if(c&&la())dessine()});
   let G=vyCompteCle()?await vyCopies():[];if(!la())return;
@@ -172,9 +172,12 @@ async function vyCouvertures(B,L,tour){for(const v of L){if(v.etat!=="complet")c
   /* plus aucune vedette visible, et le serveur l'a dit : l'image d'avant part (une panne la laisse) */
   if(!vue&&sue&&VYE.couvDe[v.id]){vyCouvSans(v.id,VYE.couvDe[v.id]);VYE.couvManque=false}}}
 /* chez le skipper : combien de demandes de retrait attendent, voyage par voyage (repère sur la carte) */
-async function vyDemandesDe(B,L,tour){const avant=JSON.stringify(VYE.dem);for(const v of L){if(!v.mien||v.etat!=="complet")continue;
-    let R=[];try{R=(await B.cachees(v.id)).concat(await B.cachees(v.id,"ajouts"))}catch(_){continue}if(tour!==VYE.tour)return;const k=R.filter(p=>p.cacheePar).length;if(k)VYE.dem[v.id]=k;else delete VYE.dem[v.id]}
-  if(JSON.stringify(VYE.dem)!==avant&&["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0)vyDessine()}
+async function vyDemandesDe(B,L,tour){const avant=JSON.stringify([VYE.dem,VYE.veut]);for(const v of L){if(!v.mien||v.etat!=="complet")continue;
+    let R=[];try{R=(await B.cachees(v.id)).concat(await B.cachees(v.id,"ajouts"))}catch(_){continue}if(tour!==VYE.tour)return;const k=R.filter(p=>p.cacheePar).length;if(k)VYE.dem[v.id]=k;else delete VYE.dem[v.id];
+    /* demandes de lecture reçues par le lien (#535) */
+    let D=[];try{D=await B.demandes(v.id)}catch(_){continue}if(tour!==VYE.tour)return;(VYE.veut||(VYE.veut={}))[v.id]=D.length;if(!D.length)delete VYE.veut[v.id]}
+  if(JSON.stringify([VYE.dem,VYE.veut])!==avant&&["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0)vyDessine()}
+const vyVeutTxt=n=>n>1?n+" demandes de lecture":"1 demande de lecture";
 const vyTotal=L=>{let mn=0,sur=true;for(const v of L){mn+=v.mn||0;if(v.mnSur===false)sur=false}return{mn:Math.round(mn*10)/10,connu:sur}};
 /* quitter l'import : il s'arrête entre deux photos ; une question restée à l'écran reçoit « non » (sinon l'import attendrait sans fin) */
 function vyImpArret(){const I=VYE.imp;if(!I)return;I.stop=true;const r=I.repond;I.repond=null;if(r)r(false);VYE.imp=null}
@@ -182,7 +185,7 @@ function vyImpArret(){const I=VYE.imp;if(!I)return;I.stop=true;const r=I.repond;
 const vyEtatTxt=v=>v.id&&v.id===HI.id&&v.etat==="import"?(HI.mien?"Passage à finir":"Copie de la croisière, prête"):v.etat==="retrait"?"Effacement inachevé":v.reprise?"Remplacement inachevé":v.etat==="import"?"Import inachevé":"";
 function vyCarteVoyage(v,ouvrir){const img=VYE.couv[v.id],e=vyEtatTxt(v);
   return'<button class="vyc" data-vy="ouvrir" data-id="'+esc(v.id)+'"><span class="vyci" data-couv="'+esc(v.id)+'">'+(img?'<img src="'+esc(img)+'" alt="">':"")+'</span><span class="vyct">'+
-    (e?'<i>'+esc(e)+'</i>':"")+(VYE.dem[v.id]?'<i>'+vyDemTxt(VYE.dem[v.id])+'</i>':"")+'<b>'+esc(v.titre)+'</b><span>'+esc(voyPeriode(v.debut,v.fin))+'</span><span>'+esc(voyMillesTexte({mn:v.mn||0,connu:v.mnSur!==false}))+'</span>'+(ouvrir===true?'<em>Ouvrir ›</em>':"")+'</span></button>'}
+    (e?'<i>'+esc(e)+'</i>':"")+(VYE.dem[v.id]?'<i>'+vyDemTxt(VYE.dem[v.id])+'</i>':"")+(VYE.veut&&VYE.veut[v.id]?'<i>'+vyVeutTxt(VYE.veut[v.id])+'</i>':"")+'<b>'+esc(v.titre)+'</b><span>'+esc(voyPeriode(v.debut,v.fin))+'</span><span>'+esc(voyMillesTexte({mn:v.mn||0,connu:v.mnSur!==false}))+'</span>'+(ouvrir===true?'<em>Ouvrir ›</em>':"")+'</span></button>'}
 function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(m,t,ic)=>'<button data-vy="mode" data-id="'+m+'" aria-pressed="'+(vue===m)+'" aria-label="'+t+'">'+ic+'<span>'+t+'</span></button>';
   let h='<h1>Mes voyages</h1>';
   /* pas de compte Google : le dire tout en haut et en grand, avant la liste */

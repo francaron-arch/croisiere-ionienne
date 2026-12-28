@@ -640,6 +640,19 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B39 | Accès aux voyages passés sur émulateur (`acces-emu.mjs`, lancé avec B3) : le fichier que charge la recette (`_source/v3/fb/voyages.js`) avec les règles de la 3.0. A1 créer sans écraser, remplir, relire ; A2 désigner par adresse et lire ce qui est ouvert, rien écrire, voyage inachevé invisible ; A3 non désigné et anonyme ; A4 retirer puis redonner ; A5 recette et vraie appli séparées (`rec-`) ; A6 hors réseau « unavailable », erreurs réduites à un code ; A7 se connecter, fenêtre fermée, se déconnecter ; A8 réseau coupé puis rétabli (relais) : un accès donné ou retiré, une fiche ou un lot annoncés ratés ne partent pas après coup ; A9 données mal formées ou code piégé : un code d'une liste fermée, jamais le chemin | auto CI |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
+### Entrer avec son compte Google (#535)
+
+| N° | Ce qui est vérifié | Comment |
+|---|---|---|
+| U5351 | Entrée avec Google : on ne ferme que sur une réponse de la base ; skipper jamais dehors ; retiré, connexion, inscription | unit |
+| U5352 | Messageries qui gênent Google reconnues ; le lien porte son code | unit |
+| E5351 | Entrée par le lien : pleine page tout de suite, « Kairos » et sa devise, aucun nom de voyage ; pourquoi Google ; prénom prérempli | auto |
+| E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
+| E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
+| E5354 | Skipper : la porte s'allume seule ; « Qui a accès » retire et coupe le lien | auto |
+| E4029 | Voyage passé : « Demander au skipper » ne donne aucun droit ; le skipper voit la demande, l'accepte, la personne ouvre | auto (voyages-e2e.js) |
+| B535 | Règles : portes, inscrits, retirés, demandes (a à f) | émulateur (portes-emu.mjs) |
+
 ## Voyages passés (3.0)
 
 L'Ionienne en base : `node _source/tests/contenu-e2e.js [E4401]` (même principe, tickets 440) ; vraies règles : `contenu-emu.mjs`.
