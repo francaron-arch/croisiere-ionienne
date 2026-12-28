@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.1.0
+Dans la vraie appli : 3.3.1
 
 ## 3.3.1 · 28/12
 - Chercher un lieu depuis une idée sans jour ne reprend plus le jour ni le texte d'une autre idée commencée : on demande d'abord avant de l'abandonner.
