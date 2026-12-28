@@ -713,6 +713,26 @@ const TESTS = [
     await n.evaluate(l => { const f = document.querySelector('#lienF'); f.elements.l.value = l; f.requestSubmit(); }, 'https://exemple.test/#k=' + k); await until(async () => await ici(n) === k && !(await n.evaluate(() => localStorage.getItem('ion27:avant'))), 'bon lien rejoint', 30000);
     ok(!(await db.collection('trips/' + faux + '/crew').get()).size, 'écrit à l’adresse fausse'); return [p, n];
   }],
+  ['F27', 'Entrée avec Google, vraies règles : la porte s’allume chez le skipper ; l’équipier sans Google est arrêté, connecté il entre ; retiré, l’écran se ferme (#535)', async k => {
+    const T = Date.now(), mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'p-' + n + '-' + T, email: mel(n), email_verified: true });
+    const rouvre = async x => { await x.reload({ waitUntil: 'load' }).catch(async () => { await sleep(1500); await x.reload({ waitUntil: 'load' }); }); };
+    const p = await phone(k, { sk: true, me: 'fran' });
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await rouvre(p);
+    const uid = (await until(() => admin.auth().getUserByEmail(mel('sk')), 'compte relié', 30000)).uid;
+    await db.doc('trips/' + k + '/skdev/' + uid).set({ code: 'codeskipper123' }); await db.doc('trips/' + k + '/meta/owner').set({ uid }); await rouvre(p);
+    await until(async () => (await db.doc('portes/' + k).get()).data()?.etat === 'on', 'porte allumée par le skipper', 30000);
+    ok((await db.doc('portes/' + k + '/prive/code').get()).data().code === '', 'porte allumée sans code');
+    /* sans prénom à l'arrivée : porte allumée, la fiche de Paul ne se lit pas encore */
+    const q = await phone(k); await q.evaluate(k => localStorage.setItem('ion27:me:' + k, 'paul'), k); await rouvre(q);
+    await until(async () => /Pourquoi Google/.test(await txt(q, '#porte')), 'équipier sans Google pas arrêté', 30000);
+    ok(!(await db.collection('portes/' + k + '/membres').get()).size, 'inscrit sans Google');
+    await q.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('paul')); await rouvre(q);
+    const m = await until(async () => (await db.collection('portes/' + k + '/membres').get()).docs.find(d => d.data().a === mel('paul')), 'pas inscrit', 40000);
+    await until(async () => !(await q.evaluate(() => document.querySelector('#porte.on'))) && /Paul/.test(await txt(q, '#splash')), 'pas entré', 40000);
+    await db.doc('portes/' + k + '/bannis/' + require('crypto').createHash('sha256').update(mel('paul')).digest('hex')).set({ a: mel('paul') }); await m.ref.delete();
+    await until(async () => /ne t.est pas ouvert/.test(await txt(q, '#porte')), 'retiré, écran pas fermé', 30000);
+    return [p, q];
+  }],
 ];
 
 (async () => {
@@ -726,6 +746,9 @@ const TESTS = [
     const k = keys[i], set = (path, v) => db.doc('trips/' + k + '/' + path).set(v);
     let phones = []; ouverts = [];
     try {
+      /* ces parcours essaient autre chose que l'entrée avec Google : porte éteinte, pour que l'équipier anonyme d'avant
+         lise encore. La porte allumée est essayée par F27 (appli et vraies règles) et portes-emu.mjs (règles). */
+      if (id !== 'F27') await Promise.all([k, 'rec_' + k].map(x => db.doc('portes/' + x).set({ etat: 'off' })));
       await Promise.all([set('crew/fran', { name: 'François', sk: true }), set('crew/paul', { name: 'Paul' }), set('crew/lea', { name: 'Léa' }),
         set('ideas/s1', PROP), set('carnetp/c1', { day: 'dim', text: 'Premier bain émulateur', by: 'paul', at: 1 })]);
       phones = await fn(k);
