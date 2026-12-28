@@ -297,6 +297,10 @@ Demandé par François le 28/12. Un lien suffit pour une croisière à venir, à
 - **Démo** : ouverte depuis l'appli, elle offre « Me connecter » pour revenir.
 - **Sauvegarde** : ni inscrits, ni retirés, ni code, ni demandes, ni l'état de la porte. Après une base perdue, le skipper rouvre la porte en ouvrant l'appli ; les retirés peuvent revenir avec le lien.
 
+## Nom et icône (#537, 3.4.0 🧪)
+
+L'appli s'appelle Kairos, avec une nouvelle icône (choix de François, 28/12).
+
 ## Rejoindre l'équipage
 
 ✅

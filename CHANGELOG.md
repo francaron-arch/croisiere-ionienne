@@ -9,6 +9,7 @@ Dans la vraie appli : 3.3.1
 - Première ouverture en pleine page, tout de suite : « Kairos », ce qu'on peut faire, et pourquoi Google.
 - Pour le skipper, « Qui a accès » : la liste des entrées, « Retirer », « Envoyer le lien » et « Couper ce lien ».
 - Voyages passés : avec le lien d'un voyage, « Demander au skipper » ; il accepte ou refuse dans « Partager ».
+- L'appli s'appelle Kairos, avec une nouvelle icône.
 
 ## 3.3.10 · 28/12
 - Feuille de route : elle donne la date à laquelle le programme a été reçu, et ne dit plus « à jour » quand le Wi-Fi n'a peut-être plus Internet.

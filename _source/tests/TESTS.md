@@ -1122,3 +1122,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.8 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
 | 28/12/2026 | v3.3.9 | Badge tu sans prénom choisi (#377) : E377 nouveau (échoue avec l'ancien code) ; unitaires, E181, E236, E285, E178, E134, I8 et Q rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.9 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |
+| 29/12/2026 | v3.4.0 | Entrée avec Google (#535, #534) et Kairos (#537) : E5351 à E5354, E4029, U5351 à U5353, B535 ; tests unitaires, essais sur faux Firebase et essais d'écran visés en local, toute la suite par GitHub. |
