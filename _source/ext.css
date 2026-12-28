@@ -521,25 +521,26 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 /* petit écran (#253) : une colonne de chaque côté (deux colonnes à droite cachaient des escales) ; 💡 passe à gauche
    (rangeIdee, carte.js). Légende ouverte : les autres boutons de gauche s'effacent, sinon elle sort de l'écran.
    Écran très bas : 💡 quitte la carte (il reste dans Équipage › Idées) et la colonne de droite se resserre. */
+/* Les hauteurs ci-dessous comptent la barre du bas (#510) : 66 px de carte en moins sur tous les écrans. */
 @media(max-width:899px){.mtl:has(#legend.on) .mtr>:not(#legB){display:none}}
-@media(max-width:899px) and (max-height:760px) and (min-height:451px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:826px) and (min-height:517px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
 /* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») ; couché, il passe sous les rangées */
 @media(max-width:899px){#xpB{left:84px;right:84px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal}}
-@media(max-width:899px) and (max-height:450px){#xpB{top:58px}}
+@media(max-width:899px) and (max-height:516px){#xpB{top:58px}}
 /* un filtre ajoute sa puce à la colonne : sous 720 de haut, 💡 passerait sous les fiches (#253) */
-@media(max-width:899px) and (max-height:720px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
-@media(max-width:899px) and (max-height:560px) and (min-height:451px){.mtr #ideaB{display:none}}
-@media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
+@media(max-width:899px) and (max-height:786px) and (min-height:517px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:626px) and (min-height:517px){.mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:516px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
 /* couché : la place est en largeur, les boutons de gauche se rangent côte à côte */
-@media(max-width:899px) and (max-height:450px) and (min-width:481px){.mtr{flex-direction:row}}
+@media(max-width:899px) and (max-height:516px) and (min-width:481px){.mtr{flex-direction:row}}
 /* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
-@media(max-width:899px) and (max-height:540px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
-@media(min-width:900px) and (max-height:540px){#gpsBox{left:100px}}
+@media(max-width:899px) and (max-height:606px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
+@media(min-width:900px) and (max-height:606px){#gpsBox{left:100px}}
 @media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on:not(.pose))>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
 #gripRow>#fltB{white-space:nowrap}
 /* téléphone étroit, filtre posé : « Réduire » ne garde que sa flèche, la rangée ne mord plus sur « Recentrer » */
 @media(max-width:420px){#gripRow>#fltB{font-size:12px;padding:7px 9px}#gripRow:has(#fltB:not([hidden])) #gripT{font-size:0}#gripRow:has(#fltB:not([hidden])) #grip{gap:0}}
-@media(max-width:899px) and (max-height:340px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
+@media(max-width:899px) and (max-height:406px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
@@ -734,9 +735,9 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #gripRow>#fondB{flex:none;white-space:nowrap}
 @media(max-width:359px){#gripRow>#fondB{font-size:12px;padding:0 6px}}
 /* écran court ou couché : « Réduire » est à droite, le bouton se range juste à sa gauche (ailleurs sur la ligne, il couvrait « Légende » et 🔎) */
-@media(max-width:899px) and (max-height:540px){#dock>#gripRow>#fondB:not([hidden])~#grip{margin-left:0}
+@media(max-width:899px) and (max-height:606px){#dock>#gripRow>#fondB:not([hidden])~#grip{margin-left:0}
   #dock:not(.mini)>#gripRow>#fondB{display:none}} /* grandes fiches sur écran court : plus de place, la légende garde l'entrée */
-@media(max-width:899px) and (max-height:340px){#gripRow>#fondB{display:none}} /* couché sur un très petit téléphone : la rangée de boutons prend la ligne */
+@media(max-width:899px) and (max-height:406px){#gripRow>#fondB{display:none}} /* couché sur un très petit téléphone : la rangée de boutons prend la ligne */
 #gripRow:has(#fltB:not([hidden]))>#fondB{display:none}
 /* Menu du skipper (#363) : le bouton tient sur la ligne du bonjour, sans hauteur en plus ; un long prénom est coupé. */
 #crT[hidden]{display:none}
@@ -795,7 +796,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   #legB{font-size:11px;padding:4px 3px}.mtl{gap:4px}.mtl .scale{display:none}
   #gripRow>#fondB{display:none}}
 /* couché et étroit : deux rangées face à face, il faut des boutons moins larges */
-@media(max-width:660px) and (max-height:450px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
+@media(max-width:660px) and (max-height:516px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
 /* audit 3.0 (#471, #475, #476) */
 /* la croix et « Accueil » ne couvrent aucun texte : dès qu'on fait défiler, un bandeau plein passe derrière */
 .panel.defile .px::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 64px);background:var(--bg);z-index:-1;pointer-events:auto} /* un toucher ne traverse pas vers un bouton caché dessous */

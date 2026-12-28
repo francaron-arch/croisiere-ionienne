@@ -291,7 +291,8 @@ function start(d){d=d||{};S.long=!!d.long&&joursLongs().length>0;S.day=d.day||(P
   /* dernier choix liste ou carte (#109) ; la carte à la première ouverture */
   S.vue=LS.get("ion27:vue")==="liste"?"liste":"carte";syncVue();
   if(showSplash)startSlides();else{$("splash").classList.add("off");entered=true}}
-const ro=new ResizeObserver(()=>{if(!S.vb)return;if(S.touched)setV(S.vb);else{anim++;setV(curView())}});ro.observe(svg);
+/* poser un point cache la barre du bas, donc la carte grandit : on ne remplace pas la vue qui s'anime vers l'épingle */
+const ro=new ResizeObserver(()=>{if(!S.vb)return;if(S.touched||S.placing)setV(S.vb);else{anim++;setV(curView())}});ro.observe(svg);
 if(hot&&hot.ready)hot.ready(start);else start({});
 window.OUVERT=true; /* tout s'est ouvert : sinon v3/tot/secours.js prend le relais (ticket 466) */
 })();

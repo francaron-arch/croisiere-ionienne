@@ -82,6 +82,8 @@ function vyVoyageHtml(){const v=VYE.v;
   h+='<div id="vyAlb">'+vyAlbumHtml()+'</div>';
   if(vyPeutAjouter())h+='<button class="btn skm vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
   h+=vyBrHtml(v.id);
+  /* une demande de retrait à traiter se voit dès l'arrivée, pas seulement dans « Gérer » */
+  const dem=v.mien&&!v.copie?vyDemandes(v):0;if(dem)h+=vyRetraitsBouton(v);
   /* les jours en photos ; un jour dont on ne voit aucune photo s'affiche comme un jour sans photo */
   h+=dates.map(d=>{const j=v.jours[d],p=vyPhotoJour(d),n=voyPhotosDuJour(v.photos,d).length,J=voyJournee(j,[],v.lieux),noms=[];
     for(const x of J.etapes)if(noms.indexOf(x.nom)<0)noms.push(x.nom);
@@ -96,7 +98,7 @@ function vyVoyageHtml(){const v=VYE.v;
   let g='';{let h='';
   if(!v.copie&&f.etat==="complet")h+='<button class="btn s vybc" data-vy="qui">👥 Qui a accès</button>';
   if(f.bat||(v.mien&&!v.copie&&f.etat==="complet"))h+='<button class="btn s vybc" data-vy="bateau">⛵ '+(f.bat?"Le bateau":"Ajouter le bateau")+'</button>';
-  if(v.mien&&!v.copie)h+=vyRetraitsBouton(v)+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"")+(f.etat==="complet"?'<button class="btn s vybc" data-vy="exporter">Exporter pour une IA</button>':"");
+  if(v.mien&&!v.copie)h+=(dem?"":vyRetraitsBouton(v))+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"")+(f.etat==="complet"?'<button class="btn s vybc" data-vy="exporter">Exporter pour une IA</button>':"");
   h+='<div id="vyG" class="vygarde">'+vyGHtml()+'</div>';
   /* pour le skipper seul : ce qui a été supposé à la reprise, la place prise, effacer */
   if(v.mien&&!v.copie){

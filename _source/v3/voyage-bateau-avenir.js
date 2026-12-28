@@ -3,8 +3,9 @@
 /* Rangée avec le contenu de ce voyage (dossier « voyage » : la fiche « bateau » et une image par document
    « bateau-<version>-NN ») : toute l'équipe lit, le skipper seul écrit, sans règle nouvelle. Le ménage des images
    du contenu ne touche que « im-… ». Le visiteur ne lit pas ce dossier : sa page ne change pas. */
-const BA={imp:null};
-const baIci=()=>!!(CO&&CO.f)&&!VIS;
+/* « var » et « function » : le contenu du voyage peut arriver quand l'ouverture a échoué avant ce fichier (#466) */
+var BA={imp:null};
+function baIci(){return!!BA&&!!(CO&&CO.f)&&!VIS}
 const baDoc=id=>(CV.docs||[]).find(d=>d.id===id);
 function baLu(){const d=baDoc("bateau");return d?cleanBat(d):null}
 const baImg=p=>{const d=baDoc(p.id);return d&&voyImgOk(d.img,voyMax().grande*2)?d.img:""};

@@ -6032,7 +6032,7 @@ T('E470', 'Carte : à 390, 360 et 320 points, aucun repère du jour sous un bout
   await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
   await p.click('#fondD [data-fond="x"]'); await sleep(900);
   const c = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), e = document.getElementById('osmC'), c = R(e), sur = x => { const a = R(x); return a.width && Math.min(a.right, c.right) - Math.max(a.left, c.left) > 0 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0; };
-    return { bas: innerHeight - c.bottom, droite: innerWidth - c.right, taille: parseFloat(getComputedStyle(e).fontSize), vu: e.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)), sur: [...document.querySelectorAll('#cards>*,#grip,.mtl button,.mctl button')].filter(sur).length, texte: e.textContent }; });
+    return { bas: document.getElementById('app').getBoundingClientRect().bottom - c.bottom, droite: innerWidth - c.right, taille: parseFloat(getComputedStyle(e).fontSize), vu: e.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)), sur: [...document.querySelectorAll('#cards>*,#grip,.mtl button,.mctl button')].filter(sur).length, texte: e.textContent }; });
   ok(c.vu && c.bas >= 0 && c.bas <= 4 && c.droite >= 0 && c.droite <= 10 && c.taille <= 11 && !c.sur && /OpenStreetMap/.test(c.texte), 'crédit : ' + JSON.stringify(c));
   await shot(p, 'E470-credit'); await p.evaluate(() => caches.delete('cartes-ion27'));
   return p;

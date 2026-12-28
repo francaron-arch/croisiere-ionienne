@@ -703,7 +703,7 @@ T('E5120', 'Album Google Photos : lien refusé s\'il n\'en est pas un, chiffré 
   const E = await etat(p), C = E.voyages[id].cols; ok(C.equipage.album.c && C.cle.album.k && !JSON.stringify(E).includes('EssaiInvente'), 'lien en clair ou absent : ' + JSON.stringify(C.equipage));
   const d = await page(); await dansVoyage(d, DESIGNE, E); await attend(d, () => !!document.querySelector('#vyAlb a'), 'album absent', 8000);
   ok(await d.$eval('#vyAlb a', a => a.href + ' ' + a.rel) === lien + ' noopener noreferrer', 'lien'); ok(!(await has(d, '#vyAlb [data-vy="alb"]')), 'la personne désignée ne le change pas'); await shot(d, 'E5120-album');
-  await d.setOfflineMode(true); await d.evaluate(() => { dispatchEvent(new Event('offline')); VYT.E.plus = VYT.E.plus; }); await clic(d, '#vyB [data-vy="ong"][data-id="jours"]', 400);
+  await d.setOfflineMode(true); await d.evaluate(() => { dispatchEvent(new Event('offline')); }); await clic(d, '#vyB [data-vy="ong"][data-id="jours"]', 400);
   ok(/demande du réseau/.test(await txt(d, '#vyAlb')), 'hors ligne : ' + await txt(d, '#vyAlb')); await d.setOfflineMode(false);
   await clic(p, '#vyB [data-vy="alb"]', 300); await clic(p, '[data-vy="alb-ote"]', 900); const F2 = (await etat(p)).voyages[id].cols; ok(!(F2.equipage || {}).album && !(F2.cle || {}).album, 'lien pas ôté');
   return p;
