@@ -9,12 +9,13 @@ Un équipier reçoit un lien, comprend l'appli, se connecte avec Google et entre
 
 ## Décidé
 - Première ouverture en pleine page, tout de suite : 1. l'appli (avant, à bord, après), sans nommer de voyage ni le bateau ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». Ensuite le prénom, prérempli.
-- Voyage à venir : lien + Google suffisent, sans validation. Statut : **équipier** sur la carte du 28/12, à confirmer (un seul lien ou deux, question en cours).
+- Voyage à venir : un seul lien, celui de l'équipage. Lien + Google suffisent, statut **équipier**, sans validation (confirmé le 28/12).
+- Suite, hors de ce chantier : un lien « visiteur » (lecture seule), plus tard. D'ici là, les proches ont la démo.
 - Voyage passé : François valide chaque nouvelle personne.
 - #534 part avec : le code d'erreur d'une connexion Google ratée va au journal, sur tous les chemins.
 
 ## Ouvert
-- Lien visiteur : gardé pendant la croisière (décision du 28/12) tant que François ne dit pas de le retirer.
+- Rien. L'ancien lien visiteur (`#v=`) n'est pas touché dans ce chantier.
 
 ## Ce qui change
 - Écrans : première ouverture, bandeau « Me connecter » de la démo, avertissement dans une messagerie, demande en attente, refus, « Qui a accès » (Retirer, Couper ce lien).
