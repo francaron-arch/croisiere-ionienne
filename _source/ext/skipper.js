@@ -25,11 +25,16 @@ function openEditor(id,draft){
   h+='<div class="acts"><button type="button" class="btn s" data-a="cancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(EDR.isNew?'':id===VOYAGE.roles.base?'<p class="hint2">La base ne se supprime pas : le bateau en part et y revient. Pour partir d\'ailleurs, change son nom et déplace-la sur la carte.</p>':'<button type="button" class="btn d" data-a="del">Supprimer ce spot</button>')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
 /* « Type » change de ou vers « Resto & bar » : le formulaire se redessine avec les cases du nouveau type (#384).
-   Ce qui est tapé suit dans le brouillon ; les cases qui disparaissent gardent leur valeur. */
+   Ce qui est tapé suit dans le brouillon ; les cases qui disparaissent gardent leur valeur. La photo et son
+   lien sont reposés tels quels : « Lien vers une image » sans lien, ou « Aucune », ne se devinent pas.
+   Une photo du téléphone en préparation serait perdue : le type attend. */
 function typeChange(sel){if(!EDR||(sel.value==="resto")===(EDR.o.type==="resto"))return;
+  if($("edF").querySelector(".acts .btn:not(.s)").disabled){sel.value=EDR.o.type;toast("La photo se prépare : change le type juste après");return}
+  const e=$("edF").elements,ph=e.ph.value,phu=e.phu.value;
   const d=readEditor(),{id,isNew,afterDay,fromIdea}=EDR,y=$("sheet").scrollTop;d.id=id;SALE=true;
   openEditor(isNew?null:id,d);Object.assign(EDR,{id,isNew,afterDay,fromIdea});
-  $("sheet").scrollTop=y;$("edF").elements.type.focus({preventScroll:true})}
+  const n=$("edF").elements;n.ph.value=ph;n.phu.value=phu;n.ph.dispatchEvent(new Event("change"));
+  $("sheet").scrollTop=y;n.type.focus({preventScroll:true})}
 function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   ["type","lvl","near",...F_ACT.map(x=>x[0]),...F_NAV.map(x=>x[0])].forEach(k=>{if(f.elements[k])o[k]=String(fd.get(k)||"").trim()});
   o.star=fd.get("star")?1:0;const ph=fd.get("ph");o.ph=ph==="url"?String(fd.get("phu")||"").trim():ph;o._day=fd.get("day");return o}

@@ -6243,6 +6243,12 @@ T('E384', 'Skipper : les cases suivent le « Type » choisi, et un resto n\'affi
   await type('resto'); ok((await champs()) === '', 'cases de rando sur un resto : ' + await champs());
   ok((await p.$eval('#edF [name="name"]', e => e.value)) === 'Anogi essai', 'la saisie est perdue');
   await type('visite'); ok((await champs()) === 'lvl,dur,dist,dplus,need', 'cases non revenues : ' + await champs());
+  /* la photo choisie et le lien tapé suivent aussi, même à moitié saisis */
+  const photo = () => p.$eval('#edF', f => f.elements.ph.value + '|' + f.elements.phu.value);
+  for (const [v, lien] of [['url', ''], ['', 'https://exemple.org/a.jpg']]) {
+    await p.select('#edF [name="ph"]', v); await p.$eval('#edF [name="phu"]', (e, l) => { e.value = l; }, lien);
+    await type('resto'); ok((await photo()) === v + '|' + lien, 'photo perdue : ' + await photo()); await type('visite');
+  }
   await type('resto');
   /* « Annuler » demande, et la fiche reste comme avant */
   let demande = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demande++; d.accept(); });
