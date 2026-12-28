@@ -8,8 +8,8 @@ Demandé par François le 28/12/2026 : « l'envoi d'un lien d'une croisière suf
 Un équipier reçoit un lien, comprend l'appli, se connecte avec Google et entre. Sans connexion, il voit la démo.
 
 ## Décidé
-- Première ouverture en pleine page, tout de suite : 1. l'appli (avant, à bord, après), pas le bateau ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». Ensuite le prénom, prérempli.
-- Voyage à venir : lien + Google = **équipier**, sans validation (carte du 28/12).
+- Première ouverture en pleine page, tout de suite : 1. l'appli (avant, à bord, après), sans nommer de voyage ni le bateau ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». Ensuite le prénom, prérempli.
+- Voyage à venir : lien + Google suffisent, sans validation. Statut : **équipier** sur la carte du 28/12, à confirmer (un seul lien ou deux, question en cours).
 - Voyage passé : François valide chaque nouvelle personne.
 - #534 part avec : le code d'erreur d'une connexion Google ratée va au journal, sur tous les chemins.
 
