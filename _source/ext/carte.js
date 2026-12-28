@@ -15,7 +15,8 @@ function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
   document.querySelectorAll("#legend [data-flt]").forEach(d=>d.classList.toggle("on",d.dataset.flt===S.flt));
   const b=$("fltB");b.hidden=!S.flt;if(S.flt)b.innerHTML='Filtre : '+esc(FLT[S.flt])+' <span aria-hidden="true">✕</span>';
   const pts=S.flt?fltPts():[];if(S.flt&&!pts.length)toast("Rien de ce type pour l'instant");
-  if(pts.length){S.touched=true;goV(fitPts(pts.length>1?pts:[pts[0],[pts[0][0]+.02,pts[0][1]+.02]],.75))}else if(!S.flt){S.touched=false;goV(curView())}else draw();
+  if(pts.length){S.touched=true;/* couché, les boutons tiennent en une rangée en haut de la carte : le parcours filtré se cadre dessous (#326) */
+    goV(fitPts(pts.length>1?pts:[pts[0],[pts[0][0]+.02,pts[0][1]+.02]],.75,matchMedia("(max-width:899px) and (max-height:516px)").matches?58:0))}else if(!S.flt){S.touched=false;goV(curView())}else draw();
   if(S.flt){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false)}}
 {const L=$("legend"),rows=[...L.children],keys=["nuit","port","bain","base","act",null,"idea",null];
   rows.forEach((d,i)=>{const k=keys[i];if(!k)return;d.dataset.flt=k;d.setAttribute("role","button");d.tabIndex=0});

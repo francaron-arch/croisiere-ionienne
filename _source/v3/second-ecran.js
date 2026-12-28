@@ -34,7 +34,7 @@ if(CO){
   document.title=(window.RECETTE?"Recette · ":"")+(CO.f?CO.f.nom:"Voyage");
   /* sans trajet au programme, la carte se cadre sur la base (l'Ionienne en a toujours) */
   // eslint-disable-next-line no-func-assign
-  fitPts=function(pts,pad){const b=VOYAGE.roles&&BY[VOYAGE.roles.base];return pts.length||!b?coFitPts(pts,pad):coFitPts([[b.la-.12,b.lo-.15],[b.la+.12,b.lo+.15]],pad)};
+  fitPts=function(pts,pad,haut){const b=VOYAGE.roles&&BY[VOYAGE.roles.base];return pts.length||!b?coFitPts(pts,pad,haut):coFitPts([[b.la-.12,b.lo-.15],[b.la+.12,b.lo+.15]],pad,haut)};
   // eslint-disable-next-line no-func-assign
   mcons=function(la,lo){return MCONS.length?coMcons(la,lo):null};
   /* son bateau n'est pas celui de l'Ionienne, ni ses canaux de port */

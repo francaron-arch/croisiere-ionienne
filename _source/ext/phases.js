@@ -97,14 +97,22 @@ function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const
   if(!d.id)$("ideaF").insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher un lieu (OpenStreetMap, Wikipédia)</button>')}
 function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),imgc:String(fd.get("imgc")||"").trim(),near:fd.get("near")||"",stop:fd.get("stop")||"",day:fd.get("day")||""}}
 
+/* Lien que l'appli ne peut pas garder : on le dit et la case, dépliée au besoin, garde la saisie (#385). Aussi pour la fiche du skipper. */
+function lienRefuse(champ){const plus=champ.closest("details");if(plus)plus.open=true;champ.focus({preventScroll:true});champ.scrollIntoView({block:"center"}); /* au milieu : le message, en bas, ne la cache pas */
+  toast("Ce lien ne peut pas être gardé : pas d'espace, de guillemets ni de < > dans l'adresse. Corrige-le ou vide la case.",6000)}
 /* IDR est vidé dès l'envoi : un second toucher sur « Proposer » ne crée pas une seconde idée (#140) */
 function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
-  if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
+  const url=lienSaisi(d.url);if(url===null){lienRefuse($("ideaF").elements.url);return}
+  /* lien enregistré mais illisible (la case est restée vide) : ne pas l'écraser en enregistrant autre chose (#385) */
+  /* La base fait foi, pas le formulaire : un aller-retour par la carte y remplace IDR par la saisie, case vidée comprise. */
+  const enBase=d.id&&DATA.ideas.find(x=>x.id===d.id),sansLien=!!enBase&&!url&&!enBase.url;d.url=url;
+  if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
   if(d.stop&&d.day&&!joursEscale().includes(d.day)){toast("Une escale se propose "+plageEscale()+" : choisis un autre jour");return}
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
   if(d.id&&!DATA.ideas.some(x=>x.id===d.id)){toast("Cette idée vient d'être écartée");return}
   needMe(()=>{const data={t:d.t,cat:genreEnregistre(d.stop,d.cat),note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:jourIdee(d.stop,d.day)};
+    if(sansLien)delete data.url;
     /* journal : le type et le jour seulement, jamais le texte ni le prénom */
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data);usage("idee_ok")}

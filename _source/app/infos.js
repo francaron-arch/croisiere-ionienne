@@ -50,7 +50,7 @@ function renderFigures(){
   $("checks").innerHTML=CHECKS.map(x=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[x[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[x[0]]+esc(x[1])+'</b><p>'+esc(mets(x[2]))+(x[4]?'<span class="nvis"> '+esc(x[4])+'</span>':'')+'</p><small>Source : '+esc(x[3])+'</small></div>').join("");
   $("sfig").textContent=ligneChiffres(TOT,c.nuits)}
 renderFigures();
-$("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'+PH[k].u+'" target="_blank" rel="noopener">'+esc(PH[k].a)+'</a></li>').join("")+'<li>Photos trouvées sur Flickr et Wikimedia Commons, pour un usage privé entre nous.</li>';
+$("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'+PH[k].u+'" target="_blank" rel="noopener">'+esc(PH[k].a)+'</a></li>').join("")+'<li>Photos trouvées sur Flickr et Wikimedia Commons, ou tirées de l\x27annonce du bateau, pour un usage privé entre nous.</li>';
 
 /* ---------- accueil ---------- */
 /*@inclure donnees/accueil.js*/

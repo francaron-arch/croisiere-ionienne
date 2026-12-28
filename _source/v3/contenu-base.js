@@ -45,7 +45,7 @@ const cvListe=(a,b)=>{a.length=0;b.forEach(x=>a.push(x))},cvFiche=(a,b)=>{const 
 function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:horaires.map(r=>[r.h,r.x])});
   cvFiche(VOYAGE,c.voyage);if(CO)VOYAGE.zone=CO.zone;cvListe(STOPS0,c.stops);cvListe(POIS0,c.pois.map(o=>o.path?{...o,path:o.path.map(q=>[q.la,q.lo])}:o));cvFiche(SEGS,c.segs);cvListe(DAYS0,c.jours.map(jour));
   applyProg.long0=null;cvFiche(LONGD,Object.fromEntries(Object.entries(c.longues).map(([k,d])=>[k,jour(d)])));
-  cvFiche(PH,Object.assign({},CV0.ph,c.ph)); /* les photos livrées avec l'appli gardent leur crédit, même ajoutées après la copie */
+  cvFiche(PH,Object.assign({},c.ph,CV0.ph)); /* l'image d'une photo livrée avec l'appli vient du code : son crédit aussi, même si la base en a copié un plus ancien (#478) */
   cvListe(SLIDES,c.slides);cvFiche(ABRIS,c.abris);cvFiche(NAVILY,c.navily);cvFiche(GMAPS,c.gmaps);cvListe(MCONS,c.mcons.map(m=>[m.n,m.la,m.lo,m.u]));
   cvListe(CHECKS,c.checks.map(x=>[x.e,x.t,x.x,x.s].concat(x.p?[x.p]:[])));cvListe(SAC_GROUPES,c.sacg);cvListe(SAC,c.sac);cvListe(URG_GROUPES,c.urgg);cvListe(URG,c.urg);
   cvFiche(BUDGET,{...c.budget,lignes:c.budget.lignes.map(r=>[r.n,r.v])});cvListe(EAU,c.eau.map(r=>r.x?[r.j,r.f,r.x]:[r.j,r.f]));

@@ -17,6 +17,21 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 /* Lien collé par quelqu'un (idée) : une apostrophe droite est courante (« l'île ») et désigne la même page une fois
    écrite %27. La convertir plutôt que de jeter le lien (#380) ; le reste passe par okUrl, et aucune apostrophe ne sort d'ici. */
 const okLien=x=>{const u=typeof x==="string"?x.replace(/'/g,"%27"):"";return okUrl(u)?u:""};
+/* Adresse tapée à la main (#385). Le clavier met parfois une majuscule (« Https:// ») : le début, quel qu'il soit, devient
+   « https:// » une seule fois (ce qui répare aussi un « https://Https://… » déjà enregistré). */
+function avecHttps(x){const t=String(x==null?"":x).trim();if(!t)return"";
+  const u="https://"+t.replace(/^https?:\/\/(https?:\/\/)*/i,"");return u}
+/* Un lieu d'OpenStreetMap liste parfois plusieurs sites (« a ; b ») : seul le premier fait un lien. */
+function premierSite(x){return String(x||"").trim().split(/[;\s]+/)[0]}
+/* Ancienne saisie de « Https:// » enregistrée en « https://Https://… » : réparée à la lecture, sans rien réécrire. */
+function sansDouble(x){return typeof x==="string"&&/^https:\/\/https?:\/\//i.test(x)?avecHttps(x):x}
+/* Ce qu'un formulaire doit enregistrer : "" (case vide), l'adresse gardée, ou null si les filtres la jetteraient
+   à la lecture : le formulaire doit alors le dire et garder la saisie, jamais enregistrer sans elle. */
+function lienSaisi(x){const u=avecHttps(x);return u?okLien(u)||null:""}
+/* Une rando devenue « Resto & bar » garde en base sa durée, sa distance, son dénivelé, son niveau, « À prévoir »
+   et son tracé : rien de cela ne s'affiche sur un resto, et tout revient si la fiche redevient une rando (#384).
+   Pour l'affichage seulement : ne jamais enregistrer ce que cette fonction rend. */
+function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","dist","dplus","lvl","need","path"].forEach(k=>delete r[k]);return r}
 /* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
    (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
    une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
@@ -81,7 +96,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="maj"){if(numOf(v)>0)q[k]=v} /* date du dernier changement du skipper (#275) */
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
     if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
-    if(q.navily&&!okUrl(q.navily))q.navily="";
+    if(q.navily)q.navily=okLien(sansDouble(q.navily)); /* apostrophe gardée, comme pour une idée (#385) */
     if(q.near&&!okId(q.near))q.near="";
     if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
     out[id]=q}
@@ -112,7 +127,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
-  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(i.url),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
+  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(sansDouble(i.url)),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
@@ -149,6 +164,10 @@ function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.
 /* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
 function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
 function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
+/* Ordre de « Résas & infos » (#526) : les lignes datées d'abord, par date et heure ; les autres ensuite, dans l'ordre
+   d'ajout. Pas de caractère bouche-trou : localeCompare range « ~ » avant les chiffres. */
+function triResas(l){const q=x=>/^\d{4,}-\d\d-\d\d/.test(x.when||"")?x.when:"";
+  return l.slice().sort((a,b)=>!q(a)-!q(b)||q(a).localeCompare(q(b))||(a.at||0)-(b.at||0))}
 function cleanNews(l){return okDocs(l).map(n=>({...n,t:txtOf(n.t),at:numOf(n.at)})).filter(n=>n.t)}
 function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off:!!c.off}))}
 /* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car
@@ -863,6 +882,12 @@ function lieuDansSaisie(b,lieu){const a=b.auto||{},tape=k=>!!b[k]&&b[k]!==a[k],
 function lignesFeuille(jours){const m={port:" (port)",bain:" (bain)"};
   return jours.map(j=>({jour:j.jour,escales:j.escales.map(e=>e.nom+(m[e.type]||"")).join(" → ")||"—",
     nuit:j.nuit&&(j.nuit.type==="nuit"||j.nuit.type==="base")?j.nuit.nom:"—",mn:j.mn,longue:!!j.longue}))}
+/* La date écrite sur la feuille (#228) : celle de la dernière réponse du serveur (`at`, 0 si jamais reçu),
+   jamais celle de l'impression. Un Wi-Fi sans Internet ne se remarque pas toujours : `synchro` vrai ne
+   prouve pas que le programme est à jour, on n'écrit donc jamais « à jour ». e : ce que l'appli sait, comme pour
+   sa ligne de synchro (etatSync) : {pret, copie, horsLigne, erreur, enAttente} ; au moindre signe, « non synchronisé ». */
+function feuilleDate(at,e){const synchro=e.pret&&!e.copie&&!e.horsLigne&&!e.erreur&&!e.enAttente;if(!(at>0))return"Programme d'origine (non synchronisé)";
+  return"Programme reçu le "+new Date(at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+(synchro?"":" (non synchronisé)")}
 /* Chiffres de la semaine à partir des journées affichées : nuits au mouillage (le type de la
    dernière nuit de chaque jour), et milles : total, plus petite et plus grande journée.
    jours : [{nuit:"nuit"|"port"|"base"|…, mn}] ; les journées sans navigation ne comptent pas dans min. */

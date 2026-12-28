@@ -87,15 +87,11 @@
 .dlg>div{background:var(--bg);border-radius:22px;padding:22px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .dlg h2{font-size:24px;margin-bottom:4px}.dlg p{color:var(--muted);margin:0 0 12px}
 /* présentation de la première ouverture et demande du prénom (#346) */
-.dlg .pres{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:8px 0 0}
-.pres section{flex:0 0 100%;scroll-snap-align:start;text-align:center;padding:0 4px;box-sizing:border-box}
+.pres section{text-align:center;padding:0 4px;box-sizing:border-box}
 .pres i{font-style:normal;font-size:38px}.pres h3{margin:4px 0}.pres p{font-size:14.5px;line-height:1.35;margin:4px 0 8px}
-.presd{display:flex;justify-content:center;margin-bottom:8px}.presd button{border:0;background:none;width:30px;height:30px;padding:0;cursor:pointer}
-.presd button::after{content:"";display:block;width:9px;height:9px;margin:auto;border-radius:50%;background:currentColor;opacity:.3}
-.presd button[aria-current]::after{opacity:1}
 /* première ouverture (#514) : pages empilées, une visible ; « Suivant » puis le prénom au même endroit */
 .dlg .pres.un{display:grid;overflow:visible}.un section{grid-area:1/1;visibility:hidden}.un section.ici{visibility:visible}
-#presD{margin:6px 0 10px}#presD span{width:9px;height:9px;margin:0 10px;border-radius:50%;background:currentColor;opacity:.3}#presD span.ici{opacity:1}
+#presD{display:flex;justify-content:center;margin:6px 0 10px}#presD span{width:9px;height:9px;margin:0 10px;border-radius:50%;background:currentColor;opacity:.3}#presD span.ici{opacity:1}
 .presb{display:grid}.presb>*{grid-area:1/1;align-self:end}#presN{width:100%;min-height:48px}
 #whoM .cache{visibility:hidden}#whoM>div{position:relative}.presh{padding:0 40px}
 /* téléphone couché : sans l'image, et « Suivant » reste collé en bas de la fenêtre */
@@ -122,7 +118,7 @@
 #splash #todoH .pas button[data-todo="qui"],#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */
-@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.pres i{font-size:24px}.pres p{font-size:13.5px;margin-bottom:4px}.presd{margin-bottom:2px}.presd button{height:22px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
+@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.pres i{font-size:24px}.pres p{font-size:13.5px;margin-bottom:4px}.presd{margin-bottom:2px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
 .syncL{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14px;margin:6px 0 14px}
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
@@ -532,9 +528,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 /* Les hauteurs ci-dessous comptent la barre du bas (#510) : 66 px de carte en moins sur tous les écrans. */
 @media(max-width:899px){.mtl:has(#legend.on) .mtr>:not(#legB){display:none}}
 @media(max-width:899px) and (max-height:826px) and (min-height:517px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
-/* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») ; couché, il passe sous les rangées */
+/* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») */
 @media(max-width:899px){#xpB{left:84px;right:84px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal}}
-@media(max-width:899px) and (max-height:516px){#xpB{top:58px}}
 /* un filtre ajoute sa puce à la colonne : sous 720 de haut, 💡 passerait sous les fiches (#253) */
 @media(max-width:899px) and (max-height:786px) and (min-height:517px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
 @media(max-width:899px) and (max-height:626px) and (min-height:517px){.mtr #ideaB{display:none}}
@@ -543,12 +538,41 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 @media(max-width:899px) and (max-height:516px) and (min-width:481px){.mtr{flex-direction:row}}
 /* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
 @media(max-width:899px) and (max-height:606px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
-@media(min-width:900px) and (max-height:606px){#gpsBox{left:100px}}
 @media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on:not(.pose))>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
 #gripRow>#fltB{white-space:nowrap}
 /* téléphone étroit, filtre posé : « Réduire » ne garde que sa flèche, la rangée ne mord plus sur « Recentrer » */
 @media(max-width:420px){#gripRow>#fltB{font-size:12px;padding:7px 9px}#gripRow:has(#fltB:not([hidden])) #gripT{font-size:0}#gripRow:has(#fltB:not([hidden])) #grip{gap:0}}
 @media(max-width:899px) and (max-height:406px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
+/* cas rares (#326) : les trois bandeaux (« autour d'un point », « Touche la carte… », « Ma position ») ne couvrent aucun bouton
+   et rien ne les couvre. Fenêtre basse (516 au plus), les boutons de droite tiennent en une rangée : les bandeaux passent dessous.
+   Couché : à gauche de « Photos » ; filtre posé, à droite de sa puce. Debout : la puce est en bas, ils prennent la largeur. */
+@media(max-width:899px) and (max-height:516px){#gpsBox,#xpB,#placeB:not(.pose){top:56px;left:84px;transform:none;justify-content:center}
+  #xpB,#placeB:not(.pose){padding-top:2px;padding-bottom:2px}
+  #gpsBox{padding:3px 9px;font-size:13px;line-height:1.25}#gpsBox span{font-size:11.5px}}
+@media(max-width:899px) and (max-height:516px) and (orientation:landscape){#gpsBox,#xpB,#placeB:not(.pose){right:120px}
+  #app:has(#fltB:not([hidden])) :is(#gpsBox,#xpB,#placeB:not(.pose)){left:210px;right:110px}}
+/* couché et étroit, police large : la puce se resserre et les bandeaux commencent plus loin (#326) */
+@media(max-width:620px) and (max-height:516px) and (orientation:landscape){#gripRow>#fltB{font-size:12px;padding:7px 9px}
+  #app:has(#fltB:not([hidden])) :is(#gpsBox,#xpB,#placeB:not(.pose)){left:244px;right:100px}}
+@media(max-width:899px) and (max-height:516px) and (orientation:portrait){#gpsBox,#xpB,#placeB:not(.pose){right:10px}}
+/* debout, très court et étroit : bandeau resserré, et les fiches réduites laissent la place quand la puce et la position sont là */
+@media(max-width:400px) and (max-height:516px) and (orientation:portrait){#xpB{gap:5px;font-size:13px;padding-left:6px;padding-right:4px}#xpB button{padding:4px 8px}
+  #app:has(#fltB:not([hidden])):has(#gpsBox:not([hidden])) #dock.mini>#cards{display:none}}
+/* debout, très court et étroit : la rangée de droite mordait sur « Légende » ; « Idée » reste dans Équipage (#326) */
+@media(max-width:400px) and (max-height:516px) and (orientation:portrait){.mctl #ideaB{display:none}}
+/* debout, hauteur moyenne : les boutons de gauche se serrent, sinon le bas de « Idée » passait sous les fiches (#326) */
+@media(max-width:899px) and (min-height:627px) and (max-height:760px){.mtl{top:6px}.mtl,.mtr{gap:4px}}
+/* debout sur un petit téléphone : « Ma position » monte entre les deux colonnes, loin de la puce du filtre */
+@media(max-width:899px) and (min-height:517px) and (max-height:760px){#gpsBox{top:10px;left:84px;right:72px;font-size:13px;line-height:1.25}#gpsBox span{font-size:11.5px}}
+/* la place manque pour deux bandeaux : « Ma position » s'efface le temps de l'autre, et revient ensuite */
+@media(max-width:899px) and (max-height:760px){#mapbox:has(#xpB.on,#placeB.on:not(.pose)) #gpsBox{display:none}}
+/* fenêtre très basse : les fiches réduites prennent la place d'un bandeau ou de la puce ; « Photos » les rouvre */
+@media(max-width:899px) and (max-height:369px){#app:has(#fltB:not([hidden]),#gpsBox:not([hidden]),#xpB.on) #dock.mini>#cards{display:none}}
+@media(max-width:899px) and (max-height:406px){#app:has(#fltB:not([hidden])):has(#gpsBox:not([hidden])) #dock.mini>#cards{display:none}}
+/* couché et très bas, même sans filtre : les fiches réduites montaient sur « Zoom » ; « Photos » les rouvre (#326) */
+@media(max-width:899px) and (max-height:355px) and (orientation:landscape){#dock.mini>#cards{display:none}}
+/* grand écran : « Ma position » tient entre la colonne de gauche (« Hors ligne ») et celle de droite, plus larges que sur téléphone */
+@media(min-width:900px){#gpsBox{left:118px;right:84px}}
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
