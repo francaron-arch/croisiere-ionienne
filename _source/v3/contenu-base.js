@@ -154,7 +154,7 @@ function cvBranche(){if(!ST){setTimeout(cvBranche,300);return}cvOutils();
   const suis=(lance,recu,d)=>{const rate=e=>{console.warn("v3 contenu",e&&e.code||"erreur");setTimeout(()=>suis(lance,recu,Math.min(60000,d*2)),d)};try{lance((x,m)=>{d=2000;recu(x,m)},rate)}catch(e){rate(e)}},maj=()=>{if(CT==="skipper")schedCrew()};
   /* seule la réponse du serveur compte : la copie de Firebase peut être vide ou vieille */
   suis((f,e)=>ST.suisContenu(f,e),(d,m)=>{if(!m.cache&&!m.pending)cvRecoit(d);maj()},2000);
-  suis((f,e)=>ST.sub("voyage",f,e),l=>{CV.docs=l;cvPhotosRecues(l);CV.gestes=cvGestes(l);maj()},2000)}
+  suis((f,e)=>ST.sub("voyage",f,e),l=>{CV.docs=l;cvPhotosRecues(l);CV.gestes=cvGestes(l);baDessine();maj()},2000)}
 /* ce que le mode démo n'a pas : relire puis remplacer en une fois, et plusieurs écritures en un envoi (v3/fb/entree.js) */
 function cvOutils(){if(ST.contenu||ST.mode!=="local")return;const refuse=()=>LS.get("ion27:deny")==="1";
   ST.contenu=async make=>{if(!navigator.onLine)throw{code:"unavailable"};if(refuse())throw{code:"permission-denied"};

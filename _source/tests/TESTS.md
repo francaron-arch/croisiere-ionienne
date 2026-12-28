@@ -630,6 +630,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 
 | N° | Vérification | Type |
 |---|---|---|
+| E4910 | Bateau d’un second voyage : importé après aperçu, remplace la page d’attente, retiré (#491) | auto (second-e2e.js) |
 | E3910 | Import : la réponse d’une IA collée entre sans photos, après aperçu ; export du voyage (#391) | auto (voyages-e2e.js) |
 | E3961 | Import : aperçu avant tout envoi, envoi, bilan ; les images parties ne portent ni position, ni tampon, ni octets en trop ; toutes fermées (#396) | auto (voyages-e2e.js) |
 | E3962 | Import coupé par le réseau : pause dite à l'écran, voyage « inachevé » invisible d'un désigné, reprise sans doublon jusqu'à « Complet » (#396) | auto (voyages-e2e.js) |

@@ -165,3 +165,6 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
 
 /* coller la réponse d'une IA (#391) */
 .vyia{display:block;margin:10px 0}.vyia textarea{width:100%;box-sizing:border-box}
+
+/* bateau d'un voyage à venir (#491) : la page importée remplace la page d'attente */
+.ipane.baOn>:not(#baP){display:none!important}
