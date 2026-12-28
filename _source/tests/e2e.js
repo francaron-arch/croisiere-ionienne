@@ -5462,7 +5462,9 @@ const carteRare = (id, tailles) => async () => {
   /* un endroit de la carte que rien ne couvre */
   const poser = async () => { const pt = await p.evaluate(() => { const s = document.getElementById('map'), r = s.getBoundingClientRect(); for (let y = r.top + 20; y < r.bottom; y += 8) for (let x = r.left + r.width / 2; x < r.right - 20; x += 16) if (s.contains(document.elementFromPoint(x, y))) return [x, y]; return null; });
     if (pt) await p.mouse.click(pt[0], pt[1]); await sleep(1800); };
-  const neuf = async (w, h) => { await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900); };
+  const neuf = async (w, h) => { await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+    /* une police large, comme sur certains téléphones : les bandeaux et la puce doivent tenir quand même */
+    await p.addStyleTag({ content: '*{font-family:"DejaVu Sans",Verdana,sans-serif!important}' }); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await sleep(500); };
   for (const [w, h] of tailles) {
     const ou = w + '×' + h;
     await neuf(w, h); await loupe(p); await sleep(500); await note(ou + ' placer');
