@@ -2,7 +2,7 @@
 
 Demandé par François le 28/12/2026 : « l'envoi d'un lien d'une croisière suffit pour avoir accès à un voyage sous réserve uniquement de se connecter avec son compte Google ». Liés : suivi #483, #534.
 
-**État : plan, rien de codé. Attend le « lance » de François.** Gros ticket (droits) : architecte, testeur et securite échangent sur ce plan avant le code.
+**État : plan corrigé après l'échange 1 (28/12), en attente de l'accord de François. Suivi #535.**
 
 ## But
 Un équipier reçoit un lien, comprend l'appli, se connecte avec Google et entre. Sans connexion, il voit la démo.
@@ -18,20 +18,24 @@ Un équipier reçoit un lien, comprend l'appli, se connecte avec Google et entre
 - Rien. L'ancien lien visiteur (`#v=`) n'est pas touché dans ce chantier.
 
 ## Ce qui change
-- Écrans : première ouverture, bandeau « Me connecter » de la démo, avertissement dans une messagerie, demande en attente, refus, « Qui a accès » (Retirer, Couper ce lien).
-- Données et règles : la clé du lien ne doit plus suffire à lire ni écrire sous `trips/<clé>` ; il faut un compte Google inscrit. Liste des membres, inscription possible seulement avec un lien en cours, retrait qui empêche de revenir par le même lien, demandes pour les voyages passés. Règles à coller par François.
-- Reprise : les équipiers déjà entrés se connectent une fois et gardent prénom, votes et ajouts. Retour arrière : règles d'avant, tant que la contrainte des voyages en historique le permet (`firebase.md`).
+- Écrans : première ouverture, bandeau « Me connecter » de la démo, avertissement dans Facebook, Instagram ou Line, demande en attente, refus, « Qui a accès » (retirer, couper le lien, activer l'entrée avec Google).
+- Données : tout à part, sous `portes/<clé>` (état, code du lien, membres, bannis), que les règles d'avant refusent. État par voyage, posé par le skipper seul : éteint, « inscription ouverte » (rien d'exigé), « exigé ». Le code du lien n'est lisible que du skipper et des membres ; sans code enregistré, personne ne s'inscrit.
+- Voyages passés : une demande sous le voyage, que seul son propriétaire liste.
+- Règles à coller par François. La vraie appli d'aujourd'hui marche tant que l'entrée avec Google n'est pas « exigée ».
+- Sauvegarde : ni membres, ni bannis, ni code, ni demandes ; l'état de la porte seul.
+- Reprise : les équipiers déjà entrés se connectent une fois et gardent prénom, votes et ajouts. « Exiger » vient après la mise en production et avant le départ, jamais en mer.
+- Retour arrière : entrée « éteinte » d'abord, ensuite l'appli d'avant, les règles en dernier.
 
 ## Ce qui pourrait casser
-- Lien transféré : la personne écrit jusqu'à son retrait (risque accepté par François). « Couper ce lien » et « Retirer » sont donc dans la même version.
-- Hors ligne : une fois connecté, tout reste lisible sans réseau ; la première connexion demande du réseau.
-- iPhone : Safari et l'appli installée ne partagent pas la connexion ; on se connecte une fois dans chacun.
-- Personne sans compte Google : reste dans la démo.
-- Cas tordus : retiré puis réinvité ; deux comptes Google sur un téléphone ; lien coupé pendant une première ouverture ; skipper sans réseau qui accepte une demande.
+- Lien transféré : la personne écrit jusqu'à son retrait (accepté par François). « Retirer » propose de couper le lien.
+- Téléphone pas à jour au moment d'« exiger » : ce qu'il n'avait pas envoyé est perdu ; l'écran le dit.
+- Hors ligne : la copie du téléphone reste lisible ; seul un refus du serveur ferme.
+- iPhone : Safari et l'appli installée se connectent chacun une fois ; connexion à essayer sur un vrai téléphone avant d'« exiger ».
+- Personne sans compte Google : reste dans la démo. Entrée « exigée » puis éteinte : les retirés peuvent revenir, l'écran le dit.
 
 ## Tests
-- Règles (émulateur) : sans Google, rien ; lien coupé, pas d'inscription ; retiré, plus rien ; voyage passé sans accord, rien.
-- Bout en bout : les trois pages, la démo, le prénom, le code d'erreur au journal.
+- Règles (émulateur) : sans Google, rien ; ancien lien coupé, pas d'inscription ; retiré, plus rien ; vraie appli d'avant, chaque état ; restauration.
+- Bout en bout : les trois pages, la démo, le prénom, « Qui a accès », le code d'erreur au journal.
 - À la main : iPhone, depuis Safari, l'appli installée et une messagerie.
 
 ## Bilan (après le push)
