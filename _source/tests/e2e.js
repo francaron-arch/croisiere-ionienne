@@ -5942,8 +5942,8 @@ T('E3830', 'Photos du bateau, aperçu : rien ne couvre les boutons sur petit té
   fs.mkdirSync(SHOTS, { recursive: true }); const f = SHOTS + '/bateau-383.jpg';
   fs.writeFileSync(f, Buffer.from(await p.evaluate(() => { const k = document.createElement('canvas'); k.width = 800; k.height = 1200; const x = k.getContext('2d'); x.fillStyle = '#258'; x.fillRect(0, 0, 800, 1200); return k.toDataURL('image/jpeg', 0.8).split(',')[1]; }), 'base64'));
   const surQui = () => p.evaluate(() => document.activeElement && document.activeElement.dataset.v);
-  /* tout au clavier ; on regarde dès que l'aperçu s'affiche, le message d'attente encore dans son délai */
-  const choisir = async () => { await p.focus('#vzV [data-v="ch"]'); const [fc] = await Promise.all([p.waitForFileChooser(), p.keyboard.press('Enter')]); await fc.accept([f]); await p.waitForSelector('#vzMot'); await sleep(350); };
+  /* « Annuler » et « Utiliser » au clavier (le choix du fichier au clic : au clavier, il échoue parfois sur GitHub) ; on regarde dès que l'aperçu s'affiche, le message d'attente encore dans son délai */
+  const choisir = async () => { const [fc] = await Promise.all([p.waitForFileChooser(), p.click('#vzV [data-v="ch"]')]); await fc.accept([f]); await p.waitForSelector('#vzMot'); await sleep(350); };
   await p.$eval('#boatGal img', e => e.click()); await sleep(500); await choisir();
   const couverts = await p.$$eval('#vzMot, #vzV [data-v="non"], #vzV [data-v="ok"]', l => l.filter(b => { const r = b.getBoundingClientRect(); /* le message laisse passer le doigt : elementFromPoint ne le voit pas, on compare les rectangles */
     const t = document.getElementById('toast'), m = t.getBoundingClientRect();
@@ -6261,6 +6261,42 @@ T('E476', 'Skipper : « Retirer du programme » dernier bouton de la fiche et co
   const q = await page(); await open(q, { me: 'paul', db: { crew: CREW } }); await enter(q); await q.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(q, 'kioni');
   ok(!(await has(q, '#shB [data-rm]')), 'équipier : bouton montré');
   return q;
+});
+
+T('E384', 'Skipper : les cases suivent le « Type » choisi, et un resto n\'affiche plus rien d\'une rando, qui retrouve tout en redevenant rando (#384)', async () => {
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mer"]'); await sleep(600);
+  const carte = () => p.$eval('#cards .card[aria-label^="Anogi"]', e => e.textContent), fiche = () => p.$eval('#shB', e => e.textContent);
+  const champs = () => p.$eval('#edF', f => ['lvl', 'dur', 'dist', 'dplus', 'need'].filter(n => f.elements[n]).join());
+  const ouvre = async () => { await p.$eval('#cards .card[aria-label^="Anogi"]', e => e.click()); await sleep(800); };
+  const modifie = async () => { await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600); };
+  const type = async v => { await p.select('#edF [name="type"]', v); await sleep(300); };
+  const garde = async () => { await p.$eval('#edF .acts button.btn:not(.s)', e => e.click()); await sleep(900); };
+  await ouvre(); await modifie();
+  const niv = await p.$eval('#edF [name="lvl"]', e => e.value), dur = await p.$eval('#edF [name="dur"]', e => e.value); ok(niv && dur, 'rando sans niveau ni durée');
+  await p.$eval('#edF [name="name"]', e => { e.value = 'Anogi essai'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await type('resto'); ok((await champs()) === '', 'cases de rando sur un resto : ' + await champs());
+  ok((await p.$eval('#edF [name="name"]', e => e.value)) === 'Anogi essai', 'la saisie est perdue');
+  await type('visite'); ok((await champs()) === 'lvl,dur,dist,dplus,need', 'cases non revenues : ' + await champs());
+  /* la photo choisie et le lien tapé suivent aussi, même à moitié saisis */
+  const photo = () => p.$eval('#edF', f => f.elements.ph.value + '|' + f.elements.phu.value);
+  for (const [v, lien] of [['url', ''], ['', 'https://exemple.org/a.jpg']]) {
+    await p.select('#edF [name="ph"]', v); await p.$eval('#edF [name="phu"]', (e, l) => { e.value = l; }, lien);
+    await type('resto'); ok((await photo()) === v + '|' + lien, 'photo perdue : ' + await photo()); await type('visite');
+  }
+  await type('resto');
+  /* « Annuler » demande, et la fiche reste comme avant */
+  let demande = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demande++; d.accept(); });
+  await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(700);
+  ok(demande === 1, 'pas de confirmation'); ok((await fiche()).includes(dur), 'fiche changée par Annuler');
+  await modifie(); await type('resto'); await garde();
+  const f = await fiche(); ok(f.includes('Resto & bar'), 'pas devenu un resto');
+  ok(!(await has(p, '#shB .facts')) && !f.includes('À prévoir') && !f.includes('Tracé'), 'la fiche du resto montre la rando');
+  await p.click('#shX'); await sleep(500); ok(!(await carte()).includes(dur) && !(await carte()).includes(niv), 'la carte du resto montre la rando : ' + await carte());
+  await shot(p, 'E384-resto');
+  await ouvre(); await modifie(); await type('rando');
+  ok((await p.$eval('#edF [name="lvl"]', e => e.value)) === niv && (await p.$eval('#edF [name="dur"]', e => e.value)) === dur, 'anciennes valeurs perdues');
+  await garde(); ok((await fiche()).includes(dur), 'la rando ne retrouve pas sa durée');
+  return p;
 });
 
 /* ---------- exécution ---------- */
