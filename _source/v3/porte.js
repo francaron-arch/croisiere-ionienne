@@ -2,8 +2,14 @@
 //~ Sommaire : écrans · démarrage · connexion · skipper. Côté base : fb/porte.js ; choix de l'écran : porteSuite (core.js).
 
 const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,lu:0,tourne:false,suit:false};
-/* le nom de l'appli et sa devise (choix de François, 28/12) : écrits ici seulement */
-const PO_APP={nom:"Kairos",devise:"Le bon moment, le bon endroit, les bonnes personnes."};
+/* le nom de l'appli, ses deux sens et sa devise (choix de François, 28 et 29/12) : écrits ici seulement ; l'aperçu du
+   lien (app.html, icons/partage.png) les reprend, U537 vérifie l'accord */
+const PO_APP={nom:"Kairos",grec:"καιρός",sens:["le moment opportun","le temps qu’il fait"],devise:"Le bon moment, le bon endroit, les bonnes personnes."};
+/* le mot dessiné (#537) : chaque lettre grecque au-dessus de la nôtre, le soleil de l'icône à la place du « o ».
+   Un lecteur d'écran lit le seul nom : le dessin lui est caché, sinon il l'épellerait. */
+const poMot=()=>{const col=(t,c)=>[...t].map(l=>c==="l"&&l==="o"?'<span data-soleil></span>':'<span class="'+c+'">'+l+'</span>').join("");
+  return'<h2 class="pomot"><span class="polu">'+PO_APP.nom+'</span><span class="pocles" aria-hidden="true">'+col(PO_APP.grec,"g")+'<span class="t"></span>'.repeat(6)+
+    col(PO_APP.nom.toLowerCase(),"l")+'</span></h2>'};
 const porteCle=n=>"ion27:"+n+":"+TK;
 /* Première ouverture : tout de suite, sans attendre la base. Pas sur le faux Firebase ni en démonstration locale, sauf
    si un essai la demande. */
@@ -16,7 +22,7 @@ const poBtn=(a,t,c)=>'<button type="button" class="btn'+(c?" "+c:"")+'" data-po=
 const poPoints=n=>'<p class="popts" role="img" aria-label="Page '+n+' sur 3">'+[1,2,3].map(k=>'<span'+(k===n?' class="ici"':'')+'></span>').join("")+'</p>';
 const poGoogle=()=>poBtn("google",PO.prete?"Continuer avec Google":"Un instant…","pog")+poBtn("demo","Voir la démo","s");
 const PO_VUES={
-  p1:()=>'<h2>'+PO_APP.nom+'</h2><p class="pon">'+PO_APP.devise+'</p><ul>'+poL("✨","Avant","On découvre et on prépare ensemble")+poL("⛵","À bord","Le guide de chaque jour")+poL("📸","Après","Les souvenirs restent")+'</ul><div class="pob">'+poPoints(1)+poBtn("p2","Suivant")+poBtn("p3","Déjà inscrit ? Se connecter","lnk")+'</div>',
+  p1:()=>poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><div class="pob"><p class="podev">'+PO_APP.devise+'</p>'+poPoints(1)+poBtn("p2","Suivant")+poBtn("p3","Déjà inscrit ? Se connecter","lnk")+'</div>',
   p2:()=>'<h2>Ce que tu peux faire</h2><ul>'+poL("🗺️","Suivre la semaine, jour par jour","Mouillages, ports, randos")+poL("👍","Proposer des idées","Et donner ton avis")+poL("🎒","Préparer ton sac","Et dire qui apporte quoi")+poL("📶","Lire sans réseau","Une fois ouverte, elle se lit en mer")+'</ul><div class="pob">'+poPoints(2)+poBtn("p3","Suivant")+'</div>',
   p3:()=>'<h2>Pourquoi Google ?</h2><ul>'+poL("👥","Savoir qui monte à bord","Le skipper voit ton adresse")+poL("🔒","Garder les photos entre nous","")+poL("📱","Te reconnaître","Sur un autre téléphone aussi")+'</ul><p class="pon">Aucun mot de passe à créer. L\'appli ne lit ni tes mails ni tes contacts.</p><div class="pob">'+(ME?'':poPoints(3))+poGoogle()+'</div>',
   messagerie:()=>'<h2>Ouvre la page dans Safari ou Chrome</h2><p class="pon">Depuis cette messagerie, la connexion Google ne marche pas toujours. Touche ••• puis « Ouvrir dans le navigateur ».</p><div class="pob">'+poBtn("copier","Copier le lien")+poBtn("p3b","Essayer quand même","s")+poBtn("demo","Voir la démo","s")+'</div>',
@@ -24,7 +30,7 @@ const PO_VUES={
   adresse:()=>'<h2>Google ne donne pas ton adresse</h2><p class="pon">Ce compte n\'a pas d\'adresse vérifiée. Prends-en un autre.</p><div class="pob">'+poBtn("changer","Changer de compte")+poBtn("demo","Voir la démo","s")+'</div>',
   refus:()=>'<h2>Ce voyage ne t\'est pas ouvert</h2><p class="pon">Vois avec le skipper si c\'est une erreur.</p><div class="pob">'+poBtn("demo","Voir la démo","s")+poBtn("changer","Changer de compte","s")+'</div>'};
 function poMontre(v){let D=$("porte");if(!D){D=document.createElement("div");D.id="porte";D.setAttribute("role","dialog");D.setAttribute("aria-modal","true");document.body.appendChild(D);D.addEventListener("click",poClic);poGlissable(D)}
-  PO.vue=v;D.setAttribute("aria-label","Entrer à bord");D.innerHTML=PO_VUES[v]();D.classList.add("on");document.documentElement.classList.add("aporte")}
+  PO.vue=v;D.setAttribute("aria-label","Entrer à bord");D.innerHTML=PO_VUES[v]();D.classList.toggle("p1",v==="p1");D.classList.add("on");document.documentElement.classList.add("aporte")}
 /* le doigt fait comme « Suivant » et « retour » ; pas pour quelqu'un déjà à bord, qui n'a que la page de Google */
 function poGlissable(D){let x=null,y=0;
   D.addEventListener("pointerdown",e=>{x=e.clientX;y=e.clientY});D.addEventListener("pointercancel",()=>{x=null});

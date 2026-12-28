@@ -297,6 +297,9 @@ T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de 
   const p = await page(); await porteOuvre(p, { porte: 'on', wait: 400 });
   ok(await poOuverte(p), 'pas de première page tout de suite');
   const t1 = await txt(p, '#porte'); ok(/Kairos/.test(t1) && /Le bon moment, le bon endroit, les bonnes personnes\./.test(t1) && !/Ionienne|Lagoon|catamaran/i.test(t1), 'page 1 : ' + t1);
+  /* #537 : le mot dessiné est caché au lecteur d'écran, qui lit « Kairos » ; soleil à la place du « o » */
+  ok(await p.$eval('#porte h2', h => h.querySelector('.polu').textContent === 'Kairos' && h.querySelector('.pocles').getAttribute('aria-hidden') === 'true' && !!h.querySelector('[data-soleil]')), 'mot dessiné');
+  ok(await p.evaluate(async () => (await document.fonts.load('20px KairosDidot', 'κairos')).length > 0), 'police absente');
   await shot(p, 'E5351-page1');
   const glisse = dx => p.$eval('#porte', (e, dx) => { e.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 300, bubbles: true })); e.dispatchEvent(new PointerEvent('pointerup', { clientX: 200 + dx, clientY: 305, bubbles: true })); }, dx);
   await glisse(-120); ok(/Ce que tu peux faire/.test(await txt(p, '#porte')), 'glisser en avant'); await glisse(120); ok(/Kairos/.test(await txt(p, '#porte')), 'glisser en arrière');

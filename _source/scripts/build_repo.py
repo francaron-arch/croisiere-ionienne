@@ -79,6 +79,9 @@ if REC:
     import shutil
     shutil.copy(R+'/fb.js',D+'/fb.js');shutil.copy(R+'/config.js',D+'/config.js')
     for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
+    # l'aperçu d'un lien de la recette montre son image à elle, pas celle de la vraie appli
+    pg=open(D+'/index.html',encoding='utf-8').read().replace('github.io/croisiere-ionienne/icons/partage.png','github.io/croisiere-ionienne-recette/icons/partage.png')
+    open(D+'/index.html','w',encoding='utf-8').write(pg)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
     m.update(name='Recette · Kairos',short_name='Recette',theme_color='#ff7a00',background_color='#ff7a00',id='recette')

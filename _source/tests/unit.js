@@ -3140,4 +3140,10 @@ test('U537 l’appli s’appelle Kairos partout où le téléphone la nomme (#53
   assert.ok(page.includes('<title>Kairos</title>') && page.includes('name="apple-mobile-web-app-title" content="Kairos"'));
   assert.ok(lis('_source/ext/phases.js').includes('« Installer Kairos »'));
   assert.ok(lis('_source/scripts/build_repo.py').includes("name='Recette · Kairos'"));
+  /* la première page et l'aperçu du lien disent les mêmes deux sens ; la police est dans la page, pour le hors ligne */
+  const porte = lis('_source/v3/porte.js');
+  assert.ok(porte.includes('sens:["le moment opportun","le temps qu’il fait"]'));
+  assert.ok(page.includes('property="og:description" content="Le moment opportun · le temps qu’il fait"'));
+  assert.ok(fs.existsSync(path.join(racine, 'icons/partage.png')));
+  assert.ok(/font-family:KairosDidot[^}]*data:font\/woff2/.test(lis('_source/v3/porte-police.css')));
 });
