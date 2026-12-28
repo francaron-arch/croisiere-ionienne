@@ -5302,6 +5302,8 @@ T('E330', 'Chercher un lieu depuis une idée sans jour : la saisie en attente d\
   /* « oui » puis « non » à la seconde (saisie de l'idée neuve) : la saisie en attente est toujours là */
   reponses = [true, false]; questions.length = 0; await cherche(); ok(questions.length === 2 && !(await has(p, '#xpQ')), 'seconde question : ' + questions.join(' | '));
   /* elle attend encore : la question revient au toucher suivant */
+  /* sans réseau : pas de question, on reste sur l'idée neuve */
+  await p.setOfflineMode(true); questions.length = 0; await cherche(); ok(!questions.length && !(await has(p, '#xpQ')) && (await val('t')) === 'Neuve', 'hors ligne : idée quittée'); await p.setOfflineMode(false); await sleep(400);
   /* oui aux deux : recherche neuve, et le lieu choisi n'a ni le jour ni la note d'avant */
   reponses = [true, true]; questions.length = 0; await cherche(); ok(/autre idée/.test(questions[0] || ''), 'saisie en attente perdue malgré le refus'); ok(await has(p, '#xpQ') && !(await has(p, '#shB [data-xb]')), 'ancienne saisie encore proposée');
   await p.type('#xpQ', 'taverne'); await sleep(1200); await p.$eval('#xpS [data-xs="0"]', e => e.click()); await sleep(900);
