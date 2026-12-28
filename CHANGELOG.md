@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.1.0
 
+## 3.3.1 · 28/12
+- Chercher un lieu depuis une idée sans jour ne reprend plus le jour ni le texte d'une autre idée commencée : on demande d'abord avant de l'abandonner.
+
 ## 3.3.0 · 28/12
 - À la première ouverture, les quatre pages de présentation se passent une à une avec « Suivant » ; à la quatrième, une croix ferme la fenêtre.
 

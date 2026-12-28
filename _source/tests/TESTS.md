@@ -581,6 +581,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
+| E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
@@ -1076,3 +1077,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.1.0 | Installation dès l'accueil (#506) et journal joint aux soucis (#507) : U507, E507 nouveaux, plus les essais de l'installation. |
 | 28/12/2026 | v3.2.0 | Barre du bas partout (#510), messages de l’accueil (#416), super badges (#355), filtre des idées (#449) : E5100, E5101, E4160, E4490, U4490 nouveaux ; unitaires, suites des voyages et essais touchés rejoués ; la série complète passe sur GitHub à la recette. |
 | 28/12/2026 | v3.3.0 | Présentation à passer page par page (#514) : E5141, E5142 nouveaux ; E3461, E3463 à E3466, E1 et les essais qui fermaient la présentation la parcourent d’abord ; E3464 ajoute le téléphone couché. |
+| 28/12/2026 | v3.3.1 | Chercher un lieu depuis une idée sans jour (#330) : E330 nouveau (échoue avec l’ancien code) ; E327 et unitaires rejoués. |

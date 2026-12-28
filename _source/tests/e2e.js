@@ -5285,6 +5285,29 @@ T('E327', 'Bas de journée : fermer la recherche rend la saisie ; choisir un lie
   await p.$eval('#shB [data-xb]', e => e.click()); await sleep(500); ok((await val('note')) === 'Ma note', 'autre recherche : saisie perdue');
   return p;
 });
+T('E330', 'Chercher un lieu depuis une idée sans jour : la saisie en attente d\'une journée ne s\'y mêle pas, et on demande avant de l\'abandonner (#330)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  const questions = []; let reponses = []; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); reponses.shift() ? d.accept() : d.dismiss(); });
+  const val = n => p.$eval('#ideaF [name="' + n + '"]', e => e.value);
+  const cherche = async () => { await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600); };
+  /* « Glace » commencée lundi, un point posé sur la carte : la saisie attend */
+  await ajoute(p, 'lun'); await p.type('#ideaF [name="t"]', 'Glace'); await p.type('#ideaF [name="note"]', 'Ma note'); await cherche();
+  await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(1200);
+  /* une idée neuve, sans jour */
+  await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600); ok(await has(p, '#ideaF') && (await val('day')) === '', 'idée sans jour non ouverte');
+  await p.type('#ideaF [name="t"]', 'Neuve');
+  /* « non » à la première question : on reste sur l'idée neuve, rien n'est perdu */
+  reponses = [false]; await cherche(); ok(questions.length === 1 && /autre idée/.test(questions[0]), 'pas de question : ' + questions.join(' | '));
+  ok(!(await has(p, '#xpQ')) && (await val('t')) === 'Neuve', 'refus : formulaire quitté');
+  /* « oui » puis « non » à la seconde (saisie de l'idée neuve) : la saisie en attente est toujours là */
+  reponses = [true, false]; questions.length = 0; await cherche(); ok(questions.length === 2 && !(await has(p, '#xpQ')), 'seconde question : ' + questions.join(' | '));
+  /* elle attend encore : la question revient au toucher suivant */
+  /* oui aux deux : recherche neuve, et le lieu choisi n'a ni le jour ni la note d'avant */
+  reponses = [true, true]; questions.length = 0; await cherche(); ok(/autre idée/.test(questions[0] || ''), 'saisie en attente perdue malgré le refus'); ok(await has(p, '#xpQ') && !(await has(p, '#shB [data-xb]')), 'ancienne saisie encore proposée');
+  await p.type('#xpQ', 'taverne'); await sleep(1200); await p.$eval('#xpS [data-xs="0"]', e => e.click()); await sleep(900);
+  ok((await val('day')) === '' && (await val('note')) !== 'Ma note', 'ancienne saisie mêlée : jour ' + await val('day'));
+  return p;
+});
 T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'a qu\'une liste « Jour », et le jour choisi est gardé (#325)', async () => {
   const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
   const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
