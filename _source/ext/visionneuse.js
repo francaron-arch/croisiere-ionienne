@@ -52,8 +52,9 @@ function vzClose(){if(VZ&&VZ.pre&&!confirm(QUIT_MSG))return;
 function vzClick(e){const b=e.target.closest("[data-v]");if(!b)return;const a=b.dataset.v,x=VZ.l[VZ.i];if(a==="x"){vzClose();return}
   if(a==="ch"){boatChoisir(x.slot);return}
   if(a==="or"){if(confirm("Remettre la photo d'origine pour tout l'équipage ?"))boatEcrire(x.slot,"","");return}
-  if(a==="non"){VZ.pre=null;vzView();return}
-  if(a==="ok"){const p=VZ.pre,mot=$("vzMot").value;VZ.pre=null;if(!boatEcrire(p.slot,p.img,mot))VZ.pre={...p,mot};vzView();return}
+  /* la fenêtre est redessinée : le clavier revient sur un de ses boutons (#383) */
+  if(a==="non"){VZ.pre=null;vzView();vzFocus("ch");return}
+  if(a==="ok"){const p=VZ.pre,mot=$("vzMot").value;VZ.pre=null;if(!boatEcrire(p.slot,p.img,mot))VZ.pre={...p,mot};vzView();vzFocus(VZ.pre?"ok":"ch");return}
   vzVa(+a);vzFocus(a)}
 document.querySelectorAll("#boatGal img").forEach(i=>{i.dataset.zoom="";i.tabIndex=0;i.setAttribute("role","button")});
 /* une photo en hauteur garde ses proportions dans la bande (#302). La classe est déjà posée sur celles

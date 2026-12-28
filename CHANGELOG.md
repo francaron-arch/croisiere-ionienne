@@ -2,7 +2,31 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.3.1
+Dans la vraie appli : 3.3.10
+
+## 3.3.10 · 28/12
+- Feuille de route : elle donne la date à laquelle le programme a été reçu, et ne dit plus « à jour » quand le Wi-Fi n'a peut-être plus Internet.
+
+## 3.3.9 · 28/12
+- Ligia : nouvelle photo, le catamaran au ponton.
+- Liens saisis : « Https:// » avec une majuscule est reconnu, un lien Navily avec une apostrophe reste, et une adresse impossible à garder est signalée au lieu de disparaître.
+- Jeu : sans prénom choisi, la fin d'une épreuve dit « Épreuve réussie » et n'annonce plus un badge peut-être déjà gagné ailleurs.
+
+## 3.3.8 · 28/12
+- Carte, téléphone couché ou très petit : « autour d'un point » et « Ma position » ne couvrent plus de bouton, et leur texte se lit en entier.
+
+## 3.3.7 · 28/12
+- Résas & infos : les lignes sans date viennent après les lignes datées, et non plus en tête.
+
+## 3.3.6 · 28/12
+- Sans réseau, « Chercher un lieu » depuis une idée neuve laisse sur l’idée : ce qui est tapé n’est plus perdu.
+
+## 3.3.5 · 28/12
+- « À quoi sert l’appli ? » se relit comme à la première ouverture : « Suivant », puis la croix à la quatrième page.
+- Carnet, pour le skipper : si la proposition qu'il corrige est publiée depuis un autre appareil, le bouton « Enregistrer » le signale aussitôt par son contour doré.
+- Voyages passés : sur la carte sans réseau, les terres vont jusqu'aux bords, sans coupure en ligne droite. Avec un seul endroit, la carte montre toute sa région.
+- Changer le « Type » d'une fiche : les cases suivent aussitôt, et un resto n'affiche plus la durée ni le niveau d'une ancienne rando.
+- Photos du bateau, pour le skipper : pendant l'aperçu, ouvrir un autre lien demande d'abord, le clavier reste sur un bouton et le message d'attente s'efface.
 
 ## 3.3.1 · 28/12
 - Chercher un lieu depuis une idée sans jour ne reprend plus le jour ni le texte d'une autre idée commencée : on demande d'abord avant de l'abandonner.

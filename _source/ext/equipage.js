@@ -19,7 +19,8 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
 /* ---------- qui es-tu (#346) ----------
    Une seule fenêtre, trois usages : « pres » (première ouverture : quatre pages à passer une à une, puis le prénom ;
    on ne la ferme qu'à la quatrième, #514), « court »
-   (le prénom seul, au premier geste ou depuis « Qui es-tu ? ») et « relire » (depuis l'onglet Groupe).
+   (le prénom seul, au premier geste ou depuis « Qui es-tu ? ») et « relire » (depuis l'onglet Groupe, mêmes pages
+   et même règle).
    Le prénom s'écrit, sans liste à toucher (choix de François) : un prénom déjà pris demande « C'est toi ? ». */
 /* Le toucher qui ouvre la fenêtre, redoublé, tombait dessus : elle se refermait et le geste était perdu (#357).
    Dans la fenêtre, un toucher au même endroit qu'un toucher fait juste avant EN DEHORS d'elle ne fait rien. Deux
@@ -35,24 +36,20 @@ document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.no
   if(redouble(e,t)){e.preventDefault();e.stopImmediatePropagation();return}
   dernierDehors=null},true);
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
-/* Présentation en pages à faire glisser : ce que fait l'appli, puis pourquoi l'installer et avoir un compte.
-   Le prénom reste sous les pages, donc jamais caché derrière un glissement. */
+/* La présentation, quatre pages : ce que fait l'appli, puis pourquoi l'installer et avoir un compte. */
 const PRESP=[["⛵","Le voyage à venir","La semaine, jour par jour, avec la carte. Propose une idée, donne ton avis, prépare ton sac et dis qui apporte quoi."],
   ["🎓","Le quiz du mousse","Apprends les gestes du bord et le mouillage avant de partir, et vois ta place au classement."],
   ["📸","Les voyages précédents","Les photos, les cartes et les étapes des croisières passées. Il faut installer l'appli et te connecter avec ton compte Google."],
   ["📲","Installe l'appli, crée ton compte","C'est nécessaire pour accéder aux voyages précédents. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Voir tous les voyages » ou « Mes voyages »."]];
 function presPages(){return PRESP.map(([i,t,x],k)=>'<section><i aria-hidden="true">'+i+'</i><h3>'+t+'</h3><p>'+x+'</p>'+
     (k===PRESP.length-1&&!isStandalone()&&!window.DEMO?'<button type="button" class="btn" data-pres="inst">📲 Installer l\'appli</button>':'')+'</section>').join("")}
-/* relecture : les pages se font glisser, ou par les points */
-function presHtml(){return'<div class="pres" id="presS" tabindex="0" aria-label="Présentation, à faire glisser">'+presPages()+
-  '</div><div class="presd">'+PRESP.map((p,k)=>'<button type="button" data-pres="'+k+'" aria-label="Page '+(k+1)+' sur '+PRESP.length+'"'+(k?'':' aria-current="true"')+'></button>').join("")+'</div>'}
-/* Première ouverture (#514) : les pages sont empilées au même endroit et une seule est visible. Rien à faire glisser,
+/* Première ouverture et relecture (#514) : les pages sont empilées au même endroit et une seule est visible. Rien à faire glisser,
    rien à toucher ni à atteindre au clavier sur les pages suivantes, et tourner le téléphone ne coupe pas une page.
    presK : la page atteinte, gardée si « Urgences » interrompt. presT : contre le double toucher sur « Suivant ». */
 let presK=0,presT=0;
 function presUne(){return'<div class="pres un" id="presS" aria-live="polite">'+presPages()+'</div><div class="presd" id="presD" role="img">'+PRESP.map(()=>'<span></span>').join("")+'</div>'}
-/* La fenêtre refuse-t-elle de se fermer ? Seulement à la première ouverture, avant la dernière page, et si elle se
-   voit : cachée par un écran d'attente, elle ne doit retenir ni « retour » ni Échap. */
+/* La fenêtre refuse-t-elle de se fermer ? À la première ouverture comme à la relecture, avant la dernière page, et si
+   elle se voit : cachée par un écran d'attente, elle ne doit retenir ni « retour » ni Échap. */
 function presBloque(){const w=$("whoM");return w.classList.contains("on")&&!!w.querySelector("#presS.un")&&presK<PRESP.length-1&&getComputedStyle(w).display!=="none"}
 /* Montre la page presK. À la dernière : le prénom et la croix remplacent « Suivant », et la présentation est notée
    comme vue (avant, l'appli refermée ou rechargée la remontre). */
@@ -62,12 +59,9 @@ function presMontre(){const fin=presK===PRESP.length-1;
   [...$("presD").children].forEach((d,k)=>d.classList.toggle("ici",k===presK));
   $("presN").classList.toggle("cache",fin);$("presF").classList.toggle("cache",!fin);$("whoX").classList.toggle("cache",!fin);
   if(fin){LS.set(presKey(),"1");$("whoM").firstElementChild.scrollTop=0}}
-/* les points suivent le doigt, et se touchent */
-function presSuit(){const S=$("presS");if(!S)return;S.onscroll=()=>{const k=Math.round(S.scrollLeft/(S.clientWidth||1));S.nextElementSibling.querySelectorAll("button").forEach((b,i)=>i===k?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"))}}
 $("whoM").addEventListener("click",e=>{const b=e.target.closest("[data-pres]");if(!b)return;
   if(b.dataset.pres==="inst"){doInstall();return}
-  if(b.dataset.pres==="suite"){const t=performance.now();if(t-presT<350||presK>=PRESP.length-1)return;presT=t;presK++;presMontre();return}
-  const S=$("presS");S.scrollTo({left:+b.dataset.pres*S.clientWidth,behavior:"smooth"})});
+  const t=performance.now();if(t-presT<350||presK>=PRESP.length-1)return;presT=t;presK++;presMontre()});
 function openWho(mode){
   /* un prénom demandé avant d'avoir vu les quatre pages passe par elles ; le geste qui attendait est gardé */
   const demande=mode==="court";
@@ -78,13 +72,14 @@ function openWho(mode){
   askedMe=true; /* une demande courte vaut pour l'ouverture : la présentation ne surgit pas derrière */
   const form='<form class="addf" id="whoF"><input name="n" placeholder="Ton prénom" aria-label="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form>';
   const qui='<p class="qui">Toi, c\'est qui ?</p><p class="presn">Déjà inscrit ? Écris le même prénom.</p>'+form;
-  if(mode==="pres")$("whoD").innerHTML='<button type="button" class="nvx cache" id="whoX" aria-label="Fermer">✕</button><h2 class="presh">Bienvenue à bord !</h2>'+presUne()+
-    '<div class="presb"><button type="button" class="btn" id="presN" data-pres="suite">Suivant</button><div id="presF" class="cache">'+qui+'</div></div>';
-  else $("whoD").innerHTML=(court?'<h2>Toi, c\'est qui ?</h2><p>Ton prénom, pour que chacun sache qui fait quoi. Déjà inscrit ? Écris le même.</p>'+form
-      :'<h2>Bienvenue à bord !</h2>'+presHtml()+(relire&&connu?'':qui))+
-    '<button class="btn s skip" id="whoX">'+(court?"Plus tard":"Fermer")+'</button>';
+  /* la relecture repart de la page 1, avec la même règle qu'à la première ouverture (retour de François, 28/12) */
+  if(relire)presK=0;
+  if(!court)$("whoD").innerHTML='<button type="button" class="nvx cache" id="whoX" aria-label="Fermer">✕</button><h2 class="presh">Bienvenue à bord !</h2>'+presUne()+
+    '<div class="presb"><button type="button" class="btn" id="presN" data-pres="suite">Suivant</button><div id="presF" class="cache">'+(relire&&connu?'':qui)+'</div></div>';
+  else $("whoD").innerHTML='<h2>Toi, c\'est qui ?</h2><p>Ton prénom, pour que chacun sache qui fait quoi. Déjà inscrit ? Écris le même.</p>'+form+
+    '<button class="btn s skip" id="whoX">Plus tard</button>';
   $("whoM").setAttribute("aria-label",court?"Qui es-tu ?":"À quoi sert l'appli");
-  $("whoM").classList.add("on");if(mode==="pres")presMontre();else presSuit()}
+  $("whoM").classList.add("on");if(!court)presMontre()}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -956,6 +956,16 @@ test('U141 feuille de route : une ligne par jour, aucune nuit inventée (#90)', 
   assert.deepEqual(l.map(x => [x.escales, x.nuit, x.longue]), [['A (port) → B (bain) → C', 'C', true], ['D (port)', '—', false], ['E', 'E', false], ['—', '—', false]]);
 });
 
+test('U4090 feuille de route : la date de la dernière réponse du serveur, jamais « à jour » (#228)', () => {
+  const at = new Date(2027, 7, 21, 9, 5).getTime(), ok = { pret: true, copie: false, horsLigne: false, erreur: false, enAttente: false };
+  const t = (a, e) => C.feuilleDate(a, e).replace(/\s+/g, ' ');
+  assert.equal(t(at, ok), 'Programme reçu le 21/08/2027 09:05');
+  /* un seul signe suffit : pas prêt, copie locale, hors ligne, erreur de synchro, modification pas encore partie */
+  for (const [k, v] of [['pret', false], ['copie', true], ['horsLigne', true], ['erreur', true], ['enAttente', true]])
+    assert.equal(t(at, { ...ok, [k]: v }), 'Programme reçu le 21/08/2027 09:05 (non synchronisé)', k);
+  for (const jamais of [0, undefined, null]) assert.equal(t(jamais, ok), "Programme d'origine (non synchronisé)");
+});
+
 test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai de la recette ; jamais un visiteur (#272)', () => {
   assert.ok(C.pasRelie({ tk: null }));
   assert.ok(!C.pasRelie({ tk: 'abc123' }));
@@ -1866,6 +1876,25 @@ test('U380 lien d\'idée avec une apostrophe : gardé en %27 ; le reste toujours
   assert.equal(C.morceauxLiens('Lien : ' + url("https://x.fr/l'eau")).filter(m => m[1])[0][0], 'https://x.fr/l%27eau');
 });
 
+test('U385 adresse saisie à la main : « Https:// » reconnu, ce qui serait jeté à la lecture est signalé (#385)', () => {
+  for (const [s, attendu] of [['Https://x.fr/a', 'https://x.fr/a'], ['HTTP://x.fr', 'https://x.fr'], ['http://x.fr', 'https://x.fr'], ['x.fr/a', 'https://x.fr/a'],
+    ['  https://x.fr  ', 'https://x.fr'], ['https://Https://x.fr', 'https://x.fr'], ["Https://navily.com/l'anse", 'https://navily.com/l%27anse'], ['', ''], ['   ', ''], [undefined, '']])
+    assert.equal(C.lienSaisi(s), attendu, String(s));
+  for (const s of ['x.fr/a b', 'https://x.fr/"a"', 'x.fr/<b>', 'x.fr/`', 'x.fr/a\\b', 'https://']) assert.equal(C.lienSaisi(s), null, s);
+  /* les réservations gardent tout ce qui est tapé, seul le début est remis d'aplomb */
+  assert.equal(C.avecHttps('Https://x.fr/a b'), 'https://x.fr/a b');
+  assert.equal(C.avecHttps(''), '');
+  const nav = u => C.cleanProg({ a: { navily: u } }).a.navily;
+  assert.equal(nav("https://www.navily.com/fr/mouillage/l'anse"), 'https://www.navily.com/fr/mouillage/l%27anse');
+  assert.equal(nav('http://x.fr'), '');
+  /* déjà enregistré par l'ancien code : réparé à la lecture, et « http:// » seul reste écarté */
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'https://Https://x.fr/a' }])[0].url, 'https://x.fr/a');
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'http://x.fr' }])[0].url, '');
+  assert.equal(nav('https://Https://x.fr'), 'https://x.fr');
+  assert.equal(C.premierSite(' http://a.fr ; http://b.fr'), 'http://a.fr');
+  assert.equal(C.premierSite(undefined), '');
+});
+
 /* ---------- journal regroupé (#393) et « Nouveau dans l'appli » (#392) ---------- */
 const JG = [{ de: '2.10.0', titre: 'B', lignes: ['b1', 'b2', 'b3', 'b4'] }, { de: '2.3.0', titre: 'A', lignes: ['a'] }, { de: '1.0', titre: 'Z', lignes: ['z'] }];
 const JC = '## 2.10.1 · x\n- neuf\n## 2.10.0 · x\n## 2.9.5 · x\n- vieux\n## 2.3.0 · x\n## 1.15 · x\n## 1.0 · x\n- début';
@@ -2067,6 +2096,10 @@ test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent �
   assert.deepEqual(K.reperes.map(r => [r.n, r.nom, r.jours.length, r.etapes.length]), [[1, 'Port Factice', 2, 2], [2, 'Anse du Leurre', 2, 3], [3, 'Île Chimère', 1, 1], [4, 'Cap Mirage', 1, 1], [5, 'Village Perché', 1, 1]],
     'un lieu où l\'on repasse : un seul repère, qui retient ses jours');
   assert.deepEqual(plain(VF.voyCarte({}, {}, ['2031-05-10'])), { reperes: [], traits: [] });
+  /* U5220 (#522) : un seul endroit sur la carte de tous les voyages : sa région, pas 11 km ; un grand cadre ne change pas */
+  const seul = VF.voyCadre([[40, 14]], .25, 8);
+  assert.ok(Math.abs(seul[2] - seul[0] - 8) < 1e-9 && Math.abs(seul[3] - seul[1] - 8) < 1e-9 && seul[0] === 36, 'cadre mini : ' + seul);
+  eqv(VF.voyCadre([[36, -1], [50, 26]], .25, 8), VF.voyCadre([[36, -1], [50, 26]], .25), 'un cadre assez grand ne bouge pas');
   const c = VF.voyCadre(K.reperes.map(r => [r.a, r.o])); assert.ok(c[0] < 39.5 && c[1] < 12 && c[2] > 39.82 && c[3] > 12.52); assert.equal(VF.voyCadre([]), null);
   assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] > 0.09, 'un seul point : cadre jamais nul');
 });
@@ -3035,4 +3068,30 @@ test('U5111 (#511) seules les alertes des points vraiment changés sont levées'
   assert.deepEqual(lev([E[0], Object.assign({}, E[1], { trajet: { moyen: 'voilier', mn: 7 } })]), [p + 'b/trajet']);
   assert.deepEqual(lev(E, { b: 1 }), [p + 'b', 'lieux/l2']);
   assert.equal(plain(VF.voyLot(E, { b: 1 }, 'type', 'nuit', true))[1].preuve, 'photo', 'même type : rien ne change');
+});
+
+test('U3840 (#384) un resto ne montre rien d\'une rando, sans rien effacer', () => {
+  const o = { type: 'resto', name: 'Taverne', dur: '45 min', dist: '1,5 km', dplus: '+120 m', lvl: 'Facile', need: 'eau', path: [[1, 2], [3, 4]], from: 'au port', near: 'kioni' };
+  assert.deepEqual(plain(C.sansRando(o)), { type: 'resto', name: 'Taverne', from: 'au port', near: 'kioni' });
+  assert.equal(o.lvl, 'Facile', 'la fiche enregistrée garde ses valeurs');
+  const r = Object.assign({}, o, { type: 'rando' });
+  assert.equal(C.sansRando(r), r); assert.equal(C.sansRando(undefined), undefined);
+});
+
+/* U5221 (#522) : la carte dessinée couvre le monde. Avec l'ancienne découpe (52° nord, 29° est), les terres finissaient en ligne droite au milieu de la carte */
+test('U5221 côtes : de la terre loin de l\'Europe, aucune découpe en ligne droite', () => {
+  const T = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'geo', 'europe.json')));
+  const dans = (a, o) => T.some(r => { let d = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][0] > a) !== (r[j][0] > a) && o < (r[j][1] - r[i][1]) * (a - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]) d = !d; return d; });
+  for (const [a, o, ou] of [[55.7, 37.6, 'Russie'], [23, 10, 'Sahara'], [32, 40, 'Proche-Orient'], [65, 17, 'Suède'], [18.9, -72, 'Antilles'], [-18, 46, 'Madagascar']]) assert.ok(dans(a, o), 'pas de terre : ' + ou);
+  assert.ok(!dans(38, 18) && !dans(45, -20), 'de la terre en pleine mer');
+  /* un long trait plein nord-sud ou est-ouest est un bord de découpe, pas une côte (le 180e méridien mis à part) */
+  for (const r of T) for (let i = 1; i < r.length; i++) { const [a1, o1] = r[i - 1], [a2, o2] = r[i];
+    assert.ok(Math.abs(o1) > 179.9 || !((a1 === a2 && Math.abs(o2 - o1) > 3) || (o1 === o2 && Math.abs(a2 - a1) > 3)), 'bord droit vers ' + a1 + ', ' + o1); }
+});
+
+test('U526 résas : les lignes datées d\'abord par heure, les sans date ensuite dans l\'ordre d\'ajout', () => {
+  const l = [{ id: 'base', at: 1 }, { id: 'taxi', when: '2027-08-21T14:00', at: 2 }, { id: 'note', when: '', at: 4 }, { id: 'vol', when: '2027-08-21T06:30', at: 3 }, { id: 'loc', when: 'demain', at: 3 }];
+  const avant = l.map(d => d.id);
+  assert.deepEqual(plain(C.triResas(l)).map(d => d.id), ['vol', 'taxi', 'base', 'loc', 'note']);
+  assert.deepEqual(l.map(d => d.id), avant, 'la liste reçue n\'est pas modifiée');
 });

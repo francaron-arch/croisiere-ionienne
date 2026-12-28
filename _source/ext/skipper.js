@@ -24,13 +24,31 @@ function openEditor(id,draft){
   h+='<div class="note" style="margin:0">Position : '+o.la.toFixed(4)+' N, '+o.lo.toFixed(4)+' E <button type="button" class="btn s sm" data-a="move" style="margin-left:8px">Déplacer sur la carte</button></div>';
   h+='<div class="acts"><button type="button" class="btn s" data-a="cancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(EDR.isNew?'':id===VOYAGE.roles.base?'<p class="hint2">La base ne se supprime pas : le bateau en part et y revient. Pour partir d\'ailleurs, change son nom et déplace-la sur la carte.</p>':'<button type="button" class="btn d" data-a="del">Supprimer ce spot</button>')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
+/* « Type » change de ou vers « Resto & bar » : le formulaire se redessine avec les cases du nouveau type (#384).
+   Ce qui est tapé suit dans le brouillon ; les cases qui disparaissent gardent leur valeur. La photo et son
+   lien sont reposés tels quels : « Lien vers une image » sans lien, ou « Aucune », ne se devinent pas.
+   Une photo du téléphone en préparation serait perdue : le type attend. */
+function typeChange(sel){if(!EDR)return;const avant=EDR.choisi||EDR.o.type; /* rando, visite, point de vue : rien à redessiner, mais le choix se retient */
+  if((sel.value==="resto")===(EDR.o.type==="resto")){EDR.choisi=sel.value;return}
+  if($("edF").querySelector(".acts .btn:not(.s)").disabled){sel.value=avant;toast("La photo se prépare : change le type juste après");return}
+  const e=$("edF").elements,ph=e.ph.value,phu=e.phu.value,photos=[...e.ph.options];
+  const d=readEditor(),{id,isNew,afterDay,fromIdea}=EDR,y=$("sheet").scrollTop;d.id=id;SALE=true;
+  openEditor(isNew?null:id,d);Object.assign(EDR,{id,isNew,afterDay,fromIdea});
+  const n=$("edF").elements;photos.forEach(o=>{if(![...n.ph.options].some(x=>x.value===o.value))n.ph.add(new Option(o.text,o.value),1)});n.ph.value=ph;n.phu.value=phu;n.ph.dispatchEvent(new Event("change"));
+  $("sheet").scrollTop=y;n.type.focus({preventScroll:true})}
 function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   ["type","lvl","near",...F_ACT.map(x=>x[0]),...F_NAV.map(x=>x[0])].forEach(k=>{if(f.elements[k])o[k]=String(fd.get(k)||"").trim()});
   o.star=fd.get("star")?1:0;const ph=fd.get("ph");o.ph=ph==="url"?String(fd.get("phu")||"").trim():ph;o._day=fd.get("day");return o}
 function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;delete o._day;delete o.id;
   if(!o.name){toast("Il faut un nom");return}
-  const A=ACT_T.includes(o.type),keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
-  const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
+  const A=ACT_T.includes(o.type);
+  /* adresses tapées à la main : gardées telles que les filtres les reliront, ou refusées avec un message (#385) */
+  if(!A&&o.type!=="resto"){const u=lienSaisi(o.navily);if(u===null){lienRefuse($("edF").elements.navily);return}o.navily=u}
+  if($("edF").elements.ph.value==="url"){ /* les autres choix (photo du téléphone comprise) sont des repères, pas des adresses */const u=lienSaisi(o.ph);if(u===null){lienRefuse($("edF").elements.phu);return}o.ph=u}
+  const keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
+  const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});
+  /* rien de lisible avant, case laissée vide : ne pas écraser ce que la base garde (#385) */
+  ["navily","ph"].forEach(k=>{if(!patch[k]&&!(BY[id]&&BY[id][k]))delete patch[k]});patch.day=A&&o.day==="long"?"long":day;
   if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
   const intacte=jour&&jour.base===dayKey(jour.id); /* avant mes écritures : personne d'autre n'a touché à la journée ouverte (#159) */
   progSet("prog",id,patch);
@@ -156,6 +174,7 @@ $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("su
 $("whoM").addEventListener("click",e=>{if((e.target.id==="whoX"||e.target===$("whoM"))&&!presBloque()){$("whoM").classList.remove("on");afterWho=null}});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
+$("shB").addEventListener("change",e=>{if(e.target.name==="type"&&e.target.closest("#edF"))typeChange(e.target)});
 $("placeOk").onclick=placeDone;
 $("placeX").onclick=()=>{const back=S.placing&&S.placing.back;endPlacing();if(back)back();else if(DED)renderDayEditor();pinBar()};
 document.documentElement.classList.toggle("isSk",ISSK);
