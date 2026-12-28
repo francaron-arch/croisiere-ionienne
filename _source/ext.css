@@ -91,7 +91,7 @@
 .pres i{font-style:normal;font-size:38px}.pres h3{margin:4px 0}.pres p{font-size:14.5px;line-height:1.35;margin:4px 0 8px}
 /* première ouverture (#514) : pages empilées, une visible ; « Suivant » puis le prénom au même endroit */
 .dlg .pres.un{display:grid;overflow:visible}.un section{grid-area:1/1;visibility:hidden}.un section.ici{visibility:visible}
-#presD{margin:6px 0 10px}#presD span{width:9px;height:9px;margin:0 10px;border-radius:50%;background:currentColor;opacity:.3}#presD span.ici{opacity:1}
+#presD{display:flex;justify-content:center;margin:6px 0 10px}#presD span{width:9px;height:9px;margin:0 10px;border-radius:50%;background:currentColor;opacity:.3}#presD span.ici{opacity:1}
 .presb{display:grid}.presb>*{grid-area:1/1;align-self:end}#presN{width:100%;min-height:48px}
 #whoM .cache{visibility:hidden}#whoM>div{position:relative}.presh{padding:0 40px}
 /* téléphone couché : sans l'image, et « Suivant » reste collé en bas de la fenêtre */

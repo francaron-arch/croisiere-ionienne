@@ -360,7 +360,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 |---|---|---|
 | E1 | Première ouverture : la fenêtre « Bienvenue à bord » demande le prénom et l'ajoute à l'équipage | auto |
 | E3461 | Présentation puis prénom sans liste, une seule fois ; « Qui es-tu ? » ensuite ; « C'est toi ? » rend la fiche | auto |
-| E3462 | Présentation relue dans Groupe ; rien pour le visiteur, sans lien ni avec un prénom | auto |
+| E3462 | Présentation relue dans Groupe : même règle qu'à la première ouverture, sans redemander le prénom ; rien pour le visiteur ni sans lien | auto |
 | E3463 | Sans prénom, un geste le demande et repart ; prénom retiré : « Qui es-tu ? » | auto |
 | E3464 | Présentation entière sur 320 × 568, « Urgences » touchable | auto |
 | E3465 | Présentation après l'espace équipage ; fermée à côté, elle ne revient pas ; prénom non latin retrouvé | auto |

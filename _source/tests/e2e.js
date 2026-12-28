@@ -399,6 +399,7 @@ T('E3464', 'Présentation sur 320 × 568 : tout tient sans faire défiler, « Ur
 T('E5141', 'Première ouverture : rien ne ferme avant la quatrième page, ni la croix, ni à côté, ni Échap, ni « retour » ; une page par « Suivant » (#514)', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   const page1 = () => p.$eval('#presD', e => e.getAttribute('aria-label')), vue = () => p.$$eval('#presS section', l => l.map(s => getComputedStyle(s).visibility === 'visible' ? 1 : 0).join(''));
+  ok(await p.$$eval('#presD span', l => l.length === 4 && l.every(s => s.getBoundingClientRect().width === 9 && s.getBoundingClientRect().height === 9)), 'les quatre points de page ne se voient pas');
   for (let n = 0; n < 3; n++) {
     ok(await vue() === ['1000', '0100', '0010'][n] && await page1() === 'Page ' + (n + 1) + ' sur 4', 'page ' + (n + 1) + ' : ' + await vue());
     ok(!(await vis(p, '#whoX')) && !(await vis(p, '#whoF input')) && await vis(p, '#presN'), 'page ' + (n + 1) + ' : croix ou prénom déjà là');
