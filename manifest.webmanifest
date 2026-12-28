@@ -1,7 +1,7 @@
 {
- "name": "Croisière Ionienne 2027",
- "short_name": "Ionienne 27",
- "description": "Le carnet de bord de la croisière en catamaran, 21–28 août 2027",
+ "name": "Kairos",
+ "short_name": "Kairos",
+ "description": "L'appli de nos voyages en mer",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
