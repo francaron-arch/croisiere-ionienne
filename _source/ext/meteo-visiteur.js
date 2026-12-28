@@ -254,7 +254,7 @@ function tDocs(){const ms=members(),L=triResas(DATA.docs);
   let liste="";
   if(L.length){liste='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
     return'<li><span class="ib2">'+c[0]+'</span><div class="tx"><b>'+esc(d.t)+'</b><span>'+esc([w&&!isNaN(w)?w.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"",d.who?"pour "+mName(d.who):"tout le monde",d.ref?"réf. "+d.ref:""].filter(Boolean).join(" · "))+'</span>'+(d.note?'<span>'+esc(d.note)+'</span>':'')+
-    '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
+    '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(sansDouble(d.url))+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
     (can?'<div class="pa"><button class="btn s sm" data-a2="docE" data-id="'+d.id+'">Modifier</button><button class="btn d sm" data-a2="docD" data-id="'+d.id+'">Suppr.</button></div>':'')+'</li>'}).join("")+'</ul>'}
   else liste='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
   return h+(DOCE?form+liste:'<button class="btn" data-a2="docN">＋ Ajouter une info</button>'+liste)}

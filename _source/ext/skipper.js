@@ -46,7 +46,9 @@ function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=E
   if(!A&&o.type!=="resto"){const u=lienSaisi(o.navily);if(u===null){lienRefuse($("edF").elements.navily);return}o.navily=u}
   if(o.ph&&!PH[o.ph]&&!PHOTOS[o.ph]){const u=lienSaisi(o.ph);if(u===null){lienRefuse($("edF").elements.phu);return}o.ph=u}
   const keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
-  const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
+  const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});
+  /* rien de lisible avant, case laissée vide : ne pas écraser ce que la base garde (#385) */
+  ["navily","ph"].forEach(k=>{if(!patch[k]&&!(BY[id]&&BY[id][k]))delete patch[k]});patch.day=A&&o.day==="long"?"long":day;
   if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
   const intacte=jour&&jour.base===dayKey(jour.id); /* avant mes écritures : personne d'autre n'a touché à la journée ouverte (#159) */
   progSet("prog",id,patch);

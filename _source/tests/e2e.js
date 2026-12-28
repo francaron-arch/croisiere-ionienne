@@ -1635,15 +1635,33 @@ T('E385', 'Adresses saisies : « Https:// » gardé, un lien impossible est refu
   await saisir('url', 'Https://exemple.org/menu'); await enregistrer('#ideaF'); await sleep(1200);
   await fiche(); ok(await voir() === 'https://exemple.org/menu', 'majuscule : ' + await voir());
   await p.click('#shX'); await sleep(500);
+  /* case vidée puis aller-retour par la carte : le lien est bien effacé */
+  await fiche(); await modifier(); await saisir('url', '');
+  await p.$eval('#ideaF [data-a="ideaPlace"]', e => e.click()); await sleep(700);
+  await p.$eval('#placeOk', e => e.click()); await sleep(900); await enregistrer('#ideaF'); await sleep(1200);
+  ok((await DB(p)).ideas.v1.url === '', 'lien vidé revenu : ' + (await DB(p)).ideas.v1.url);
+  await p.$eval('#shX', e => e.click()); await sleep(500);
   /* fiche du skipper : refus gardé à l'écran, puis lien Navily à apostrophe */
   await p.$$eval('#cards .card', l => l[1].click()); await sleep(900);
   await p.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
   await saisir('navily', 'https://www.navily.com/fr/a b'); await enregistrer('#edF'); await sleep(600);
   ok(await p.$eval('#edF [name="navily"]', e => e.value) === 'https://www.navily.com/fr/a b', 'saisie Navily perdue');
   ok(/Ce lien ne peut pas être gardé/.test(await txt(p, '#toast')), 'pas de message Navily');
+  await saisir('navily', '');
+  await saisir('ph', 'url'); await saisir('phu', 'https://exemple.org/a b.jpg'); await enregistrer('#edF'); await sleep(600);
+  ok(await p.$eval('#edF [name="phu"]', e => e.value) === 'https://exemple.org/a b.jpg', 'saisie de l\'image perdue');
+  await saisir('phu', 'Https://exemple.org/a.jpg');
   await saisir('navily', "Https://www.navily.com/fr/l'anse"); await enregistrer('#edF'); await sleep(1200);
   db = await DB(p); ok(Object.values(db.prog || {}).some(x => x.navily === 'https://www.navily.com/fr/l%27anse'), 'Navily pas gardé : ' + JSON.stringify(db.prog));
   ok(await p.$$eval('#shB a', l => l.some(a => a.getAttribute('href') === 'https://www.navily.com/fr/l%27anse')), 'bouton Navily absent');
+  db = await DB(p); ok(Object.values(db.prog || {}).some(x => x.ph === 'https://exemple.org/a.jpg'), 'image pas gardée');
+  /* fiche au lien illisible en base : enregistrer autre chose ne l'efface pas */
+  const q = await page(); await open(q, { sk: true, me: 'fran', db: { crew: CREW, prog: { abelike: { navily: 'https://x.fr/a b' } } } }); await enter(q);
+  await q.$$eval('#cards .card', l => l[1].click()); await sleep(900);
+  await q.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
+  await q.$eval('#edF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
+  ok((await DB(q)).prog.abelike.navily === 'https://x.fr/a b', 'lien de la fiche effacé');
+  await q.close();
   /* réservation */
   await p.click('#shX'); await sleep(500); await crew(p, 'docs');
   await p.$eval('#crB [data-a2="docN"]', e => e.click()); await sleep(400);

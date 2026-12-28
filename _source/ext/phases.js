@@ -104,7 +104,8 @@ function lienRefuse(champ){const plus=champ.closest("details");if(plus)plus.open
 function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
   const url=lienSaisi(d.url);if(url===null){lienRefuse($("ideaF").elements.url);return}
   /* lien enregistré mais illisible (la case est restée vide) : ne pas l'écraser en enregistrant autre chose (#385) */
-  const sansLien=!!d.id&&!url&&!IDR.url;d.url=url;
+  /* La base fait foi, pas le formulaire : un aller-retour par la carte y remplace IDR par la saisie, case vidée comprise. */
+  const enBase=d.id&&DATA.ideas.find(x=>x.id===d.id),sansLien=!!enBase&&!url&&!enBase.url;d.url=url;
   if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
   if(d.stop&&d.day&&!joursEscale().includes(d.day)){toast("Une escale se propose "+plageEscale()+" : choisis un autre jour");return}
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}

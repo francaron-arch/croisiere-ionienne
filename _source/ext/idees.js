@@ -202,7 +202,7 @@ async function pickExplore(r){const n=++pickN,ouvert=xpOpen();let x={...r};if(r.
   /* cherché depuis une journée : le jour et le retour à la liste suivent le lieu choisi (#316) */
   const saisie=XP.from&&XP.brouillon,b=saisie||{},jour=XP.from?{from:XP.from,day:b.day===undefined?XP.from:b.day}:{};
   /* ce qui était déjà saisi (type, lien, photo, « pourquoi ») passe devant ce que dit le lieu (#327) */
-  const lieu={note:x.note||"",url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):""};
+  const lieu={note:x.note||"",url:String(x.url||x.web||gmaps(x.t,x.la,x.lo)).split(/[;\s]+/)[0],img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):""};
   needMe(()=>{ideaForm({...jour,...lieuDansSaisie(b,lieu),t:x.t.slice(0,70),cat:x.cat,near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)});
     /* la saisie est repassée dans le formulaire : fermer redemande, et la recherche ne la rend pas deux fois */
     if(saisie){SALE=true;XP.brouillon=null}})}

@@ -20,6 +20,8 @@ const okLien=x=>{const u=typeof x==="string"?x.replace(/'/g,"%27"):"";return okU
 /* Adresse tapée à la main (#385). Le clavier met parfois une majuscule (« Https:// ») : le début, quel qu'il soit, devient
    « https:// » une seule fois (ce qui répare aussi un « https://Https://… » déjà enregistré). */
 function avecHttps(x){const t=String(x==null?"":x).trim();return t?"https://"+t.replace(/^(https?:\/\/)+/i,""):""}
+/* Ancienne saisie de « Https:// » enregistrée en « https://Https://… » : réparée à la lecture, sans rien réécrire. */
+function sansDouble(x){return typeof x==="string"&&/^https:\/\/https?:\/\//i.test(x)?avecHttps(x):x}
 /* Ce qu'un formulaire doit enregistrer : "" (case vide), l'adresse gardée, ou null si les filtres la jetteraient
    à la lecture : le formulaire doit alors le dire et garder la saisie, jamais enregistrer sans elle. */
 function lienSaisi(x){const u=avecHttps(x);return u?okLien(u)||null:""}
@@ -91,7 +93,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="maj"){if(numOf(v)>0)q[k]=v} /* date du dernier changement du skipper (#275) */
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
     if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
-    if(q.navily)q.navily=okLien(q.navily); /* apostrophe gardée, comme pour une idée (#385) */
+    if(q.navily)q.navily=okLien(sansDouble(q.navily)); /* apostrophe gardée, comme pour une idée (#385) */
     if(q.near&&!okId(q.near))q.near="";
     if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
     out[id]=q}
@@ -122,7 +124,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
-  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(i.url),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
+  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(sansDouble(i.url)),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du

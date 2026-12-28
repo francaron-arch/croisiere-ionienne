@@ -1877,6 +1877,10 @@ test('U385 adresse saisie à la main : « Https:// » reconnu, ce qui serait jet
   const nav = u => C.cleanProg({ a: { navily: u } }).a.navily;
   assert.equal(nav("https://www.navily.com/fr/mouillage/l'anse"), 'https://www.navily.com/fr/mouillage/l%27anse');
   assert.equal(nav('http://x.fr'), '');
+  /* déjà enregistré par l'ancien code : réparé à la lecture, et « http:// » seul reste écarté */
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'https://Https://x.fr/a' }])[0].url, 'https://x.fr/a');
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'http://x.fr' }])[0].url, '');
+  assert.equal(nav('https://Https://x.fr'), 'https://x.fr');
 });
 
 /* ---------- journal regroupé (#393) et « Nouveau dans l'appli » (#392) ---------- */
