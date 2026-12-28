@@ -44,8 +44,8 @@
 #vyB progress{width:100%;height:14px;margin:6px 0 10px}.vyenc,.vyok{font:800 18px var(--fh);margin:0 0 6px}
 /* carte */
 .vycarte{position:relative;border-radius:16px;overflow:hidden;margin:0 0 8px;background:var(--sea)}
-.vymap{display:block;width:100%;height:auto}
-.vymer{fill:var(--sea)}.vyterre{fill:var(--land);stroke:var(--coast);stroke-width:.6}
+.vymap{display:block;width:100%;height:auto;border-radius:16px}
+#vyB .vymap+.hint2{margin-top:8px}.vymer{fill:var(--sea)}.vyterre{fill:var(--land);stroke:var(--coast);stroke-width:.6}
 .vyt{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke:#ff6a3d}
 .vyt-autre{stroke:#0a3b58;stroke:light-dark(#0a3b58,#9fd3ee);stroke-dasharray:7 6}
 .vyt-estime{stroke:#0a3b58;stroke:light-dark(#0a3b58,#9fd3ee);stroke-dasharray:.1 6;stroke-width:3}
