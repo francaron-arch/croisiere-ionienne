@@ -50,6 +50,8 @@ Chaque rubrique de la base, ses champs, qui lit et qui écrit. Les règles exact
 
 [![5. Modèle de données et droits](docs/archi/5-donnees.png)](docs/archi/5-donnees.png)
 
+Depuis la 3.2.0 (voyages) : chaque accès porte un statut (`s`, invité ou équipier) et un prénom ; l'album de photos est chiffré, sa clé est dans `voyages/{id}/cle`, lue par les seules personnes désignées et jamais sauvegardée.
+
 ## 6. Connexion, hors ligne et synchronisation
 
 La séquence d'une ouverture, puis d'une écriture faite sans réseau.

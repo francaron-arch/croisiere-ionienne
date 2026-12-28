@@ -36,13 +36,13 @@ function vyCoListe(){const C=VYE.co,j=C.jour,m=j.meteo||{},E=vyCoEtapes(),dis=C.
     vyCoChamp("mnj","Milles à la voile ce jour (vide : somme des trajets)",C.mnTape===undefined?(j.mnSource==="saisi"?j.mn:undefined):C.mnTape===null?undefined:C.mnTape,"number")+'<h3>Étapes</h3>';
   const douteux=e=>voyDouteux(e,vyCoLieu(e),VYE.v.suppose,C.d,C.sur),nbD=E.filter(douteux).length,nbC=E.filter(e=>C.coches[e.id]).length,
     lot=(a,txt,c)=>'<button class="btn '+(c||"s")+' sm" data-vy="'+a+'"'+dis+'>'+txt+'</button>';
-  if(E.length>1)h+='<p class="hint2">Coche plusieurs points pour les retirer ou les changer d\'un coup.</p><p>'+lot("co-tout",nbC===E.length?"Tout décocher":"Tout cocher")+(nbD?lot("co-douteux","Cocher les douteux ("+nbD+")"):"")+'</p>';
+  if(E.length>1||nbC)h+='<p class="hint2">Coche plusieurs points pour les retirer ou les changer d\'un coup.</p><p>'+lot("co-tout",nbC===E.length?"Tout décocher":"Tout cocher")+(nbD?lot("co-douteux","Cocher les douteux ("+nbD+")"):"")+'</p>';
   let avant=vyCoVeille(C.d,VYE.v.jours);
   E.forEach((e,i)=>{const t=e.trajet||{},l=vyCoLieu(e),moyen=t.moyen||j.moyen,pl=vyCoLieu(avant),vol=voyVol(pl,l),mn=t.mn!==undefined?t.mn:t.mnEstime,d=' data-e="'+esc(e.id)+'"',
       b=(a,txt,c,off)=>'<button class="btn '+(c||"s")+' sm" data-vy="'+a+'" data-id="'+esc(e.id)+'"'+(off||C.envoi?" disabled":"")+'>'+txt+'</button>';
     const doute=douteux(e),coche=!!C.coches[e.id];
     h+='<section class="vyet vyco'+(C.sel===e.id?" sel":"")+(coche?" coche":"")+'" data-etape="'+esc(e.id)+'"><h4><i>'+(i+1)+'</i> '+esc(voyEtapeNom(e,Object.assign({},VYE.v.lieux,C.lieux)))+'</h4>'+
-      (doute?'<p class="vydoute">⚠ Douteux : '+esc(doute)+'</p>':"")+(E.length>1?'<button class="btn s sm" data-vy="co-coche" data-id="'+esc(e.id)+'" aria-pressed="'+coche+'"'+dis+'>'+(coche?"☑ Coché":"☐ Cocher")+'</button>':"")+
+      (doute?'<p class="vydoute">⚠ Douteux : '+esc(doute)+'</p>':"")+(E.length>1||coche?'<button class="btn s sm" data-vy="co-coche" data-id="'+esc(e.id)+'" aria-pressed="'+coche+'"'+dis+'>'+(coche?"☑ Coché":"☐ Cocher")+'</button>':"")+
       vyCoChamp("nom","Nom",e.nom!==undefined?e.nom:l&&l.nom,"text",d)+'<div class="vyduo">'+vyCoChoix("type","Type",e.type,[["","(non dit)"],["depart","Départ"],["passage","Passage"],["bain","Baignade"],["port","Port"],["nuit","Nuit"]],d)+vyCoChamp("h","Heure",e.h,"time",d)+'</div>'+vyCoChamp("enote","Note",e.note,"zone",d)+
       (i||avant?'<div class="vyduo">'+vyCoChoix("tmoyen","Trajet pour y arriver",t.moyen,vyCoMoyens(),d)+(moyen==="voilier"?vyCoChamp("tmn","Milles",mn,"number",d):"")+'</div>'+(moyen==="voilier"&&mn===undefined?'<p class="hint2">À vérifier : milles inconnus.'+(vol?' '+b("co-vol","Reprendre "+String(vol).replace(".",",")+" (à vol d'oiseau)"):"")+'</p>':""):"")+
       (l?"":'<p class="hint2">Pas de position.</p>')+b("co-place",C.sel===e.id&&C.deplace?"Touche la carte…":l?"Déplacer":"Placer sur la carte")+b("co-haut","↑","s",!i)+b("co-bas","↓","s",i===E.length-1)+b("co-ote","Retirer","d")+'</section>';
@@ -133,6 +133,7 @@ function vyCoRevient(){const C=VYE.co,h=C.histo.pop();if(!h)return;C.hors={};C.j
 function vyCoLot(quoi,val){const C=VYE.co,E=vyCoEtapes(),neuf=voyLot(E,C.coches,quoi,val,!!vyCoVeille(C.d,VYE.v.jours)),sur=Object.assign({},C.sur);
   if(quoi==="sur")for(const e of E)if(C.coches[e.id])sur[e.id]=1;
   if(JSON.stringify(neuf)!==JSON.stringify(E)||voyCles(sur).length!==voyCles(C.sur).length){vyCoPoint();C.jour.etapes=neuf;C.sur=sur}
+  else if(quoi==="moyen"&&C.coches[(E[0]||{}).id]&&!vyCoVeille(C.d,VYE.v.jours))toast("Le premier point n'a pas de trajet.");
   vyCoMaj()}
 
 /* ---------- enregistrer ---------- */
@@ -164,9 +165,8 @@ async function vyCoEnregistre(){const C=VYE.co;if(!C||C.envoi||!vyCoChange())ret
       if(!cites[id]||(base.lieux[id]&&sans(base.lieux[id])===sans(b))||(a&&sans(a)===JSON.stringify(b)))continue;
       E.push(["lieux",id,Object.assign(b,{rev})]);if(a)attendus.push(["lieux",id,{rev:a.rev||null}]);avant.push(["lieux",id,a?vyCoCopie(a):null])}
     /* ce qui est corrigé ou dit vérifié n'est plus « supposé » ; les points non touchés gardent leur alerte */
-    const S=f.suppose||[],avantE={};for(const e of base.jour.etapes||[])avantE[e.id]=JSON.stringify(e);
-    const apres=jour.etapes||[],touchees=apres.filter(e=>sur[e.id]||avantE[e.id]!==JSON.stringify(e)).map(e=>e.id).concat(Object.keys(avantE).filter(id=>!apres.some(e=>e.id===id))),
-      chemins=touchees.map(id=>"jours/"+d+"/etapes/"+id).concat(E.filter(x=>x[0]==="lieux").map(x=>"lieux/"+x[1]),apres.filter(e=>sur[e.id]&&e.lieu).map(e=>"lieux/"+e.lieu)),
+    const S=f.suppose||[],chemins=voyAlertesLevees(d,base.jour.etapes,jour.etapes,sur,voyLieuxCites(Object.assign({},f.jours,{[d]:jour})))
+        .concat(E.filter(x=>x[0]==="lieux").map(x=>"lieux/"+x[1])),
       reste=S.filter(x=>{const o=String(x.ou||"");return o!=="jours/"+d&&o!=="jours/"+d+"/etapes"&&!chemins.some(c=>o===c||o.indexOf(c+"/")===0)});
     if(reste.length!==S.length)E.push(["prive","suppose",{liste:reste}]);
     return{E,attendus,resume:true,libelle:"correction du "+voyJourNom(d,true)+" "+(+d.slice(8)),
@@ -195,7 +195,10 @@ function vyClicCorriger(a,t){const id=t.dataset.id,C=VYE.co;
   else if(a==="co-lot-ote"){vyCoPoint();vyCoRefait(vyCoEtapes().filter(e=>!C.coches[e.id]));if(C.coches[C.sel])C.sel="";C.coches={};C.deplace=false;vyCoMaj()}
   else if(a==="co-defaire"){if(!vyCoChange()||confirm("Ce que tu n'as pas enregistré sera perdu. Continuer ?"))vyDefaire().then(c=>{if(VYE.co!==C)return;const d=C.d;VYE.co=vyCoEtat(d);VYE.co.msg=c?vyEcMsg(c):"Enregistrement annulé.";vyCarteOte();vyDessine()})}
   else if(a==="co-force"){const cur=VYE.v.jours[C.d],N=vyCoEtat(C.d);C.jour=voyFusionJour(C.base.jour,C.jour,N.jour);C.lieux=voyFusion(C.base.lieux,C.lieux,N.lieux);
-    C.rev=cur&&cur.rev||"";C.base=N.base;C.histo=[];C.conflit=false;vyCoEnregistre()}
+    C.rev=cur&&cur.rev||"";
+    /* « vérifié » ne vaut pas pour un point que l'autre appareil a changé : on ne l'a pas vu */
+    for(const e of C.base.jour.etapes||[])if(C.sur[e.id]&&JSON.stringify(e)!==JSON.stringify((N.jour.etapes||[]).find(x=>x.id===e.id)))delete C.sur[e.id];
+    C.base=N.base;C.histo=[];C.conflit=false;vyCoEnregistre()}
   else if(a==="co-leur"){VYE.co=vyCoEtat(C.d);vyCarteOte();vyDessine()}
   else if(a==="co-zin"||a==="co-zout"){const[s,w,n,e]=C.cadre||vyCoCadre(),k=a==="co-zin"?.25:-.5,sel=vyCoLieu(vyCoEtape(C.sel)),la=sel?sel.a:(s+n)/2,lo=sel?sel.o:(w+e)/2,h=(n-s)*(1-k)/2,l=(e-w)*(1-k)/2;C.cadre=[la-h,lo-l,la+h,lo+l];vyCoSvg()}
   else if(a==="co-place"){if(C.sel===id&&C.deplace)C.deplace=false;else{C.sel=id;C.deplace=true;$("vyP").scrollTop=0}vyCoMaj()}

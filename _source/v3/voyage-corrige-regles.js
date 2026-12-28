@@ -62,10 +62,22 @@ function voyDouteux(e,lieu,suppose,d,sur){if(voyEtapeInconnue(e))return"étape i
 /* Un geste sur plusieurs points cochés : « type », « moyen » (du trajet) ou « sur » (vérifié). Les autres ne bougent
    pas ; « avecDepart » : le premier point a un trajet (on arrive de la veille). */
 function voyLot(etapes,coches,quoi,val,avecDepart){return(etapes||[]).map((e,i)=>{if(!coches[e.id])return e;const r=Object.assign({},e);
-  if(quoi==="type"){r.type=val;r.preuve="saisi"}
+  if(quoi==="type"){if(e.type===val)return e;r.type=val;r.preuve="saisi"}
   else if(quoi==="moyen"){if(!i&&!avecDepart)return e;const t=Object.assign({},e.trajet);if((t.moyen||"")===val)return e;t.moyen=val;delete t.points;delete t.source;r.trajet=t}
   else if(quoi==="sur"&&voyEtapeInconnue(e)){r.preuve="saisi";if(r.type==="inconnu")r.type="passage"}
   return r})}
+
+/* les alertes « supposé » que lève un enregistrement (chemins). Une étape n'est touchée que si on l'a changée
+   elle-même : le trajet effacé parce que le départ a bougé ne compte pas ; des milles ou un transport choisis ne
+   lèvent que l'alerte du trajet. L'alerte du lieu part avec l'étape, sauf retrait d'un lieu encore cité (« cites »). */
+function voyAlertesLevees(d,avant,apres,sur,cites){const C=[],A={},ici={},J=JSON.stringify,sans=e=>{const r=Object.assign({},e);delete r.trajet;return J(r)},
+    base="jours/"+d+"/etapes/",lieu=id=>{if(id&&C.indexOf("lieux/"+id)<0)C.push("lieux/"+id)};
+  for(const e of avant||[])A[e.id]=e;
+  for(const e of apres||[]){ici[e.id]=1;const a=A[e.id],t=e.trajet||{},u=a&&a.trajet||{};
+    if(!a||sur&&sur[e.id]||sans(a)!==sans(e)){C.push(base+e.id);lieu(e.lieu);if(a&&a.lieu!==e.lieu&&!(cites||{})[a.lieu])lieu(a.lieu)}
+    else if(t.mn!==undefined&&t.mn!==u.mn||t.moyen!==u.moyen)C.push(base+e.id+"/trajet")}
+  for(const e of avant||[])if(!ici[e.id]){C.push(base+e.id);if(!(cites||{})[e.lieu])lieu(e.lieu)}
+  return C}
 
 /* les étapes, une par une : mes ajouts, retraits et champs changés par-dessus les leurs ; l'ordre est le mien
    seulement si je l'ai changé */

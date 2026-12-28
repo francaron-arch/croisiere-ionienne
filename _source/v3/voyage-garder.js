@@ -64,7 +64,9 @@ async function vyCopieMaj(v,images){const uid=vyCompteCle(),B=vyBase();if(!uid||
   try{const k=uid+"/"+v.id,avant=await vyGFais("readonly",o=>o("voyages").get(k));if(!avant)return; /* pas gardé */
     let bateau=null;try{bateau=await vyGBateau(B,v,avant.bateau&&cleanBat(avant.bateau))}catch(_){/* relu à la prochaine ouverture */}
     await vyGFais("readwrite",o=>{const g=o("voyages").getKey(k);g.onsuccess=()=>{if(g.result===undefined)return;
-      o("voyages").put(vyGFiche(Object.assign({},v,{bateau})),k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,vyGToutes(v.photos,bateau),c.result).enTrop)o("images").delete(x)}}})}
+      /* « Mes voyages » relit sans le statut : on garde celui déjà noté sur la copie (#483) */
+      const f=vyGFiche(Object.assign({},v,{bateau}));if(v.statut===undefined&&VY_ST[v.id]===undefined&&avant.statut)f.statut=avant.statut;
+      o("voyages").put(f,k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,vyGToutes(v.photos,bateau),c.result).enTrop)o("images").delete(x)}}})}
   catch(_){/* la copie d'avant reste ; la prochaine ouverture recommence */}
   if(images&&v.fiche.bat)try{const k=uid+"/"+v.id;if(await vyGFais("readonly",o=>o("voyages").getKey(k)))
     await vyGFais("readwrite",o=>{for(const i of Object.keys(images))o("images").put(vyGOctets(images[i]),voyCleImage(uid,v.id,{id:i,src:v.fiche.bat.v}))})}catch(_){/* « Reprendre » les reprendra */}

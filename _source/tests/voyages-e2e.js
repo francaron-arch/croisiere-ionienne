@@ -688,6 +688,9 @@ T('E4830', 'Statuts : « Invité » proposé avec le prénom ; la personne dési
   await clic(h, '#vyP [data-vy="fermer"]', 600); await h.setOfflineMode(true); await h.evaluate(() => { VYT.base().monStatut = () => Promise.reject({ code: 'reseau' }); });
   await mesVoyages(h); await sleep(1500); await ouvreVoyage(h); await sleep(1500);
   ok(await h.evaluate(() => VYT.E.v.copie === true) && !(await has(h, '#vyB [data-vy="ajout"]')), 'un invité hors ligne voit « Ajouter »'); await h.setOfflineMode(false);
+  /* « Mes voyages » après un redémarrage relit sans statut : la copie garde le sien */
+  const garde = await h.evaluate(async v => { delete VYT.statuts[v]; const lu = Object.assign({}, VYT.E.v, { copie: false, uid: VYT.compte() }); delete lu.statut; await VYT.copieMaj(lu); return (await VYT.copieLit(v)).statut; }, id);
+  ok(garde === 'invite', 'statut de la copie effacé : ' + garde);
   /* accès d'avant la 3.2, sans liste écrite : le propriétaire la rattrape en ouvrant son voyage */
   const E4 = await etat(p); delete E4.voyages[id].cols.equipage; const r = await page(); await dansVoyage(r, SK, E4);
   await attend(r, () => VYT.base()._etat().voyages[Object.keys(VYT.base()._etat().voyages)[0]].cols.equipage, 'liste pas rattrapée', 8000);
@@ -977,6 +980,7 @@ T('E4051', 'Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point
 });
 T('E5110', 'Corriger : cocher plusieurs points (ou les douteux), changer leur type, les retirer d\'un coup, annuler, enregistrer ; les points non touchés gardent leur alerte ; aucun bouton chez la personne désignée', async () => {
   const g = await graine(), id = Object.keys(g.voyages)[0], C = g.voyages[id].cols, D = '2031-05-10';
+  C.jours[D].etapes[1].trajet = { moyen: 'voilier', mn: 5, mnSource: 'saisi' };
   C.prive.suppose = { liste: [{ ou: 'jours/' + D + '/etapes/e01', quoi: 'Départ supposé' }, { ou: 'jours/' + D + '/etapes/e02', quoi: 'Mouillage supposé' }] };
   const p = await page(); await dansVoyage(p, SK, g);
   await clic(p, '#vyB [data-vy="jour"][data-id="' + D + '"]', 700); ok(/Douteux : Mouillage supposé/.test(await txt(p, '#vyB')), 'pas signalé à la lecture');
@@ -995,6 +999,10 @@ T('E5110', 'Corriger : cocher plusieurs points (ou les douteux), changer leur ty
   await clic(p, '[data-vy="co-coche"][data-id="e01"]'); await clic(p, '[data-vy="co-lot-sur"]'); await clic(p, '[data-vy="co-ok"]', 1500);
   const S = (await etat(p)).voyages[id].cols.prive.suppose.liste.map(x => x.quoi).join(); ok(S === 'Mouillage supposé', 'alertes restantes : ' + S);
   ok(await p.$$eval('#vyCoL .vydoute', L => L.length) === 1, 'une seule alerte');
+  /* retirer un point puis enregistrer : le voisin, qui perd ses milles, garde son alerte */
+  await clic(p, '[data-vy="co-coche"][data-id="e01"]'); if (await coches() === 2) await clic(p, '[data-vy="co-coche"][data-id="e02"]');
+  await clic(p, '[data-vy="co-lot-ote"]'); await clic(p, '[data-vy="co-ok"]', 1500);
+  const S2 = (await etat(p)).voyages[id].cols.prive.suppose.liste.map(x => x.quoi).join(); ok(await n() === 1 && S2 === 'Mouillage supposé', 'alerte du voisin : ' + S2);
   const g2 = await etat(p); await p.ctx.close(); const q = await page(); g2.acces[id + '_' + DESIGNE.mel] = { v: id, a: DESIGNE.mel, p: SK.uid };
   await dansVoyage(q, DESIGNE, g2); await clic(q, '#vyB [data-vy="jour"][data-id="' + D + '"]', 700);
   ok(!(await has(q, '[data-vy="corriger"]')) && !/Douteux : Mouillage/.test(await txt(q, '#vyB')), 'désigné'); return q;
