@@ -1,6 +1,6 @@
 # Produit
 
-État au 27/12/2026. En service chez l'équipage : v3.1.0.
+État au 28/12/2026. En service chez l'équipage : v3.3.1.
 
 ## En une phrase
 
@@ -64,6 +64,14 @@ Depuis les versions 3.0.0 à 3.0.8 :
 Les règles : [SPECS.md](../SPECS.md), « Version 3.0 ».
 
 Depuis les versions 3.0.9 et 3.1.0 : plusieurs photos montrées d'un coup dans un voyage passé ; un bouton « Installer l'appli » et une première ouverture en quatre pages ; un souci signalé emporte le journal technique des 10 dernières minutes, montré avant l'envoi.
+
+Depuis les versions 3.2.0 à 3.3.1 :
+
+- la **même barre en bas** sur tous les écrans, et « Mes réglages » (prénom, clair ou sombre) dans « Plus » ;
+- **voyages passés** : chacun est « Équipier » ou « Invité » (lecture seule), on voit « Qui a accès », un lien vers un album Google Photos, et un export à confier à une IA ;
+- la page « Le bateau » d'un voyage à venir ;
+- un jeu de manœuvre « Arriver au quai », un filtre des idées, les super badges sous chaque prénom ;
+- à la première ouverture, les quatre pages se passent une à une.
 
 ## Ce qui est dehors
 

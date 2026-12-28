@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.1.0
+Dans la vraie appli : 3.3.1
 
 ## 3.3.5 · 28/12
 - « À quoi sert l’appli ? » se relit comme à la première ouverture : « Suivant », puis la croix à la quatrième page.
