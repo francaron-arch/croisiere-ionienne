@@ -1003,6 +1003,9 @@ T('E5110', 'Corriger : cocher plusieurs points (ou les douteux), changer leur ty
   await clic(p, '[data-vy="co-coche"][data-id="e01"]'); if (await coches() === 2) await clic(p, '[data-vy="co-coche"][data-id="e02"]');
   await clic(p, '[data-vy="co-lot-ote"]'); await clic(p, '[data-vy="co-ok"]', 1500);
   const S2 = (await etat(p)).voyages[id].cols.prive.suppose.liste.map(x => x.quoi).join(); ok(await n() === 1 && S2 === 'Mouillage supposé', 'alerte du voisin : ' + S2);
+  /* un seul point douteux sur la journée : il se coche encore, pour le dire vérifié */
+  await clic(p, '[data-vy="co-coche"][data-id="e02"]'); await clic(p, '[data-vy="co-lot-sur"]'); await clic(p, '[data-vy="co-ok"]', 1500);
+  const S3 = (await etat(p)).voyages[id].cols.prive.suppose.liste.length; ok(S3 === 0, 'point seul non vérifiable : ' + S3);
   const g2 = await etat(p); await p.ctx.close(); const q = await page(); g2.acces[id + '_' + DESIGNE.mel] = { v: id, a: DESIGNE.mel, p: SK.uid };
   await dansVoyage(q, DESIGNE, g2); await clic(q, '#vyB [data-vy="jour"][data-id="' + D + '"]', 700);
   ok(!(await has(q, '[data-vy="corriger"]')) && !/Douteux : Mouillage/.test(await txt(q, '#vyB')), 'désigné'); return q;
