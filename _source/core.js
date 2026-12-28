@@ -882,6 +882,12 @@ function lieuDansSaisie(b,lieu){const a=b.auto||{},tape=k=>!!b[k]&&b[k]!==a[k],
 function lignesFeuille(jours){const m={port:" (port)",bain:" (bain)"};
   return jours.map(j=>({jour:j.jour,escales:j.escales.map(e=>e.nom+(m[e.type]||"")).join(" → ")||"—",
     nuit:j.nuit&&(j.nuit.type==="nuit"||j.nuit.type==="base")?j.nuit.nom:"—",mn:j.mn,longue:!!j.longue}))}
+/* La date écrite sur la feuille (#228) : celle de la dernière réponse du serveur (`at`, 0 si jamais reçu),
+   jamais celle de l'impression. Un Wi-Fi sans Internet ne se remarque pas toujours : `synchro` vrai ne
+   prouve pas que le programme est à jour, on n'écrit donc jamais « à jour ». e : ce que l'appli sait, comme pour
+   sa ligne de synchro (etatSync) : {pret, copie, horsLigne, erreur, enAttente} ; au moindre signe, « non synchronisé ». */
+function feuilleDate(at,e){const synchro=e.pret&&!e.copie&&!e.horsLigne&&!e.erreur&&!e.enAttente;if(!(at>0))return"Programme d'origine (non synchronisé)";
+  return"Programme reçu le "+new Date(at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+(synchro?"":" (non synchronisé)")}
 /* Chiffres de la semaine à partir des journées affichées : nuits au mouillage (le type de la
    dernière nuit de chaque jour), et milles : total, plus petite et plus grande journée.
    jours : [{nuit:"nuit"|"port"|"base"|…, mn}] ; les journées sans navigation ne comptent pas dans min. */
