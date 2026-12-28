@@ -301,6 +301,8 @@ Demandé par François le 28/12. Un lien suffit pour une croisière à venir, à
 
 L'appli s'appelle Kairos, avec une nouvelle icône (choix de François, 28/12).
 
+Première page : « Kairos » dessiné lettre à lettre sous le grec « καιρός », le soleil à la place du « o », les deux sens (« le moment opportun », « le temps qu'il fait ») puis la devise. Police GFS Didot embarquée, lisible hors ligne. Un lien envoyé montre un aperçu avec cette image.
+
 ## Rejoindre l'équipage
 
 ✅

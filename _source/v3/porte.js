@@ -30,7 +30,7 @@ const PO_VUES={
   adresse:()=>'<h2>Google ne donne pas ton adresse</h2><p class="pon">Ce compte n\'a pas d\'adresse vérifiée. Prends-en un autre.</p><div class="pob">'+poBtn("changer","Changer de compte")+poBtn("demo","Voir la démo","s")+'</div>',
   refus:()=>'<h2>Ce voyage ne t\'est pas ouvert</h2><p class="pon">Vois avec le skipper si c\'est une erreur.</p><div class="pob">'+poBtn("demo","Voir la démo","s")+poBtn("changer","Changer de compte","s")+'</div>'};
 function poMontre(v){let D=$("porte");if(!D){D=document.createElement("div");D.id="porte";D.setAttribute("role","dialog");D.setAttribute("aria-modal","true");document.body.appendChild(D);D.addEventListener("click",poClic);poGlissable(D)}
-  PO.vue=v;D.setAttribute("aria-label","Entrer à bord");D.innerHTML=PO_VUES[v]();D.classList.toggle("p1",v==="p1");D.classList.add("on");document.documentElement.classList.add("aporte")}
+  PO.vue=v;D.setAttribute("aria-label","Entrer à bord");D.innerHTML=PO_VUES[v]();D.classList.toggle("p1",v==="p1");D.classList.add("on");D.scrollTop=0;document.documentElement.classList.add("aporte")}
 /* le doigt fait comme « Suivant » et « retour » ; pas pour quelqu'un déjà à bord, qui n'a que la page de Google */
 function poGlissable(D){let x=null,y=0;
   D.addEventListener("pointerdown",e=>{x=e.clientX;y=e.clientY});D.addEventListener("pointercancel",()=>{x=null});
@@ -64,7 +64,7 @@ async function porteVoit(){const etat=await ST.porte.etat();PO.etat=etat;
   else if(s==="inscrire")await poEntrer();
   else{if(moi.membre){LS.set(porteCle("refus"),null);
       if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(()=>{LS.set(porteCle("refus"),"1");poMontre("refus")})}
-      const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(()=>LS.set(porteCle("nomme"),n))}
+      const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(ok=>{if(ok!==false)LS.set(porteCle("nomme"),n)})}
     if(moi.membre||proprio)poCode().catch(()=>{});
     /* porte éteinte ou pas encore posée : tout est comme avant, un nouveau téléphone n'a pas besoin de Google */
     if(PO.vue&&!google&&(PO.etat==="off"||PO.etat==="absente"))poFerme();

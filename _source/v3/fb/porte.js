@@ -35,7 +35,7 @@ export function porteApi(db,auth,K){
       if(deja&&deja.a===m)return;
       try{if(deja)await delai(deleteDoc(ref));await delai(setDoc(ref,{a:m,at:serverTimestamp(),i:String(code||"").slice(0,64)}))}
       catch(e){if(!refus(e))throw e;throw{code:(await lu(P+"/bannis/"+await sha(m)))?"banni":"lien"}}},
-    async nommer(n){try{await delai(setDoc(at(P+"/membres/"+u().uid),{n:String(n||"").slice(0,40)},{merge:true}))}catch(_){/* un nom manque à la liste, sans plus */}},
+    async nommer(n){try{await delai(setDoc(at(P+"/membres/"+u().uid),{n:String(n||"").slice(0,40)},{merge:true}));return true}catch(_){return false /* un nom manque à la liste ; renvoyé à la prochaine ouverture */}},
     async noter(){try{await delai(setDoc(at("comptes/"+u().uid+"/voyages/"+K),{at:serverTimestamp()}))}catch(_){}},
     async codeLire(){const d=await lu(P+"/prive/code");return d&&typeof d.code==="string"?d.code:null},
     async changer(){await signOut(auth)},
