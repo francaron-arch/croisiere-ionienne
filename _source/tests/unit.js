@@ -957,11 +957,13 @@ test('U141 feuille de route : une ligne par jour, aucune nuit inventée (#90)', 
 });
 
 test('U4090 feuille de route : la date de la dernière réponse du serveur, jamais « à jour » (#228)', () => {
-  const at = new Date(2027, 7, 21, 9, 5).getTime();
-  assert.equal(C.feuilleDate(at, true).replace(/\s+/g, ' '), 'Programme reçu le 21/08/2027 09:05');
-  assert.equal(C.feuilleDate(at, false).replace(/\s+/g, ' '), 'Programme reçu le 21/08/2027 09:05 (non synchronisé)');
-  for (const jamais of [0, undefined, null]) assert.equal(C.feuilleDate(jamais, true), "Programme d'origine (non synchronisé)");
-  for (const s of [true, false]) assert.ok(!/à jour/.test(C.feuilleDate(at, s)));
+  const at = new Date(2027, 7, 21, 9, 5).getTime(), ok = { pret: true, copie: false, horsLigne: false, erreur: false, enAttente: false };
+  const t = (a, e) => C.feuilleDate(a, e).replace(/\s+/g, ' ');
+  assert.equal(t(at, ok), 'Programme reçu le 21/08/2027 09:05');
+  /* un seul signe suffit : pas prêt, copie locale, hors ligne, erreur de synchro, modification pas encore partie */
+  for (const [k, v] of [['pret', false], ['copie', true], ['horsLigne', true], ['erreur', true], ['enAttente', true]])
+    assert.equal(t(at, { ...ok, [k]: v }), 'Programme reçu le 21/08/2027 09:05 (non synchronisé)', k);
+  for (const jamais of [0, undefined, null]) assert.equal(t(jamais, ok), "Programme d'origine (non synchronisé)");
 });
 
 test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai de la recette ; jamais un visiteur (#272)', () => {
