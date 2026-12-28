@@ -287,7 +287,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 Demandé par François le 28/12. Un lien suffit pour une croisière à venir, à condition de se connecter avec Google ; un voyage passé demande son accord.
 
-- **Première ouverture** : pleine page, tout de suite, sans nom de voyage ni de bateau. 1. « Kairos », « Le bon moment, le bon endroit, les bonnes personnes. », avant, à bord, après ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». Ensuite le prénom, prérempli. « Urgences » reste touchable.
+- **Première ouverture** : pleine page, tout de suite, sans nom de voyage ni de bateau. 1. « Kairos », « Le bon moment, le bon endroit, les bonnes personnes. », avant, à bord, après ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». On passe d'une page à l'autre par « Suivant » ou en glissant du doigt, dans les deux sens. Ensuite le prénom, prérempli. « Urgences » reste touchable.
 - **Déjà à bord** : une seule connexion, demandée à l'ouverture ; le prénom est gardé.
 - **Porte** : elle s'allume seule à la première ouverture du skipper (`portes/<clé>`), sans bouton. `off` posé à la main dans la base : tout redevient comme avant.
 - **Qui a accès** (menu du skipper) : la liste, « Retirer » (l'adresse ne peut plus revenir), « Remettre », « Envoyer le lien », « Couper ce lien » (les déjà entrés restent).

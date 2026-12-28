@@ -342,6 +342,10 @@ function porteSuite({porte,google,membre,banni,proprio}){
 /* Les messageries qui ouvrent les liens dans leur propre navigateur, où Google refuse souvent de se connecter.
    WhatsApp ne se reconnaît pas. */
 function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua||""))}
+/* Glisser du doigt entre les trois pages de la première ouverture : vers la gauche, la suivante ; vers la droite,
+   la précédente. Rien sur un petit geste, un geste surtout vertical (on fait défiler) ou un autre écran. */
+function porteGlisse(vue,dx,dy){if(Math.abs(dx)<50||Math.abs(dx)<1.5*Math.abs(dy))return"";
+  return(dx<0?{p1:"p2",p2:"p3"}:{p2:"p1",p3:"p2",messagerie:"p2"})[vue]||""}
 /* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
 function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */

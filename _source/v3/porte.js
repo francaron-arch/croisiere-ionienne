@@ -23,8 +23,13 @@ const PO_VUES={
   lien:()=>'<h2>Ce lien n\'est plus valable</h2><p class="pon">Demande le nouveau lien au skipper, puis touche-le.</p><div class="pob">'+poBtn("demo","Voir la démo","s")+poBtn("changer","Changer de compte","s")+'</div>',
   adresse:()=>'<h2>Google ne donne pas ton adresse</h2><p class="pon">Ce compte n\'a pas d\'adresse vérifiée. Prends-en un autre.</p><div class="pob">'+poBtn("changer","Changer de compte")+poBtn("demo","Voir la démo","s")+'</div>',
   refus:()=>'<h2>Ce voyage ne t\'est pas ouvert</h2><p class="pon">Vois avec le skipper si c\'est une erreur.</p><div class="pob">'+poBtn("demo","Voir la démo","s")+poBtn("changer","Changer de compte","s")+'</div>'};
-function poMontre(v){let D=$("porte");if(!D){D=document.createElement("div");D.id="porte";D.setAttribute("role","dialog");D.setAttribute("aria-modal","true");document.body.appendChild(D);D.addEventListener("click",poClic)}
+function poMontre(v){let D=$("porte");if(!D){D=document.createElement("div");D.id="porte";D.setAttribute("role","dialog");D.setAttribute("aria-modal","true");document.body.appendChild(D);D.addEventListener("click",poClic);poGlissable(D)}
   PO.vue=v;D.setAttribute("aria-label","Entrer à bord");D.innerHTML=PO_VUES[v]();D.classList.add("on");document.documentElement.classList.add("aporte")}
+/* le doigt fait comme « Suivant » et « retour » ; pas pour quelqu'un déjà à bord, qui n'a que la page de Google */
+function poGlissable(D){let x=null,y=0;
+  D.addEventListener("pointerdown",e=>{x=e.clientX;y=e.clientY});D.addEventListener("pointercancel",()=>{x=null});
+  D.addEventListener("pointerup",e=>{if(x===null||ME)return;const v=porteGlisse(PO.vue,e.clientX-x,e.clientY-y);x=null;
+    if(v==="p3")poP3();else if(v)poMontre(v)})}
 function poFerme(){const D=$("porte");if(D)D.classList.remove("on");PO.vue="";document.documentElement.classList.remove("aporte")}
 /* « Urgences » reste ouvert à tous : l'écran s'efface le temps de les lire, puis revient. */
 document.addEventListener("click",e=>{if(!PO.vue||!e.target.closest("#urgTop"))return;const D=$("porte");D.classList.remove("on");

@@ -9,3 +9,5 @@
 #porte .btn.lnk{background:none;color:var(--muted);text-decoration:underline;min-height:40px}
 #porte .btn.pog{background:var(--navy);color:#fff}
 .popts{display:flex;gap:8px;justify-content:center;margin:0}.popts span{width:9px;height:9px;border-radius:5px;background:var(--line)}.popts span.ici{width:26px;background:var(--navy)}
+/* le geste de côté reste à l'appli (pages à glisser), le défilement vertical au navigateur */
+#porte{touch-action:pan-y}

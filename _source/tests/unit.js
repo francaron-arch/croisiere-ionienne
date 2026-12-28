@@ -3121,6 +3121,11 @@ test('U5353 le code du lien refait se prend appli ouverte ; les fiches de l\'ent
   assert.deepEqual(plain(C.porteFiches([{ uid: 'u1', a: 'camille@example.com', n: 'x'.repeat(99), trop: 1 }, { a: 5 }, null, { n: 'sans adresse' }])), [{ id: 'u1', a: 'camille@example.com', n: 'x'.repeat(40) }]);
   assert.deepEqual(plain(C.porteFiches(undefined)), []);
 });
+test('U5354 première ouverture : glisser du doigt change de page dans les deux sens, pas sur un défilement (#535)', () => {
+  const g = C.porteGlisse;
+  assert.equal(g('p1', -80, 5), 'p2'); assert.equal(g('p2', -80, 5), 'p3'); assert.equal(g('p2', 80, 0), 'p1'); assert.equal(g('p3', 80, 0), 'p2'); assert.equal(g('messagerie', 80, 0), 'p2');
+  for (const [v, dx, dy] of [['p1', 80, 0], ['p3', -80, 0], ['p1', -30, 0], ['p1', -80, 90], ['refus', 80, 0], ['lien', -80, 0]]) assert.equal(g(v, dx, dy), '', v + ' ' + dx + ' ' + dy);
+});
 test('U534 connexion Google ratée : le code seul', () => {
   assert.equal(C.googleRate('auth/popup-closed-by-user'), 'connexion Google ratée popup-closed-by-user');
   assert.equal(C.googleRate('timeout'), 'connexion Google ratée timeout');

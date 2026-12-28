@@ -648,6 +648,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5351 | Entrée avec Google : on ne ferme que sur une réponse de la base ; skipper jamais dehors ; retiré, connexion, inscription | unit |
 | U5352 | Messageries qui gênent Google reconnues ; le lien porte son code | unit |
 | U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
+| U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un défilement | unit |
 | E5351 | Entrée par le lien : pleine page tout de suite, « Kairos » et sa devise, aucun nom de voyage ; pourquoi Google ; prénom prérempli | auto |
 | E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
 | E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
