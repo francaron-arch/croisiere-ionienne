@@ -1,4 +1,5 @@
 [
+ {"de": "3.3.0", "titre": "La présentation pas à pas", "lignes": ["Première ouverture : quatre pages à passer avec « Suivant »"]},
  {"de": "3.2.0", "titre": "La barre partout", "lignes": ["La même barre en bas sur tous les écrans", "Idées : n'en montrer qu'une famille", "Équipage : les super badges sous chaque prénom"]},
  {"de": "3.1.0", "titre": "Installer et signaler", "lignes": ["Installe l'appli d'un grand bouton sur l'accueil", "Voyages passés : montre plusieurs photos d'un coup", "Un souci ? Ta remarque explique mieux ce qui s'est passé"]},
  {"de": "3.0.0", "titre": "Mes voyages", "lignes": ["Les voyages passés se relisent, avec ta photo ou ton mot", "Garde un voyage sur ton téléphone, même sans réseau", "Un accueil plus simple, avec une barre en bas"]},

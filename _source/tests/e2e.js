@@ -278,6 +278,9 @@ T('I2', 'Infos puis Équipage : le panneau équipage n\'est pas vide (ancien bug
 
 /* =================== PREMIÈRE OUVERTURE (#346) =================== */
 const fen = p => cls(p, '#whoM', 'on');
+/* première ouverture (#514) : « Suivant » jusqu'à la dernière page ; sans effet sur les autres fenêtres */
+async function passe(p) { for (let i = 0; i < 4 && await vis(p, '#presN'); i++) { await p.$eval('#presN', e => e.click()); await sleep(400); } }
+async function ferme(p) { await passe(p); await p.$eval('#whoX', e => e.click()); }
 T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans liste, une seule fois ; ensuite « Qui es-tu ? »', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   ok(await fen(p), 'pas de présentation');
@@ -285,8 +288,7 @@ T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans li
   ok(!(await has(p, '#whoD [data-me]')) && !/Léa|Paul/.test(t), 'des prénoms sont proposés');
   ok(await p.$$eval('#presS section', l => l.length) === 4, 'quatre pages attendues');
   ok(await has(p, '#instB:not([hidden])') && /voyages précédents/.test(t), 'bouton d\'installation ou raison absents');
-  await p.$eval('#whoM [data-pres="3"]', e => e.click()); await sleep(800);
-  ok(await p.$eval('#presS', e => e.scrollLeft > e.clientWidth * 2), 'la dernière page n\'est pas atteinte');
+  await passe(p); ok(await vis(p, '#whoF input') && await vis(p, '#whoX'), 'la dernière page n\'est pas atteinte');
   await p.$eval('#presS [data-pres="inst"]', e => e.click()); await sleep(400);
   ok(await cls(p, '#instM', 'on'), 'aide d\'installation fermée'); await p.$eval('#instM [data-a="instOk"]', e => e.click());
   await shot(p, 'E3461-presentation');
@@ -315,7 +317,7 @@ T('E3462', 'Présentation : relue dans Groupe sans redemander le prénom ; rien 
 });
 T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom retiré par le skipper : « Qui es-tu ? »', async () => {
   const p = await page(); await open(p, { db: { crew: CREW, bring: { b1: { t: 'Enceinte', who: null, at: 1 } } }, wait: 3500 });
-  await p.click('#whoX'); await sleep(400); await crew(p, 'bring');
+  await ferme(p); await sleep(400); await crew(p, 'bring');
   await p.$eval('#crB [data-a="take"]', e => e.click()); await sleep(300); ok(await fen(p), 'pas de demande au premier geste');
   await quiEs(p, 'Léa'); ok((await DB(p)).bring.b1.who === 'lea', 'geste non repris');
   await open(p, { me: 'parti', db: { crew: CREW }, wait: 3500 });
@@ -329,7 +331,7 @@ T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenê
     p = await page({ ...MOB, width, height });
     const bring = {}; for (let i = 1; i <= 12; i++) bring['b' + i] = { t: 'Objet ' + i, who: null, at: i };
     await open(p, { db: { crew: CREW, bring }, wait: 3500 });
-    await p.click('#whoX'); await sleep(400); await crew(p, 'bring');
+    await ferme(p); await sleep(400); await crew(p, 'bring');
     /* chaque ligne visible : la fenêtre ne met pas le même bouton sous le doigt selon la hauteur */
     const points = await p.$$eval('#crB [data-a="take"]', (l, h) => l.map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.dataset.id]; }).filter(q => q[1] < h - 80) /* sous la barre du bas, le toucher irait à la barre */, height);
     ok(points.length > 2, 'liste vide');
@@ -368,7 +370,7 @@ T('E3465', 'Présentation : attend la fin de l\'espace équipage, fermée à cô
   const p = await page(); await open(p, { db: { crew: { ...CREW, mz9q: { name: 'Νίκος' } } }, wait: 200 });
   await p.$eval('#goCrew', e => e.click()); await sleep(3000); ok(await cls(p, '#crewP', 'on') && !(await fen(p)), 'la fenêtre recouvre l\'espace équipage');
   await p.$eval('#crX', e => e.click()); await sleep(2800); ok(await fen(p), 'présentation perdue');
-  await p.$eval('#whoM', e => e.click()); await sleep(300); ok(!(await fen(p)), 'toucher à côté ne ferme pas');
+  await passe(p); await p.$eval('#whoM', e => e.click()); await sleep(300); ok(!(await fen(p)), 'toucher à côté ne ferme pas');
   await p.reload({ waitUntil: 'load' }); await sleep(3500); ok(!(await fen(p)), 'revient');
   await p.$eval('#todoH [data-todo="qui"]', e => e.click()); await sleep(300); await quiEs(p, 'Νίκος');
   ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'mz9q' && Object.keys((await DB(p)).crew).length === 4, 'seconde fiche créée');
@@ -376,16 +378,57 @@ T('E3465', 'Présentation : attend la fin de l\'espace équipage, fermée à cô
 });
 T('E3464', 'Présentation sur 320 × 568 : tout tient sans faire défiler, « Urgences » reste touchable', async () => {
   const p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { db: { crew: CREW }, wait: 3500 });
-  const r = await p.evaluate(() => { const d = document.querySelector('#whoM>div'); return [d.scrollHeight - d.clientHeight, document.getElementById('whoX').getBoundingClientRect().bottom]; });
-  ok(r[0] <= 1 && r[1] <= 568, 'dépasse : ' + r); await shot(p, 'E3464-petit');
+  const mesure = id => p.evaluate(id => { const d = document.querySelector('#whoM>div'); return [d.scrollHeight - d.clientHeight, document.getElementById(id).getBoundingClientRect().bottom]; }, id);
+  let r = await mesure('presN'); ok(r[0] <= 1 && r[1] <= 568, 'page 1 dépasse : ' + r); await shot(p, 'E3464-petit');
+  await passe(p); r = await mesure('whoF'); ok(r[0] <= 1 && r[1] <= 568, 'page 4 dépasse : ' + r); await shot(p, 'E3464-fin');
+  /* couché : « Suivant » est à l'écran sans faire défiler */
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await open(p, { db: { crew: CREW }, wait: 3500 });
+  for (let n = 0; n < 3; n++) { r = await mesure('presN'); ok(r[1] <= 375 && await p.evaluate(() => { const b = document.getElementById('presN'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), 'couché, « Suivant » hors écran : ' + r); await p.$eval('#presN', e => e.click()); await sleep(400); }
+  await shot(p, 'E3464-couche'); ok(await vis(p, '#whoX') && (await mesure('whoX'))[1] <= 375, 'couché : croix hors écran');
+  await p.setViewport({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { db: { crew: CREW }, wait: 3500 });
   await p.click('#urgTop'); await sleep(700); ok(await cls(p, '#infoP', 'on') && !(await fen(p)), '« Urgences » recouvert');
+  return p;
+});
+T('E5141', 'Première ouverture : rien ne ferme avant la quatrième page, ni la croix, ni à côté, ni Échap, ni « retour » ; une page par « Suivant » (#514)', async () => {
+  const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
+  const page1 = () => p.$eval('#presD', e => e.getAttribute('aria-label')), vue = () => p.$$eval('#presS section', l => l.map(s => getComputedStyle(s).visibility === 'visible' ? 1 : 0).join(''));
+  for (let n = 0; n < 3; n++) {
+    ok(await vue() === ['1000', '0100', '0010'][n] && await page1() === 'Page ' + (n + 1) + ' sur 4', 'page ' + (n + 1) + ' : ' + await vue());
+    ok(!(await vis(p, '#whoX')) && !(await vis(p, '#whoF input')) && await vis(p, '#presN'), 'page ' + (n + 1) + ' : croix ou prénom déjà là');
+    await p.$eval('#whoX', e => e.click()); await p.$eval('#whoM', e => e.click()); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+    await p.evaluate(() => history.back()); await sleep(500);
+    ok(await fen(p) && await vue() === ['1000', '0100', '0010'][n] && await cls(p, '#splash', 'off') === false, 'page ' + (n + 1) + ' : fermée');
+    ok(await p.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('ion27:pres:'))), 'notée vue trop tôt');
+    /* double toucher : une seule page */
+    await p.$eval('#presN', e => { e.click(); e.click(); }); await sleep(450);
+  }
+  ok(await vue() === '0001' && await vis(p, '#whoX') && await vis(p, '#whoF input') && !(await vis(p, '#presN')), 'page 4 : ' + await vue());
+  const x = await p.$eval('#whoX', e => { const r = e.getBoundingClientRect(), c = e.parentElement.getBoundingClientRect(); return [r.right - c.right, r.top - c.top]; });
+  ok(x[0] <= 0 && x[0] > -30 && x[1] >= 0 && x[1] < 30, 'croix pas en haut à droite : ' + x); await shot(p, 'E5141-page4');
+  await p.click('#whoX'); await sleep(400); ok(!(await fen(p)), 'non fermée');
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); ok(!(await fen(p)), 'revient après la page 4');
+  return p;
+});
+T('E5142', 'Première ouverture interrompue : rechargée elle revient ; après « Urgences » elle reprend à la même page ; un geste qui demande un prénom passe par les quatre pages (#514)', async () => {
+  const p = await page(); await open(p, { db: { crew: CREW, bring: { b1: { t: 'Enceinte', who: null, at: 1 } } }, wait: 3500 });
+  await p.$eval('#presN', e => e.click()); await sleep(400);
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); ok(await fen(p) && await vis(p, '#presN'), 'pas remontrée après rechargement');
+  await p.$eval('#presN', e => e.click()); await sleep(400);
+  await p.click('#urgTop'); await sleep(2500); ok(await cls(p, '#infoP', 'on') && !(await fen(p)), '« Urgences » recouvert');
+  await hors(p, '#inX'); await sleep(2800);
+  ok(await fen(p) && await p.$eval('#presD', e => e.getAttribute('aria-label')) === 'Page 2 sur 4', 'pas reprise à la page 2');
+  /* « Urgences » encore, puis un geste avant le retour de la fenêtre */
+  await p.click('#urgTop'); await sleep(500); await hors(p, '#inX'); await sleep(200);
+  await crew(p, 'bring'); await p.$eval('#crB [data-a="take"]', e => e.click()); await sleep(300);
+  ok(await fen(p) && await vis(p, '#presN') && !(await vis(p, '#whoF input')), 'le geste saute les pages');
+  await passe(p); await quiEs(p, 'Léa'); ok((await DB(p)).bring.b1.who === 'lea', 'geste non repris');
   return p;
 });
 /* =================== ESPACE ÉQUIPAGE =================== */
 T('E1', 'Équipage : première ouverture, on demande le prénom et on l\'ajoute', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   ok(await cls(p, '#whoM', 'on'), 'pas de fenêtre « Bienvenue à bord »');
-  await p.type('#whoF input', 'Nicolas'); await p.click('#whoF .btn'); await sleep(500);
+  await passe(p); await p.type('#whoF input', 'Nicolas'); await p.click('#whoF .btn'); await sleep(500);
   ok((await txt(p, '#toast')) === 'Bonjour Nicolas !', 'message : ' + await txt(p, '#toast'));
   const db = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
   ok(Object.values(db.crew).some(m => m.name === 'Nicolas'), 'prénom non ajouté à l\'équipage');
@@ -763,11 +806,11 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
   ok(/pas encore dans la vraie appli/.test(await txt(p, '#chgBox') || '') === enAvance, 'recette : versions absentes de la production mal signalées (en avance : ' + enAvance + ')');
     await p.$eval('#chgBox button', e => e.click()); await sleep(300);
     ok(/^essai-/.test(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'pas de voyage d\'essai, ou la recette lit la clé de la production');
-    if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); }
+    if (await cls(p, '#whoM', 'on')) { await ferme(p); await sleep(500); }
     ok(/Aucun voyage pour l'instant/.test(await txt(p, '#lienH')), 'recette sans lien : pas l\'accueil « Aucun voyage »');
     await p.$eval('[data-acc="essai"]', e => e.click()); await sleep(300);
     await crew(p, 'crew');
-    if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(600); }
+    if (await cls(p, '#whoM', 'on')) { await ferme(p); await sleep(600); }
     await ctab(p, 'crew');
     ok(await vis(p, '#crB .btn[data-a="skGoogle"]'), 'recette sans lien : bouton Google absent');
     await p.$eval('#crB .btn[data-a="skGoogle"]', e => e.click()); await sleep(800);
@@ -789,7 +832,7 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(!/demoData|data-demo/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'la vraie appli contient les données d\'essai');
     const prod0 = await p.evaluate(() => localStorage.getItem('ion27db:vraiecle'));
     await p.goto(B + '/recette/?local#k=essai2&s=codeskipper123', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(2500);
-    const closeWho = async () => { if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); } };
+    const closeWho = async () => { if (await cls(p, '#whoM', 'on')) { await ferme(p); await sleep(500); } };
     await closeWho(); await crew(p, 'crew'); await closeWho(); await ctab(p, 'crew');
     /* dans la page de recette, localStorage ajoute « rec: » tout seul */
     const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:essai2') || '{}'));
@@ -2387,8 +2430,8 @@ T('Q5', 'Quiz : questions maudites dès trois joueurs, podium envoyé au groupe,
   return p;
 });
 T('Q6', 'Quiz : prénom et réponses reçues exigés avant de jouer pour les points, double appui sans effet', async () => {
-  const p = await page(); await open(p, { db: { crew: CREW } }); if (await has(p, '#whoX')) await p.$eval('#whoX', e => e.click());
-  await crew(p); await sleep(500); await p.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(p, 'jeu');
+  const p = await page(); await open(p, { db: { crew: CREW } }); if (await has(p, '#whoX')) await ferme(p);
+  await crew(p); await sleep(500); await ferme(p).catch(() => {}); await ctab(p, 'jeu');
   await qzStart(p, 'chaine'); ok(await cls(p, '#whoM', 'on') && !(await has(p, '#crB .schoix')), 'les réponses se voient sans prénom');
   await quiEs(p, 'Léa'); ok(await has(p, '#qzT'), 'la série ne démarre pas après le prénom');
   await p.$eval('#crB .schoix', e => e.click()); await sleep(100); ok(!(await has(p, '#qzN')) && !(await has(p, '#crB .schoix.non')), 'double appui sur « Jouer » pris pour une réponse');
@@ -4248,13 +4291,13 @@ T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'�
   /* téléphone neuf : l'équipage n'a jamais été reçu */
   const n = await page(); await open(n, { db: { crew: {} } });
   await n.evaluate(() => { localStorage.removeItem('ion27:got:crew:demo'); localStorage.setItem('ion27:cache', '1'); });
-  await n.reload({ waitUntil: 'load' }); await sleep(1500); await n.$eval('#whoX', e => e.click()).catch(() => {});
-  await crew(n); await n.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(n, 'jeu');
+  await n.reload({ waitUntil: 'load' }); await sleep(1500); await ferme(n).catch(() => {});
+  await crew(n); await ferme(n).catch(() => {}); await ctab(n, 'jeu');
   await n.$eval('#crB .sgame[data-play="ordre"]', e => e.click()); await sleep(200); await epFin(n);
   let t = await txt(n, '#qzEnd'); ok(/Épreuve réussie : /.test(t) && !/Badge gagné/.test(t), 'avant l\'équipage : ' + t); await n.ctx.close();
   /* après le départ, sans prénom */
   const a = await page(); await open(a, { db: { crew: CREW }, query: '?local&phase=trip' });
-  await a.$eval('#whoX', e => e.click()).catch(() => {}); await crew(a); await a.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(a, 'jeu');
+  await ferme(a).catch(() => {}); await crew(a); await ferme(a).catch(() => {}); await ctab(a, 'jeu');
   t = await txt(a, '#crB'); ok(!/Choisis ton prénom|pas au classement/.test(t) && /Classement final/.test(t), 'après le départ : ' + t); await a.ctx.close();
   /* 4e avec les points du podium : seul le chrono les sépare (#410) */
   const cles = QUIZ.flatMap(s => s.quiz.map(q => s.id + '_' + q.id));

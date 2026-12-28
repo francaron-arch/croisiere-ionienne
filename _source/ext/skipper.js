@@ -153,7 +153,7 @@ function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor(
 document.addEventListener("scroll",e=>{const p=e.target;if(p.classList&&p.classList.contains("panel"))p.classList.toggle("defile",p.scrollTop>8)},true);
 $("crewB").onclick=()=>openCrew();$("crX").onclick=()=>userClose("crew");
 $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("submit",onCrewSubmit);
-$("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null}});
+$("whoM").addEventListener("click",e=>{if((e.target.id==="whoX"||e.target===$("whoM"))&&!presBloque()){$("whoM").classList.remove("on");afterWho=null}});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
 $("placeOk").onclick=placeDone;

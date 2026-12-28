@@ -40,6 +40,8 @@ const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
 /* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte, l'aide d'installation ou « Une remarque ? » */
 const occupe=()=>reading()||!!document.querySelector("#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;
 let askedMe=false,amT=0;
+/* « Urgences » a interrompu la présentation avant la fin (#514) : elle reviendra, à la même page, quand on aura fini. */
+function presReprend(){askedMe=false;schedAskMe()}
 /* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
 function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
   if(occupe()){schedAskMe();return}

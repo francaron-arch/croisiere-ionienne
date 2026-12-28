@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.1.0
 
+## 3.3.0 · 28/12
+- À la première ouverture, les quatre pages de présentation se passent une à une avec « Suivant » ; à la quatrième, une croix ferme la fenêtre.
+
 ## 3.2.0 · 28/12
 - Voyages passés, partage : un prénom et un statut par personne (« Invité » en lecture seule, proposé d'office ; « Équipier » peut ajouter). Chacun voit « Qui a accès », sans adresse.
 - Voyages passés : un lien vers un album Google Photos, chiffré, visible des seules personnes désignées.

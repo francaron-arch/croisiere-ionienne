@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **27/12/2026**. Version de l'équipage : **v3.1.0** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **28/12/2026**. Version de l'équipage : **v3.1.0** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+En recette avec la 3.3.0 🧪 : les quatre pages de la première ouverture se passent une à une avant de pouvoir fermer.
 
 Arrivé avec la 3.1.0 (depuis la 3.0.8) : plusieurs photos montrées d'un coup, le bouton « Installer l'appli », la première ouverture en quatre pages et le journal joint aux soucis.
 
