@@ -153,6 +153,10 @@ function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.
 /* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
 function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
 function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
+/* Ordre de « Résas & infos » (#526) : les lignes datées d'abord, par date et heure ; les autres ensuite, dans l'ordre
+   d'ajout. Pas de caractère bouche-trou : localeCompare range « ~ » avant les chiffres. */
+function triResas(l){const q=x=>/^\d{4,}-\d\d-\d\d/.test(x.when||"")?x.when:"";
+  return l.slice().sort((a,b)=>!q(a)-!q(b)||q(a).localeCompare(q(b))||(a.at||0)-(b.at||0))}
 function cleanNews(l){return okDocs(l).map(n=>({...n,t:txtOf(n.t),at:numOf(n.at)})).filter(n=>n.t)}
 function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off:!!c.off}))}
 /* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car

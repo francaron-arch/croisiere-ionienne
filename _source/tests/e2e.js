@@ -5334,6 +5334,29 @@ T('E330', 'Chercher un lieu depuis une idée sans jour : la saisie en attente d\
   ok((await val('day')) === '' && (await val('note')) !== 'Ma note', 'ancienne saisie mêlée : jour ' + await val('day'));
   return p;
 });
+T('E520', 'Chercher un lieu sans réseau depuis une idée neuve sans jour : on reste sur l\'idée, la saisie est gardée et le message dit pourquoi (#520)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p);
+  const questions = []; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); d.accept(); });
+  await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600); ok(await has(p, '#ideaF'), 'idée sans jour non ouverte');
+  await p.type('#ideaF [name="t"]', 'Glace');
+  await p.setOfflineMode(true); await sleep(300); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
+  ok(!(await has(p, '#xpQ')) && (await has(p, '#ideaF')) && (await p.$eval('#ideaF [name="t"]', e => e.value)) === 'Glace', 'hors ligne : saisie perdue');
+  ok(!questions.length, 'question posée : ' + questions.join(' | '));
+  ok(/Sans réseau, pas de recherche/.test(await txt(p, '#toast')), 'refus non dit');
+  await p.setOfflineMode(false); await sleep(300);
+  return p;
+});
+T('E526', 'Résas : les lignes sans date viennent après les datées ; dater une ligne la met à sa place aussitôt (#526)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: { crew: CREW, docs: {
+    d1: { cat: 'bateau', t: 'Base', by: 'paul', at: 1 }, d2: { cat: 'taxi', t: 'Taxi', when: '2027-08-21T14:00', by: 'paul', at: 2 },
+    d3: { cat: 'autre', t: 'Pense-bête', by: 'paul', at: 3 }, d4: { cat: 'vol', t: 'Vol', when: '2027-08-21T06:30', by: 'paul', at: 4 } } } });
+  await crew(p, 'docs'); const titres = () => p.$$eval('#crB ul.docs li .tx b', l => l.map(e => e.textContent).join(','));
+  ok(await titres() === 'Vol,Taxi,Base,Pense-bête', 'ordre : ' + await titres()); await shot(p, 'E526-liste');
+  await p.$eval('#crB [data-a2="docE"][data-id="d3"]', e => e.click()); await sleep(300);
+  await p.$eval('#crB form[data-f="doc"]', f => { f.elements.when.value = '2027-08-21T09:00'; f.requestSubmit(); }); await sleep(500);
+  ok(await titres() === 'Vol,Pense-bête,Taxi,Base', 'après datation : ' + await titres());
+  return p;
+});
 T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'a qu\'une liste « Jour », et le jour choisi est gardé (#325)', async () => {
   const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
   const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);

@@ -3059,3 +3059,10 @@ test('U5221 côtes : de la terre loin de l\'Europe, aucune découpe en ligne dro
   for (const r of T) for (let i = 1; i < r.length; i++) { const [a1, o1] = r[i - 1], [a2, o2] = r[i];
     assert.ok(Math.abs(o1) > 179.9 || !((a1 === a2 && Math.abs(o2 - o1) > 3) || (o1 === o2 && Math.abs(a2 - a1) > 3)), 'bord droit vers ' + a1 + ', ' + o1); }
 });
+
+test('U526 résas : les lignes datées d\'abord par heure, les sans date ensuite dans l\'ordre d\'ajout', () => {
+  const l = [{ id: 'base', at: 1 }, { id: 'taxi', when: '2027-08-21T14:00', at: 2 }, { id: 'note', when: '', at: 4 }, { id: 'vol', when: '2027-08-21T06:30', at: 3 }, { id: 'loc', when: 'demain', at: 3 }];
+  const avant = l.map(d => d.id);
+  assert.deepEqual(plain(C.triResas(l)).map(d => d.id), ['vol', 'taxi', 'base', 'loc', 'note']);
+  assert.deepEqual(l.map(d => d.id), avant, 'la liste reçue n\'est pas modifiée');
+});

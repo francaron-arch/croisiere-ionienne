@@ -4,8 +4,14 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.1
 
-## 3.3.6 · 28/12
+## 3.3.8 · 28/12
 - Carte, téléphone couché ou très petit : « autour d'un point » et « Ma position » ne couvrent plus de bouton, et leur texte se lit en entier.
+
+## 3.3.7 · 28/12
+- Résas & infos : les lignes sans date viennent après les lignes datées, et non plus en tête.
+
+## 3.3.6 · 28/12
+- Sans réseau, « Chercher un lieu » depuis une idée neuve laisse sur l’idée : ce qui est tapé n’est plus perdu.
 
 ## 3.3.5 · 28/12
 - « À quoi sert l’appli ? » se relit comme à la première ouverture : « Suivant », puis la croix à la quatrième page.

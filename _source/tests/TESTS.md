@@ -586,6 +586,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
 | E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
+| E520 | Idée neuve sans jour, sans réseau : « Chercher un lieu » laisse sur l'idée, saisie gardée, et dit que la recherche demande du réseau (#520) | auto |
+| E526 | Résas : les lignes sans date viennent après les datées, et une ligne qu'on date prend sa place aussitôt (#526) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
@@ -671,6 +673,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3983 | Carte : chaque numéro est au bout du trait de son lieu (dessin simple) ; sur le fond détaillé, une pastille est accrochée au coin de la carte, pas rangée dessous (#463) | auto (voyages-e2e.js) |
 | E4001 | Liste, carte de tous les voyages et années : la croisière en cours en tête, un point par endroit, deux voyages au même endroit se choisissent (#400) | auto (voyages-e2e.js) |
 | U5221 | Carte dessinée (#522) : de la terre loin de l'Europe (Russie, Sahara, Antilles…), aucun bord de découpe en ligne droite ; U5220 (dans U3980 et suite) : un endroit seul est cadré sur sa région | unit |
+| U526 | Résas (#526) : les lignes datées d'abord par heure, les sans date (ou date illisible) ensuite dans l'ordre d'ajout | unit |
 | E4002 | La croisière en cours ne change pas tant qu'on n'a pas touché « Mes voyages » : aucune adresse nouvelle appelée, aucune note de voyage passé, aucune connexion en plus (#400, #461) | auto (voyages-e2e.js) |
 | E4003 | L'entrée « Mes voyages » : là pour le skipper et l'équipage dès l'ouverture, absente pour un visiteur et en aperçu ; plus d'interrupteur ; pas d'outil d'essai dans la page de l'équipage (#400, #461) | auto (voyages-e2e.js) |
 | E4011 | Retirer une photo : confirmation à l'écran, elle quitte l'écran, la mémoire et la couverture ; « Annuler » la ramène, sans laisser de nom (#401) | auto (voyages-e2e.js) |
@@ -1092,4 +1095,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.3 | Champs selon le type d'une fiche (#384) : U3840 et E384 ajoutés, qui échouent sans la correction. |
 | 28/12/2026 | v3.3.2 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.5 | Relecture de la présentation avec la même règle qu'à la première ouverture (#514) : E3462 étendu. |
-| 28/12/2026 | v3.3.6 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
+| 28/12/2026 | v3.3.6 | Chercher un lieu sans réseau depuis une idée sans jour (#520) : E520 nouveau (échoue avec l’ancien code) ; E330, E327 et unitaires rejoués. |
+| 28/12/2026 | v3.3.7 | Ordre de Résas & infos (#526) : U526, E526 nouveaux (échouent avec l'ancien tri) ; E7, E472 et unitaires rejoués. |
+| 28/12/2026 | v3.3.8 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
