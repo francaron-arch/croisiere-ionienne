@@ -218,7 +218,7 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
 /* carte de tous les voyages : un point par endroit ; deux voyages au même endroit se choisissent dans la liste dessous */
 function vyToutesHtml(L){const G=voyGroupes(L.filter(v=>v.etat==="complet"),.6),sans=L.filter(v=>!v.centre||v.etat!=="complet");
   if(!G.length)return'<div class="empty">Aucun de ces voyages n\'a de position connue : passe par la liste.</div>';
-  const cadre=voyCadre(G.map(g=>[g.a,g.o]),.25),g=VYE.groupe===null?null:G[VYE.groupe];
+  const cadre=voyCadre(G.map(g=>[g.a,g.o]),.25,8),g=VYE.groupe===null?null:G[VYE.groupe];
   let h=vySvg({cadre,points:G.map((x,i)=>({a:x.a,o:x.o,n:x.voyages.length>1?String(x.voyages.length):"",i,nom:x.voyages.map(v=>v.titre).join(", "),on:i===VYE.groupe})),traits:[],action:"groupe",label:"Carte de mes voyages"})+
     '<p class="hint2">Touche un point pour voir le voyage. Côtes simplifiées.</p>';
   if(g)h+='<div class="vygr" role="status">'+g.voyages.map(v=>v.avenir?coCarte(v):vyCarteVoyage(v,true)).join("")+'</div>';

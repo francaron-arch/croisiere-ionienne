@@ -2067,6 +2067,10 @@ test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent �
   assert.deepEqual(K.reperes.map(r => [r.n, r.nom, r.jours.length, r.etapes.length]), [[1, 'Port Factice', 2, 2], [2, 'Anse du Leurre', 2, 3], [3, 'Île Chimère', 1, 1], [4, 'Cap Mirage', 1, 1], [5, 'Village Perché', 1, 1]],
     'un lieu où l\'on repasse : un seul repère, qui retient ses jours');
   assert.deepEqual(plain(VF.voyCarte({}, {}, ['2031-05-10'])), { reperes: [], traits: [] });
+  /* U5220 (#522) : un seul endroit sur la carte de tous les voyages : sa région, pas 11 km ; un grand cadre ne change pas */
+  const seul = VF.voyCadre([[40, 14]], .25, 8);
+  assert.ok(Math.abs(seul[2] - seul[0] - 8) < 1e-9 && Math.abs(seul[3] - seul[1] - 8) < 1e-9 && seul[0] === 36, 'cadre mini : ' + seul);
+  eqv(VF.voyCadre([[36, -1], [50, 26]], .25, 8), VF.voyCadre([[36, -1], [50, 26]], .25), 'un cadre assez grand ne bouge pas');
   const c = VF.voyCadre(K.reperes.map(r => [r.a, r.o])); assert.ok(c[0] < 39.5 && c[1] < 12 && c[2] > 39.82 && c[3] > 12.52); assert.equal(VF.voyCadre([]), null);
   assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] > 0.09, 'un seul point : cadre jamais nul');
 });
@@ -3043,4 +3047,15 @@ test('U3840 (#384) un resto ne montre rien d\'une rando, sans rien effacer', () 
   assert.equal(o.lvl, 'Facile', 'la fiche enregistrée garde ses valeurs');
   const r = Object.assign({}, o, { type: 'rando' });
   assert.equal(C.sansRando(r), r); assert.equal(C.sansRando(undefined), undefined);
+});
+
+/* U5221 (#522) : la carte dessinée couvre le monde. Avec l'ancienne découpe (52° nord, 29° est), les terres finissaient en ligne droite au milieu de la carte */
+test('U5221 côtes : de la terre loin de l\'Europe, aucune découpe en ligne droite', () => {
+  const T = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'geo', 'europe.json')));
+  const dans = (a, o) => T.some(r => { let d = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][0] > a) !== (r[j][0] > a) && o < (r[j][1] - r[i][1]) * (a - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]) d = !d; return d; });
+  for (const [a, o, ou] of [[55.7, 37.6, 'Russie'], [23, 10, 'Sahara'], [32, 40, 'Proche-Orient'], [65, 17, 'Suède'], [18.9, -72, 'Antilles'], [-18, 46, 'Madagascar']]) assert.ok(dans(a, o), 'pas de terre : ' + ou);
+  assert.ok(!dans(38, 18) && !dans(45, -20), 'de la terre en pleine mer');
+  /* un long trait plein nord-sud ou est-ouest est un bord de découpe, pas une côte (le 180e méridien mis à part) */
+  for (const r of T) for (let i = 1; i < r.length; i++) { const [a1, o1] = r[i - 1], [a2, o2] = r[i];
+    assert.ok(Math.abs(o1) > 179.9 || !((a1 === a2 && Math.abs(o2 - o1) > 3) || (o1 === o2 && Math.abs(a2 - a1) > 3)), 'bord droit vers ' + a1 + ', ' + o1); }
 });

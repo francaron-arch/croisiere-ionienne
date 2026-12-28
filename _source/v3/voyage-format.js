@@ -384,8 +384,9 @@ function voyCarte(jours,lieux,dates){const reperes=[],traits=[];let avant=null,t
     if(!situe)trou=true}
   return{reperes,traits}}
 /* cadre [sud, ouest, nord, est] autour de points [[lat, lon]], avec une marge ; null sans point */
-function voyCadre(P,marge){if(!P.length)return null;let s=90,w=180,n=-90,e=-180;for(const p of P){s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])}
-  const m=Math.max((n-s)*(marge||.2),(e-w)*(marge||.2),.05);return[s-m,w-m,n+m,e+m]}
+/* « mini » : hauteur et largeur les plus petites du cadre, en degrés (sinon un seul endroit remplit la carte de 11 km) */
+function voyCadre(P,marge,mini){if(!P.length)return null;let s=90,w=180,n=-90,e=-180;for(const p of P){s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])}
+  const m=Math.max((n-s)*(marge||.2),(e-w)*(marge||.2),.05),h=Math.max(0,((mini||0)-(n-s))/2-m),l=Math.max(0,((mini||0)-(e-w))/2-m);return[s-m-h,w-m-l,n+m+h,e+m+l]}
 /* voyages de la liste rangés pour la carte : ceux dont les centres sont à moins de « pas » degrés forment un groupe */
 function voyGroupes(L,pas){const G=[];
   for(const v of L){if(!v.centre)continue;const g=G.find(g=>Math.abs(g.a-v.centre.a)<pas&&Math.abs(g.o-v.centre.o)<pas);if(g)g.voyages.push(v);else G.push({a:v.centre.a,o:v.centre.o,voyages:[v]})}
