@@ -5934,6 +5934,32 @@ T('E3610', 'Photos du bateau : « retour », Échap et la croix demandent avant 
   ok(await txt(p, '#boatGal figcaption') === 'Après moi' && /Après moi/.test(await txt(p, '#vzV')), 'le sien, envoyé ensuite, pas montré');
   return p;
 });
+T('E3830', 'Photos du bateau, aperçu : rien ne couvre les boutons sur petit téléphone, le clavier reste sur un bouton, un autre voyage demande avant (#383)', async () => {
+  const p = await page(NARROW); await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  const vu = []; let reponse = false; p.removeAllListeners('dialog'); p.on('dialog', d => { vu.push(d.message()); return reponse ? d.accept() : d.dismiss(); });
+  await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p);
+  await hors(p, '#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(500);
+  fs.mkdirSync(SHOTS, { recursive: true }); const f = SHOTS + '/bateau-383.jpg';
+  fs.writeFileSync(f, Buffer.from(await p.evaluate(() => { const k = document.createElement('canvas'); k.width = 800; k.height = 1200; const x = k.getContext('2d'); x.fillStyle = '#258'; x.fillRect(0, 0, 800, 1200); return k.toDataURL('image/jpeg', 0.8).split(',')[1]; }), 'base64'));
+  const surQui = () => p.evaluate(() => document.activeElement && document.activeElement.dataset.v);
+  /* tout au clavier ; on regarde dès que l'aperçu s'affiche, le message d'attente encore dans son délai */
+  const choisir = async () => { await p.focus('#vzV [data-v="ch"]'); const [fc] = await Promise.all([p.waitForFileChooser(), p.keyboard.press('Enter')]); await fc.accept([f]); await p.waitForSelector('#vzMot'); await sleep(350); };
+  await p.$eval('#boatGal img', e => e.click()); await sleep(500); await choisir();
+  const couverts = await p.$$eval('#vzMot, #vzV [data-v="non"], #vzV [data-v="ok"]', l => l.filter(b => { const r = b.getBoundingClientRect(); /* le message laisse passer le doigt : elementFromPoint ne le voit pas, on compare les rectangles */
+    const t = document.getElementById('toast'), m = t.getBoundingClientRect();
+    return (+getComputedStyle(t).opacity > 0.1 && m.top < r.bottom && m.bottom > r.top && m.left < r.right && m.right > r.left) || [r.top + 3, r.top + r.height / 2, r.bottom - 3].some(y => !b.contains(document.elementFromPoint(r.left + r.width / 2, y))); }).map(b => b.id || b.dataset.v));
+  await shot(p, 'E3830'); ok(!couverts.length, 'légende ou boutons couverts ou hors écran : ' + couverts);
+  ok(await surQui() === 'non', 'clavier à l\'aperçu : ' + await surQui());
+  await p.keyboard.press('Enter'); await sleep(300); ok(await surQui() === 'ch', 'clavier après « Annuler » : ' + await surQui());
+  await choisir(); await p.focus('#vzV [data-v="ok"]'); await p.keyboard.press('Enter'); await sleep(900); ok(await surQui() === 'ch', 'clavier après « Utiliser » : ' + await surQui());
+  /* le lien d'un autre voyage : on demande, et refuser garde l'aperçu */
+  await choisir(); await p.evaluate(() => { window.temoin = 1; location.hash = 'k=autrevoyageinvente1'; }); await sleep(900);
+  ok(vu.length === 1 && /Ouvrir ce lien/.test(vu[0]), 'pas demandé : ' + vu.join(' | '));
+  ok(await p.$eval('#vzMot', e => e.value) === 'Au ponton de Ligia' && await p.evaluate(() => window.temoin === 1 && !location.hash.includes('autrevoyage')), 'aperçu perdu après refus');
+  reponse = true; await p.evaluate(() => { location.hash = 'k=autrevoyageinvente1'; }); await sleep(2500);
+  ok(vu.length === 2 && await p.evaluate(() => !window.temoin), 'accepter n\'ouvre pas le lien : ' + vu.length);
+  return p;
+});
 T('E3611', 'Sécurité dessinée dès la première réception du bateau, puis seulement si la fiche change ; le visiteur voit les photos d\'origine, sans bouton (#361, #299)', async () => {
   const img = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z';
   const p = await page(); await open(p, { me: 'lea', db: DBE() });
