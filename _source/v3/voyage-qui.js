@@ -6,7 +6,7 @@
 
 /* ---------- « Qui a accès » ---------- */
 const VY_STATUT={skipper:["🧭","Skipper"],equipier:["⛵","Équipier"],invite:["👀","Invité"]};
-/* dernière liste lue et mon statut, en mémoire seulement : rien d'un voyage passé ne reste sur le téléphone */
+/* dernière liste lue et mon statut, en mémoire : rien ne reste sur le téléphone, sauf le statut avec une copie gardée */
 const VY_QUI={},VY_ST={};
 /* réécrit la liste d'un voyage à moi d'après les accès lus ; rien si elle dit déjà la même chose */
 async function vyQuiEcrit(v,L){const B=vyBase();if(!B||!navigator.onLine)return;
@@ -27,8 +27,9 @@ async function vyPlusLit(P,v){const B=vyBase();if(!B||!navigator.onLine)return;P
   await essaie(async()=>{if(!v.mien){P.statut=v.statut=VY_ST[v.id]=await voyAppel(B.monStatut(v.id));await vyGNote(v.id,P.statut)}});
   await essaie(async()=>{const d=(await voyAppel(B.dossier(v.id,"equipage"))).find(x=>x.id==="acces"),T=v.mien?await voyAppel(B.tousAcces()):null,l=T?voyQui(T,v.id):voyQuiNet(d,true);
     /* le propriétaire remet la liste à jour en ouvrant son voyage : les accès d'avant la 3.2 y entrent */
-    if(T&&v.fiche.etat==="complet"&&!v.copie&&(d||l.length))await vyQuiEcrit(v.id,T);
-    P.qui=l;P.lue=true;if(l)VY_QUI[v.id]=l});
+    P.qui=l;if(l)VY_QUI[v.id]=l;
+    if(T&&v.fiche.etat==="complet"&&!v.copie&&(d||l.length))await vyQuiEcrit(v.id,T)});
+  P.lue=true;
   await essaie(async()=>{const c=(await voyAppel(B.dossier(v.id,"equipage"))).find(x=>x.id==="album");
     if(!c){P.album="";return}
     const k=(await voyAppel(B.dossier(v.id,"cle"))).find(x=>x.id==="album");P.album=await albumOuvre(c,k)});

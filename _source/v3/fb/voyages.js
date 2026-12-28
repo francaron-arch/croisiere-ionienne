@@ -138,8 +138,10 @@ export function accesVoyages(o){
        l'adresse) ; la refaire ne change rien. {code:"adresse"} si ce n'est pas une adresse. */
     async designer(v,adresse,s,n){if(!ici(v)||!u())return refus();const a=adressePropre(adresse);if(!a)throw{code:"adresse"};
       const id=v+"_"+await empreinte(a),moi=u().uid;
+      /* déjà désignée par moi : on ne touche à rien, seul changerStatut modifie un accès (#483) */
+      const deja=await un("acces/"+id);if(deja&&deja.p===moi)return id;
       try{await ecrire(tx=>tx.set(at("acces/"+id),Object.assign({v,a,p:moi,s:s==="invite"?"invite":"equipier"},n?{n:String(n).slice(0,40)}:{})))}
-      catch(e){/* déjà désignée PAR MOI : la base refuse de réécrire la fiche, et c'est très bien */
+      catch(e){/* désignée au même moment d'un autre appareil : la base refuse la réécriture */
         if(!interdit(e))throw e;const f=await un("acces/"+id);if(!f||f.p!==moi)throw e}
       return id},
     /* Changer le statut d'un accès que j'ai donné : seul ce champ (et le prénom) peut changer. */

@@ -250,7 +250,7 @@ service cloud.firestore {
     }
     // Qui a accès à quel voyage passé : une seule source. acces/<voyage>_<empreinte de l'adresse en minuscules>
     // = {v: le voyage, a: l'adresse en minuscules, p: le propriétaire}. Le propriétaire du voyage crée et
-    // retire ; rien ne se modifie. Lu par le propriétaire (les siens) et par la personne (les siens, avec
+    // retire ; seuls le statut et le prénom se changent (#483). Lu par le propriétaire (les siens) et par la personne (les siens, avec
     // Google) : personne ne voit l'adresse d'un autre.
     match /acces/{id} {
       allow get, list: if signed() && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()));
@@ -269,6 +269,8 @@ service cloud.firestore {
       allow update: if signed() && resource.data.p == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s', 'n'])
         && request.resource.data.diff(resource.data).affectedKeys().size() > 0
+        // « s » toujours là : une application d'avant la 3.2, qui renvoie la fiche sans statut, ne change rien
+        && 's' in request.resource.data
         && request.resource.data.get('s', 'equipier') in ['equipier', 'invite']
         && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40;
       allow delete: if signed() && resource.data.p == request.auth.uid;

@@ -682,6 +682,15 @@ T('E4830', 'Statuts : « Invité » proposé avec le prénom ; la personne dési
   const E2 = await etat(p); E2.acces['rec-autre_camille@example.com'] = { v: 'rec-autre', a: 'camille@example.com', p: SK.uid, s: 'equipier', n: 'Camille' }; delete E2.acces[id + '_camille@example.com'];
   const q = await page(); await dansVoyage(q, SK, E2); await clic(q, '#vyB .vyong [data-id="gerer"]', 200); await clic(q, '#vyB [data-vy="partage"]', 600); await saisit(q, 'camille@example.com'); await clic(q, '[data-vy="pa-add"]', 300); if (await has(q, '[data-vy="pa-prev"]')) await clic(q, '[data-vy="pa-prev"]', 800);
   a = (await etat(q)).acces[id + '_camille@example.com']; ok(a && a.s === 'invite' && a.n === 'Camille', 'statut de l\'écran ignoré : ' + JSON.stringify(a));
+  /* une copie gardée par un invité, rouverte sans réseau : pas de bouton d'ajout */
+  const E3 = await etat(q), h = await page(); await dansVoyage(h, moi, E3); await attend(h, () => VYT.E.plus && VYT.E.plus.statut === 'invite', 'statut lu', 8000);
+  await clic(h, '#vyB .vyong [data-id="gerer"]', 200); await clic(h, '#vyB [data-vy="garder"]', 600); if (await has(h, '#vyB [data-vy="g-oui"]')) await clic(h, '#vyB [data-vy="g-oui"]', 1500); await sleep(1500);
+  await clic(h, '#vyP [data-vy="fermer"]', 600); await h.setOfflineMode(true); await h.evaluate(() => { VYT.base().monStatut = () => Promise.reject({ code: 'reseau' }); });
+  await mesVoyages(h); await sleep(1500); await ouvreVoyage(h); await sleep(1500);
+  ok(await h.evaluate(() => VYT.E.v.copie === true) && !(await has(h, '#vyB [data-vy="ajout"]')), 'un invité hors ligne voit « Ajouter »'); await h.setOfflineMode(false);
+  /* accès d'avant la 3.2, sans liste écrite : le propriétaire la rattrape en ouvrant son voyage */
+  const E4 = await etat(p); delete E4.voyages[id].cols.equipage; const r = await page(); await dansVoyage(r, SK, E4);
+  await attend(r, () => VYT.base()._etat().voyages[Object.keys(VYT.base()._etat().voyages)[0]].cols.equipage, 'liste pas rattrapée', 8000);
   return p;
 });
 T('E5120', 'Album Google Photos : lien refusé s\'il n\'en est pas un, chiffré en base, ouvert par la personne désignée, réseau demandé hors ligne (#512)', async () => {
@@ -704,6 +713,9 @@ T('E4550', 'Gabarit des voyages passés : « Mes voyages » à gauche, Urgences 
   await clic(p, '.vyong [data-id="gerer"]', 200); ok(await vis(p, '[data-vy="partage"]') && !(await vis(p, '#vyB .cnjour')), 'Gérer'); await shot(p, 'E4550-gerer');
   await clic(p, '.vyong [data-id="meteo"]', 200); ok(await vis(p, '#vyB .vygraf') && await vis(p, '#vyB .vytraj'), 'Météo'); await shot(p, 'E4550-meteo');
   await clic(p, '.vyong [data-id="jours"]', 200); await clic(p, '#vyB .cnjour', 600); h = await haut(); ok(h[0][0] === '‹ Le voyage', 'journée : ' + h[0][0]); await shot(p, 'E4550-jour');
+  /* depuis la carte d'une journée, « Gérer » ramène au voyage, sur Gérer */
+  const g2 = await page(); await dansVoyage(g2, SK, g); await clic(g2, '#vyB .cnjour', 600); await clic(g2, '.vyong [data-id="carte"]', 600); await clic(g2, '.vyong [data-id="gerer"]', 600);
+  ok(await vue(g2) === 'voyage' && await vis(g2, '[data-vy="partage"]'), 'onglet « Gérer » depuis une journée : ' + await vue(g2));
   return p;
 });
 T('E4024', 'Lien direct : connecté, on arrive sur le voyage ; l\'adresse est nettoyée, l\'identifiant ne reste nulle part ; « retour » mène à la liste puis à l\'accueil ; touché appli ouverte, il ouvre sans recharger', async () => {

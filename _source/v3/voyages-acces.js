@@ -118,10 +118,10 @@ $("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");
   else if(g==="li")vaFais(vaCharge);
   else if(g==="v")vaFais(async B=>{VA.remis=null;VA.acces=null;VA.saisie="";VA.v=id;VA.acces=await B.acces(id)});
   /* demande partie mais réponse perdue : si la relecture montre l'adresse, la saisie est vidée (elle est passée) */
-  else if(g==="add")vaFais(async B=>{const a=VA.saisie;try{await vaAcces(B,async()=>{await B.designer(VA.v,a,"invite");VA.saisie="";VA.remis=null})}catch(x){if(vaPassee(VA.acces,a)){VA.saisie="";VA.remis=null;return}throw x}});
+  else if(g==="add")vaFais(async B=>{const a=VA.saisie;try{await vaAcces(B,async()=>{await B.designer(VA.v,a,"invite");VA.saisie="";VA.remis=null;await vyPaQui(VA.v,(await B.tousAcces()))})}catch(x){if(vaPassee(VA.acces,a)){VA.saisie="";VA.remis=null;return}throw x}});
   /* retirer : la ligne part de l'écran dès que la base a dit oui, même si la relecture échoue ensuite */
   else if(g==="ret"){const a=(VA.acces||[]).find(x=>x.id===id);vaFais(B=>vaAcces(B,async()=>{await B.retirerAcces(id);VA.acces=(VA.acces||[]).filter(x=>x.id!==id);VA.remis=a?a.a:null;VA.remisQ=a;await vyPaQui(VA.v,(VA.acces||[]).map(x=>Object.assign({},x,{v:VA.v})))}))}
-  else if(g==="rem")vaFais(async B=>{const a=VA.remis;try{await vaAcces(B,async()=>{if(a)await B.designer(VA.v,a,VA.remisQ&&VA.remisQ.s,VA.remisQ&&VA.remisQ.n);VA.remis=null})}catch(x){if(vaPassee(VA.acces,a)){VA.remis=null;return}throw x}});
+  else if(g==="rem")vaFais(async B=>{const a=VA.remis;try{await vaAcces(B,async()=>{if(a)await B.designer(VA.v,a,VA.remisQ&&VA.remisQ.s,VA.remisQ&&VA.remisQ.n);VA.remis=null;await vyPaQui(VA.v,(await B.tousAcces()))})}catch(x){if(vaPassee(VA.acces,a)){VA.remis=null;return}throw x}});
   else if(g==="inv")vaFais(async B=>{const uid=B.moi().uid,v=vaInvente(uid);
     try{await B.creer(v,Object.assign(vaFicheEssai(),{proprio:uid,etat:"import"}))}catch(x){if(!x||x.code!=="existe")throw x}
     await B.lot(v,vaEssai());await B.majFiche(v,vaFicheEssai());await vaCharge(B)})});

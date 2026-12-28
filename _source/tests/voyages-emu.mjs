@@ -352,6 +352,7 @@ await deleteDoc(at(pr, aj + ami.uid + '_00'));
   await denied(updateDoc(at(proche, acc(V, PRO)), { s: 'equipier' }), 'invité qui se promeut');
   await denied(updateDoc(at(pr, acc(V, PRO)), { a: AMI }), 'adresse changée sur un accès');
   await denied(updateDoc(at(pr, acc(V, PRO)), { s: 'skipper' }), 'statut inconnu par mise à jour');
+  await denied(setDoc(at(pr, acc(V, PRO)), { v: V, a: PRO, p: pr.uid }), 'invité réécrit sans statut (application d\'avant la 3.2)');
   await updateDoc(at(pr, acc(V, PRO)), { s: 'equipier' }); await setDoc(at(proche, aj + proche.uid + '_00'), ajout(proche)); await deleteDoc(at(pr, aj + proche.uid + '_00'));
   await deleteDoc(at(pr, acc(V, PRO))); await denied(getDoc(at(proche, vp + '/cle/album')), 'clé lue après retrait de l’accès');
   await deleteDoc(at(pr, vp + '/cle/album')); await deleteDoc(at(pr, vp + '/equipage/album')); await deleteDoc(at(pr, vp + '/equipage/acces')); }

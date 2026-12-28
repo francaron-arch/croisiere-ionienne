@@ -115,7 +115,7 @@ function vyMemoire(o){
       suivis.push(tour);setTimeout(tour,0);return stop},
     async tousAcces(){const r=reseau();if(r)return r;return Object.keys(db.acces).filter(id=>db.acces[id].p===moi.uid&&ici(db.acces[id].v)).map(id=>({id,v:db.acces[id].v,a:db.acces[id].a,s:db.acces[id].s||"equipier",n:db.acces[id].n||""}))},
     async designer(v,m,s,n){const r=reseau()||panne();if(r)return r;const a=voyAdresse(m).a;if(!ici(v)||!proprio(v)||["retrait","retire"].indexOf(V(v).fiche.etat)>=0)return refus();if(!a)return refus("adresse");
-      db.acces[v+"_"+a]=Object.assign({v,a,p:moi.uid,s:s==="invite"?"invite":"equipier"},n?{n}:{});ecrits++;const x=fait();return x===true?v+"_"+a:x},
+      if(!db.acces[v+"_"+a])db.acces[v+"_"+a]=Object.assign({v,a,p:moi.uid,s:s==="invite"?"invite":"equipier"},n?{n}:{});ecrits++;const x=fait();return x===true?v+"_"+a:x},
     /* accès à un voyage : lus et retirés par son propriétaire */
     async acces(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();
       return Object.keys(db.acces).filter(id=>db.acces[id].v===v&&db.acces[id].p===moi.uid).map(id=>({id,a:db.acces[id].a,s:db.acces[id].s||"equipier",n:db.acces[id].n||""}))},

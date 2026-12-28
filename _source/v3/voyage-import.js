@@ -99,12 +99,14 @@ async function vyChoisi(input){const f=input.files&&input.files[0];input.value="
   if(cle&&!p.erreur&&p.v.voyage.cle===cle)vyImporte()}
 /* le texte donné à l'IA : le voyage ouvert, ou un exemple vide pour en préparer un neuf */
 function vyTelecharge(nom,t){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain;charset=utf-8"}));a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
-const VY_MODELE={format:1,voyage:{titre:"Titre du voyage",debut:"2030-05-01",fin:"2030-05-02"},lieux:{"port-exemple":{nom:"Port",a:38.5,o:20.7,type:"port"}},jours:{"2030-05-01":{moyen:"voilier",etapes:[{id:"e1",lieu:"port-exemple",type:"depart",h:"10:00"}]}}};
+/* dates d'exemple calculées (dans un an) : aucune date de voyage n'est écrite dans le code */
+function vyModele(){const[a,b]=[365,366].map(n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10));
+  return{format:1,voyage:{titre:"Titre du voyage",debut:a,fin:b},lieux:{"port-exemple":{nom:"Port",a:38.5,o:20.7,type:"port"}},jours:{[a]:{moyen:"voilier",etapes:[{id:"e1",lieu:"port-exemple",type:"depart",h:"10:00"}]}}}}
 function vyExporte(){const v=VYE.v;if(!v||!v.mien)return;
   if(confirm("Ce fichier contient les lieux et les notes du voyage. Ce que tu donnes à ton IA part chez son éditeur. Continuer ?"))vyTelecharge("voyage-pour-ia.txt",voyExportTexte(voyExport(v)))}
 function vyClicImport(a){
   if(a==="exporter"){vyExporte();return}
-  if(a==="ia-mode"){vyTelecharge("voyage-pour-ia.txt",voyExportTexte(VY_MODELE));return}
+  if(a==="ia-mode"){vyTelecharge("voyage-pour-ia.txt",voyExportTexte(vyModele()));return}
   const I=VYE.imp;if(!I)return;
   if(a==="imp-colle"){const t=($("vyColle")||{}).value||"",p=vyPaquetTexte(t);
     VYE.imp=p.erreur?{etat:"erreur",erreur:p.erreur}:{etat:"apercu",p};vyDessine();return}

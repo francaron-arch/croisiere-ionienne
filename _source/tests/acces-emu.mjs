@@ -70,6 +70,7 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
   const id = await VY.designer(ID, '  ' + MEL.toUpperCase() + ' ');
   assert.equal(id, ID + '_' + await empreinte(MEL), 'nom de la fiche d\'accès');
   assert.equal(await VY.designer(ID, MEL), id, 'désigner deux fois : même fiche, pas d\'erreur');
+  assert.equal(await VY.designer(ID, MEL, 'invite', 'Autre'), id, 'redésigner avec un autre statut : sans erreur, et sans rien changer (#483)');
   assert.deepEqual(await VY.acces(ID), [{ id, a: MEL, s: 'equipier', n: '' }]); // #483 : sans statut donné, équipier
   assert.deepEqual(A.moi(), { uid: ami.auth.currentUser.uid, google: true, adresse: true });
   const L = await A.liste(); assert.equal(L.length, 1); assert.ok(L[0].id === ID && L[0].mien === false && L[0].titre === 'Îles Inventées');
