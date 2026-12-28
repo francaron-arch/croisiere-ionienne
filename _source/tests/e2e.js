@@ -297,6 +297,9 @@ T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de 
   const p = await page(); await porteOuvre(p, { porte: 'on', wait: 400 });
   ok(await poOuverte(p), 'pas de première page tout de suite');
   const t1 = await txt(p, '#porte'); ok(/Kairos/.test(t1) && /Le bon moment, le bon endroit, les bonnes personnes\./.test(t1) && !/Ionienne|Lagoon|catamaran/i.test(t1), 'page 1 : ' + t1);
+  /* #537 : le mot dessiné est caché au lecteur d'écran, qui lit « Kairos » ; soleil à la place du « o » */
+  ok(await p.$eval('#porte h2', h => h.querySelector('.polu').textContent === 'Kairos' && h.querySelector('.pocles').getAttribute('aria-hidden') === 'true' && !!h.querySelector('[data-soleil]')), 'mot dessiné');
+  ok(await p.evaluate(async () => (await document.fonts.load('20px KairosDidot', 'κairos')).length > 0), 'police absente');
   await shot(p, 'E5351-page1'); await po(p, 'p2'); await po(p, 'p3'); await sleep(1500);
   const t3 = await txt(p, '#porte'); ok(/Pourquoi Google/.test(t3) && /Continuer avec Google/.test(t3) && /Voir la démo/.test(t3), 'page 3 : ' + t3);
   ok(await vis(p, '#urgTop'), '« Urgences » caché'); await shot(p, 'E5351-page3');

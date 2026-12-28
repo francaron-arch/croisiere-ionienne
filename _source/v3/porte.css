@@ -9,3 +9,15 @@
 #porte .btn.lnk{background:none;color:var(--muted);text-decoration:underline;min-height:40px}
 #porte .btn.pog{background:var(--navy);color:#fff}
 .popts{display:flex;gap:8px;justify-content:center;margin:0}.popts span{width:9px;height:9px;border-radius:5px;background:var(--line)}.popts span.ici{width:26px;background:var(--navy)}
+/* première page (#537) : toujours bleu marine, quel que soit l'affichage ; les lettres se resserrent sur un écran étroit */
+#porte.p1{background:#0a3b58;color:#fff;text-align:center;font-family:KairosDidot,serif}
+#porte .pomot{margin:6vh 0 0;font:400 16px/1.1 KairosDidot,serif}
+#porte .polu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#porte .pocles{display:grid;grid-template-columns:repeat(6,min(54px,13.5vw));justify-content:center;font-size:min(51px,12.6vw)}
+#porte .pocles .g{color:#cfe9f1}#porte .pocles .t{justify-self:center;width:2px;height:.3em;margin:4px 0;background:#ff6a3d}
+#porte .pocles [data-soleil]{position:relative;color:transparent}
+#porte .pocles [data-soleil]::after{content:"";position:absolute;left:50%;top:58%;width:.52em;height:.52em;border-radius:50%;background:#ff6a3d;transform:translate(-50%,-50%)}
+#porte .posens{margin:26px 0 0;font-size:25px;line-height:1.5}#porte .posens span{display:block;color:#63cde6}
+#porte .podev{margin:0 0 6px;text-wrap:balance;font-size:17px;line-height:1.45;color:#cfe9f1}
+#porte.p1 .btn.lnk{color:#cfe9f1;font-family:var(--fh)}#porte.p1 .pob .btn:not(.lnk){background:#ff6a3d;color:#0c2333;font-family:var(--fh)}
+#porte.p1 .popts span{background:#ffffff55}#porte.p1 .popts span.ici{background:#fff}
