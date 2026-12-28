@@ -26,7 +26,9 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
    touchers dedans passent (« OK », puis le prénom corrigé et « OK » de nouveau), le clavier aussi (detail 0).
    Le champ prend la main dès « mousedown », avant le clic : sans le retenir là aussi, le clavier montait seul (#381). */
 let dernierDehors=null;
-const redouble=(e,t)=>$("whoM").contains(e.target)&&doubleToucher({ici:dernierDehors},"qui",t,e.clientX,e.clientY);
+/* De même juste après « Suivant » : à la dernière page, le prénom prend sa place, et un second toucher montait le
+   clavier (#514). */
+const redouble=(e,t)=>$("whoM").contains(e.target)&&((presT>0&&t-presT<350)||doubleToucher({ici:dernierDehors},"qui",t,e.clientX,e.clientY));
 document.addEventListener("mousedown",e=>{if(redouble(e,performance.now()))e.preventDefault()},true);
 document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.now();
   if(!$("whoM").contains(e.target)){dernierDehors={t,x:e.clientX,y:e.clientY};return}

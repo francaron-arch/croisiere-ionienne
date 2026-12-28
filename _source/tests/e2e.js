@@ -121,7 +121,7 @@ async function card(p) {
 async function noOverflow(p, where) { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 1, where + ' : la page déborde de ' + o + ' px en largeur'); }
 
 /* le prénom s'écrit, sans liste à toucher (#346) ; déjà pris : « C'est toi ? », accepté par le test */
-async function quiEs(p, nom) { await p.type('#whoF input', nom); await p.click('#whoF .btn'); await sleep(500); }
+async function quiEs(p, nom) { await passe(p); await p.type('#whoF input', nom); await p.click('#whoF .btn'); await sleep(500); }
 /* la loupe ouvre la recherche par nom (#474) ; « autour d'un point » est le bouton juste dessous */
 const loupe = async p => { await p.$eval('#pinB', e => e.click()); await sleep(300); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(400); };
 const CREW = { fran: { name: 'François', sk: true }, paul: { name: 'Paul' }, lea: { name: 'Léa' } };
@@ -407,6 +407,14 @@ T('E5141', 'Première ouverture : rien ne ferme avant la quatrième page, ni la 
   ok(x[0] <= 0 && x[0] > -30 && x[1] >= 0 && x[1] < 30, 'croix pas en haut à droite : ' + x); await shot(p, 'E5141-page4');
   await p.click('#whoX'); await sleep(400); ok(!(await fen(p)), 'non fermée');
   await p.reload({ waitUntil: 'load' }); await sleep(3500); ok(!(await fen(p)), 'revient après la page 4');
+  /* vrai double toucher sur le troisième « Suivant » : le prénom prend sa place, le clavier ne doit pas monter */
+  await open(p, { db: { crew: CREW }, wait: 3500 });
+  for (let n = 0; n < 2; n++) { await p.$eval('#presN', e => e.click()); await sleep(450); }
+  const q = await p.$eval('#presN', e => { const r = e.getBoundingClientRect(); return [r.x + 60, r.y + r.height / 2]; });
+  await p.touchscreen.tap(...q); await sleep(120);
+  ok(await p.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.querySelector('#whoF input'), q), 'le champ n\'est plus sous « Suivant » : le cas n\'est plus essayé');
+  await p.touchscreen.tap(...q); await sleep(500);
+  ok(await p.evaluate(() => document.activeElement !== document.querySelector('#whoF input')), 'le champ a pris la main');
   return p;
 });
 T('E5142', 'Première ouverture interrompue : rechargée elle revient ; après « Urgences » elle reprend à la même page ; un geste qui demande un prénom passe par les quatre pages (#514)', async () => {
@@ -2534,7 +2542,7 @@ T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enre
   await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
   /* la demande de prénom de la première ouverture est déjà à l'écran : on y répond */
   ok(await cls(p, '#whoM', 'on'), 'pas de demande de prénom');
-  await p.type('#whoF input', 'Paul'); await p.$eval('#whoF button', e => e.click()); await sleep(700);
+  await passe(p); await p.type('#whoF input', 'Paul'); await p.$eval('#whoF button', e => e.click()); await sleep(700);
   ok(/pas déclaré/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
   await crew(p); await ctab(p, 'crew'); const g = await p.$('#crB [data-a="skGoogle"]'); if (g) { await g.evaluate(e => e.click()); await sleep(1200); }
   ok(!/pas le skipper/.test(await txt(p, '#toast')) && /pas déclaré/.test(await txt(p, '#crB')), 'message après Google : ' + await txt(p, '#toast'));
@@ -3111,18 +3119,18 @@ T('E79', 'Prénom déjà pris : « C\'est toi ? » avant de reprendre la fiche (
   const p = await page(); await open(p, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
   let reponse = false, msg = []; p.removeAllListeners('dialog'); p.on('dialog', d => { msg.push(d.message()); reponse ? d.accept() : d.dismiss(); });
   const moi = () => p.evaluate(() => localStorage.getItem('ion27:me:demo'));
-  await p.type('#whoF input', 'lea'); await p.click('#whoF .btn'); await sleep(400);
+  await passe(p); await p.type('#whoF input', 'lea'); await p.click('#whoF .btn'); await sleep(400);
   ok(msg.length === 1 && /Léa.*C'est toi/.test(msg[0]) && !(await moi()) && await cls(p, '#whoM', 'on'), 'fiche reprise sans question : ' + msg);
-  await p.type('#whoF input', ' B'); await p.click('#whoF .btn'); await sleep(400); ok(msg.length === 1 && await moi() === 'lea-b', 'nouveau prénom refusé : ' + await moi());
+  await passe(p); await p.type('#whoF input', ' B'); await p.click('#whoF .btn'); await sleep(400); ok(msg.length === 1 && await moi() === 'lea-b', 'nouveau prénom refusé : ' + await moi());
   const q = await page(); await open(q, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
-  await q.type('#whoF input', 'Léa'); await q.click('#whoF .btn'); await sleep(400); ok(await q.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'lea', 'accord sans effet');
+  await passe(q); await q.type('#whoF input', 'Léa'); await q.click('#whoF .btn'); await sleep(400); ok(await q.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'lea', 'accord sans effet');
   /* fiche au prénom abîmé : retaper son prénom la répare */
   const r = await page(); await open(r, { db: { crew: { paul: { name: { x: 1 } } } }, wait: 3000 });
-  await r.type('#whoF input', 'Paul'); await r.click('#whoF .btn'); await sleep(400); ok(await r.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).crew.paul.name) === 'Paul', 'fiche pas réparée'); await r.ctx.close();
+  await passe(r); await r.type('#whoF input', 'Paul'); await r.click('#whoF .btn'); await sleep(400); ok(await r.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).crew.paul.name) === 'Paul', 'fiche pas réparée'); await r.ctx.close();
   /* deux « OK » coup sur coup, sans attendre : les deux demandent, aucun n'est avalé (#357) */
   const t = await page(); await open(t, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
   let n = 0; t.removeAllListeners('dialog'); t.on('dialog', d => { n++; d.dismiss(); });
-  await t.type('#whoF input', 'Léa'); await t.click('#whoF .btn'); await t.click('#whoF .btn'); await sleep(400); ok(n === 2, 'second « OK » ignoré : ' + n); await t.ctx.close();
+  await passe(t); await t.type('#whoF input', 'Léa'); await t.click('#whoF .btn'); await t.click('#whoF .btn'); await sleep(400); ok(n === 2, 'second « OK » ignoré : ' + n); await t.ctx.close();
   await q.ctx.close(); return p;
 });
 T('E80', 'Météo : la mer absente est dite, et redemandée au retour du réseau (#170)', async () => {
