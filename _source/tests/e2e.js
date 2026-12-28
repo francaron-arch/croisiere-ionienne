@@ -1399,9 +1399,9 @@ T('E4950', 'Grand écran (ordinateur, tablette) : l\'accueil et la barre sont ce
   const p = await page(); await p.setViewport({ width: 1440, height: 900 }); await open(p, { me: 'paul', db: { crew: CREW }, stay: true });
   const mes = () => p.evaluate(() => { const c = e => { const r = e.getBoundingClientRect(); return Math.round(r.left + r.width / 2 - innerWidth / 2); }; return { titre: c(document.querySelector('.spc h1')), go: c(document.getElementById('goB')), barre: c(document.getElementById('accB')), gauche: Math.round(document.getElementById('goB').getBoundingClientRect().left), h: document.documentElement.scrollWidth <= innerWidth }; });
   await sleep(600); let m = await mes(); ok(Math.abs(m.titre) <= 2 && Math.abs(m.go) <= 330 && Math.abs(m.barre) <= 2 && m.h, 'ordinateur : ' + JSON.stringify(m));
-  await p.screenshot({ path: '/tmp/rev/e4950-pc.png' });
+  await shot(p, 'E4950-pc');
   await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(600); m = await mes(); ok(Math.abs(m.titre) <= 2 && Math.abs(m.barre) <= 2 && m.h, 'tablette : ' + JSON.stringify(m));
-  await p.screenshot({ path: '/tmp/rev/e4950-tab.png' });
+  await shot(p, 'E4950-tab');
   await p.setViewport(MOB); await sleep(600); m = await mes(); ok(m.gauche < 40 && m.h, 'téléphone déplacé : ' + JSON.stringify(m));
   return p;
 });
@@ -4340,6 +4340,7 @@ T('E3153', 'Carnet raconté : « Notre semaine », la page du jour, « retour »
   ok(/« Des dauphins »/.test(await txt(p, '#cnB .cnq')) && await has(p, '#cnB .cngrille img'), 'page du mardi');
   await shot(p, 'E3153-jour');
   /* « retour » : la photo, puis la semaine, puis on quitte le carnet */
+  await p.$eval('#cnB .cngrille .cne', e => e.scrollIntoView({ block: 'center' })); /* sinon le toucher peut tomber sur la barre du bas */
   await p.click('#cnB .cngrille .cne'); await sleep(300); ok(await vis(p, '#cnV img'), 'photo non ouverte');
   await p.evaluate(() => history.back()); await sleep(700);
   ok(!(await has(p, '#cnV')) && /Mardi/.test(await txt(p, '#cnB h2')), 'retour de la photo : pas la même page');

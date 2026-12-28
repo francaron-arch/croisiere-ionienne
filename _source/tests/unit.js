@@ -3031,7 +3031,7 @@ test('U5111 (#511) seules les alertes des points vraiment changés sont levées'
   assert.deepEqual(lev(E), []);
   assert.deepEqual(lev([{ id: 'b', lieu: 'l2', type: 'nuit', preuve: 'photo', trajet: { moyen: 'voilier' } }], null, { l2: 1 }), [p + 'a', 'lieux/l1'], 'le voisin qui perd son trajet garde son alerte');
   assert.deepEqual(lev([E[1]], null, { l1: 1, l2: 1 }), [p + 'a'], 'lieu encore cité ailleurs');
-  assert.deepEqual(lev([E[0], Object.assign({}, E[1], { type: 'bain' })]), [p + 'b', 'lieux/l2']);
+  assert.deepEqual(lev([E[0], Object.assign({}, E[1], { type: 'bain' })]), [p + 'b'], 'changer le type ne vérifie pas le lieu');
   assert.deepEqual(lev([E[0], Object.assign({}, E[1], { trajet: { moyen: 'voilier', mn: 7 } })]), [p + 'b/trajet']);
   assert.deepEqual(lev(E, { b: 1 }), [p + 'b', 'lieux/l2']);
   assert.equal(plain(VF.voyLot(E, { b: 1 }, 'type', 'nuit', true))[1].preuve, 'photo', 'même type : rien ne change');

@@ -198,7 +198,7 @@ function vyClicCorriger(a,t){const id=t.dataset.id,C=VYE.co;
     C.rev=cur&&cur.rev||"";
     /* « vérifié » ne vaut pas pour un point que l'autre appareil a changé : on ne l'a pas vu */
     for(const e of C.base.jour.etapes||[])if(C.sur[e.id]&&JSON.stringify(e)!==JSON.stringify((N.jour.etapes||[]).find(x=>x.id===e.id)))delete C.sur[e.id];
-    C.base=N.base;C.histo=[];C.conflit=false;vyCoEnregistre()}
+    C.base=N.base;C.histo=[];C.conflit=false;if(vyCoChange())vyCoEnregistre();else{C.msg="Ce point a changé ailleurs : revérifie-le.";vyCoMaj()}}
   else if(a==="co-leur"){VYE.co=vyCoEtat(C.d);vyCarteOte();vyDessine()}
   else if(a==="co-zin"||a==="co-zout"){const[s,w,n,e]=C.cadre||vyCoCadre(),k=a==="co-zin"?.25:-.5,sel=vyCoLieu(vyCoEtape(C.sel)),la=sel?sel.a:(s+n)/2,lo=sel?sel.o:(w+e)/2,h=(n-s)*(1-k)/2,l=(e-w)*(1-k)/2;C.cadre=[la-h,lo-l,la+h,lo+l];vyCoSvg()}
   else if(a==="co-place"){if(C.sel===id&&C.deplace)C.deplace=false;else{C.sel=id;C.deplace=true;$("vyP").scrollTop=0}vyCoMaj()}

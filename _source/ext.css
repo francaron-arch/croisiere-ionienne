@@ -253,6 +253,7 @@ body:has(#placeB.on,#coA,#hiA,input:not([type=checkbox],[type=radio],[type=file]
 body:has(#placeB.on){--barH:env(safe-area-inset-bottom)} /* barre cachée : la carte reprend sa place */
 body:has(#placeB.on) #app{bottom:0}
 @media(max-width:360px){#accB{padding-inline:2px}#accB button{font-size:10px;padding-inline:0}}
+@media(max-width:340px){#accB{left:4px;right:4px;padding-inline:0}#accB button{font-size:9.5px;letter-spacing:-.2px}} /* « Programme » entier, quelle que soit la police */
 /* téléphone couché avec une saisie ouverte : la hauteur manque, la barre laisse la place aux boutons d'envoi */
 @media(max-height:500px){body:has(#sheet.on .frm,.panel.on .ipane.on form[data-f="carnet"]) #accB{display:none}
   body:has(.panel.on .ipane.on form[data-f="carnet"]) :is(#inX,#crX){display:grid!important}
