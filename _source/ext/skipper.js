@@ -24,6 +24,12 @@ function openEditor(id,draft){
   h+='<div class="note" style="margin:0">Position : '+o.la.toFixed(4)+' N, '+o.lo.toFixed(4)+' E <button type="button" class="btn s sm" data-a="move" style="margin-left:8px">Déplacer sur la carte</button></div>';
   h+='<div class="acts"><button type="button" class="btn s" data-a="cancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(EDR.isNew?'':id===VOYAGE.roles.base?'<p class="hint2">La base ne se supprime pas : le bateau en part et y revient. Pour partir d\'ailleurs, change son nom et déplace-la sur la carte.</p>':'<button type="button" class="btn d" data-a="del">Supprimer ce spot</button>')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
+/* « Type » change de ou vers « Resto & bar » : le formulaire se redessine avec les cases du nouveau type (#384).
+   Ce qui est tapé suit dans le brouillon ; les cases qui disparaissent gardent leur valeur. */
+function typeChange(sel){if(!EDR||(sel.value==="resto")===(EDR.o.type==="resto"))return;
+  const d=readEditor(),{id,isNew,afterDay,fromIdea}=EDR,y=$("sheet").scrollTop;d.id=id;SALE=true;
+  openEditor(isNew?null:id,d);Object.assign(EDR,{id,isNew,afterDay,fromIdea});
+  $("sheet").scrollTop=y;$("edF").elements.type.focus({preventScroll:true})}
 function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   ["type","lvl","near",...F_ACT.map(x=>x[0]),...F_NAV.map(x=>x[0])].forEach(k=>{if(f.elements[k])o[k]=String(fd.get(k)||"").trim()});
   o.star=fd.get("star")?1:0;const ph=fd.get("ph");o.ph=ph==="url"?String(fd.get("phu")||"").trim():ph;o._day=fd.get("day");return o}
@@ -156,6 +162,7 @@ $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("su
 $("whoM").addEventListener("click",e=>{if((e.target.id==="whoX"||e.target===$("whoM"))&&!presBloque()){$("whoM").classList.remove("on");afterWho=null}});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
+$("shB").addEventListener("change",e=>{if(e.target.name==="type"&&e.target.closest("#edF"))typeChange(e.target)});
 $("placeOk").onclick=placeDone;
 $("placeX").onclick=()=>{const back=S.placing&&S.placing.back;endPlacing();if(back)back();else if(DED)renderDayEditor();pinBar()};
 document.documentElement.classList.toggle("isSk",ISSK);

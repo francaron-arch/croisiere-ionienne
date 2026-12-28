@@ -333,6 +333,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 - ✅ v2.11.3 (#325) : la fiche « Nouveau spot » d'un resto ou d'un bar n'a qu'une liste « Jour », et le jour choisi est gardé, sur toute fiche, même après « Déplacer sur la carte ».
 - ✅ v2.24.1 (#331) : sur la fiche d'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent leurs deux colonnes.
+- 🧪 v3.3.2 (#384) : les cases du formulaire suivent le « Type » dès qu'on le choisit, sans perdre la saisie. Un resto n'affiche ni durée, distance, dénivelé, niveau, « À prévoir » ni tracé de rando (fiche, listes, carte) ; ces valeurs restent enregistrées et reviennent si la fiche redevient une rando.
 
 - 🧪 v3.2.0 (#416) : un double toucher sur « OK » de « Nouveau dans l'appli » ne touche rien derrière ; « OK, vu » retire l'annonce même si la mémoire du téléphone est pleine ; texte agrandi, la fenêtre défile.
 - 🧪 v3.2.0 (#449) : à partir de 10 idées, un menu « Voir » à côté de « Proposer » n'en montre qu'une famille (Manger et boire, Se baigner, Marcher et visiter, En bateau, Autres), avec « N sur M · Tout voir ». Les « Écartés » suivent. Le choix reste après un vote et s'oublie en quittant la page. Une idée écrite sans genre va dans « Autre ».
