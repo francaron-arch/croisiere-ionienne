@@ -4337,6 +4337,20 @@ T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'�
   return q;
 });
 
+T('E377', 'Fin d\'épreuve sans prénom : « Épreuve réussie », ni badge ni super badge annoncé ; le badge suit sur la fiche au choix du prénom (#377)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { db: { crew: CREW } });
+  /* l'autre épreuve déjà gagnée ici : celle-ci complète la catégorie, donc un super badge serait annoncé */
+  await p.evaluate(() => localStorage.setItem('ion27:brevet', '["epeler"]'));
+  await ferme(p).catch(() => {}); await crew(p); await ferme(p).catch(() => {}); await ctab(p, 'jeu');
+  await p.$eval('#crB .sgame[data-play="ordre"]', e => { e.closest('details').open = true; e.click(); }); await sleep(200); await epFin(p);
+  let t = await txt(p, '#qzEnd'); ok(/Épreuve réussie : /.test(t) && !/Badge gagné|Super badge/.test(t), 'sans prénom : ' + t);
+  await noOverflow(p, 'Fin sans prénom'); await shot(p, 'E377-sans-prenom'); await sleep(620);
+  await p.$eval('#myRank [data-a="who"]', e => e.click()); await sleep(400); await quiEs(p, 'Nina'); await sleep(500);
+  const badges = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).crew).find(m => m.name === 'Nina').badges);
+  ok(badges && badges.includes('ordre') && badges.includes('epeler'), 'fiche : ' + JSON.stringify(badges));
+  await p.ctx.close();
+});
+
 T('E236', 'Badges par catégorie : total, super badge à la dernière série seulement, visible dans l\'équipage (#236)', async () => {
   const cr = JSON.parse(JSON.stringify(CREW)); cr.lea.badges = ['annexe', 'faux']; cr.paul.badges = ['chaine', 'poser', 'relever', 'orin', 'quai', 'port'];
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: cr } });
