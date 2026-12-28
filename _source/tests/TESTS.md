@@ -425,6 +425,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3153 | Carnet raconté : « Notre semaine », page du jour, « retour » par étapes, photo du lieu signalée, grand texte (#315) | auto |
 | E3154 | Carnet : publication en série, hors ligne et un refus ; retrait depuis la photo en grand (#315) | auto |
 | E340 | Carnet : liseré doré et ⚓ sur les boutons que seul le skipper a, aucun chez l'équipier (#340) | auto |
+| E371 | Carnet : proposition publiée ailleurs pendant sa correction, « Enregistrer » prend le repère du skipper, saisie gardée (#371) | auto |
 | E372 | Rubriques « À bord » : noms entiers à 320, 360, 390 et 412 points, avec 0, 1, 3 ou 21 à relire, sans se toucher ni passer sous la pastille ; rubriques de l’équipage non rognées à 320 (#372) | auto |
 | E3155 | Carnet à 100 photos : rien de dessiné fermé, une photo par jour en semaine (#315) | auto |
 | E3156 | Carnet : feuille d'ajout rangée sans rien perdre, « retour » après un ajout, météo saisie qui suit, propositions bornées (#315) | auto |
@@ -1080,3 +1081,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.0 | Présentation à passer page par page (#514) : E5141, E5142 nouveaux ; E3461, E3463 à E3466, E1 et les essais qui fermaient la présentation la parcourent d’abord ; E3464 ajoute le téléphone couché. |
 | 28/12/2026 | v3.3.1 | Chercher un lieu depuis une idée sans jour (#330) : E330 nouveau (échoue avec l’ancien code) ; E327 et unitaires rejoués. |
 | 28/12/2026 | v3.3.2 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
+| 28/12/2026 | v3.3.3 | Carnet, proposition publiée pendant sa correction (#371) : E371, qui échoue sans la correction ; E340. |
