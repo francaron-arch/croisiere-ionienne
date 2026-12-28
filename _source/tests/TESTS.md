@@ -27,6 +27,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U9 | Journées reçues : horaires en texte, étapes à identifiant valide seulement | unit |
 | U10 | Idées reçues : liens, images, positions, auteur et légende nettoyés | unit |
 | U11 | Documents reçus : identifiant valide obligatoire | unit |
+| U534 | Connexion Google ratée : le journal ne garde que le code d'erreur, jamais un message ni une adresse (#534) | unit |
 | U12 | Annonces non lues : vues une par une, ancien format, plus de 30 jours | unit |
 | U13 | Bonjour : « Bonjour » suivi du prénom saisi, le même pour tous | unit |
 | U14 | Identifiant tiré du prénom (accents, tirets, espaces, alphabet non latin) | unit |

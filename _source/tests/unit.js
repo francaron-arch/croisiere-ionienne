@@ -3095,3 +3095,9 @@ test('U526 résas : les lignes datées d\'abord par heure, les sans date ensuite
   assert.deepEqual(plain(C.triResas(l)).map(d => d.id), ['vol', 'taxi', 'base', 'loc', 'note']);
   assert.deepEqual(l.map(d => d.id), avant, 'la liste reçue n\'est pas modifiée');
 });
+/* U534 (#534) : d'une connexion Google ratée, le journal ne garde que le code */
+test('U534 connexion Google ratée : le code seul', () => {
+  assert.equal(C.googleRate('auth/popup-closed-by-user'), 'connexion Google ratée popup-closed-by-user');
+  assert.equal(C.googleRate('timeout'), 'connexion Google ratée timeout');
+  for (const v of ['camille@exemple.fr', 'Firebase: Error (camille@exemple.fr)', undefined, null, {}]) assert.equal(C.googleRate(v), 'connexion Google ratée inconnue');
+});

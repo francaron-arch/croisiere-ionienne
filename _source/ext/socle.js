@@ -371,7 +371,7 @@ async function googleSk(){if(EQ)return; /* sans cela, « propriétaire définiti
   // sans le code gardé sur l'appareil, un changement de compte ferait perdre le mode skipper
   if(OWNER===null&&ISSK&&!SKC){toast("Ouvre d'abord ton lien skipper sur ce téléphone, puis reconnecte-toi");return}
   const r=await ST.google();
-  if(!r.ok){toast(/popup-blocked|cancelled|closed/.test(r.code)?"Fenêtre Google fermée ou bloquée : réessaie":r.code==="auth/operation-not-allowed"?"Connexion Google pas encore activée dans Firebase":"Échec de la connexion Google");console.warn("google",r.code);return}
+  if(!r.ok){if(window.DBG)DBG.ev(googleRate(r.code));toast(/popup-blocked|cancelled|closed/.test(r.code)?"Fenêtre Google fermée ou bloquée : réessaie":r.code==="auth/operation-not-allowed"?"Connexion Google pas encore activée dans Firebase":"Échec de la connexion Google");console.warn("google",r.code);return}
   if(r.switched){location.reload();return}
   await skInit();
   // voyage sans code skipper (essai tout neuf) : le premier compte Google en devient propriétaire,

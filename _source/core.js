@@ -220,6 +220,10 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
    (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
 
+/* Ce que le journal garde d'une connexion Google ratée (#534) : le code seul, jamais le message (il peut citer
+   une adresse). Tout ce qui ne ressemble pas à un code est remplacé par « inconnue ». */
+function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]{0,48}$/.test(code)?code.replace("auth/",""):"inconnue";return"connexion Google ratée "+c}
+
 /* ---------- prénom (#346) ---------- */
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
    le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */

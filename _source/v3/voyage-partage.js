@@ -149,7 +149,9 @@ async function vyQuitte(B){const uid=B.moi().uid||vyCompteCle(),n=uid?await vyCo
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
 /* Le compte a changé d'ici : tout ce qui montrait l'ancien (liste, voyage, adresses désignées) quitte l'écran et la
    mémoire. L'écran d'un lien reste : il se relit avec le nouveau compte. */
-async function vyChange(B){const avant=B.moi().uid;await B.connecter();const apres=B.moi().uid;VYE.qui=B.moi().google?apres:""; /* changement fait d'ici : vyCompteChange n'a rien à fermer */
+async function vyChange(B){const avant=B.moi().uid;
+  try{await B.connecter()}catch(e){if(window.DBG)DBG.ev(googleRate(e&&e.code));throw e} /* #534 : tous les chemins de « Mes voyages » passent ici */
+  const apres=B.moi().uid;VYE.qui=B.moi().google?apres:""; /* changement fait d'ici : vyCompteChange n'a rien à fermer */
   if(avant===apres)return;
   VYE.liste=null;VYE.pa=null;VYE.auteurs=null;if(vyHaut()&&vyHaut().vue!=="lien")vySortListe("");
   if(!avant){await vyCompteVu(apres);return} /* session expirée : le compte retenu peut être un autre */
