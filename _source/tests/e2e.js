@@ -278,7 +278,7 @@ T('I2', 'Infos puis Équipage : le panneau équipage n\'est pas vide (ancien bug
 
 /* =================== PREMIÈRE OUVERTURE (#346) =================== */
 const fen = p => cls(p, '#whoM', 'on');
-/* première ouverture (#514) : « Suivant » jusqu'à la dernière page ; sans effet sur les autres fenêtres */
+/* présentation (#514) : « Suivant » jusqu'à la dernière page ; sans effet sur les autres fenêtres */
 async function passe(p) { for (let i = 0; i < 4 && await vis(p, '#presN'); i++) { await p.$eval('#presN', e => e.click()); await sleep(400); } }
 async function ferme(p) { await passe(p); await p.$eval('#whoX', e => e.click()); }
 T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans liste, une seule fois ; ensuite « Qui es-tu ? »', async () => {
@@ -309,7 +309,14 @@ T('E3462', 'Présentation : relue dans Groupe sans redemander le prénom ; rien 
   ok(await p.$eval('#instB', e => getComputedStyle(e).display !== 'none'), 'bouton d\'installation absent');
   await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); await sleep(300);
   ok(await fen(p) && /La semaine, jour par jour/.test(await txt(p, '#whoD')) && !(await has(p, '#whoF')), 'relecture : ' + await txt(p, '#whoD'));
+  /* même règle qu'à la première ouverture : ni « Fermer » ni sortie avant la quatrième page */
+  ok(!/Fermer|Je regarde/.test(await txt(p, '#whoD')) && !(await vis(p, '#whoX')) && await vis(p, '#presN'), 'relecture : un moyen de fermer dès la page 1');
+  await p.$eval('#whoM', e => e.click()); await p.keyboard.press('Escape'); await p.evaluate(() => history.back()); await sleep(500);
+  ok(await fen(p) && await p.$eval('#presD', e => e.getAttribute('aria-label')) === 'Page 1 sur 4', 'relecture fermée avant la fin');
+  await passe(p); ok(await vis(p, '#whoX') && !(await has(p, '#whoF')), 'page 4 : croix absente, ou prénom redemandé');
   await p.click('#whoX'); await sleep(300); ok(!(await fen(p)), 'non fermée');
+  await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); await sleep(300);
+  ok(await p.$eval('#presD', e => e.getAttribute('aria-label')) === 'Page 1 sur 4' && !(await vis(p, '#whoX')), 'la seconde relecture ne repart pas de la page 1');
   await open(p, { hash: 'v=vitrine-essai', wait: 3500 }); ok(!/La semaine, jour par jour/.test(await txt(p, '#whoD') || ''), 'présentation montrée au visiteur');
   ok(await p.$eval('#instB', e => getComputedStyle(e).display === 'none'), 'bouton d\'installation chez le visiteur');
   await open(p, { hash: 'sans=lien', wait: 3500 }); ok(!(await fen(p)) && !(await has(p, '#todoH [data-todo="qui"]')), 'sans lien : fenêtre ou bouton');
@@ -392,6 +399,7 @@ T('E3464', 'Présentation sur 320 × 568 : tout tient sans faire défiler, « Ur
 T('E5141', 'Première ouverture : rien ne ferme avant la quatrième page, ni la croix, ni à côté, ni Échap, ni « retour » ; une page par « Suivant » (#514)', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   const page1 = () => p.$eval('#presD', e => e.getAttribute('aria-label')), vue = () => p.$$eval('#presS section', l => l.map(s => getComputedStyle(s).visibility === 'visible' ? 1 : 0).join(''));
+  ok(await p.$$eval('#presD span', l => l.length === 4 && l.every(s => s.getBoundingClientRect().width === 9 && s.getBoundingClientRect().height === 9)), 'les quatre points de page ne se voient pas');
   for (let n = 0; n < 3; n++) {
     ok(await vue() === ['1000', '0100', '0010'][n] && await page1() === 'Page ' + (n + 1) + ' sur 4', 'page ' + (n + 1) + ' : ' + await vue());
     ok(!(await vis(p, '#whoX')) && !(await vis(p, '#whoF input')) && await vis(p, '#presN'), 'page ' + (n + 1) + ' : croix ou prénom déjà là');

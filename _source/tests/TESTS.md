@@ -360,7 +360,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 |---|---|---|
 | E1 | Première ouverture : la fenêtre « Bienvenue à bord » demande le prénom et l'ajoute à l'équipage | auto |
 | E3461 | Présentation puis prénom sans liste, une seule fois ; « Qui es-tu ? » ensuite ; « C'est toi ? » rend la fiche | auto |
-| E3462 | Présentation relue dans Groupe ; rien pour le visiteur, sans lien ni avec un prénom | auto |
+| E3462 | Présentation relue dans Groupe : même règle qu'à la première ouverture, sans redemander le prénom ; rien pour le visiteur ni sans lien | auto |
 | E3463 | Sans prénom, un geste le demande et repart ; prénom retiré : « Qui es-tu ? » | auto |
 | E3464 | Présentation entière sur 320 × 568, « Urgences » touchable | auto |
 | E3465 | Présentation après l'espace équipage ; fermée à côté, elle ne revient pas ; prénom non latin retrouvé | auto |
@@ -1088,3 +1088,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.4 | Carnet, proposition publiée pendant sa correction (#371) : E371, qui échoue sans la correction ; E340. |
 | 28/12/2026 | v3.3.3 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.3 | Champs selon le type d'une fiche (#384) : U3840 et E384 ajoutés, qui échouent sans la correction. |
+| 28/12/2026 | v3.3.2 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
+| 28/12/2026 | v3.3.5 | Relecture de la présentation avec la même règle qu'à la première ouverture (#514) : E3462 étendu. |
