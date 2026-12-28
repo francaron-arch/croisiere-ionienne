@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 27/12/2026. En service chez l'équipage : v3.1.0.
+État au 28/12/2026. En service chez l'équipage : v3.3.1.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -40,9 +40,11 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Appli → hébergement, vraie carte | le fichier de la zone (environ 10 Mo en tout) | quand on touche « ⬇ Carte » puis télécharger | une fois reçue, la carte marche sans réseau ; sinon la carte dessinée |
 | Démo → hébergement, vraie carte | les seuls morceaux affichés du fichier de la zone ; rien n'est gardé, pas d'appel à OpenFreeMap | à l'ouverture de la démo | la carte dessinée |
 | Appli → OpenFreeMap | la carte du reste du monde | en ligne, carte téléchargée, en dézoomant hors de la zone | rien au-delà de la zone |
+| Téléphone → Google Photos | ouvrir l'album d'un voyage passé (un lien, hors de l'appli) | quand on le touche | message « il demande du réseau » |
+| Personne → une IA de son choix | un fichier texte du voyage ou du bateau, sans photos, qu'elle transmet elle-même ; la réponse se colle dans l'appli | « Exporter pour une IA » | |
 | Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
 
-L'appli n'envoie pas à ces services les données de l'équipage. OpenFreeMap voit toutefois l'adresse internet du téléphone et la région regardée ; rien ne lui est demandé sur la vue d'ensemble. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
+L'appli n'envoie pas à ces services les données de l'équipage (l'export pour une IA part à la main, après un avertissement). OpenFreeMap voit toutefois l'adresse internet du téléphone et la région regardée ; rien ne lui est demandé sur la vue d'ensemble. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
 
 ## Les robots et leurs rendez-vous
 
