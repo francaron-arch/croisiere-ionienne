@@ -94,12 +94,13 @@ console.log('B4 règles de base et vitrines : OK');
   await denied(setDoc(u(eq, L), { sac: 3 }), 'fiche remplacée');
   for (const x of [eq, sk]) { await denied(getDoc(u(x, L)), 'lecture des totaux'); await denied(getDocs(collection(x.db, base + '/usage')), 'liste des totaux'); await denied(deleteDoc(u(x, L)), 'totaux effacés'); }
   await denied(plus(out, L, 'sac'), 'ajout sans connexion');
+  // avant tout ajout à la semaine d'avant : ouverte (lundi à mercredi), la fiche existerait à 1 et « 2 » serait un ajout permis
+  await denied(setDoc(u(eq, jour(-7)), { sac: 2 }), 'création à 2');
   // semaine d'avant : acceptée jusqu'au mercredi soir compris, close dès le jeudi 0 h UTC
   const ouverte = (new Date().getUTCDay() + 6) % 7 < 3;
   await (ouverte ? plus(eq, jour(-7), 'sac') : denied(plus(eq, jour(-7), 'sac'), 'semaine close'));
   for (const [sem, q] of [[jour(-14), 'semaine close'], [jour(7), 'semaine future'], [jour(1), 'mardi'], ['2026-02-30', 'date impossible'], ['2026-13-01', 'mois impossible'], [L + 'x', 'nom inconnu'], ['total', 'nom libre']])
     await denied(plus(eq, sem, 'sac'), q);
-  await denied(setDoc(u(eq, jour(-7)), { sac: 2 }), 'création à 2');
   await denied(plus(eq, L, 'sac', 1, 'invente-usage'), 'voyage non déclaré');
   /* #276 : fiche pleine (les 33 noms), la limite de calculs d'une règle tient pour chacun d'eux */
   const P = 'rec_' + K; // fiche remplie comme le fait l'appli : un nom par envoi
