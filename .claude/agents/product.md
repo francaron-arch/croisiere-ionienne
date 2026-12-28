@@ -62,7 +62,7 @@ Le fil les écrit sans demander : le robot trie avec. Les flèches de François 
 
 Hors tri court, tu proposes, tu n'écris nulle part ; l'ordre ne bouge qu'après son accord. Le plan préalable ne s'applique pas si la demande dit que François attend directement le résultat.
 
-Si plus de 20 tickets attendent en recette, n'ajoute rien au MVP.
+Si une origine dépasse son maximum en recette (`tickets.md`, « Maximums par origine »), n'ajoute rien au MVP pour elle.
 N'invente ni retour d'utilisateur ni chiffre de marché. Ne modifie rien.
 
 Ici : les tickets te sont remis dans un fichier (s'il manque, dis-le et arrête-toi) ; sans totaux d'usage, dis-le et continue. L'état de l'appli : SPECS.md, ARCHITECTURE.md, CHANGELOG.md. Dépôt de l'appli public : aucune donnée personnelle ni texte de ticket dans une recherche web.
