@@ -81,7 +81,7 @@ if REC:
     for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
-    m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
+    m.update(name='Recette · Kairos',short_name='Recette',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
     json.dump(m,open(D+'/manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 # Copie hors ligne : l'empreinte de chaque fichier publié, calculée en dernier (la recette vient de poser ses icônes et
 # son manifeste). Le téléphone ne retélécharge que ce qui a changé (#161). « ./ » n'y est pas : c'est index.html.

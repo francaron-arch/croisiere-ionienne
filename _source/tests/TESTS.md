@@ -499,6 +499,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U471 | La ponctuation reste avec son mot sans changer le texte lu (#471) | unit |
 | U473 | Voyage à venir, en cours, fini ; plus de « Bon vent ! » après le retour (#473) | unit |
 | U476 | Menu du skipper en trois groupes, rien de perdu (#476) | unit |
+| U537 | L'appli s'appelle Kairos : manifeste, titre, aide d'installation, recette (#537) | unit |
 | U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
 | U3741 | Escale posée librement autour des 4 endroits : les routes ne mordent aucune côte à cet endroit, sur les deux cartes (#374) | unit |

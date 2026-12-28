@@ -3120,3 +3120,13 @@ test('U534 connexion Google ratée : le code seul', () => {
   assert.equal(C.googleRate('timeout'), 'connexion Google ratée timeout');
   for (const v of ['camille@exemple.fr', 'Firebase: Error (camille@exemple.fr)', undefined, null, {}]) assert.equal(C.googleRate(v), 'connexion Google ratée inconnue');
 });
+
+/* le nom de l'appli est écrit dans des fichiers fixes (manifeste, page) : ils doivent rester d'accord (#537) */
+test('U537 l’appli s’appelle Kairos partout où le téléphone la nomme (#537)', () => {
+  const racine = path.join(__dirname, '..', '..'), lis = f => fs.readFileSync(path.join(racine, f), 'utf8');
+  const m = JSON.parse(lis('manifest.webmanifest')), page = lis('_source/app.html');
+  assert.equal(m.name, 'Kairos'); assert.equal(m.short_name, 'Kairos');
+  assert.ok(page.includes('<title>Kairos</title>') && page.includes('name="apple-mobile-web-app-title" content="Kairos"'));
+  assert.ok(lis('_source/ext/phases.js').includes('« Installer Kairos »'));
+  assert.ok(lis('_source/scripts/build_repo.py').includes("name='Recette · Kairos'"));
+});
