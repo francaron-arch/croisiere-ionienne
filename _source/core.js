@@ -153,18 +153,20 @@ function arbre({phase,joursAvant,vis,ferme}){
   const vols=E("vols","✈️",vis?"Trajet":"Trajet et résas",["voyage","Trajet"],!vis&&["resas","Résas & infos"],!vis&&["budget","Budget"]),
     bateau=E("bateau","⛵","Le bateau",["bateau","Le bateau"]),sac=E("sac","🎒","Mon sac",["sac","Ma liste"],!vis&&["apporte","Qui apporte"]),
     abord=E("abord","🧭","À bord",["meteo","Météo"],["rythme","Mouillages & ports"],["eau","Eau & courses"],!vis&&["carnet","Carnet"]),
-    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Jeux"]);
+    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Le grand quiz"],["manoeuvre","Arriver au quai"],["classement","Classement"],["badges","Mes badges"]);
   const bientot=phase!=="trip"&&phase!=="after"&&joursAvant<=7; /* phase absente ou "prep", "soon" : avant le départ */
   let L=phase==="trip"?[abord,secu,crew,bateau,vols,idees,jeux,sac]:phase==="after"?[abord,crew,vols,bateau,idees,secu,jeux,sac]:[vols,bateau,crew,idees,sac,abord,secu,jeux];
   if(vis)L=(phase==="trip"?[abord,secu,bateau,vols,sac]:[vols,bateau,sac,abord,secu]);
   if(bientot)L=[abord,...L.filter(x=>x!==abord)];
   return L}
-/* Le sommaire de l'accueil (#538) : les rubriques de l'arborescence, avec leurs petits textes. */
-function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv,quiz}){
+/* « Me préparer » (#586) : les rubriques de l'arborescence avec leurs petits textes. Les jeux n'y sont pas : ils ont leur
+   onglet dans la barre du bas. « qui » et « vu » restent sur l'accueil. */
+const libPrep=phase=>phase==="trip"||phase==="after"?"Tout le voyage":"Me préparer";
+function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv}){
   const R=(k,i,t,s)=>({k,i,t,s:s||""});
-  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",quiz:quiz?"à toi de jouer":"",
+  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",
     idees:votes?votes+(votes>1?" votes":" vote")+" à donner":"",sac:sac&&!vis?sac[0]+" sur "+sac[1]:""};
-  const L=arbre({phase,joursAvant,vis}).map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
+  const L=arbre({phase,joursAvant,vis}).filter(e=>e.k!=="quiz").map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
   if(vis)return L;
   if(qui)L.unshift(R("qui","👋","Qui es-tu ?"));
   if(nouv&&phase!=="trip")L.push(R("vu","🆕",nouv+(nouv>1?" nouveautés":" nouveauté")));

@@ -92,8 +92,12 @@ const LAYERS=[
   /* menu du skipper : un cran par niveau avant de fermer le panneau (#583, menu-skipper.js) */
   [()=>skNiveau()>1,()=>skRecule()],
   [()=>skNiveau()>0,()=>skRecule()],
+  /* dans une série ou une fiche de série : « retour » revient au grand quiz avant de fermer (#586) */
+  [()=>on("crewP")&&jeuDedans(),()=>jeuRecule()],
   [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
   /* la liste d'une rubrique, sous sa page (#545) ; en large, le menu est toujours là et ne compte pas */
+  /* venue de « Me préparer » : un cran de plus (#586) */
+  [()=>on("rubP")&&!navLarge()&&NAVPREP&&NAVK!=="prep",()=>navRemonte()],
   [()=>on("rubP")&&!navLarge(),()=>goHome()],
   /* tout en bas : la carte ouverte par le bouton principal de l'accueil (#198) */
   [()=>VENU&&$("splash").classList.contains("off"),()=>goHome()],

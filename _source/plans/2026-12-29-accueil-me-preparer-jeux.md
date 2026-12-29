@@ -16,6 +16,14 @@ Un accueil qui respire, et les jeux à un toucher depuis n'importe quel écran.
 - `core.js` : `arbre()` (quatre pages de jeux), `rubriques()` sans les jeux. Fichiers : `nav.js`, `jeu.js`, `manoeuvre.js`, `notes.js`, `accueil.js`, `equipage.js`, `app.html`, feuilles de style.
 - Ni données, ni droits, ni règles Firestore : mêmes badges, mêmes points, même classement.
 
+## Précisions après les avis sur le plan
+- Une seule vue « jeu » (`CT`), plus une variable de page (`SEC.page`) : titre, menu surligné et retour la suivent. Quitter une page arrête la manœuvre et abandonne la série, sans rien écrire (comme aujourd'hui).
+- L'onglet Jeux n'est montré que si `arbre()` contient les jeux et que le téléphone est relié (ni visiteur, ni sans lien, ni avant d'entrer) ; il passe par `navOuvre`.
+- Retours : question, puis Le grand quiz, puis Jeux, puis l'accueil. Page, puis rubrique, puis « Me préparer », puis l'accueil. Bouton d'Android et bouton à l'écran pareils.
+- Grand écran : « Me préparer » ouvre le menu et la première rubrique ; le menu du voyage n'a pas les jeux, l'onglet Jeux montre les siens.
+- Pastille sur « Me préparer » quand un vote attend. « Qui es-tu ? » reste sur l'accueil.
+- Le grand quiz garde les épreuves du bord et les questions maudites. La page Jeux affiche « Ton total ». Un badge touché dans « Mes badges » ouvre sa série dans Le grand quiz.
+
 ## Ce qui pourrait casser
 - Les chemins vers le jeu (accueil, nouveautés, présentation d'entrée, texte du podium « onglet Jeux »).
 - Une partie en cours : changer d'onglet ou tourner l'écran ne doit pas écrire un passage à moitié ni relancer le chrono.

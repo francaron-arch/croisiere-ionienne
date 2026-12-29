@@ -65,29 +65,33 @@ const vuTout=()=>({ideas:DATA.ideas,docs:DATA.docs,polls:DATA.polls,notes:DATA.n
 const vuSet=()=>LS.set(vuKey(),JSON.stringify([...new Set([...(vuGet()||[]),...vuIds(vuTout())])]));
 const VUL={ideas:n=>n+(n>1?" idées":" idée"),docs:n=>n+(n>1?" résas":" résa"),polls:n=>n+(n>1?" votes":" vote"),notes:n=>n+(n>1?" notes":" note")};
 let VUO=false; /* liste des nouveautés dépliée */
-/* Les rubriques nommées (#538, rubriques() dans core.js). Elles se dessinent d'un coup avec ce que le téléphone sait ;
-   à la réception, seuls les petits textes et les nouveautés s'ajoutent : rien ne change de place (#420). */
+/* L'accueil (#586) : « Me préparer » ouvre les rubriques (nav.js) ; restent ici « Qui es-tu ? », les nouveautés et, pour le
+   skipper d'un voyage vide, ses trois gestes. Tout se dessine d'un coup avec ce que le téléphone sait ; à la réception,
+   seules les pastilles et les nouveautés s'ajoutent : rien ne change de place (#420). */
+/* les rubriques de « Me préparer » avec leurs petits textes (rubriques() dans core.js) */
+function prepListe(){const p=PHASE(),recu=!VIS&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c]);
+  return rubriques({phase:p,joursAvant:joursAvant(departVoyage(),Date.now()),vis:VIS,votes:recu?votesADonner():0,equipage:GOT.crew?DATA.crew.length:0,
+    sac:!VIS&&sansPrenom(ME,GOT.crew,DATA.crew)?null:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]})}
+const votesADonner=()=>PHASE()!=="trip"?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0;
 function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
   const r=document.querySelector("#duoH .rem");if(r)r.hidden=VIS||!TK;
   if(!TK&&!VIS){B.innerHTML="";return}
   const qui=!VIS&&sansPrenom(ME,GOT.crew,DATA.crew),recu=!qui&&!VIS&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c]);
-  let N=[],h="",votes=0,quiz=false;
+  let N=[],h="",votes=0;
   if(recu){
-    votes=p!=="trip"?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0;
-    quiz=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()})==="quiz";
+    votes=votesADonner();
     let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
     N=nouveautes(vuTout(),vu,ME)}
-  let L=rubriques({phase:p,joursAvant:joursAvant(departVoyage(),Date.now()),vis:VIS,qui,votes,quiz,nouv:N.length,equipage:GOT.crew?DATA.crew.length:0,
-    sac:qui?null:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
-  const vide=accVide();
-  if(vide&&ISSK){ctaPhase();L=L.filter(x=>x.k==="qui").concat([{k:"escales",i:"🗺️",t:"Ajouter des escales"},{k:"inviter",i:"👥",t:"Inviter l'équipage"},{k:"photo",i:"🖼️",t:"Choisir une photo"}])}
+  const vide=accVide(),skVide=vide&&ISSK;
+  if(skVide)ctaPhase();
+  const L=(qui?[{k:"qui",i:"👋",t:"Qui es-tu ?"}]:[]).concat(skVide?[{k:"escales",i:"🗺️",t:"Ajouter des escales"},{k:"inviter",i:"👥",t:"Inviter l'équipage"},{k:"photo",i:"🖼️",t:"Choisir une photo"}]:[]);
   const par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
     detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
-  const bouton=x=>'<button data-todo="'+x.k+'"'+(x.k==="vu"?' aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'"':"")+'><i>'+x.i+'</i><b>'+x.t+'</b>'+(x.s?'<small>'+esc(x.s)+'</small>':"")+'</button>';
-  /* à bord, les nouveautés passent en pastille au-dessus : la grille reste la même */
-  const pastille=p==="trip"&&N.length?'<button class="neuf" data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">🆕 '+N.length+(N.length>1?" nouveautés":" nouveauté")+'</button>':"";
+  const bouton=x=>'<button data-todo="'+x.k+'"><i>'+x.i+'</i><b>'+x.t+'</b></button>';
+  const pastille=N.length?'<button class="neuf" data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">🆕 '+N.length+(N.length>1?" nouveautés":" nouveauté")+'</button>':"";
   if(N.length&&VUO)h='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>';
-  h=pastille+h+(vide&&!ISSK?'<p class="attente">Le skipper prépare le programme.</p>':"")+'<div class="pas">'+L.map(bouton).join("")+'</div>';
+  h=pastille+h+(vide&&!ISSK?'<p class="attente">Le skipper prépare le programme.</p>':"")+(L.length?'<div class="pas">'+L.map(bouton).join("")+'</div>':"")+
+    (skVide?"":'<button class="prep" data-todo="prep"><i aria-hidden="true">🧳</i><b>'+libPrep(p)+'</b>'+(votes?'<span class="cnt" aria-label="'+votes+(votes>1?" votes":" vote")+' à donner">'+votes+'</span>':"")+'<em aria-hidden="true">›</em></button>');
   if(B.innerHTML!==h)B.innerHTML=h}
 $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=e.target.closest("[data-todo]"),dep=()=>{$("splash").classList.add("off")};
   if(v){const id=v.dataset.id,c=v.dataset.vu;
@@ -98,7 +102,7 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
   else if(k==="escales"){const d=DAYS[1]||DAYS[0];enter();VENU=true;setDay(d.id);openDayEditor(d.id);syncHist();return} /* « retour » ramène à l'accueil */
   else if(k==="inviter"){shareLink(crewLink(),"Rejoins l'équipage : "+VOYAGE.nom);return}
   else if(k==="photo"){openSkipper(false);cvVa("c:slides");return}
-  else if(k!=="vu"&&k!=="ok"&&k!=="qui"){navOuvre(k);return}
+  else if(k==="prep"){navPrepare();return}
   else if(k==="qui"){afterWho=null;openWho("court");return}
   renderTodo()});
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */

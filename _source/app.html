@@ -80,8 +80,8 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
   </div>
 </div>
 
-<!-- barre du bas (#538) : « À venir · Passés · Mon profil », la même sur tous les écrans -->
-<nav id="accB" aria-label="Menu"><button id="goAcc"><i>⛵</i><span>À venir</span><b class="dot" id="accDot"></b></button><button id="goVoyB" hidden><i>🕰️</i><span>Passés</span></button><button id="goPlus" aria-haspopup="dialog"><i>👤</i><span>Mon profil</span></button></nav>
+<!-- barre du bas (#538, #586) : « À venir · Passés · Jeux · Mon profil », la même sur tous les écrans -->
+<nav id="accB" aria-label="Menu"><button id="goAcc"><i>⛵</i><span>À venir</span><b class="dot" id="accDot"></b></button><button id="goVoyB" hidden><i>🕰️</i><span>Passés</span></button><button id="goJeux" hidden><i>🎲</i><span>Jeux</span></button><button id="goPlus" aria-haspopup="dialog"><i>👤</i><span>Mon profil</span></button></nav>
 <!-- dans le voyage (#538) : les rubriques en onglets, en haut -->
 <nav id="voyT" aria-label="Voyage"><button type="button" id="navAcc" data-home>‹ Accueil</button><b class="navt">Programme</b><b class="dot" id="crewDot"></b><button id="goProg">Programme</button><button id="goCrew">Équipage</button><button id="goInfo" aria-label="Infos et sécurité">Infos</button><button type="button" id="cnB2" class="vic" aria-label="Carnet de bord" title="Carnet de bord" hidden>📖</button><button type="button" id="vueB" class="vic"></button></nav>
 
