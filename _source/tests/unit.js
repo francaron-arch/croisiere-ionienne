@@ -3274,16 +3274,6 @@ test('U3522 mail d’invitation : adresses en copie cachée, rien ne s’échapp
   assert.equal(u, 'mailto:?bcc=a@example.com,b%2Bx@example.com&subject=Rejoins%20%26%20viens&body=ligne%0Ahttps%3A%2F%2Fx%2F%23k%3D1%26i%3D2');
 });
 
-test('U3541 entrer sans lien : la recette ne lit que les clés « rec_ », la vraie appli jamais ; fiche mal formée écartée', () => {
-  const L = [{ k: 'abc123', t: 'k', v: 'A', p: 'u' }, { k: 'rec_abc123', t: 'k', v: 'B' }, { k: '../x', t: 'k' }, { k: 'zz', t: 'autre' }, null];
-  assert.equal(JSON.stringify(C.attendusMiens(L, false).map(x => [x.cle, x.v])), JSON.stringify([['abc123', 'A']]));
-  assert.equal(JSON.stringify(C.attendusMiens(L, true).map(x => [x.cle, x.k])), JSON.stringify([['abc123', 'rec_abc123']]));
-  assert.equal(C.attendusMiens(undefined, false).length, 0);
-});
-test('U3542 désignations du skipper : cette croisière seulement, sans les entrés ni les retirés', () => {
-  const L = [{ k: 'a', a: 'z@x.com', n: 'Zoé' }, { k: 'a', a: 'dedans@x.com' }, { k: 'a', a: 'retire@x.com' }, { k: 'b', a: 'autre@x.com' }, { k: 'a', a: 'al@x.com', n: 'Al' }];
-  assert.equal(JSON.stringify(C.attendusRestants(L, 'a', [{ a: 'dedans@x.com' }], [{ a: 'retire@x.com' }]).map(x => x.a)), JSON.stringify(['al@x.com', 'z@x.com']));
-});
 /* ---------- météo à emporter (#570) ---------- */
 const mtRep = (kn, mer) => { const t = Array.from({ length: 48 }, (_, i) => (i < 24 ? '2026-12-29T' : '2026-12-30T') + String(i % 24).padStart(2, '0') + ':00');
   return [{ hourly: { time: t, wind_speed_10m: t.map((_, i) => i === 13 ? kn + 9 : kn), wind_gusts_10m: t.map(() => kn + 5), wind_direction_10m: t.map((_, i) => i === 13 ? 270 : 315), temperature_2m: t.map(() => 20), weather_code: t.map((_, i) => i === 14 ? 61 : 1) } },
@@ -3351,8 +3341,9 @@ test('U5709 voyage rangé : étapes d\'aujourd\'hui et à venir seulement, à 2 
   assert.equal(C.mtEtapesAVenir(P,L,'2027-01-01').length,0)});
 test('U5710 mer non reçue : la prévision qui l\'avait n\'est pas écrasée ; premier jour du voyage pas encore prévu (#570)',()=>{
   const avec={l:[{j:{'2026-12-29':[[5,8,0,0.4,20,1]]}}]},sans={l:[{j:{'2026-12-29':[[5,8,0,null,20,1]]}}]};
-  assert.equal(C.mtMerPerdue(null,[avec]),true);assert.equal(C.mtMerPerdue(null,[sans]),false);
-  assert.equal(C.mtMerPerdue(null,[]),false);assert.equal(C.mtMerPerdue({},[avec]),false);
+  assert.equal(C.mtMerPerdue(null,[avec],'2026-12-29'),true);assert.equal(C.mtMerPerdue(null,[sans],'2026-12-29'),false);
+  assert.equal(C.mtMerPerdue(null,[avec],'2026-12-30'),false,'mer périmée : le vent se rafraîchit');
+  assert.equal(C.mtMerPerdue(null,[],'2026-12-29'),false);assert.equal(C.mtMerPerdue({},[avec],'2026-12-29'),false);
   assert.equal(C.mtPasPrevu(avec,['2027-08-22','2026-12-28','2026-12-29','2027-08-21'],'2026-12-29'),'2027-08-21');
   assert.equal(C.mtPasPrevu(avec,['2026-12-29'],'2026-12-29'),'')});
 
@@ -3366,4 +3357,14 @@ test('U5820 menu d’un voyage passé (#582) : chacun ne voit que ses pages ; ba
   assert.deepEqual([...vu({ ...sk, copie: true }, 2)], ['carte:carte', 'meteo:meteo', 'bateau:bateau', 'gerer:gerer']);
   assert.deepEqual([...vu({ ...sk, bat: false, etat: 'import' })], ['carte:carte', 'meteo:meteo', 'acces:partage', 'gerer:gerer']);
   assert.deepEqual([...vu({ ...sk, bat: false, etat: 'retrait' })], ['carte:carte', 'meteo:meteo', 'gerer:gerer']);
+});
+test('U3541 entrer sans lien : la recette ne lit que les clés « rec_ », la vraie appli jamais ; fiche mal formée écartée', () => {
+  const L = [{ k: 'abc123', t: 'k', v: 'A', p: 'u' }, { k: 'rec_abc123', t: 'k', v: 'B' }, { k: '../x', t: 'k' }, { k: 'zz', t: 'autre' }, null];
+  assert.equal(JSON.stringify(C.attendusMiens(L, false).map(x => [x.cle, x.v])), JSON.stringify([['abc123', 'A']]));
+  assert.equal(JSON.stringify(C.attendusMiens(L, true).map(x => [x.cle, x.k])), JSON.stringify([['abc123', 'rec_abc123']]));
+  assert.equal(C.attendusMiens(undefined, false).length, 0);
+});
+test('U3542 désignations du skipper : cette croisière seulement, sans les entrés ni les retirés', () => {
+  const L = [{ k: 'a', a: 'z@x.com', n: 'Zoé' }, { k: 'a', a: 'dedans@x.com' }, { k: 'a', a: 'retire@x.com' }, { k: 'b', a: 'autre@x.com' }, { k: 'a', a: 'al@x.com', n: 'Al' }];
+  assert.equal(JSON.stringify(C.attendusRestants(L, 'a', [{ a: 'dedans@x.com' }], [{ a: 'retire@x.com' }]).map(x => x.a)), JSON.stringify(['al@x.com', 'z@x.com']));
 });
