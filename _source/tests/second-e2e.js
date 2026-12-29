@@ -124,6 +124,11 @@ T('E549', 'Voyage encore vide : le skipper voit par quoi commencer, l’équipag
   ok(await p.$$eval('#slides img', l => l.length) > 1, 'aucune photo ne défile');
   await p.$eval('[data-todo="photo"]', e => e.click()); await sleep(1500); ok(/Photo de mon téléphone/.test(await lit('#crewP')), 'pas d’explication sur les photos');
   await home(); await p.$eval('[data-todo="escales"]', e => e.click()); await sleep(1500); ok(/Nouveau spot sur la carte/.test(await p.$eval('#sheet', e => e.innerText)), 'la journée ne s’ouvre pas en modification');
+  await p.goBack(); await sleep(700); await p.goBack(); await sleep(900);
+  ok(await p.$eval('#splash', e => !e.classList.contains('off')), '« retour » après « Ajouter des escales » ne ramène pas à l’accueil');
+  ok(await p.$eval('#spCred', e => e.getClientRects().length > 0 && /©/.test(e.textContent)), 'photos sans crédit');
+  await p.$eval('[data-skmenu]', e => e.click()); await sleep(600); await p.$eval('[data-cv="va"][data-d="acc"]', e => e.click()); await sleep(500); await p.$eval('[data-cv="va"][data-d="p:accueil"]', e => e.click()).catch(() => {}); await sleep(500);
+  await p.$eval('[data-cv="va"][data-d="c:voyage.nom"]', e => e.click()); await sleep(600); ok(await p.$('#cvF textarea'), 'un texte du voyage ne s’ouvre plus en modification');
   const q = await tel(); await ouvre(q, lien, second({ 'ion27:visskip': '1', ['ion27:garde:' + K2]: '1' }), 4000);
   const eq = await txt(q, '#todoH'); ok(/Le skipper prépare le programme/.test(eq) && !/Ajouter des escales/.test(eq), 'équipier : ' + eq);
   ok(/Découvrir le programme/.test(await txt(q, '#goB')), 'équipier, bouton : ' + await txt(q, '#goB')); return p;

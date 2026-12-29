@@ -150,10 +150,10 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
 /* accueil selon la phase */
 /* rejoué par ctaJour (accueil.js) : l'appli restée ouverte à la fin de la croisière change de bouton (#502) */
 /* un voyage à venir sans aucune escale (#549) : le skipper voit par quoi commencer, l'équipage qu'il s'en occupe */
-function accVide(){return!VIS&&!window.DEMO&&typeof CO!=="undefined"&&!!(CO&&CO.f)&&PHASE()!=="after"&&Object.values(BY).every(s=>s.type==="base")}
+function accVide(){return!VIS&&!window.DEMO&&typeof CO!=="undefined"&&!!(CO&&CO.f)&&/prep|soon/.test(PHASE())&&Object.values(BY).every(s=>s.type==="base")}
 function ctaPhase(){const p=PHASE(),go=$("goB"),arrow=go.querySelector("svg");
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
-  go.textContent=(accVide()&&skReel()?"Préparer le programme":lbl)+" ";if(arrow)go.appendChild(arrow);
+  go.textContent=(accVide()&&ISSK?"Préparer le programme":lbl)+" ";if(arrow)go.appendChild(arrow);
   /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
   if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()}
 ctaPhase();

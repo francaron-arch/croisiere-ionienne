@@ -47,9 +47,10 @@ function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:hora
   applyProg.long0=null;cvFiche(LONGD,Object.fromEntries(Object.entries(c.longues).map(([k,d])=>[k,jour(d)])));
   cvFiche(PH,Object.assign({},c.ph,CV0.ph)); /* l'image d'une photo livrée avec l'appli vient du code : son crédit aussi, même si la base en a copié un plus ancien (#478) */
   cvListe(SLIDES,c.slides);
-  /* un voyage neuf n'a que le dessin « Photo à venir » : des photos défilent quand même (#549), celles, libres et
-     créditées, livrées avec l'appli ; jamais celles d'un voyage passé */
-  if(CO&&SLIDES.join()==="fond"&&COSL.length){cvListe(SLIDES,COSL.map(x=>x[0]));COSL.forEach(([k,p])=>{PH[k]=p})}
+  /* un voyage neuf n'a que le dessin « Photo à venir » : des photos défilent quand même (#549), celles de l'accueil
+     livrées avec l'appli, avec leur crédit ; jamais celles d'un voyage passé */
+  const defaut=!!CO&&SLIDES.join()==="fond"&&COSL.length>0;document.documentElement.classList.toggle("phl",defaut); /* « phl » : leur crédit reste affiché */
+  if(defaut){cvListe(SLIDES,COSL.map(x=>x[0]));COSL.forEach(([k,p])=>{PH[k]={a:p.a,u:p.u,c:"Photo d'illustration"}})} /* sans le nom du lieu : ce n'est pas la destination */
   cvFiche(ABRIS,c.abris);cvFiche(NAVILY,c.navily);cvFiche(GMAPS,c.gmaps);cvListe(MCONS,c.mcons.map(m=>[m.n,m.la,m.lo,m.u]));
   cvListe(CHECKS,c.checks.map(x=>[x.e,x.t,x.x,x.s].concat(x.p?[x.p]:[])));cvListe(SAC_GROUPES,c.sacg);cvListe(SAC,c.sac);cvListe(URG_GROUPES,c.urgg);cvListe(URG,c.urg);
   cvFiche(BUDGET,{...c.budget,lignes:c.budget.lignes.map(r=>[r.n,r.v])});cvListe(EAU,c.eau.map(r=>r.x?[r.j,r.f,r.x]:[r.j,r.f]));

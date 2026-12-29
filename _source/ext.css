@@ -865,6 +865,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain;background:rgba(3,20,31,.85);border-radius:14px;padding:8px 10px}
 #todoH .vul button{min-height:44px;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
 :is(#todoH,#accP) .pas{margin:0}
+@media(max-width:340px){#todoH .pas b{font-size:14.5px}}
 #todoH .attente{margin:0;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 #duoH{display:flex;width:100%;max-width:520px;border-top:1px solid rgba(255,255,255,.3);margin-bottom:8px}
 #duoH:not(:has(button:not([hidden]))){display:none}

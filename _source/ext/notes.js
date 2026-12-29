@@ -80,14 +80,14 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
   let L=rubriques({phase:p,vis:VIS,qui,votes,quiz,nouv:N.length,equipage:GOT.crew?DATA.crew.length:0,
     sac:qui?null:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
   const vide=accVide();
-  if(vide&&skReel()){ctaPhase();L=L.filter(x=>x.k==="qui").concat([{k:"escales",i:"🗺️",t:"Ajouter des escales"},{k:"inviter",i:"👥",t:"Inviter l'équipage"},{k:"photo",i:"🖼️",t:"Choisir une photo"}])}
+  if(vide&&ISSK){ctaPhase();L=L.filter(x=>x.k==="qui").concat([{k:"escales",i:"🗺️",t:"Ajouter des escales"},{k:"inviter",i:"👥",t:"Inviter l'équipage"},{k:"photo",i:"🖼️",t:"Choisir une photo"}])}
   const par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
     detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
   const bouton=x=>'<button data-todo="'+x.k+'"'+(x.k==="vu"?' aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'"':"")+'><i>'+x.i+'</i><b>'+x.t+'</b>'+(x.s?'<small>'+esc(x.s)+'</small>':"")+'</button>';
   /* à bord, les nouveautés passent en pastille au-dessus : la grille reste la même */
   const pastille=p==="trip"&&N.length?'<button class="neuf" data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">🆕 '+N.length+(N.length>1?" nouveautés":" nouveauté")+'</button>':"";
   if(N.length&&VUO)h='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>';
-  h=pastille+h+(vide&&!skReel()?'<p class="attente">Le skipper prépare le programme.</p>':"")+'<div class="pas">'+L.map(bouton).join("")+'</div>';
+  h=pastille+h+(vide&&!ISSK?'<p class="attente">Le skipper prépare le programme.</p>':"")+'<div class="pas">'+L.map(bouton).join("")+'</div>';
   if(B.innerHTML!==h)B.innerHTML=h}
 $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=e.target.closest("[data-todo]"),dep=()=>{$("splash").classList.add("off")};
   if(v){const id=v.dataset.id,c=v.dataset.vu;
@@ -95,7 +95,7 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
     else if(c==="ideas"){dep();openIdea(id)}else goCrewTab(c);return}
   if(!t)return;const k=t.dataset.todo;
   if(k==="vu")VUO=!VUO;else if(k==="ok"){vuSet();VUO=false}
-  else if(k==="escales"){const d=DAYS[1]||DAYS[0];enter();setDay(d.id);openDayEditor(d.id);return}
+  else if(k==="escales"){const d=DAYS[1]||DAYS[0];enter();VENU=true;setDay(d.id);openDayEditor(d.id);syncHist();return} /* « retour » ramène à l'accueil */
   else if(k==="inviter"){shareLink(crewLink(),"Rejoins l'équipage : "+VOYAGE.nom);return}
   else if(k==="photo"){openSkipper(false);cvVa("c:slides");return}
   else if(k==="quiz"){goCrewTab("jeu");return}
