@@ -2874,7 +2874,7 @@ const vraiAcces = async existe => {
   const lot = { set: r => W.push(r.p), delete: r => W.push(r.p), update: r => W.push(r.p), get: async r => snap(r), commit: async () => {} };
   const rien = async () => {}, u = { uid: 'moi', providerData: [{ providerId: 'google.com' }], getIdToken: rien, getIdTokenResult: async () => ({ claims: {} }) };
   const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
-    collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
+    collection: (_, p) => ({ p }), query: r => r, where: () => ({}), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
     writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
     getAuth: () => ({ currentUser: u, authStateReady: rien }), signOut: rien, signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, updateCurrentUser: rien, unlink: rien, accesVoyages: () => ({}),
     GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} static credentialFromResult() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
@@ -2905,10 +2905,10 @@ test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la 
   /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
   const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets.sort(), ['histoire', 'porte'], 'objet qui échappe à la lecture seule');
   /* la porte (#535) dit qui entre, elle n'écrit jamais dans la croisière : hors de la lecture seule, mais tenue à ses chemins */
-  assert.deepEqual(Object.keys(S.porte).sort(), ['bannis', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
+  assert.deepEqual(Object.keys(S.porte).sort(), ['attendus', 'bannis', 'designer', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
   for (const existe of [() => true, () => false]) { const { S, W } = await vraiAcces(existe); W.length = 0;
-    for (const [m, a] of [['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['remettre', ['x']], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
-    for (const p of W) assert.match(p, /^(portes\/croisiereessaicle1|comptes\/moi\/voyages\/croisiereessaicle1)(\/|$)/, 'la porte écrit hors de son dossier : ' + p); }
+    for (const [m, a] of [['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['designer', [{ a: 'camille@example.com', v: 'x', t: 'k' }]], ['remettre', ['x']], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
+    for (const p of W) assert.match(p, /^(portes\/croisiereessaicle1|comptes\/moi\/voyages\/croisiereessaicle1)(\/|$)|^attendus\/[0-9a-f]{64}_[0-9a-f]{64}$/, 'la porte écrit hors de son dossier : ' + p); }
   assert.deepEqual(Object.getOwnPropertyNames(S.histoire).sort(), ['enlever', 'etat', 'etatDe', 'lire', 'oter', 'poser', 'rev', 'suivre', 'vider'], 'S.histoire ne passe pas par la lecture seule : elle ne sert qu\'au passage');
   /* enlever : seulement des photos du carnet, juste avant de rouvrir (H10) ; etatDe ne fait que lire */
   { const { S, W } = await vraiAcces(() => true); W.length = 0; await S.histoire.etatDe('autrecroisiere1'); await assert.rejects(S.histoire.enlever([['prog', 'a']])); assert.deepEqual(W, []); await S.histoire.enlever([['carnet', 'a'], ['carnetp', 'b']]); assert.deepEqual(W, ['trips/croisiereessaicle1/carnet/a', 'trips/croisiereessaicle1/carnetp/b']); }
@@ -3218,4 +3218,15 @@ test('U3521 déjà dans tes équipages : une personne par adresse, sans celles q
 test('U3522 mail d’invitation : adresses en copie cachée, rien ne s’échappe du lien', () => {
   const u = C.voyMailto(['a@example.com', 'b+x@example.com'], 'Rejoins & viens', 'ligne\nhttps://x/#k=1&i=2');
   assert.equal(u, 'mailto:?bcc=a@example.com,b%2Bx@example.com&subject=Rejoins%20%26%20viens&body=ligne%0Ahttps%3A%2F%2Fx%2F%23k%3D1%26i%3D2');
+});
+
+test('U3541 entrer sans lien : la recette ne lit que les clés « rec_ », la vraie appli jamais ; fiche mal formée écartée', () => {
+  const L = [{ k: 'abc123', t: 'k', v: 'A', p: 'u' }, { k: 'rec_abc123', t: 'k', v: 'B' }, { k: '../x', t: 'k' }, { k: 'zz', t: 'autre' }, null];
+  assert.equal(JSON.stringify(C.attendusMiens(L, false).map(x => [x.cle, x.v])), JSON.stringify([['abc123', 'A']]));
+  assert.equal(JSON.stringify(C.attendusMiens(L, true).map(x => [x.cle, x.k])), JSON.stringify([['abc123', 'rec_abc123']]));
+  assert.equal(C.attendusMiens(undefined, false).length, 0);
+});
+test('U3542 désignations du skipper : cette croisière seulement, sans les entrés ni les retirés', () => {
+  const L = [{ k: 'a', a: 'z@x.com', n: 'Zoé' }, { k: 'a', a: 'dedans@x.com' }, { k: 'a', a: 'retire@x.com' }, { k: 'b', a: 'autre@x.com' }, { k: 'a', a: 'al@x.com', n: 'Al' }];
+  assert.equal(JSON.stringify(C.attendusRestants(L, 'a', [{ a: 'dedans@x.com' }], [{ a: 'retire@x.com' }]).map(x => x.a)), JSON.stringify(['al@x.com', 'z@x.com']));
 });

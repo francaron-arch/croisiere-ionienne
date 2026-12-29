@@ -163,10 +163,29 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
   return'<h3>Qui a accès</h3><p class="hint2">Entrés par ton lien. '+(L.length?"":"Personne pour l'instant.")+'</p><ul class="lst">'+
     L.map(m=>'<li><div class="tx"><b>'+esc(m.n||"Sans prénom")+'</b><span>'+esc(m.a)+'</span></div><button type="button" class="btn s sm" data-po="retirer" data-a-mel="'+esc(m.a)+'">Retirer</button></li>').join("")+'</ul>'+
     (PO.bannis&&PO.bannis.length?'<h3>Retirés</h3><ul class="lst">'+PO.bannis.map(x=>'<li><div class="tx"><span>'+esc(x.a||"")+'</span></div><button type="button" class="btn s sm" data-po="remettre" data-id="'+esc(x.id)+'">Remettre</button></li>').join("")+'</ul>':'')+
-    '<p>'+poBtn("envoyer","Envoyer le lien")+' '+poBtn("couper","Couper ce lien","s")+'</p>'+vyInvitBloc()}
+    '<p>'+poBtn("envoyer","Envoyer le lien")+' '+poBtn("couper","Couper ce lien","s")+'</p>'+poSansLienBloc()+vyInvitBloc()}
+/* ---------- désigner sans lien (#551) : la personne se connecte avec Google et embarque depuis « Mes voyages » ---------- */
+function poSansLienBloc(){if(PO.etat!=="on")return""; /* porte ouverte à tous : un retrait ne fermerait rien */
+  const L=attendusRestants(PO.att,(window.RECETTE?"rec_":"")+TK.replace(/^rec_/,""),PO.membres,PO.bannis);
+  return'<h3>Sans lien</h3><p class="hint2">Donne son adresse Google : la personne se connecte et trouve la croisière.</p>'+
+    (PO.attRefus?'<p class="alr" role="alert">La base refuse. Les règles Firebase sont-elles à jour ?</p>':"")+
+    (L.length?'<ul class="lst">'+L.map(x=>'<li><div class="tx"><b>'+esc(x.n||x.a)+'</b><span>'+(x.n?esc(x.a)+" · ":"")+'Attendu, pas encore entré</span></div><a class="btn s sm" href="'+esc(poPrevenir(x.a))+'">Prévenir</a><button type="button" class="btn s sm" data-po="oublier" data-a-mel="'+esc(x.a)+'">Retirer</button></li>').join("")+'</ul>':"")+
+    '<form class="addf" id="attF"><input name="m" type="email" autocomplete="off" placeholder="adresse@gmail.com" aria-label="Adresse Google" required><input name="n" maxlength="40" placeholder="Prénom (facultatif)" aria-label="Prénom"><button class="btn">Désigner</button></form>'}
+/* le message à envoyer : l'adresse de l'appli et le compte attendu, sans nom de croisière */
+const poPrevenir=a=>voyMailto([a],"Tu es attendu à bord","Ouvre "+location.origin+location.pathname+" et connecte-toi avec Google ("+a+"). Touche ensuite « Revoir un ancien voyage » : la croisière t'attend en tête de la liste.");
+let poEnvoi=false;
+async function poDesigner(a,n){const m=voyAdresse(a).a;if(!m){toast("Cette adresse n'a pas la bonne forme : rien n'est enregistré",5000);return false}
+  if(!navigator.onLine){toast("Il faut du réseau : rien n'est enregistré",5000);return false}
+  if((PO.bannis||[]).some(x=>x.a===m)&&!confirm("Tu avais retiré "+m+". La désigner de nouveau ?"))return false;
+  if(poEnvoi)return false;poEnvoi=true;let ok=false;
+  try{await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:CO?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
+  catch(e){console.warn("désigner",e);toast(e&&e.code==="permission-denied"?"La base refuse : rien n'est enregistré. Les règles Firebase sont-elles à jour ?":"Rien n'est enregistré : réessaie avec du réseau",6000)}
+  poEnvoi=false;return ok}
+$("crewP").addEventListener("submit",e=>{if(e.target.id!=="attF")return;e.preventDefault();poDesigner(e.target.elements.m.value,e.target.elements.n.value)});
 let poLit=false;
 async function porteLire(){if(poLit)return;poLit=true;
-  try{const[m,b]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
+  try{const[m,b,a]=await Promise.all([ST.porte.membres(),ST.porte.bannis(),
+      ST.porte.attendus().then(l=>{PO.attRefus=false;return l},e=>{PO.attRefus=!!e&&e.code==="permission-denied";return[]})]);PO.att=a;PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
   catch(e){console.warn("porte",e);if(!Array.isArray(PO.membres)){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
   PO.lu=Date.now();poLit=false;if(CT==="skipper")renderCrew()}
 async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);if(CT==="skipper")renderCrew(); /* le mail préparé porte le lien */toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
@@ -175,9 +194,9 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
   /* « Réessayer » allume aussi la porte, si les règles viennent d'être collées */
   if(a==="relire"){relis();porteDemarre().catch(x=>console.warn("porte",x))}
   else if(a==="envoyer")shareLink(crewLink(),"Rejoins l'équipage : "+VOYAGE.nom);
-  else if(a==="couper"){if(confirm("Couper ce lien ? Il ne fera plus entrer personne. Ceux qui sont déjà entrés restent."))poCouper().catch(rate)}
+  else if(a==="couper"){if(confirm("Couper ce lien ? Il ne fera plus entrer personne. Ceux qui sont déjà entrés restent, et les personnes désignées pourront encore entrer."))poCouper().catch(rate)}
   else if(a==="remettre")ST.porte.remettre(b.dataset.id).then(relis,rate);
-  else if(a==="retirer"){const mel=b.dataset.aMel;if(!confirm("Retirer "+mel+" ? Cette adresse ne pourra plus lire ni écrire. Ce qui est déjà sur son téléphone y reste."))return;
+  else if(a==="retirer"||a==="oublier"){const mel=b.dataset.aMel;if(!confirm("Retirer "+mel+" ? Cette adresse ne pourra plus "+(a==="oublier"?"entrer.":"lire ni écrire. Ce qui est déjà sur son téléphone y reste.")))return;
     ST.porte.retirer(mel).then(async()=>{if(confirm("Couper aussi le lien ? Sinon la personne peut revenir avec un autre compte Google."))
       await poCouper().catch(x=>{console.warn("porte",x);toast("Retiré, mais le lien n'est pas coupé : réessaie avec du réseau",6000)});relis()}).catch(rate)}});
 

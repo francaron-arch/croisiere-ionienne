@@ -734,7 +734,12 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3521 | Partager : les personnes déjà désignées ailleurs se cochent, rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2) | auto (voyages-e2e.js) |
 | U3521 | Déjà dans tes équipages : une personne par adresse, sans celles qui ont déjà accès, ni soi, ni les demandes en attente (3.5.2) | unit |
 | E3522 | Croisière à venir : dans « Qui a accès », cocher d'anciens équipiers prépare un mail avec le lien en copie cachée ; ceux déjà entrés ne sont pas proposés ; rien n'est écrit (3.5.2) | auto (voyages-e2e.js) |
+| E3541 | Sans lien : le skipper désigne une adresse, la voit « Attendu », la prévient puis la retire | auto (voyages-e2e.js) |
+| E3542 | Sans lien : la personne désignée voit « Tu es attendu à bord » et embarque | auto (voyages-e2e.js) |
+| E3631 | Donner un accès depuis la page des voyages : prénom et statut avant de cocher, croisière à venir en « Équipier » | auto (voyages-e2e.js) |
 | U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
+| U3541 | Entrer sans lien : désignations filtrées par côté (recette ou vraie appli), fiche mal formée écartée | unit |
+| U3542 | Désignations du skipper : cette croisière seulement, sans les entrés ni les retirés | unit |
 | E4830 | Statuts et « Qui a accès » : Invité proposé, aucune adresse montrée, invité sans ajout, passage en Équipier (#483) | auto (voyages-e2e.js) |
 | E5120 | Album Google Photos chiffré, ouvert par la personne désignée, hors ligne, ôté (#512) | auto (voyages-e2e.js) |
 | E4550 | Gabarit des voyages passés : retour nommé, Urgences, onglets Jours, Carte, Météo, Gérer (#455) | auto (voyages-e2e.js) |

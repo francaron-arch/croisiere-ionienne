@@ -58,6 +58,17 @@ export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
       if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
       const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
     const A=accesVoyages({db:db2,auth:auth2,rec:name==="recette",google,prete:()=>lue||!!auth2.currentUser}),co=A.connecter,deco=A.deconnecter;
+    /* « Embarquer » (#551) : la connexion des voyages passe à la croisière, pour entrer avec la même adresse sans
+       redemander Google. Jamais par-dessus un autre compte Google, ni sur un skipper par code (garde) : son identité
+       changerait. Rend {ok:true}, {autre: son adresse} ou {garde:true}. */
+    A.embarquer=async garde=>{const u=auth2.currentUser;if(!u)throw{code:"erreur"};
+      const app=getApps().find(a=>a.name===(name||"[DEFAULT]"))||initializeApp(cfg,name),a1=getAuth(app);
+      if(emu)try{connectAuthEmulator(a1,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}
+      await withTimeout(a1.authStateReady(),8000);const c=a1.currentUser;
+      if(c&&c.uid===u.uid)return{ok:true};
+      if(c&&c.providerData.some(p=>p.providerId==="google.com"))return{autre:c.email||"un autre compte"};
+      if(c&&garde)return{garde:true};
+      await updateCurrentUser(a1,u);return{ok:true}};
     /* un choix fait ici l'emporte : la reprise n'y revient pas */
     A.connecter=async(...x)=>{const r=await co.apply(A,x);note(AUTO,null);note(SORTI,null);return r};
     A.deconnecter=async(...x)=>{note(SORTI,"1");note(AUTO,null);return deco.apply(A,x)};return A})().catch(()=>{delete OUVERTS[nom];throw{code:"erreur"}}))}

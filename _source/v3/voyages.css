@@ -185,3 +185,7 @@ a.btn.vybc{display:flex;align-items:center;justify-content:center;min-height:44p
 #invMail{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 /* les deux statuts dépliés sous la personne (#564) */
 .vyacc li.vystm{display:block;border:2px solid var(--line);border-radius:14px;padding:4px 12px 10px;margin:6px 0}
+/* « Tu es attendu à bord » (#551), en tête de « Mes voyages » */
+.vyatt{border:2px solid var(--acc,#e8743b);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.vyatt p{margin:0 0 2px}.vyatt b{display:block;font-size:1.15em;margin-bottom:10px}.vyatt .btn{width:100%}
+.vydonner{width:100%;margin:0 0 10px}
