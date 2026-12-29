@@ -144,4 +144,4 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
 addEventListener("online",()=>{if(PO.prete)porteDemarre().catch(e=>console.warn("porte",e))});
 /* première ouverture tout de suite ; la suite dès que la base répond */
 if(porteNeuf()){if(SS.get("ion27:porte-attente")){SS.set("ion27:porte-attente",null);poMontre("p3");poAttend()}else poMontre("p1")}
-{const t=setInterval(()=>{if(!ST)return;clearInterval(t);PO.prete=true;if(PO.vue==="p3")poMontre("p3");porteDemarre().catch(e=>console.warn("porte",e)).finally(()=>{if(PO.attente)poAttend(false)})},200)}
+{const t=setInterval(()=>{if(!ST)return;clearInterval(t);PO.prete=true;if(PO.vue==="p3")poMontre("p3");porteDemarre().catch(e=>console.warn("porte",e)).finally(()=>{if(PO.attente&&!PO.occupe)poAttend(false)})},200)} /* un toucher en cours efface lui-même son attente */

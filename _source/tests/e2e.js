@@ -322,7 +322,8 @@ T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de 
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.lent = 3000; localStorage.setItem('ion27db:demo', JSON.stringify(d)); localStorage.setItem('ion27:gg', '1'); sessionStorage.setItem('ion27:porte-attente', '1'); });
   await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok(await p.$eval('#porte [data-po="google"]', b => b.disabled && /Connexion en cours/.test(b.textContent)), 'après rechargement, attente effacée : ' + await txt(p, '#porte'));
-  await sleep(5000); ok(!(await poOuverte(p)), 'pas entré après le rechargement'); return p;
+  await sleep(5000); ok(!(await poOuverte(p)), 'pas entré après le rechargement');
+  return p;
 });
 T('E5352', 'Entrée par le lien (#535) : lien coupé, puis adresse retirée : message clair, rien n\'est inscrit', async () => {
   const p = await page(); await porteOuvre(p, { porte: 'on', code: 'neuf' });
