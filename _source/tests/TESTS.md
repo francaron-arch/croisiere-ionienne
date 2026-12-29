@@ -175,6 +175,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
 | U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
+| U2240 | Genre d'avant une escale : retenu, gardé, vidé, filtré ; même liste que les boutons (#224) | unit |
 | U5110 | Anciens voyages : points douteux signalés ; un geste sur les points cochés ne touche pas les autres (#511) | unit |
 | U5111 | Anciens voyages : seules les alertes des points vraiment changés sont levées (#511) | unit |
 | U5120 | Album : lien Google Photos seul accepté, chiffré avec une clé par voyage (#512) | unit |
@@ -398,6 +399,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
 | E2400 | À la manœuvre : on pilote les deux moteurs, on touche, on recommence, on réussit ; petit écran (#240) | auto |
+| E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
 | E3320 | Liste : le skipper range les idées d’un jour avec les flèches, l’ordre reste, rien pour un équipier (#332) | auto |
 | E4950 | Grand écran (ordinateur, tablette) : accueil et barre centrés ; le téléphone ne change pas (#495) | auto |
 | E5100 | La même barre en bas partout : écran ouvert surligné, boutons en double partis, « Plus » par-dessus, saisie commencée protégée, libellés entiers à 320 (#510) | auto |

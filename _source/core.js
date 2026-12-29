@@ -126,7 +126,9 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
+const GENRES_IDEE=["mouillage","plage","resto","bar","rando","visite","autre"]; /* les clés d'ICAT (ext/phases.js), vérifiées par U2240 */
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,catAvant,...i})=>({...i,
+  ...(STOP_T.includes(i.stop)&&GENRES_IDEE.includes(catAvant)?{catAvant}:{}), /* #224 : le genre d'avant l'escale */t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(sansDouble(i.url)),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
@@ -915,6 +917,14 @@ function familleIdee(i){const s=i&&i.stop,c=i&&i.cat;
   return g==="resto"||g==="bar"?"manger":g==="plage"?"baigner":g==="rando"||g==="visite"||g==="vue"||g==="terre"?"marcher":g==="mouillage"?"bateau":"autres"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
+/* Le genre d'avant l'escale (#224), à part de « cat » : une escale redevenue simple idée le retrouve.
+   stop et choisi : ce que dit le formulaire ; base : l'idée enregistrée, null pour une neuve. Rend la valeur à écrire
+   dans « catAvant », ou undefined pour ne rien écrire (la base refuse undefined : on n'envoie alors pas le champ).
+   Une idée qui devient escale le retient ; d'une escale à l'autre il ne bouge pas ; redevenue idée, il est vidé.
+   Une idée née escale ne le retient que si un genre a été choisi ou trouvé (« autre » est la case par défaut). */
+function genreGarde(stop,choisi,base){if(!stop)return base&&base.catAvant?"":undefined;
+  if(base)return base.stop?undefined:choisi||"autre";
+  return choisi&&choisi!=="autre"?choisi:undefined}
 
 /* ---------- lieu trouvé, saisie déjà commencée (#327) ---------- */
 /* b : l'idée mise de côté pendant la recherche ; lieu : ce que le résultat propose (note, lien, photo).

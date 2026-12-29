@@ -5529,6 +5529,20 @@ T('E2400', 'À la manœuvre : les deux moteurs pilotent le bateau ; choc dit, «
   await va('quit'); ok(await has(p, '#crB [data-man="go"]') && !(await has(p, '#manB')), 'retour au jeu');
   return p;
 });
+T('E2240', 'Idée « Resto » devenue escale (port, puis nuit) puis redevenue simple idée : « Resto » est toujours coché (#224)', async () => {
+  const p = await page(); const db = DBE(); db.ideas = { r: { t: 'Taverne', cat: 'resto', la: 38.63, lo: 20.78, by: 'lea', at: J } };
+  await open(p, { me: 'lea', db, query: '?local&phase=prep' }); await enter(p);
+  const edite = async () => { await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"][data-id="r"]'); await sleep(600); await p.click('#shB [data-a="editIdea"]'); await sleep(600); };
+  const passe = async stop => { await edite(); await p.$eval('#ideaF [name="stop"][value="' + stop + '"]', e => e.click()); await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(900); await p.click('#shX'); await sleep(500); };
+  const idee = async () => (await DB(p)).ideas.r;
+  await passe('port'); let i = await idee(); ok(i.stop === 'port' && i.cat === 'autre' && i.catAvant === 'resto', 'au port : ' + JSON.stringify(i));
+  await passe('nuit'); i = await idee(); ok(i.cat === 'mouillage' && i.catAvant === 'resto', 'la nuit : ' + JSON.stringify(i));
+  await edite(); await p.$eval('#ideaF [name="stop"][value=""]', e => e.click()); await sleep(200);
+  ok(await p.$eval('#ideaF [name="cat"][value="resto"]', e => e.checked), '« Resto » n\'est pas coché au retour');
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(900);
+  i = await idee(); ok(i.stop === '' && i.cat === 'resto' && i.catAvant === '', 'redevenue idée : ' + JSON.stringify(i));
+  return p;
+});
 T('E3320', 'Liste : le skipper range les idées d\'un jour avec les flèches, l\'ordre reste ; un équipier n\'a pas de flèches (#332)', async () => {
   const db = () => ({ ...DBE(), crew: CREW, ideas: { i1: { t: 'Plage', cat: 'plage', day: 'mar', at: 1, likes: {} }, i2: { t: 'Taverne', cat: 'resto', day: 'mar', at: 2, likes: {} } } });
   const p = await page(); await open(p, { me: 'fran', sk: true, db: db() }); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -3031,6 +3031,23 @@ test('U5420 (#542) carte « Météo » : chaque trajet a le niveau de son jour, 
   const R = VF.voyTraitsVent(T, { a: { meteo: { vent: 18, ventDe: 'NO' } }, b: {}, c: { meteo: { vent: 8 } } });
   assert.deepEqual(plain(R.map(t => [t.niv, t.cap])), [[3, null], [3, 315], [0, null], [1, null]]);
   assert.ok(R.every(t => t.vent) && !('niv' in T[0]), 'les trajets d\'origine ne changent pas');
+});
+
+test('U2240 (#224) le genre d\'avant l\'escale : retenu, gardé d\'escale en escale, vidé au retour ; filtré', () => {
+  assert.equal(C.genreGarde('port', 'resto', { stop: '' }), 'resto');
+  assert.equal(C.genreGarde('nuit', 'autre', { stop: '' }), 'autre');
+  assert.equal(C.genreGarde('nuit', 'mouillage', { stop: 'port', catAvant: 'resto' }), undefined);
+  assert.equal(C.genreGarde('', 'resto', { stop: 'nuit', catAvant: 'resto' }), '');
+  assert.equal(C.genreGarde('', 'resto', { stop: '' }), undefined);
+  assert.equal(C.genreGarde('port', 'resto', null), 'resto');
+  assert.equal(C.genreGarde('nuit', 'autre', null), undefined);
+  assert.equal(C.genreGarde('', 'bar', null), undefined);
+  const net = (stop, catAvant) => C.cleanIdeas([{ id: 'a', t: 'x', stop, catAvant }])[0].catAvant;
+  assert.deepEqual([net('port', 'resto'), net('', 'resto'), net('port', 'xx'), net('port', { a: 1 }), net('port', '')], ['resto', undefined, undefined, undefined, undefined]);
+  /* la liste des genres est celle des boutons */
+  const icat = /const ICAT=\{(.*)\};/.exec(fs.readFileSync(path.join(__dirname, '..', 'ext', 'phases.js'), 'utf8'))[1];
+  const cles = [...icat.matchAll(/([a-z]+):\[/g)].map(m => m[1]);
+  assert.ok(cles.every(k => C.cleanIdeas([{ id: 'a', t: 'x', stop: 'nuit', catAvant: k }])[0].catAvant === k) && cles.length === 7, cles.join());
 });
 
 test('U4830 (#483) qui a accès : prénoms et statuts, jamais d\'adresse ; sans statut, équipier', () => {
