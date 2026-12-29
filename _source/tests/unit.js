@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
+  ';Object.assign(globalThis,{mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -3218,4 +3218,55 @@ test('U3521 déjà dans tes équipages : une personne par adresse, sans celles q
 test('U3522 mail d’invitation : adresses en copie cachée, rien ne s’échappe du lien', () => {
   const u = C.voyMailto(['a@example.com', 'b+x@example.com'], 'Rejoins & viens', 'ligne\nhttps://x/#k=1&i=2');
   assert.equal(u, 'mailto:?bcc=a@example.com,b%2Bx@example.com&subject=Rejoins%20%26%20viens&body=ligne%0Ahttps%3A%2F%2Fx%2F%23k%3D1%26i%3D2');
+});
+
+/* ---------- météo à emporter (#570) ---------- */
+const mtRep = (kn, mer) => { const t = Array.from({ length: 48 }, (_, i) => (i < 24 ? '2026-12-29T' : '2026-12-30T') + String(i % 24).padStart(2, '0') + ':00');
+  return [{ hourly: { time: t, wind_speed_10m: t.map((_, i) => i === 13 ? kn + 9 : kn), wind_gusts_10m: t.map(() => kn + 5), wind_direction_10m: t.map((_, i) => i === 13 ? 270 : 315), temperature_2m: t.map(() => 20), weather_code: t.map((_, i) => i === 14 ? 61 : 1) } },
+    mer === null ? null : { hourly: { time: t, wave_height: t.map(() => mer) } }]; };
+const MT_LIEU = { id: 'a', nom: 'Anse', la: 38.7, lo: 20.7, jour: '2026-12-29' };
+test('U5701 lieux à télécharger : un par lieu, jamais les jours passés, les jours couverts d’abord, le reste nommé', () => {
+  const l = (id, jour) => ({ id, nom: id, la: 1, lo: 2, jour });
+  const r = C.mtChoisit([l('vieux', '2026-12-01'), l('loin', '2027-01-20'), l('pres', '2026-12-30'), l('pres', '2026-12-29'), l('sans', ''), { id: 'x', la: NaN, lo: 1 }], '2026-12-29', 2);
+  assert.deepEqual(plain(r.pris.map(x => x.id + x.jour)), ['pres2026-12-29', 'loin2027-01-20']);
+  assert.deepEqual(plain(r.laisses.map(x => x.id)), ['sans']);
+});
+test('U5702 tranches de 3 h : la pointe d’une heure reste, avec sa direction et le pire ciel', () => {
+  const [a, m] = mtRep(10, 0.5), p = C.mtPrevision([MT_LIEU], a, m, 1000, 'Europe/Athens');
+  assert.deepEqual(plain(p.l[0].j['2026-12-29'][4]), [19, 15, 270, 0.5, 20, 61]);
+  assert.equal(p.l[0].j['2026-12-29'].length, 8);
+});
+test('U5703 tout ou rien ; mer absente jamais comptée pour zéro', () => {
+  const [a] = mtRep(10, null);
+  assert.equal(C.mtPrevision([MT_LIEU, { ...MT_LIEU, id: 'b' }], [a, { hourly: { time: [] } }], null, 1, 'UTC'), null);
+  assert.equal(C.mtPrevision([MT_LIEU, { ...MT_LIEU, id: 'b' }], a, null, 1, 'UTC'), null);
+  const p = C.mtPrevision([MT_LIEU], a, null, 1, 'UTC');
+  assert.equal(p.l[0].j['2026-12-29'][0][3], null); assert.deepEqual(plain(C.mtSansMer(p)), ['Anse']); assert.equal(C.mtJusqua(p, 3), ''); assert.equal(C.mtJusqua(p, 0), '2026-12-30');
+});
+test('U5704 relecture : format inconnu refusé, valeurs hors bornes écartées', () => {
+  assert.equal(C.mtValide({ f: 9, t: 1, fuseau: 'UTC', l: [] }), null); assert.equal(C.mtValide(null), null);
+  const p = C.mtValide({ f: 1, t: 1, fuseau: 'UTC', l: [{ id: 'a', nom: 'x', j: { '2026-12-29': [[999, 'a', 10, null, 1, 2]], '<b>': [] } }] });
+  assert.deepEqual(plain(Object.keys(p.l[0].j)), ['2026-12-29']); assert.deepEqual(plain(p.l[0].j['2026-12-29'][0]), [null, null, 10, null, 1, 2]);
+});
+test('U5705 une prévision gardée par demi-journée au fuseau du voyage, 5 au plus', () => {
+  const p = iso => ({ f: 1, t: Date.parse(iso), fuseau: 'Europe/Athens', l: [] });
+  let L = [];
+  for (let i = 1; i <= 7; i++) L = C.mtGarde(L, p('2026-12-0' + i + 'T06:00Z'));
+  assert.equal(L.length, 5); assert.equal(C.mtIci(L[0].t, 'Europe/Athens').date, '2026-12-07');
+  L = C.mtGarde(L, p('2026-12-07T07:00Z')); assert.equal(L.length, 5); assert.equal(L[0].t, Date.parse('2026-12-07T07:00Z'));
+  L = C.mtGarde(L, p('2026-12-07T15:00Z')); assert.equal(L[1].t, Date.parse('2026-12-07T07:00Z'));
+});
+test('U5706 après-midi, nuit et demain à l’heure du voyage ; le plus fort de la période', () => {
+  const [a, m] = mtRep(10, 0.5), l = C.mtPrevision([MT_LIEU], a, m, 1, 'Europe/Athens').l[0];
+  const M = C.mtMoments(Date.parse('2026-12-29T08:00Z'), 'Europe/Athens');
+  assert.deepEqual(plain(M.map(x => x.nom)), ['Cet après-midi', 'Cette nuit (21 h – 9 h)', 'Demain']);
+  assert.deepEqual(plain(C.mtPeriode(l, M[0].tranches)), { kn: 19, dir: 270, rafales: 15, vague: 0.5 });
+  assert.equal(C.mtMoments(Date.parse('2026-12-29T17:00Z'), 'Europe/Athens')[0].nom, 'Cette nuit (21 h – 9 h)');
+  assert.deepEqual(plain(C.mtMoments(Date.parse('2026-12-29T01:00Z'), 'Europe/Athens')[1].tranches), [['2026-12-29', 0], ['2026-12-29', 1], ['2026-12-29', 2]]);
+  assert.equal(C.mtPeriode(l, [['2027-01-09', 0]]), null);
+  assert.equal(C.mtDes('2027-01-07'), '2027-01-01'); assert.equal(C.mtMot(8), 'faible'); assert.equal(C.mtMot(24), 'fort');
+});
+test('U5707 grille de la carte : 80 points au plus, même pour un grand tour', () => {
+  const g = C.mtGrille([{ la: 41.4, lo: 8.6 }, { la: 43.0, lo: 9.5 }]);
+  assert.ok(g.pts.length <= 80 && g.pts.length > 20, String(g.pts.length)); assert.equal(C.mtGrille([]), null);
 });

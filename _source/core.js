@@ -1126,3 +1126,89 @@ function manFin(s){const C=manCoins(s);
   if(C.some(([x,y])=>x<0||x>100||y<0))return"large";
   const droit=Math.min(s.h,360-s.h)<12;
   return droit&&Math.abs(s.x-50)<6&&bas>=124&&!s.l&&!s.r&&Math.abs(s.v)<1.5?"ok":""}
+
+/* ---------- météo à emporter (#570) ----------
+   Fonctions pures. Un lieu : {id, nom, la, lo, jour : « AAAA-MM-JJ » ou ""}. Une prévision gardée :
+   {f : format, t : reçue le (ms), fuseau, l : [{id, nom, p : position, j : {date : 8 tranches de 3 h}}]}.
+   Une tranche : [vent, rafales, direction, vagues, température, ciel] ; null = le service ne l'a pas dit. */
+const MT_FORMAT=1,MT_MAX_LIEUX=40,MT_MAX_GARDEES=5,MT_JOURS=7;
+const mtPos=(la,lo)=>(+la).toFixed(3)+","+(+lo).toFixed(3);
+const mtPlus=(date,n)=>new Date(Date.parse(date+"T12:00Z")+n*864e5).toISOString().slice(0,10);
+/* date et heure « au lieu du voyage » : la réponse du service est dans ce fuseau, pas dans celui du téléphone */
+function mtIci(t,fuseau){let p;try{p=new Intl.DateTimeFormat("en-CA",{timeZone:fuseau,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t))}
+  catch(_){return mtIci(t,"UTC")}
+  const v=k=>(p.find(x=>x.type===k)||{}).value;return{date:v("year")+"-"+v("month")+"-"+v("day"),heure:+v("hour")%24}}
+/* Les lieux à télécharger : un par identifiant, les jours couverts d'abord, puis la suite, jamais les jours passés ;
+   40 au plus, et les autres sont rendus pour être nommés à l'écran. */
+function mtChoisit(lieux,auj,max){const fin=mtPlus(auj,MT_JOURS-1),rang=x=>!x.jour?2:x.jour<auj?3:x.jour<=fin?0:1,vus=new Map();
+  for(const x of lieux){if(!x||typeof x.id!=="string"||!isFinite(x.la)||!isFinite(x.lo))continue;
+    const d=vus.get(x.id);if(!d||rang(x)<rang(d)||(rang(x)===rang(d)&&x.jour<d.jour))vus.set(x.id,x)}
+  const L=[...vus.values()].filter(x=>rang(x)<3).sort((a,b)=>rang(a)-rang(b)||String(a.jour).localeCompare(String(b.jour))),n=max||MT_MAX_LIEUX;
+  return{pris:L.slice(0,n),laisses:L.slice(n)}}
+const mtNombre=(v,min,max)=>typeof v==="number"&&isFinite(v)&&v>=min&&v<=max?v:null;
+/* Heures « AAAA-MM-JJTHH:00 » → jours de 8 tranches. Vent, rafales et vagues : le plus fort de la tranche, pour qu'une
+   pointe d'une heure ne disparaisse pas ; la direction est celle de l'heure du vent le plus fort ; ciel : le pire code. */
+function mtTranches(a,m){const J={},H=a&&a.hourly,M=m&&m.hourly,mer=new Map();if(!H||!Array.isArray(H.time))return J;
+  if(M&&Array.isArray(M.time)&&Array.isArray(M.wave_height))M.time.forEach((t,i)=>mer.set(t,M.wave_height[i]));
+  const de=(k,i)=>Array.isArray(H[k])?H[k][i]:null,haut=(x,y)=>y===null?x:x===null||y>x?y:x;
+  H.time.slice(0,24*16).forEach((t,i)=>{if(typeof t!=="string"||!/^\d{4}-\d\d-\d\dT\d\d/.test(t))return;const d=t.slice(0,10),s=Math.floor(+t.slice(11,13)/3);if(!(s>=0&&s<8))return;
+    const jour=J[d]||(J[d]=[null,null,null,null,null,null,null,null]),x=jour[s]||(jour[s]=[null,null,null,null,null,null]);
+    const v=mtNombre(de("wind_speed_10m",i),0,250),g=mtNombre(de("wind_gusts_10m",i),0,300),dir=mtNombre(de("wind_direction_10m",i),0,360);
+    if(v!==null&&(x[0]===null||Math.round(v)>x[0])){x[0]=Math.round(v);x[2]=dir===null?null:Math.round(dir)}
+    x[1]=haut(x[1],g===null?null:Math.round(g));
+    const w=mtNombre(mer.get(t),0,40);x[3]=haut(x[3],w===null?null:Math.round(w*10)/10);
+    const te=mtNombre(de("temperature_2m",i),-60,60);x[4]=haut(x[4],te===null?null:Math.round(te));
+    const c=mtNombre(de("weather_code",i),0,99);x[5]=haut(x[5],c)});
+  return J}
+/* Réponses du service (un objet pour un seul lieu, une liste pour plusieurs) → la prévision à garder.
+   Rend null si le vent manque pour un seul lieu : c'est tout ou rien. */
+function mtPrevision(lieux,a,m,t,fuseau){const A=Array.isArray(a)?a:[a],M=Array.isArray(m)?m:m?[m]:[];if(A.length!==lieux.length)return null;
+  const l=lieux.map((o,i)=>({id:o.id,nom:String(o.nom||"").slice(0,120),p:mtPos(o.la,o.lo),j:mtTranches(A[i],M[i])}));
+  if(l.some(x=>!Object.values(x.j).some(j=>j.some(s=>s&&s[0]!==null))))return null;
+  return{f:MT_FORMAT,t,fuseau,l}}
+/* à la relecture : un format inconnu ou abîmé ne vaut rien, et chaque valeur repasse par les bornes */
+function mtValide(p){if(!p||p.f!==MT_FORMAT||!(p.t>0)||typeof p.fuseau!=="string"||!Array.isArray(p.l))return null;
+  const bornes=[[0,250],[0,300],[0,360],[0,40],[-60,60],[0,99]],l=[];
+  for(const x of p.l.slice(0,MT_MAX_LIEUX)){if(!x||typeof x.id!=="string"||!x.j||typeof x.j!=="object")continue;const j={};
+    for(const d of Object.keys(x.j).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).slice(0,16)){if(!Array.isArray(x.j[d]))continue;
+      j[d]=Array.from({length:8},(_,i)=>{const s=x.j[d][i];return Array.isArray(s)?bornes.map(([a,b],k)=>mtNombre(s[k],a,b)):null})}
+    l.push({id:x.id,nom:String(x.nom||"").slice(0,120),p:String(x.p||""),j})}
+  return{f:MT_FORMAT,t:p.t,fuseau:p.fuseau.slice(0,40),l}}
+/* une prévision gardée par demi-journée (la dernière remplace), la plus récente d'abord, 5 au plus */
+const mtDemi=p=>{const x=mtIci(p.t,p.fuseau);return x.date+(x.heure<12?"m":"s")};
+function mtGarde(L,p){return[p].concat((L||[]).filter(x=>mtDemi(x)!==mtDemi(p))).sort((a,b)=>b.t-a.t).slice(0,MT_MAX_GARDEES)}
+/* jusqu'à quel jour va le vent (k = 0) ou la mer (k = 3), et les lieux sans mer */
+function mtJusqua(p,k){const fins=p.l.map(x=>Object.keys(x.j).filter(d=>x.j[d].some(s=>s&&s[k]!==null)).sort().pop()).filter(Boolean);return fins.sort()[0]||""}
+const mtSansMer=p=>p.l.filter(x=>!Object.values(x.j).some(j=>j.some(s=>s&&s[3]!==null))).map(x=>x.nom);
+/* le plus fort sur des tranches [date, numéro] : vent, sa direction, rafales, vagues ; null s'il n'y a pas de vent */
+function mtPeriode(lieu,tranches){let r=null,g=null,w=null;
+  for(const[d,i]of tranches){const s=lieu&&lieu.j[d]&&lieu.j[d][i];if(!s)continue;
+    if(s[0]!==null&&(!r||s[0]>r.kn))r={kn:s[0],dir:s[2]};
+    if(s[1]!==null&&(g===null||s[1]>g))g=s[1];if(s[3]!==null&&(w===null||s[3]>w))w=s[3]}
+  return r?{kn:r.kn,dir:r.dir,rafales:g,vague:w}:null}
+/* Les trois réponses de la page : cet après-midi (12 h à 18 h), la nuit (21 h à 9 h), demain (6 h à 21 h). Le soir,
+   l'après-midi est passé ; au petit matin, « cette nuit » est celle qui finit. */
+function mtMoments(now,fuseau){const{date,heure}=mtIci(now,fuseau),demain=mtPlus(date,1),s=(d,a,b)=>Array.from({length:b-a},(_,i)=>[d,a+i]),R=[];
+  if(heure<18)R.push({nom:"Cet après-midi",tranches:s(date,4,6)});
+  R.push({nom:"Cette nuit (21 h – 9 h)",tranches:heure<9?s(date,0,3):s(date,7,8).concat(s(demain,0,3))});
+  R.push({nom:"Demain",tranches:s(demain,2,7)});return R}
+/* le mot à côté du chiffre */
+const mtMot=kn=>kn<11?"faible":kn<17?"modéré":kn<22?"soutenu":kn<34?"fort":"très fort";
+/* un jour au-delà de la prévision : à partir de quand le regarder */
+const mtDes=date=>mtPlus(date,1-MT_JOURS);
+/* les positions à demander, par paquets ; dec : 3 décimales, 2 pour un voyage passé */
+function mtQuery(lieux,fuseau,dec){return"latitude="+lieux.map(o=>(+o.la).toFixed(dec)).join(",")+"&longitude="+lieux.map(o=>(+o.lo).toFixed(dec)).join(",")+"&timezone="+encodeURIComponent(fuseau)+"&forecast_days="+MT_JOURS}
+/* grille de la carte du vent : rectangle des lieux plus une marge, pas d'au moins 0,2°, 80 points au plus */
+function mtGrille(lieux){const L=lieux.filter(o=>isFinite(o.la)&&isFinite(o.lo));if(!L.length)return null;
+  const la=L.map(o=>+o.la),lo=L.map(o=>+o.lo),s=Math.min(...la)-.25,n=Math.max(...la)+.25,o=Math.min(...lo)-.3,e=Math.max(...lo)+.3;
+  let pas=.2;const nb=x=>Math.floor((x.n-x.s)/x.pas+1)*Math.floor((x.e-x.o)/x.pas+1);while(nb({s,n,o,e,pas})>80&&pas<5)pas+=.05;
+  const pts=[];for(let y=s;y<=n+1e-9;y+=pas)for(let x=o;x<=e+1e-9;x+=pas)pts.push({la:Math.round(y*100)/100,lo:Math.round(x*100)/100});
+  return{s,n,o,e,pts}}
+/* La carte du vent : des points en grille, pour chaque date 8 tranches de [vent, direction] par point, au plus fort */
+function mtCarte(pts,a,t,fuseau){const A=Array.isArray(a)?a:[a];if(!pts.length||A.length!==pts.length)return null;const T=A.map(x=>mtTranches(x,null)),j={};
+  for(const d of Object.keys(T[0]))j[d]=Array.from({length:8},(_,i)=>T.map(x=>{const s=x[d]&&x[d][i];return s&&s[0]!==null?[s[0],s[2]]:null}));
+  return Object.keys(j).length?{f:MT_FORMAT,t,fuseau,pts:pts.map(o=>[o.la,o.lo]),j}:null}
+function mtCarteValide(c){if(!c||c.f!==MT_FORMAT||!(c.t>0)||typeof c.fuseau!=="string"||!Array.isArray(c.pts)||!c.pts.length||c.pts.length>100||!c.j)return null;
+  const pts=c.pts.map(p=>[mtNombre(p&&p[0],-90,90),mtNombre(p&&p[1],-180,180)]);if(pts.some(p=>p[0]===null||p[1]===null))return null;const j={};
+  for(const d of Object.keys(c.j).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).slice(0,16))j[d]=Array.from({length:8},(_,i)=>pts.map((_,k)=>{const s=c.j[d]&&c.j[d][i]&&c.j[d][i][k],v=s?mtNombre(s[0],0,250):null;return v===null?null:[v,mtNombre(s[1],0,360)]}));
+  return{f:MT_FORMAT,t:c.t,fuseau:c.fuseau.slice(0,40),pts,j}}

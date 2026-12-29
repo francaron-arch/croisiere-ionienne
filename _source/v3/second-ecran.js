@@ -73,6 +73,7 @@ function coVa(id){const v=coAVenir().find(x=>x.id===id);if(!v)return;if(v.ici){i
 function coRetire(o){const x=coListe().find(y=>y.q===o.q&&y.k===o.k);if(!x)return;
   if(!confirm("Retirer « "+(x.f?x.f.nom:"ce voyage")+" » de ce téléphone ? Rien n'est effacé en base, mais tes badges et tes coches du sac de ce voyage, gardés ici seulement, partent aussi. Il faudra son lien pour le rouvrir"+(LS.get("ion27:sk:"+x.k)==="1"?" : partage-le d'abord avec toi-même.":".")))return;
   coRange(coListe().filter(y=>coId(y)!==coId(x)));
+  emportOte(x.k); /* la météo emportée de ce voyage (#570), qui n'est pas une note */
   ["ion27:cv:"+tripPath(x.k,!!window.RECETTE),"ion27:cvp:"+x.k].forEach(c=>["",":av",":es",":ko",":non"].forEach(s=>LS.set(c+s,null)));
   /* tout ce que ce téléphone gardait de lui porte sa clé à la fin du nom : code, prénom, dernier programme, vitrine, badges,
      sac. En recette, les noms commencent par « rec: », ajouté tout seul par la page. Restent : une remarque ou une correction de souvenir pas

@@ -42,7 +42,7 @@ function coResumeDe(c,voy){const V=c.voyage,b=c.stops.find(s=>s.id===V.roles.bas
    telles quelles pour le voyage qui les a écrites (« a ») ; tout autre voyage a les siennes. Rien n'est copié ni effacé :
    une version d'avant retrouve tout. id : clé du voyage ouvert ; vide pour un visiteur de l'Ionienne ou avant toute
    invitation : les notes d'origine. second : jamais les notes d'origine, même si personne ne les a encore prises. */
-function coNote(nom,a,id,second){return/^ion27:(brevet|brevetof|sac|props)$/.test(nom)&&id&&(second||(a&&a!==id))?nom+":"+id:nom}
+function coNote(nom,a,id,second){return/^ion27:(brevet|brevetof|sac|props|met:[\w-]+)$/.test(nom)&&id&&(second||(a&&a!==id))?nom+":"+id:nom}
 
 const COL={lit:k=>{try{return localStorage.getItem(k)}catch(_){return null}},pose:(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(_){/* stockage refusé */}},
   fen:()=>{try{return sessionStorage.getItem("ion27:ici")}catch(_){return null}},poseFen:v=>{try{sessionStorage.setItem("ion27:ici",v)}catch(_){/* stockage refusé */}}};

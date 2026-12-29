@@ -987,3 +987,26 @@ html.dansV:not(.hiF):has(#rubP.on,#crewP.on,#infoP.on):not(:has(#sheet.on,#usP.o
   /* « Urgences » en bas du menu général, partout sauf sur la page des urgences */
   html.navG body:not(:has(#sheet.on,#infoP.on #urgP.on)) #urgTop,html.navG:has(body) #splash:not(.off)~#urgTop{display:block;left:8px;right:auto;top:auto;bottom:10px;width:88px;padding:9px 4px;font-size:12.5px;z-index:70!important}
 }
+
+/* ---------- météo à emporter (#570) ---------- */
+.mtc{background:var(--panel);border-radius:14px;padding:10px 12px;margin:8px 0}
+.mtc h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 4px}
+.mtc p{margin:2px 0}.mtc .btn{display:block;width:100%;margin-top:8px}
+.mtbig{font-size:18px;font-weight:800}
+.mtkn{display:inline-block;border-radius:9px;padding:1px 9px;color:#08212f;font-weight:900}
+.mtavant{font-size:13px;color:var(--muted)}
+.mtvieux{opacity:.55}
+.mtage{margin:4px 0}
+.mtj{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer;min-height:44px}
+.mtj span:last-child{text-align:right}.mtj b{display:inline-block}.mtj b::first-letter{text-transform:uppercase}
+.mtloin{color:var(--muted)}
+.mtgardees summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+.mtgardees .btn{display:block;width:100%;margin:6px 0}
+.mtgardees .btn[aria-current]{border:2px solid var(--navy)}
+.mtcarte svg{display:block;width:100%;height:auto;background:var(--sea);border-radius:12px;margin:8px 0}
+.mtcarte path.terre{fill:var(--land);stroke:var(--coast);stroke-width:1;vector-effect:non-scaling-stroke}
+.mtcarte text{font:800 11px system-ui,sans-serif;fill:#08212f}
+.mtcarte .fleche{fill:var(--ink)}
+.mtheure{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mtheure .btn{display:inline-block;width:auto;margin:0;min-height:44px}
+.mtheure b{text-align:center}.mtheure b::first-letter{text-transform:uppercase}
