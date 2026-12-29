@@ -401,6 +401,11 @@ function attendusRestants(L,k,membres,bannis){const dedans=new Set((membres||[])
 function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
+/* Lien des proches (3.6) : « #x=vues/<v> », ou « vues:<v> » tel que le téléphone le garde. Rend <v>, sinon "". Un lien
+   de recette (« rec- ») ne s'ouvre jamais dans la vraie appli. */
+function vueLien(t,rec){const m=/(?:[#&]x=vues(?:\/|%2F)|^vues:)((?:rec-)?[a-z0-9]{24})(?![a-z0-9-])/.exec(String(t||""));return m&&(rec||!/^rec-/.test(m[1]))?m[1]:""}
+/* Le lien des proches en service : le plus récent qui n'est pas coupé. L : [{v, etat, at}] */
+function prochesCourant(L){return(Array.isArray(L)?L:[]).filter(x=>x&&x.etat!=="off").sort((a,b)=>(b.at||0)-(a.at||0))[0]||null}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
    seulement si le serveur a répondu pour tous les dossiers attendus, tous vides, et qu'il n'y a pas de propriétaire.
    Jamais pour un skipper : il peut préparer un voyage neuf. n : fiches par dossier, absent tant que le serveur n'a
@@ -866,7 +871,7 @@ async function dropStale(store,prefix,file,hash,sha,get){
 /* ---------- retours (remarques sur l'appli et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
    la clé du voyage), longueurs bornées. */
-const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
+const masqueCles=s=>String(s==null?"":s).replace(/(vues:)[\w-]+/gi,"$1•••").replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|vues|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
 const masqueJournal=s=>masqueCles(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,"(e-mail)");
 /* Une marque courte du voyage pour ses lignes de journal : la clé elle-même n'y est jamais écrite. */
 const tagVoyage=k=>{let h=5381;for(const c of String(k))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};

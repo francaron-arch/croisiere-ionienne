@@ -147,7 +147,10 @@ function dessinCrew(){
   updDot()}
 /* Lien d'invitation collé (onglet Équipage et accueil, #272) : on recharge avec lui.
    Autre chose qu'un lien : on le dit, et rien ne change. */
-function rejoindre(v){SS.set("ion27:lienfaux",null);if(coRejoint(v))return;const i=parseInvite(v),vit=i?"":parseVitrine(v);
+function rejoindre(v){SS.set("ion27:lienfaux",null);
+  /* un proche colle son lien (3.6) */
+  const u=vueLien(v,!!window.RECETTE);if(u){location.hash="x=vues/"+u;location.reload();return}
+  if(coRejoint(v))return;const i=parseInvite(v),vit=i?"":parseVitrine(v);
   /* un proche colle son lien visiteur ici : on lui ouvre la vue visiteur (#282) */
   if(vit){location.hash="v="+vit;location.reload();return}
   if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}

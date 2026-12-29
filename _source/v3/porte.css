@@ -84,3 +84,9 @@ html:not(.aouv) #ouv:not(.part){display:none}
 @media (max-height:700px){#ouv .pocit{margin-top:12px}#ouv .pocit p{font-size:16px}#ouv .pocit cite{margin-top:3px}}
 @media (max-height:520px){#ouv .pocit{display:none}}
 @media (min-width:1000px) and (min-height:600px) and (orientation:landscape){#ouv .pocit{margin-top:8px}}
+/* lien des proches (3.6) : les écrans hors pages gardent le décor, et le texte reste au-dessus de la mer */
+#porte.kairos{--mer:150px;background:#0a3b58;color:#fff;padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--mer) + 100px)}
+#porte.kairos .pon{color:#d5e8ef}#porte.kairos>:not(.pomer){position:relative;z-index:2}#porte.kairos .pob{margin-top:8px}
+#porte.kairos .btn{background:#ff6a3d;color:#0c2333;border:0}#porte.kairos .btn.lnk{background:none;color:#cfe9f1}
+#porte.kairos .addf input{min-width:0}
+@media (max-height:560px){#porte.kairos{--mer:0px}#porte.kairos .pomer{display:none}}

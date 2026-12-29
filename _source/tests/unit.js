@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -2869,7 +2869,7 @@ test('U4074 historique (#407) : ce qui reste d\'un ajout refusé ; combien perde
 /* Le vrai code d'accès à la base (fb-entry.js, enveloppé par v3/fb/entree.js), avec une fausse bibliothèque Firebase qui note
    chaque chemin écrit : une méthode ajoutée plus tard est donc essayée sans que personne y pense. */
 const vraiAcces = async existe => {
-  const W = [], lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export \* .*$/gm, '').replace(/^export (async )?function/gm, '$1function');
+  const W = [], lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export (\*|\{).*$/gm, '').replace(/^export (async )?function/gm, '$1function');
   const snap = r => ({ exists: () => existe(r.p || ''), data: () => ({ uid: 'moi', p: 'moi', vk: 'vitrine', code: 'x' }), docs: [], metadata: {} }), note = async r => { W.push(r.p); };
   const lot = { set: r => W.push(r.p), delete: r => W.push(r.p), update: r => W.push(r.p), get: async r => snap(r), commit: async () => {} };
   const rien = async () => {}, u = { uid: 'moi', providerData: [{ providerId: 'google.com' }], getIdToken: rien, getIdTokenResult: async () => ({ claims: {} }) };
@@ -2878,10 +2878,10 @@ const vraiAcces = async existe => {
     writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
     getAuth: () => ({ currentUser: u, authStateReady: rien }), signOut: rien, signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, updateCurrentUser: rien, unlink: rien, accesVoyages: () => ({}),
     GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} static credentialFromResult() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
-  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
+  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/proches.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
   /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
-  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
-  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/porte.js') + '\n' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
+  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/proches.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
+  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/porte.js') + '\nconst prochesApi=(()=>{' + lire('v3/fb/proches.js') + '\nreturn prochesApi})();\n' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
   return { S: await f(...Object.values(M)), W };
 };
 /* des arguments qui font vraiment écrire chaque méthode ; une nouvelle prend ceux du cas général */
@@ -2891,6 +2891,14 @@ const essaieAcces = async (rangee, m) => { const ecrits = []; let refus = 0;
   for (const existe of [() => true, () => false, p => /carnetp/.test(p), p => !/nouveauvoyage|declares/.test(p)]) { const { S, W } = await vraiAcces(existe); VF.hiEnveloppe(S, () => rangee, () => { refus++; }, () => {}); W.length = 0;
     try { await S[m](...(ARGS[m] || ['carnet', 'a', { t: 1 }])); } catch (e) { if (e && e.code === 'historique') refus++; } await new Promise(r => setImmediate(r)); ecrits.push(...W); }
   return { ecrits, refus }; };
+test('U3600 lien des proches : lecture du lien, recette refusée dans la vraie appli, lien en service, masquage', () => {
+  const v = 'abcdefgh1234abcdefgh1234';
+  assert.equal(C.vueLien('https://exemple.test/#x=vues/' + v, false), v); assert.equal(C.vueLien('#x=vues%2F' + v + '&ap=1', false), v); assert.equal(C.vueLien('vues:' + v, false), v); assert.equal(C.vueLien('Tiens : #x=vues/' + v + ' !', false), v);
+  assert.equal(C.vueLien('#x=vues/rec-' + v, true), 'rec-' + v); assert.equal(C.vueLien('#x=vues/rec-' + v, false), '', 'lien de recette ouvert dans la vraie appli');
+  for (const t of ['', null, '#k=abc', '#x=pub/' + v, '#x=vues/court', '#x=vues/' + v + 'z', '#x=vues/../' + v]) assert.equal(C.vueLien(t, true), '', String(t));
+  assert.equal(C.prochesCourant([{ v: 'a', etat: 'on', at: 1 }, { v: 'b', etat: 'plein', at: 3 }, { v: 'c', etat: 'off', at: 9 }]).v, 'b'); assert.equal(C.prochesCourant([{ etat: 'off' }]), null); assert.equal(C.prochesCourant(false), null);
+  for (const t of ['#x=vues/' + v, 'ion27:pub:vues:' + v, 'vues/' + v + '/page/programme']) assert.ok(!C.masqueJournal(t).includes(v), t);
+});
 test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la croisière rangée, et une nouvelle doit être classée', async () => {
   const { S } = await vraiAcces(() => true), M = Object.keys(S).filter(m => typeof S[m] === 'function'), libres = plain(VF.hiLibres()), muettes = plain(VF.hiMuettes()); assert.ok(M.length > 25, 'accès mal lu');
   /* ce que le compte du skipper peut écrire même alors ; « histoire » (poser, ôter) a ses propres essais, H1 à H8 */
@@ -2903,18 +2911,24 @@ test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la 
     assert.deepEqual(r.ecrits, [], m + ' écrit dans une croisière rangée'); assert.ok(r.refus > 0, m + ' ne dit pas son refus');
     assert.ok((await essaieAcces(false, m)).ecrits.length, m + ' n\'écrit rien quand la croisière est ouverte : l\'essai ne prouve rien, compléter ARGS'); }
   /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
-  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets.sort(), ['histoire', 'porte'], 'objet qui échappe à la lecture seule');
+  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets.sort(), ['histoire', 'porte', 'proches'], 'objet qui échappe à la lecture seule');
   /* la porte (#535) dit qui entre, elle n'écrit jamais dans la croisière : hors de la lecture seule, mais tenue à ses chemins */
   assert.deepEqual(Object.keys(S.porte).sort(), ['attendus', 'bannis', 'designer', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
   for (const existe of [() => true, () => false]) { const { S, W } = await vraiAcces(existe); W.length = 0;
     for (const [m, a] of [['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['designer', [{ a: 'camille@example.com', v: 'x', t: 'k' }]], ['remettre', ['a'.repeat(64)]], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
     for (const p of W) assert.match(p, /^(portes\/croisiereessaicle1|comptes\/moi\/voyages\/croisiereessaicle1)(\/|$)|^attendus\/[0-9a-f]{64}_[0-9a-f]{64}$/, 'la porte écrit hors de son dossier : ' + p); }
+  /* les liens des proches (3.6) : hors de la lecture seule comme la porte, et tenus à leur dossier vues/ (un voyage rangé y
+     est fermé par les règles) */
+  assert.deepEqual(Object.keys(S.proches).sort(), ['couperTout', 'creer', 'etat', 'liste', 'publier', 'retirer', 'visiteurs']);
+  for (const existe of [() => true, () => false]) { const { S, W } = await vraiAcces(existe); W.length = 0;
+    for (const [m, a] of [['creer', [{}]], ['publier', ['v1', {}]], ['etat', ['v1', 'off']], ['retirer', ['v1', 'h', true]], ['couperTout', []]]) try { await S.proches[m](...a); } catch (_) { /* refus : rien d'écrit */ }
+    assert.ok(W.length, 'l\'essai ne prouve rien'); for (const p of W) assert.match(p, /^vues\//, 'les proches écrivent hors de leur dossier : ' + p); }
   assert.deepEqual(Object.getOwnPropertyNames(S.histoire).sort(), ['enlever', 'etat', 'etatDe', 'lire', 'oter', 'poser', 'rev', 'suivre', 'vider'], 'S.histoire ne passe pas par la lecture seule : elle ne sert qu\'au passage');
   /* enlever : seulement des photos du carnet, juste avant de rouvrir (H10) ; etatDe ne fait que lire */
   { const { S, W } = await vraiAcces(() => true); W.length = 0; await S.histoire.etatDe('autrecroisiere1'); await assert.rejects(S.histoire.enlever([['prog', 'a']])); assert.deepEqual(W, []); await S.histoire.enlever([['carnet', 'a'], ['carnetp', 'b']]); assert.deepEqual(W, ['trips/croisiereessaicle1/carnet/a', 'trips/croisiereessaicle1/carnetp/b']); }
-  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']], ['v3/fb/porte.js', ['porteApi']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']], ['v3/fb/porte.js', ['porteApi']], ['v3/fb/proches.js', ['ouvreProche', 'procheApi', 'prochesApi']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.deepEqual([...t.matchAll(/^export (?!\*)(?:async )?(?:function|const|let|class)? ?(\w+)/gm)].map(x => x[1]).sort(), attendu, f); assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|\bS\s*\[|Object\.(assign|defineProperty)\(S\b/, f);
-    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages', 'porte'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
+    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages', 'porte', 'proches'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
   /* une remarque reste permise */
   { const { S, W } = await vraiAcces(() => true); VF.hiEnveloppe(S, () => true, () => {}, () => {}); await S.confirme('retours', { t: 1 }); assert.equal(W.length, 1); }
   /* une méthode posée après coup par un écran échapperait à l'enveloppe : elle doit déjà être connue. Et aucun écran n'écrit sans passer par ST. */

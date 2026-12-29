@@ -8,6 +8,7 @@ import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, c
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential } from 'firebase/auth';
 import { createHash } from 'node:crypto';
 import { declarer } from './regles-emu.mjs';
+import { prochesApi, procheApi } from '../v3/fb/proches.js';
 
 const K = 'voyage-proches-' + Date.now(), CODE = 'codeskipper-test', base = 'trips/' + K;
 const sha = t => createHash('sha256').update(t).digest('hex');
@@ -136,4 +137,15 @@ const zoe = await device(); await google(zoe, 'zoe');
 await denied(entrer(zoe, 'zoe', vue3), 'entrée en historique');
 await denied(setDoc(sk.d('vues/' + alea()), neuve(sk, K)), "lien créé sur un voyage en historique");
 console.log('B36f banni, historique, recette : OK');
+/* B36g : le code de l'appli (v3/fb/proches.js), avec les mêmes règles */
+{ const K2 = K + '-g'; await declarer(K2);
+  const sg = await skipper(K2, 'sg'), A = prochesApi(sg.db, sg.auth, K2), x = await A.creer(page);
+  const tom = await device(), T = procheApi(tom.db, tom.auth);
+  assert.equal((await T.lire(x)).etat, 'connexion'); await google(tom, 'tom');
+  assert.equal((await T.lire(x)).etat, 'nouveau'); assert.equal((await T.entrer(x, 'Tom')).etat, 'ok'); assert.deepEqual((await T.lire(x)).page, page);
+  const L = await A.liste(); assert.equal(L.length, 1); assert.equal(L[0].nb, 1);
+  const [f] = await A.visiteurs(x); assert.equal(f.a, mel('tom')); await A.retirer(x, f.h, true); assert.equal((await T.lire(x)).etat, 'coupe');
+  const y = await A.creer(page); assert.equal((await T.lire(y)).etat, 'coupe', 'retiré reporté sur le lien neuf'); assert.equal((await T.entrer(y, 'Tom')).etat, 'coupe');
+  await A.couperTout(); assert.ok((await A.liste()).every(v => v.etat === 'off'));
+  console.log('B36g le code de l’appli : OK'); }
 process.exit(0);

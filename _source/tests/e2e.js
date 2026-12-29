@@ -5627,6 +5627,39 @@ T('E2240', 'Idée « Resto » devenue escale (port, puis nuit) puis redevenue si
   i = await idee(); ok(i.stop === '' && i.cat === 'resto' && i.catAvant === '', 'redevenue idée : ' + JSON.stringify(i));
   return p;
 });
+/* le lien des proches (3.6) : la base est jouée par l'essai (PROCHE_ESSAI, page locale seulement) */
+const PRV = 'abcdefgh1234abcdefgh1234';
+T('E3600', 'Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré, « plus actif » et copie effacée ; sans réponse, la copie reste', async () => {
+  const p = await page(); await p.evaluateOnNewDocument(() => { if (location.protocol === 'about:') return; localStorage.setItem('ion27:porte-essai', '1');
+    const S = JSON.parse(sessionStorage.getItem('essai-b') || '{}'), note = o => sessionStorage.setItem('essai-b', JSON.stringify(Object.assign(S, o)));
+    window.__note = note; window.PROCHE_ESSAI = { visite: { compte: () => S.google ? { prenom: 'Camille' } : null, connecter: async () => note({ google: true }), changer: async () => note({ google: false }),
+      lire: async () => S.panne ? { etat: 'inconnu' } : !S.google ? { etat: 'connexion' } : S.coupe ? { etat: 'coupe' } : S.dedans ? { etat: 'ok', page: { prog: {}, days: {}, ideas: [], at: 5 } } : { etat: 'nouveau' },
+      entrer: async () => { note({ dedans: true }); return { etat: 'ok' }; } } }; });
+  const porte = () => p.evaluate(() => { const D = document.querySelector('#porte.on'); return D ? D.innerText.replace(/\s+/g, ' ') : ''; });
+  const copie = () => p.evaluate(k => localStorage.getItem('ion27:pub:vues:' + k), PRV);
+  await open(p, { hash: 'x=vues/' + PRV }); await p.evaluate(() => sessionStorage.removeItem('essai-b'));
+  let t = await porte(); ok(/moment opportun/.test(t) && !/Ionien|Lefkada|Lagoon|août 2027/i.test(t), 'présentation : ' + t.slice(0, 300));
+  await p.$eval('#porte [data-po="passer"]', e => e.click()); await sleep(700); ok(/invité à regarder/.test(await porte()), 'entrée : ' + await porte());
+  await p.$eval('#porte [data-po="google"]', e => e.click()); await sleep(900); ok(/Comment tu t'appelles/.test(await porte()), 'prénom : ' + await porte()); await shot(p, 'E3600-prenom');
+  await p.$eval('#prNomF button', e => e.click()); await sleep(900); ok(await porte() === '', 'pas entré : ' + await porte());
+  ok(/Lecture seule/.test(await p.$eval('#newsS', e => e.innerText)) && !!(await copie()), 'lecture seule ou copie absente');
+  await p.evaluate(() => window.__note({ panne: true })); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(!/plus actif/.test(await porte()) && !!(await copie()), 'sans réponse, la copie doit rester : ' + await porte());
+  await p.evaluate(() => window.__note({ panne: false, coupe: true })); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(/Ce lien n'est plus actif/.test(await porte()) && !(await copie()), 'retiré : ' + await porte()); await shot(p, 'E3600-fin'); return p;
+});
+T('E3601', 'Skipper : créer le lien des proches, voir qui est entré, retirer, remettre, ne plus laisser entrer, couper', async () => {
+  const p = await page(); await p.evaluateOnNewDocument(() => { const L = window.__L = []; let lien = null; const F = [{ h: 'h1', a: 'lea@example.com', n: '<b>Léa</b>', at: 1, r: false }];
+    window.PROCHE_ESSAI = { skipper: { liste: async () => lien ? [lien] : [], visiteurs: async () => F.map(x => ({ ...x })), creer: async d => { L.push('creer:' + Object.keys(d).sort().join()); lien = { v: 'b'.repeat(24), etat: 'on', at: 1, nb: 1 }; return lien.v; }, publier: async () => {},
+      etat: async (v, e) => { L.push('etat:' + e); lien = { ...lien, etat: e }; }, retirer: async (v, h, r) => { L.push('retirer:' + r); F[0].r = r; } } }; });
+  await open(p, { sk: true, me: 'fran', db: { ...DBE(), crew: CREW } }); await p.$eval('[data-skmenu]', e => e.click()); await sleep(800);
+  const bloc = () => p.$eval('#crB', e => e.innerText.replace(/\s+/g, ' '));
+  const geste = async a => { await p.$eval('#crB [data-pr="' + a + '"]', e => e.click()); await sleep(800); };
+  await geste('creer'); let t = await bloc(); ok(t.includes('<b>Léa</b>') && t.includes('lea@example.com'), 'liste (prénom affiché tel quel) : ' + t.slice(-600)); await shot(p, 'E3601-liste');
+  await geste('retirer'); ok(/Proches retirés/.test(await bloc()), 'pas dans les retirés'); await geste('remettre'); ok(!/Proches retirés/.test(await bloc()), 'pas remis');
+  await geste('fermer'); ok(/Plus personne ne peut entrer/.test(await bloc()), 'pas fermé'); await geste('ouvrir'); await geste('couper'); ok(/Créer le lien des proches/.test(await bloc()), 'pas coupé');
+  const L = await p.evaluate(() => window.__L); ok(L.join(' ') === 'creer:at,days,ideas,prog retirer:true retirer:false etat:plein etat:on etat:off', L.join(' ')); return p;
+});
 T('E3320', 'Liste : le skipper range les idées d\'un jour avec les flèches, l\'ordre reste ; un équipier n\'a pas de flèches (#332)', async () => {
   const db = () => ({ ...DBE(), crew: CREW, ideas: { i1: { t: 'Plage', cat: 'plage', day: 'mar', at: 1, likes: {} }, i2: { t: 'Taverne', cat: 'resto', day: 'mar', at: 2, likes: {} } } });
   const p = await page(); await open(p, { me: 'fran', sk: true, db: db() }); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);

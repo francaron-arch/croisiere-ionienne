@@ -1,0 +1,74 @@
+/* Le lien des proches, en lecture seule (3.6), côté base. Règles : vues/ (firestore.rules).
+   Le lien ne porte que <v> : le proche ne lit jamais la clé du voyage. Lu sur le serveur : la copie du téléphone ne ferme rien.
+   Sommaire : outils · le skipper (lien, page, proches) · le proche (compte, lire, entrer) · sa connexion à part. */
+import {initializeApp,getApps} from "firebase/app";
+import {initializeFirestore,getFirestore,connectFirestoreEmulator,doc,collection,query,where,getDocFromServer,getDocsFromServer,setDoc,updateDoc,writeBatch,serverTimestamp,increment} from "firebase/firestore";
+import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut} from "firebase/auth";
+
+const delai=(p,ms=10000)=>Promise.race([p,new Promise((_,non)=>setTimeout(()=>non({code:"timeout"}),ms))]);
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const refus=e=>!!e&&e.code==="permission-denied";
+const hasard=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("")};
+const ms=t=>t&&t.toMillis?t.toMillis():0;
+
+/* ---------- le skipper ---------- K : la clé du voyage ouvert, « rec_ » compris en recette */
+export function prochesApi(db,auth,K){
+  const at=p=>doc(db,p),page=v=>at("vues/"+v+"/page/programme"),fiche=(v,h)=>at("vues/"+v+"/visiteurs/"+h);
+  const A={
+    /* mes liens de ce voyage : la base ne laisse lister que les siens */
+    async liste(){const s=await delai(getDocsFromServer(query(collection(db,"vues"),where("p","==",auth.currentUser.uid))));
+      return s.docs.map(d=>({v:d.id,...d.data(),at:ms(d.data().at)})).filter(x=>x.k===K)},
+    async visiteurs(v){const s=await delai(getDocsFromServer(collection(db,"vues/"+v+"/visiteurs")));
+      return s.docs.map(d=>({h:d.id,...d.data(),at:ms(d.data().at)}))},
+    /* un lien neuf : la fiche, puis les personnes déjà retirées, puis la page, en envois séparés (les règles de la
+       page relisent la fiche, qui doit exister) */
+    async creer(donnees){const v=(/^rec_/.test(K)?"rec-":"")+hasard(24),avant=await A.liste(),retires={};
+      for(const x of avant)for(const f of await A.visiteurs(x.v))if(f.r)retires[f.h]=f;
+      await delai(setDoc(at("vues/"+v),{k:K,p:auth.currentUser.uid,etat:"on",at:serverTimestamp(),nb:0}));
+      for(const f of Object.values(retires))await delai(setDoc(fiche(v,f.h),{a:f.a,n:String(f.n||"").slice(0,40),at:serverTimestamp(),r:true}));
+      await A.publier(v,donnees);return v},
+    async publier(v,donnees){await delai(setDoc(page(v),donnees),15000)},
+    async etat(v,etat){await delai(updateDoc(at("vues/"+v),{etat}))},
+    async retirer(v,h,r){await delai(updateDoc(fiche(v,h),{r:!!r}))},
+    /* voyage rangé en historique : ses liens sont coupés, annuler ne les rouvre pas */
+    async couperTout(){for(const x of await A.liste())if(x.etat!=="off")await A.etat(x.v,"off")}};
+  return A}
+
+/* ---------- le proche ---------- */
+export function procheApi(db,auth,emu){
+  const compte=()=>{const x=auth.currentUser,p=x&&x.providerData.find(p=>p.providerId==="google.com");
+    return p?{prenom:p.displayName?String(p.displayName).trim().split(/\s+/)[0].slice(0,24):""}:null};
+  /* l'adresse DU JETON, vérifiée : c'est elle que les règles comparent */
+  const mel=async()=>{const c=(await delai(auth.currentUser.getIdTokenResult(true))).claims;
+    return c.email_verified===true&&typeof c.email==="string"?c.email.toLowerCase():""};
+  const ref=async(v,m)=>doc(db,"vues/"+v+"/visiteurs/"+await sha(m));
+  return{compte,
+    /* la fenêtre Google s'ouvre dans le geste même : rien ne doit la précéder */
+    connecter(){if(emu&&globalThis.V3_GOOGLE_ESSAI)return signInWithCredential(auth,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));
+      const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});return signInWithPopup(auth,p)},
+    changer(){return signOut(auth)},
+    /* {etat : "ok" (page, ou null si rien n'est encore publié), "nouveau" (pas encore entré), "coupe", "connexion",
+       "adresse" (compte sans adresse vérifiée) ou "inconnu" (pas de réponse : on ne conclut rien)} */
+    async lire(v){if(!compte())return{etat:"connexion"};
+      try{const s=await delai(getDocFromServer(doc(db,"vues/"+v+"/page/programme")));return{etat:"ok",page:s.exists()?s.data():null}}
+      catch(e){if(!refus(e))return{etat:"inconnu"}}
+      let m;try{m=await mel()}catch(_){return{etat:"inconnu"}}
+      if(!m)return{etat:"adresse"};
+      try{const f=await delai(getDocFromServer(await ref(v,m)));return{etat:f.exists()?"coupe":"nouveau"}}
+      catch(e){return{etat:refus(e)?"coupe":"inconnu"}}},
+    /* la fiche et le compte des entrés partent ensemble */
+    async entrer(v,n){try{const m=await mel();if(!m)return{etat:"adresse"};const b=writeBatch(db);
+        b.set(await ref(v,m),{a:m,n:String(n||"").slice(0,40),at:serverTimestamp(),r:false});b.update(doc(db,"vues/"+v),{nb:increment(1)});
+        await delai(b.commit());return{etat:"ok"}}
+      catch(e){return{etat:refus(e)?"coupe":"inconnu"}}}}}
+
+/* Sa connexion est à part : se connecter en proche sur un téléphone d'équipage ne change pas son identité d'équipier.
+   L'aperçu du skipper reprend au contraire la connexion de l'appli, qui est la sienne. */
+export async function ouvreProche(cfg,emu,name,apercu){
+  const nom=apercu?name:(name||"appli")+"-proches";
+  const app=getApps().find(a=>a.name===(nom||"[DEFAULT]"))||(nom?initializeApp(cfg,nom):initializeApp(cfg));
+  let db;try{db=initializeFirestore(app,{})}catch(_){db=getFirestore(app)} /* en mémoire : la page gardée est dans LS */
+  const auth=getAuth(app);
+  if(emu)try{connectFirestoreEmulator(db,emu.host,emu.fs);connectAuthEmulator(auth,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}
+  try{await delai(auth.authStateReady(),8000)}catch(_){/* session pas encore relue */}
+  return procheApi(db,auth,emu)}

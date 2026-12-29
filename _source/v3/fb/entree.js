@@ -7,6 +7,8 @@ import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFrom
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential,updateCurrentUser,signOut} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {porteApi} from "./porte.js";
+import {prochesApi} from "./proches.js";
+export {ouvreProche} from "./proches.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
 export * from "../../fb-entry.js";
 
@@ -176,6 +178,8 @@ export async function makeFire(cfg,K,emu,name){
       async poser(){const r=await pret(),a=await lu(r);if(a){if(a.p!==uid)throw{code:"pris"};return true}
         try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
         await coupe();
+        /* les liens des proches aussi (3.6) ; refusé : des règles d'avant, qui n'en ont pas */
+        await S.proches.couperTout().catch(e=>{if(!non(e))throw e});
         try{await une(async t=>{t.set(r,{p:uid,at:serverTimestamp()})})}catch(e){const b=await lu(r);if(!b||b.p!==uid)throw e} /* réponse perdue : on regarde */
         return true},
       async oter(){const r=await pret(true),a=await lu(r);if(!a)return true;if(a.p!==uid)throw{code:"pris"};
@@ -189,6 +193,7 @@ export async function makeFire(cfg,K,emu,name){
      Le démarrage de la croisière ne l'attend pas. */
   S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);
   S.porte=porteApi(db,auth,K);
+  S.proches=prochesApi(db,auth,K);
   /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
      « Se connecter avec Google » du mode skipper (pas de fenêtre Google dans un essai) */
   if(emu&&globalThis.V3_GOOGLE_LIE&&!S.isGoogle()){try{await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_LIE));await auth.currentUser.getIdToken(true)}catch(_){/* l'essai le verra */}}

@@ -79,6 +79,8 @@ const now=()=>Date.now();
    ion27:avant (ce que le téléphone ouvrait avant un lien pas encore vérifié, v3/tot/choix.js),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=coQS(new URLSearchParams(location.hash.slice(1)));
+/* lien des proches (3.6) : lu comme un lien visiteur, avec une clé « vues:<v> » */
+{const u=vueLien(location.hash,!!window.RECETTE);if(u){QS.delete("k");QS.delete("x");QS.set("v","vues:"+u)}}
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
 /* aperçu du skipper (#31) : la vraie vue visiteur, sans rien en garder sur le téléphone */
 const APERCU=VIS&&apercuDe(QS.get("ap"),QS.get("v"),LS.get("ion27:k"));
