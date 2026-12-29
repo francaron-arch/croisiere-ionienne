@@ -145,7 +145,7 @@ function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.
   else if(a==="revoir"&&!PO.quandMeme&&dansMessagerie(navigator.userAgent))poMontre("messagerie");
   else if(a==="plustard"||a==="revoir"){poVu();poFerme();PO.sansLien=false;if(a==="revoir")vyOuvrir()}
   else if(a==="demo"){if(!navigator.onLine){toast("La démo demande du réseau");return}location.href="demo/"}
-  else if(a==="copier"){copy(PO.proche?location.href:crewLink());toast("Lien copié")}
+  else if(a==="copier"){copy(PO.proche?prLien(PR.v):crewLink());toast("Lien copié")}
   else if(a==="changer"&&PO.proche)procheChange();
   else if(a==="changer")ST.porte.changer().then(()=>{LS.set(porteCle("refus"),null);location.reload()},()=>toast("Il faut du réseau"));
   else if(a==="google"){if(PO.proche)procheConnecte();else poConnecte()}}
@@ -170,7 +170,7 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
   return'<h3>Qui a accès</h3><p class="hint2">Entrés par ton lien. '+(L.length?"":"Personne pour l'instant.")+'</p><ul class="lst">'+
     L.map(m=>'<li><div class="tx"><b>'+esc(m.n||"Sans prénom")+'</b><span>'+esc(m.a)+'</span></div><button type="button" class="btn s sm" data-po="retirer" data-a-mel="'+esc(m.a)+'">Retirer</button></li>').join("")+'</ul>'+
     (PO.bannis&&PO.bannis.length?'<h3>Retirés</h3><ul class="lst">'+PO.bannis.map(x=>'<li><div class="tx"><span>'+esc(x.a||"")+'</span></div><button type="button" class="btn s sm" data-po="remettre" data-id="'+esc(x.id)+'">Remettre</button></li>').join("")+'</ul>':'')+
-    (prochesBase()?'<p class="hint2">Le lien d\'équipage permet de modifier ; pour regarder seulement, sers-toi du lien des proches, plus bas.</p>':'')+'<p>'+poBtn("envoyer",prochesBase()?"Envoyer le lien d'équipage":"Envoyer le lien")+' '+poBtn("couper","Couper ce lien","s")+'</p>'+poSansLienBloc()+vyInvitBloc()}
+    (prochesEnService()?'<p class="hint2">Le lien d\'équipage permet de modifier ; pour regarder seulement, sers-toi du lien des proches, plus bas.</p>':'')+'<p>'+poBtn("envoyer",prochesEnService()?"Envoyer le lien d'équipage":"Envoyer le lien")+' '+poBtn("couper","Couper ce lien","s")+'</p>'+poSansLienBloc()+vyInvitBloc()}
 /* ---------- désigner sans lien (#551) : la personne se connecte avec Google et embarque depuis « Mes voyages » ---------- */
 /* désigner n'a de sens que porte ouverte, et pour le seul propriétaire */
 function poPeutDesigner(){return!!(ST&&ST.porte&&ISSK&&OWNER===UID&&PO.etat==="on")}

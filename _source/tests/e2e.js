@@ -5651,14 +5651,14 @@ T('E3600', 'Proche : présentation sans nom de voyage, Google, prénom, lecture 
 T('E3601', 'Skipper : créer le lien des proches, voir qui est entré, retirer, remettre, ne plus laisser entrer, couper', async () => {
   const p = await page(); await p.evaluateOnNewDocument(() => { const L = window.__L = []; let lien = null; const F = [{ h: 'h1', a: 'lea@example.com', n: '<b>Léa</b>', at: 1, r: false }];
     window.PROCHE_ESSAI = { skipper: { liste: async () => lien ? [lien] : [], visiteurs: async () => F.map(x => ({ ...x })), creer: async d => { L.push('creer:' + Object.keys(d).sort().join()); lien = { v: 'b'.repeat(24), etat: 'on', at: 1, nb: 1 }; return lien.v; }, publier: async () => {},
-      etat: async (v, e) => { L.push('etat:' + e); lien = { ...lien, etat: e }; }, retirer: async (v, h, r) => { L.push('retirer:' + r); F[0].r = r; } } }; });
+      etat: async (v, e) => { L.push('etat:' + e); lien = { ...lien, etat: e }; }, retirer: async (v, h, r) => { L.push('retirer:' + r); F[0].r = r; }, couperTout: async () => { L.push('couper'); lien = null; } } }; });
   await open(p, { sk: true, me: 'fran', db: { ...DBE(), crew: CREW } }); await p.$eval('[data-skmenu]', e => e.click()); await sleep(800);
   const bloc = () => p.$eval('#crB', e => e.innerText.replace(/\s+/g, ' '));
   const geste = async a => { await p.$eval('#crB [data-pr="' + a + '"]', e => e.click()); await sleep(800); };
   await geste('creer'); let t = await bloc(); ok(t.includes('<b>Léa</b>') && t.includes('lea@example.com'), 'liste (prénom affiché tel quel) : ' + t.slice(-600)); await shot(p, 'E3601-liste');
   await geste('retirer'); ok(/Proches retirés/.test(await bloc()), 'pas dans les retirés'); await geste('remettre'); ok(!/Proches retirés/.test(await bloc()), 'pas remis');
   await geste('fermer'); ok(/Plus personne ne peut entrer/.test(await bloc()), 'pas fermé'); await geste('ouvrir'); await geste('couper'); ok(/Créer le lien des proches/.test(await bloc()), 'pas coupé');
-  const L = await p.evaluate(() => window.__L); ok(L.join(' ') === 'creer:at,days,ideas,prog retirer:true retirer:false etat:plein etat:on etat:off', L.join(' ')); return p;
+  const L = await p.evaluate(() => window.__L); ok(L.join(' ') === 'creer:at,days,ideas,prog retirer:true retirer:false etat:plein etat:on couper', L.join(' ')); return p;
 });
 T('E3320', 'Liste : le skipper range les idées d\'un jour avec les flèches, l\'ordre reste ; un équipier n\'a pas de flèches (#332)', async () => {
   const db = () => ({ ...DBE(), crew: CREW, ideas: { i1: { t: 'Plage', cat: 'plage', day: 'mar', at: 1, likes: {} }, i2: { t: 'Taverne', cat: 'resto', day: 'mar', at: 2, likes: {} } } });

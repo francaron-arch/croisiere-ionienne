@@ -184,6 +184,8 @@ export async function makeFire(cfg,K,emu,name){
         return true},
       async oter(){const r=await pret(true),a=await lu(r);if(!a)return true;if(a.p!==uid)throw{code:"pris"};
         await coupe();
+        /* mise en historique par une version d'avant la 3.6 : elle n'a pas coupé les liens des proches */
+        await S.proches.couperTout().catch(e=>{if(!non(e))throw e});
         try{await une(async t=>{t.delete(r)})}catch(e){if(await lu(r))throw e}
         return true},
       /* Vider la copie Firebase de ce téléphone (équipier d'un voyage fermé). Ce qui attendait est d'abord parti ou refusé.

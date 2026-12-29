@@ -32,7 +32,7 @@ async function skipper(cle, nom) { const s = await device(); const b = 'trips/' 
 const sk = await skipper(K, 'skipper');
 await setDoc(sk.d(base + '/crew/a'), { name: 'A' });
 const V = alea(), vue = 'vues/' + V;
-const neuve = (who, k, x = {}) => ({ k, p: who.uid, etat: 'on', at: serverTimestamp(), nb: 0, ...x });
+const neuve = (who, k, x = {}) => ({ k, p: who.uid, etat: 'prep', at: serverTimestamp(), nb: 0, ...x });
 const fiche = (qui, x = {}) => ({ a: mel(qui), n: qui, at: serverTimestamp(), r: false, ...x });
 /* l'entrée : la fiche et le compteur partent ensemble */
 const entrer = (who, qui, v = vue, x = {}) => { const b = writeBatch(who.db); b.set(who.d(v + '/visiteurs/' + sha(mel(qui))), fiche(qui, x)); b.update(who.d(v), { nb: increment(1) }); return b.commit(); };
@@ -44,12 +44,14 @@ const anon = await device(), lea = await device(); await google(lea, 'lea');
 await denied(setDoc(anon.d(vue), neuve(anon, K)), 'lien créé sans compte');
 await denied(setDoc(lea.d(vue), neuve(lea, K)), 'lien créé par un autre que le propriétaire');
 await denied(setDoc(sk.d('vues/court'), neuve(sk, K)), 'nom trop court');
-await denied(setDoc(sk.d(vue), neuve(sk, K, { etat: 'plein' })), 'créé déjà plein');
+await denied(setDoc(sk.d(vue), neuve(sk, K, { etat: 'on' })), 'créé déjà ouvert');
 await denied(setDoc(sk.d(vue), neuve(sk, K, { nb: 5 })), 'compteur faussé à la création');
 await denied(setDoc(sk.d(vue), neuve(sk, K, { plus: 1 })), 'champ en plus');
 await denied(setDoc(sk.d('vues/rec-' + V), neuve(sk, K)), 'lien de recette pour le vrai voyage');
 await setDoc(sk.d(vue), neuve(sk, K));
 await setDoc(sk.d(vue + '/page/programme'), page);
+{ const tot = await device(); await google(tot, 'tot'); await denied(entrer(tot, 'tot'), 'entrée pendant la création'); }
+await updateDoc(sk.d(vue), { etat: 'on' });
 await denied(setDoc(sk.d(vue + '/page/programme'), { ...page, kh: 'x' }), 'champ en plus dans la page');
 assert.equal((await getDocs(query(sk.c('vues'), where('p', '==', sk.uid)))).size, 1);
 console.log('B36a créer le lien : OK');
@@ -92,6 +94,7 @@ await denied(updateDoc(ficheLea, { a: 'x@example.com' }), 'adresse changée par 
 const nina = await device(); await google(nina, 'nina');
 const V2 = alea(), vue2 = 'vues/' + V2;
 await setDoc(sk.d(vue2), neuve(sk, K));
+await updateDoc(sk.d(vue2), { etat: 'on' });
 await denied(setDoc(sk.d(vue2 + '/visiteurs/' + sha(mel('nina'))), fiche('nina')), "le skipper fait entrer quelqu'un à sa place");
 await setDoc(sk.d(vue2 + '/visiteurs/' + sha(mel('nina'))), fiche('nina', { r: true }));
 await denied(entrer(nina, 'nina', vue2), 'retirée reportée');
@@ -115,7 +118,7 @@ console.log('B36e fermer et couper : OK');
 /* B36f : équipier retiré de la croisière, voyage rangé, recette */
 const max = await device(); await google(max, 'max');
 const V3 = alea(), vue3 = 'vues/' + V3;
-await setDoc(sk.d(vue3), neuve(sk, K)); await setDoc(sk.d(vue3 + '/page/programme'), page);
+await setDoc(sk.d(vue3), neuve(sk, K)); await setDoc(sk.d(vue3 + '/page/programme'), page); await updateDoc(sk.d(vue3), { etat: 'on' });
 await entrer(max, 'max', vue3); await lit(max, vue3);
 await setDoc(sk.d('portes/' + K + '/bannis/' + sha(mel('max'))), { a: mel('max') });
 await denied(lit(max, vue3), 'équipier retiré qui lit comme proche');
@@ -145,7 +148,8 @@ console.log('B36f banni, historique, recette : OK');
   assert.equal((await T.lire(x)).etat, 'nouveau'); assert.equal((await T.entrer(x, 'Tom')).etat, 'ok'); assert.deepEqual((await T.lire(x)).page, page);
   const L = await A.liste(); assert.equal(L.length, 1); assert.equal(L[0].nb, 1);
   const [f] = await A.visiteurs(x); assert.equal(f.a, mel('tom')); await A.retirer(x, f.h, true); assert.equal((await T.lire(x)).etat, 'coupe');
-  const y = await A.creer(page); assert.equal((await T.lire(y)).etat, 'coupe', 'retiré reporté sur le lien neuf'); assert.equal((await T.entrer(y, 'Tom')).etat, 'coupe');
+  assert.equal(await A.creer(page), x, 'un lien déjà ouvert est repris'); await A.couperTout(); assert.equal((await T.lire(x)).etat, 'coupe');
+  const y = await A.creer(page); assert.notEqual(y, x); assert.equal((await T.lire(y)).etat, 'coupe', 'retiré reporté sur le lien neuf'); assert.equal((await T.entrer(y, 'Tom')).etat, 'coupe');
   await A.couperTout(); assert.ok((await A.liste()).every(v => v.etat === 'off'));
   console.log('B36g le code de l’appli : OK'); }
 process.exit(0);

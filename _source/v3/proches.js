@@ -1,7 +1,7 @@
 //~ Le lien des proches, en lecture seule (3.6). Côté base : fb/proches.js ; règles : vues/ (firestore.rules).
 //~ Sommaire : base · le proche (entrée, lecture, fin) · le skipper (bloc, publication, gestes).
 
-const PR={api:null,apply:null,v:"",prenom:"",tour:0,liste:null,fiches:null,refusee:false,lit:false,lu:0,occupe:false};
+const PR={api:null,apply:null,v:"",prenom:"",tour:0,liste:null,fiches:null,refusee:false,lit:null,lu:0,occupe:false,aPublier:false};
 /* essais à l'écran seulement, sur la page locale : la base des proches est donnée par l'essai */
 const prEssai=()=>new URLSearchParams(location.search).has("local")&&window.PROCHE_ESSAI||null;
 
@@ -24,10 +24,9 @@ async function procheLit(){const tour=++PR.tour;
     if(tour!==PR.tour)return;
     if(r&&r.etat==="ok"){procheOuvre(r.page);return}
     if(r&&r.etat==="connexion"){if(APERCU){apEtat("Aperçu pas à jour");return}if(!PO.vue)procheIntro();else poMaj();return}
-    if(r&&r.etat==="nouveau"){PO.proche=true;PR.prenom=PR.prenom||api.compte().prenom;
-      /* le prénom déjà donné sur ce téléphone : on entre sans le redemander */
-      const n=LS.get("ion27:visname");if(n){await procheEntre(n);return}
-      poMontre("procheNom");return}
+    if(APERCU&&r&&(r.etat==="nouveau"||r.etat==="adresse")){apEtat("Aperçu pas à jour");return}
+    /* jamais inscrit sans un geste : le prénom est proposé, la personne touche « Entrer » */
+    if(r&&r.etat==="nouveau"){PO.proche=true;PR.prenom=LS.get("ion27:visname")||api.compte().prenom;if(PO.vue!=="procheNom")poMontre("procheNom");return}
     if(r&&r.etat==="adresse"){PO.proche=true;poMontre("adresse");return}
     if(r&&r.etat==="coupe"){procheFin();return}
     if(APERCU)apEtat("Aperçu pas à jour");
@@ -54,13 +53,17 @@ function procheConnecte(){if(PR.occupe||!PR.api){toast("Encore un instant : la c
 function procheChange(){PR.api.changer().then(()=>{LS.set("ion27:pub:"+VK,null);LS.set("ion27:visname",null);location.reload()},()=>toast("Il faut du réseau"))}
 
 /* ---------- le skipper ---------- */
-/* null : pas de lien des proches ici (second voyage, démo, ancienne base) */
+/* null : pas de lien des proches ici (second voyage, démo, pas le propriétaire) */
 function prochesBase(){if(CO||window.DEMO)return null;const e=prEssai();return e&&e.skipper||(ST&&ST.proches&&OWNER===UID?ST.proches:null)}
+/* la base répond sur les proches : sinon (règles d'avant, hors ligne) l'ancien lien garde tous ses boutons */
+function prochesEnService(){if(!prochesBase())return false;if(PR.liste===null)prochesLire();return Array.isArray(PR.liste)}
 const prLien=v=>location.origin+location.pathname+"#x=vues/"+v;
-async function prochesLire(){const B=prochesBase();if(!B||PR.lit)return;PR.lit=true;
-  try{const L=await B.liste(),c=prochesCourant(L);PR.fiches=c?await B.visiteurs(c.v):[];PR.liste=L;PR.refusee=false}
-  catch(e){console.warn("proches",e);PR.refusee=!!e&&e.code==="permission-denied";if(!Array.isArray(PR.liste))PR.liste=false}
-  PR.lu=Date.now();PR.lit=false;if(CT==="skipper")renderCrew()}
+/* une seule lecture à la fois ; appelée pendant qu'une autre tourne, elle rend la même */
+function prochesLire(){const B=prochesBase();if(!B)return Promise.resolve();
+  return PR.lit||(PR.lit=(async()=>{
+    try{const L=await B.liste(),c=prochesCourant(L);PR.fiches=c?await B.visiteurs(c.v):[];PR.liste=L;PR.refusee=false}
+    catch(e){console.warn("proches",e);PR.refusee=!!e&&e.code==="permission-denied";if(!Array.isArray(PR.liste))PR.liste=false}
+    PR.lu=Date.now();PR.lit=null;if(CT==="skipper")renderCrew()})())}
 function prochesBloc(){if(!ISSK||!prochesBase())return"";
   if(PR.liste===null){prochesLire();return'<h3>Proches, lecture seule</h3><p class="hint2">Lecture de la liste…</p>'}
   if(Date.now()-PR.lu>15000)prochesLire();
@@ -77,18 +80,22 @@ function prochesBloc(){if(!ISSK||!prochesBase())return"";
     '<button type="button" class="btn s sm" data-pr="'+(c.etat==="plein"?"ouvrir":"fermer")+'">'+(c.etat==="plein"?"Laisser entrer à nouveau":"Ne plus laisser entrer")+'</button><button type="button" class="btn d sm" data-pr="couper">Couper pour tous</button></div>'}
 /* la copie montrée suit les modifications du skipper, comme la vitrine (schedPub) ; jamais toute seule en recette */
 let prT=0;
-async function prochesPublie(){const B=prochesBase();if(!B||!pubPret())return PUB_ATTENTE;
-  if(!Array.isArray(PR.liste))await prochesLire();
+/* pourquoi ne pas publier maintenant : le contenu pas encore reçu ne doit pas remplacer la bonne page */
+const prGarde=()=>(typeof cvPubGarde==="function"?cvPubGarde():"")||(pubPret()?"":PUB_ATTENTE);
+async function prochesPublie(){const B=prochesBase(),non=prGarde();if(!B)return PUB_ATTENTE;if(non)return non;
+  await prochesLire(); /* un lien créé ou coupé sur un autre appareil */
   const c=prochesCourant(PR.liste);if(!c)return"Aucun lien des proches";
-  try{const d=pubData();await B.publier(c.v,d);PUBAT=d.at;return""}
-  catch(e){console.warn("proches",e);return e&&e.code==="permission-denied"?"La base refuse la publication : vérifie les règles Firebase":"La vue des proches n'est pas partie : réseau absent ou trop lent"}}
+  try{const d=pubData();await B.publier(c.v,d);PUBAT=d.at;PR.aPublier=false;return""}
+  catch(e){console.warn("proches",e);PR.aPublier=true;return e&&e.code==="permission-denied"?"La base refuse la publication : vérifie les règles Firebase":"La vue des proches n'est pas partie : réseau absent ou trop lent"}}
+addEventListener("online",()=>{if(PR.aPublier)prochesPublie()});
 const prSchedPub=schedPub;
 // eslint-disable-next-line no-func-assign
-schedPub=function(){prSchedPub();if(window.RECETTE||VIS||!ISSK||!prochesBase()||!pubPret())return;
-  clearTimeout(prT);prT=setTimeout(()=>prochesPublie(),5000)};
+schedPub=function(){prSchedPub();if(window.RECETTE||VIS||!ISSK)return;
+  /* le rôle de propriétaire peut arriver après les données : jugé au moment de publier */
+  clearTimeout(prT);prT=setTimeout(()=>{if(prochesBase()&&pubPret())prochesPublie()},5000)};
 const PR_GESTES={
   async relire(){PR.liste=null},
-  async creer(){if(!pubPret()){toast(PUB_ATTENTE,4000);return}toast("Création du lien…",40000);
+  async creer(){const non=prGarde();if(non){toast(non,5000);return}toast("Création du lien…",40000);
     await prochesBase().creer(pubData());toast("Lien créé. Envoie-le à tes proches.",5000);PR.liste=null},
   async envoyer(){const c=prochesCourant(PR.liste),err=await prochesPublie();if(err){toast(err,8000);return}shareLink(prLien(c.v),VOYAGE.nom+" (lecture seule)")},
   async voir(){const c=prochesCourant(PR.liste);toast("Préparation de l'aperçu…",40000);const err=await prochesPublie();if(err){toast(err,8000);return}
@@ -101,10 +108,10 @@ const PR_GESTES={
   async fermer(){await prochesBase().etat(prochesCourant(PR.liste).v,"plein");PR.liste=null},
   async ouvrir(){await prochesBase().etat(prochesCourant(PR.liste).v,"on");PR.liste=null},
   async couper(){if(!confirm("Couper le lien des proches ? Plus personne ne pourra regarder avec ce lien, et il ne se rouvrira pas."))return;
-    await prochesBase().etat(prochesCourant(PR.liste).v,"off");toast("Lien coupé");PR.liste=null}};
+    await prochesBase().couperTout();toast("Lien coupé");PR.liste=null}};
 $("crewP").addEventListener("click",async e=>{const b=e.target.closest("[data-pr]");if(!b)return;
   if(navigator.onLine===false){toast("Pas de réseau : rien n'a changé. Réessaie avec du réseau.",5000);return}
   if(PR.occupe)return;PR.occupe=true;
   try{await PR_GESTES[b.dataset.pr](b.dataset.h)}
-  catch(x){console.warn("proches",x);toast(x&&x.code==="permission-denied"?"La base refuse : rien n'a changé (règles Firebase à jour ?)":"Rien n'a changé : réessaie avec du réseau",6000)}
+  catch(x){console.warn("proches",x);PR.liste=null;toast(x&&x.code==="permission-denied"?"La base refuse : rien n'a changé (règles Firebase à jour ?)":x&&x.code==="timeout"?"Pas de réponse : on ne sait pas si c'est passé. Vérifie la liste.":"Rien n'a changé : réessaie avec du réseau",6000)}
   PR.occupe=false;renderCrew()});

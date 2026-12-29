@@ -297,7 +297,8 @@ service cloud.firestore {
       allow delete: if isSk() && mine();
     }
     // ===== LIEN DES PROCHES, EN LECTURE SEULE (3.6) =====
-    // vues/<v> = {k: la clé du voyage, p: le skipper, etat: on | plein (plus d'entrée) | off (coupé, pour toujours),
+    // vues/<v> = {k: la clé du voyage, p: le skipper, etat: prep (en cours de création) | on | plein (plus d'entrée)
+    // | off (coupé, pour toujours),
     // at, nb: le nombre d'entrés}. <v> : 24 caractères au hasard, « rec- » en tête en recette. Le lien ne porte que <v> :
     // le proche ne lit jamais cette fiche, donc jamais la clé. Jamais listé, sauf par son skipper.
     match /vues/{v} {
@@ -311,7 +312,7 @@ service cloud.firestore {
       allow get, list: if google() && resource.data.p == request.auth.uid;
       allow create: if google() && v.matches('(rec-)?[a-z0-9]{24}')
         && neuf().keys().hasOnly(['k', 'p', 'etat', 'at', 'nb']) && neuf().k is string && neuf().p == request.auth.uid
-        && neuf().etat == 'on' && neuf().at == request.time && neuf().nb == 0
+        && neuf().etat == 'prep' && neuf().at == request.time && neuf().nb == 0
         && declare(neuf().k) && proprioK(neuf().k)
         && neuf().k.matches('rec_.*') == v.matches('rec-.*')
         && (!neuf().k.matches('rec_.*') || proprioK(neuf().k.replace('^rec_', '')))
