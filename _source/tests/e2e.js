@@ -5937,7 +5937,8 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   for (const [w, h] of [[481, 451], [360, 500], [667, 375], [844, 390], [932, 430]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
     let m = await mesure(), ou = w + '×' + h + ' : ';
-    ok(!m.caches && m.boutons >= 7 && m.reduit === (w < 900), ou + JSON.stringify(m));
+    /* « Zoom » et « Dézoom » retirés au doigt sur ces tailles (#541) : deux boutons de moins qu'avant */
+    ok(!m.caches && m.boutons >= 5 && m.reduit === (w < 900) && !(await vis(p, '#zIn')) && !(await vis(p, '#zOut')), ou + JSON.stringify(m));
     await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200); m = await mesure(); await shot(p, 'E314-' + w);
     ok(m.puce && !m.caches && !m.sous, ou + 'filtre ' + JSON.stringify(m));
     await p.click('#fltB'); await sleep(600); ok(!(await vis(p, '#fltB')), ou + 'le filtre ne se retire pas');
