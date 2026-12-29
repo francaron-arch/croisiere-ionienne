@@ -3022,6 +3022,8 @@ test('U2400 (#240) à la manœuvre : le moteur gauche fait tourner à droite ; a
   s = C.manDepart(); s.l = s.r = -1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.v < 0 && s.x < 28, 'marche arrière');
   const f = o => C.manFin(Object.assign(C.manDepart(), { x: 50, h: 0, y: 118 }, o));
   assert.deepEqual([f({}), f({ l: 1 }), f({ y: 70 }), f({ x: 34 }), f({ y: 124, v: -5 }), f({ y: 5 })], ['ok', '', '', 'voisin', 'quai', 'large']);
+  /* #544 : la coque agrandie (20 sur 32) touche le voisin là où elle est dessinée */
+  assert.equal(f({ x: 39 }), 'voisin', 'le bord du bateau dessiné touche');
 });
 
 test('U4830 (#483) qui a accès : prénoms et statuts, jamais d\'adresse ; sans statut, équipier', () => {

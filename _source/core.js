@@ -1093,20 +1093,20 @@ function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)
 /* ---------- à la manœuvre (#240) ----------
    Port vu du dessus, 100 sur 140, quai en bas. s : {x, y, h (cap en degrés, 0 = étrave vers le haut), v, w, l, r} ;
    l et r : moteurs gauche et droit (1 avant, 0 point mort, -1 arrière). Simplifié : ni vent ni courant. */
-const MAN_VOISINS=[[10,98,34,134],[66,98,90,134]];
+const MAN_VOISINS=[[6,98,30,134],[70,98,94,134]];
 function manDepart(){return{x:28,y:35,h:90,v:0,w:0,l:0,r:0}}
 /* un pas de dt secondes : la vitesse et la rotation rejoignent peu à peu ce que demandent les moteurs (inertie).
    Moteur gauche en avant seul : l'étrave part à droite. */
 function manPas(s,dt){const v=s.v+((s.l+s.r)*4-s.v)*dt*.8,w=s.w+((s.l-s.r)*18-s.w)*dt*1.5,h=(s.h+w*dt+360)%360,a=h*Math.PI/180;
   return{x:s.x+Math.sin(a)*v*dt,y:s.y-Math.cos(a)*v*dt,h,v,w,l:s.l,r:s.r}}
-/* les quatre coins de la coque (14 sur 23) */
+/* les quatre coins de la coque (20 sur 32), la taille dessinée à l'écran */
 function manCoins(s){const a=s.h*Math.PI/180,f=[Math.sin(a),-Math.cos(a)],d=[Math.cos(a),Math.sin(a)];
-  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*11.5*i+d[0]*7*j,s.y+f[1]*11.5*i+d[1]*7*j])}
+  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*16*i+d[0]*10*j,s.y+f[1]*16*i+d[1]*10*j])}
 /* "" en route ; "voisin", "quai" (arrivé trop vite), "large" (sorti) ; "ok" : arrière dans la place, droit, moteurs
    coupés et presque arrêté */
 function manFin(s){const C=manCoins(s);
   /* un coin de ma coque chez le voisin, ou un coin du voisin dans ma coque */
-  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<11.5&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<7};
+  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<16&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<10};
   if(MAN_VOISINS.some(([x1,y1,x2,y2])=>C.some(([x,y])=>x>x1&&x<x2&&y>y1&&y<y2)||[[x1,y1],[x2,y1],[x1,y2],[x2,y2]].some(([x,y])=>dedans(x,y))))return"voisin";
   const bas=Math.max(...C.map(c=>c[1]));
   if(bas>134&&Math.abs(s.v)>2||bas>137)return"quai";
