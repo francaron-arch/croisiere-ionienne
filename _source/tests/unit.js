@@ -3117,10 +3117,19 @@ test('U5353 le code du lien refait se prend appli ouverte ; les fiches de l\'ent
   assert.deepEqual(plain(C.porteFiches([{ uid: 'u1', a: 'camille@example.com', n: 'x'.repeat(99), trop: 1 }, { a: 5 }, null, { n: 'sans adresse' }])), [{ id: 'u1', a: 'camille@example.com', n: 'x'.repeat(40) }]);
   assert.deepEqual(plain(C.porteFiches(undefined)), []);
 });
-test('U5354 première ouverture : glisser du doigt change de page dans les deux sens, pas sur un défilement (#535)', () => {
-  const g = C.porteGlisse;
-  assert.equal(g('p1', -80, 5), 'p2'); assert.equal(g('p2', -80, 5), 'p3'); assert.equal(g('p2', 80, 0), 'p1'); assert.equal(g('p3', 80, 0), 'p2'); assert.equal(g('messagerie', 80, 0), 'p2');
-  for (const [v, dx, dy] of [['p1', 80, 0], ['p3', -80, 0], ['p1', -30, 0], ['p1', -80, 90], ['refus', 80, 0], ['lien', -80, 0]]) assert.equal(g(v, dx, dy), '', v + ' ' + dx + ' ' + dy);
+test('U5354 première ouverture : glisser du doigt change de page dans les deux sens, pas sur un petit geste (#535, #546)', () => {
+  const g = C.porteArrivee;
+  assert.equal(g(0, -100, 900, 360, 4), 1); assert.equal(g(1, 100, 900, 360, 4), 0); assert.equal(g(2, -100, 900, 360, 4), 3);
+  /* vif : court mais rapide */
+  assert.equal(g(1, -40, 60, 360, 4), 2); assert.equal(g(1, -40, 400, 360, 4), 1); assert.equal(g(1, -20, 10, 360, 4), 1);
+  /* les deux bouts ; trois pages quand la porte est éteinte */
+  assert.equal(g(0, 200, 100, 360, 4), 0); assert.equal(g(3, -200, 100, 360, 4), 3); assert.equal(g(2, -200, 100, 360, 3), 2);
+});
+test('U5461 intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546)', () => {
+  const f = o => C.introSansLien(Object.assign({ tk: null }, o));
+  assert.ok(f({})); assert.ok(f({ tk: 'essai-abc', recette: true }));
+  for (const o of [{ tk: 'abc123' }, { vis: true }, { me: 'lea' }, { vu: '1' }, { passes: true }, { voy: true }, { tk: 'essai-abc', recette: true, sk: true },
+    { tk: 'essai-abc', recette: true, recu: true }, { tk: 'essai-abc' }]) assert.ok(!f(o), JSON.stringify(o));
 });
 test('U538 rubriques de l’accueil selon la phase et la personne (#538)', () => {
   const r = o => plain(C.rubriques(o)), k = o => r(o).map(x => x.k);

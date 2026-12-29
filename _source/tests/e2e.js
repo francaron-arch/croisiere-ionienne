@@ -295,7 +295,12 @@ async function porteOuvre(p, { porte = null, code = null, sk = false, wait = 250
 }
 const po = (p, a) => p.$eval('#porte [data-po="' + a + '"]', e => e.click());
 const poOuverte = p => cls(p, '#porte', 'on');
-T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de voyage ; trois pages, pourquoi Google, puis le prénom', async () => {
+const poIci = p => txt(p, '#porte .popage.ici'), poBas = p => txt(p, '#porte > .pob');
+const poNum = p => p.$eval('#porte .pobarres', e => e.getAttribute('aria-label'));
+/* le doigt : appui sur un élément, glissement de dx, relâchement, puis le clic que le navigateur enverrait */
+const poDoigt = async (p, sel, dx) => { await p.$eval(sel, async (e, dx) => { const ev = (t, x) => e.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: 300, pointerId: 7, bubbles: true }));
+  ev('pointerdown', 200); ev('pointermove', 200 + dx / 2); ev('pointermove', 200 + dx); await new Promise(r => setTimeout(r, 30)); ev('pointerup', 200 + dx); e.click(); }, dx); await sleep(700); };
+T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de voyage ; quatre pages qui suivent le doigt, l\'invitation, puis le prénom (#546)', async () => {
   const p = await page(); await porteOuvre(p, { porte: 'on', wait: 400 });
   ok(await poOuverte(p), 'pas de première page tout de suite');
   const t1 = await txt(p, '#porte'); ok(/Kairos/.test(t1) && !/Le bon moment/.test(t1) && !/Ionienne|Lagoon|catamaran/i.test(t1), 'page 1 : ' + t1);
@@ -303,11 +308,19 @@ T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de 
   ok(await p.$eval('#porte h2', h => h.querySelector('.polu').textContent === 'Kairos' && h.querySelector('.pocles').getAttribute('aria-hidden') === 'true' && !!h.querySelector('[data-soleil]')), 'mot dessiné');
   ok(await p.evaluate(async () => (await document.fonts.load('20px KairosDidot', 'κairos')).length > 0), 'police absente');
   await shot(p, 'E5351-page1');
-  const glisse = dx => p.$eval('#porte', (e, dx) => { e.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 300, bubbles: true })); e.dispatchEvent(new PointerEvent('pointerup', { clientX: 200 + dx, clientY: 305, bubbles: true })); }, dx);
-  await glisse(-120); ok(/Ce que tu peux faire/.test(await txt(p, '#porte')), 'glisser en avant'); await glisse(120); ok(/Kairos/.test(await txt(p, '#porte')), 'glisser en arrière');
-  await po(p, 'p2'); await po(p, 'p3'); await sleep(1500);
-  const t3 = await txt(p, '#porte'); ok(/Pourquoi Google/.test(t3) && /Continuer avec Google/.test(t3) && /Voir la démo/.test(t3), 'page 3 : ' + t3);
-  ok(await vis(p, '#urgTop'), '« Urgences » caché'); await shot(p, 'E5351-page3');
+  /* #546 : la page suit le doigt pendant le geste, même parti d'un bouton, qui ne se déclenche pas */
+  ok(await p.$eval('#porte > .pob [data-po="suite"]', e => { const ev = (t, x) => e.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: 300, pointerId: 3, bubbles: true }));
+    ev('pointerdown', 200); ev('pointermove', 140); const d = document.querySelector('#porte .popage').style.transform; ev('pointermove', 200); ev('pointerup', 200); return /-60(\.\d+)?px/.test(d); }), 'la page ne suit pas le doigt');
+  await sleep(600); ok(await poNum(p) === 'Page 1 sur 4', 'un geste annulé a changé de page');
+  await poDoigt(p, '#porte > .pob [data-po="suite"]', -150); ok(await poNum(p) === 'Page 2 sur 4', 'glisser depuis le bouton : ' + await poNum(p));
+  const t2 = await poIci(p); ok(/Avant et à bord/.test(t2) && /Des jeux/.test(t2) && !/Le bon moment/.test(t2), 'page 2 : ' + t2); await shot(p, 'E5351-page2');
+  await poDoigt(p, '#porte .popage.ici', 150); ok(await poNum(p) === 'Page 1 sur 4', 'glisser en arrière');
+  await po(p, 'suite'); await sleep(500); await po(p, 'suite'); await sleep(500);
+  ok(/les voyages restent/.test(await poIci(p)), 'page 3 : ' + await poIci(p)); await shot(p, 'E5351-page3');
+  await po(p, 'retour'); await sleep(500); await po(p, 'passer'); await sleep(1500);
+  const t4 = await poIci(p); ok(/Ton invitation est reconnue/.test(t4) && /compte Google/.test(t4) && /Le skipper voit ton adresse/.test(t4), 'page 4 : ' + t4);
+  ok(/S’inscrire avec Google/.test(await poBas(p)) && /Voir la démo/.test(await poBas(p)), 'boutons : ' + await poBas(p));
+  ok(await vis(p, '#urgTop'), '« Urgences » caché'); await shot(p, 'E5351-page4');
   /* #535 : pendant les échanges avec la base, le bouton dit que ça travaille */
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.lent = 1200; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
   await po(p, 'google'); await sleep(500);
@@ -329,8 +342,9 @@ T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de 
 });
 T('E5352', 'Entrée par le lien (#535) : lien coupé, puis adresse retirée : message clair, rien n\'est inscrit', async () => {
   const p = await page(); await porteOuvre(p, { porte: 'on', code: 'neuf' });
-  await po(p, 'p3'); await sleep(300); await po(p, 'google'); await sleep(1500);
+  await po(p, 'passer'); await sleep(600); await po(p, 'google'); await sleep(1500);
   ok(await poOuverte(p) && /plus valable/.test(await txt(p, '#porte')), 'lien coupé : ' + await txt(p, '#porte'));
+  ok(await has(p, '#porte .pocolle input'), 'lien coupé : pas de champ pour le nouveau');
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.bannis['camille@example.com'] = { a: 'camille@example.com' }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
   await p.reload({ waitUntil: 'load' }); await sleep(2500);
   ok(await poOuverte(p) && /ne t'est pas ouvert/.test(await txt(p, '#porte')), 'retiré : ' + await txt(p, '#porte'));
@@ -338,28 +352,71 @@ T('E5352', 'Entrée par le lien (#535) : lien coupé, puis adresse retirée : me
 });
 T('E5353', 'Entrée par le lien (#535) : déjà dans l\'équipage, on se connecte une fois ; porte « off » : rien n\'est demandé', async () => {
   const p = await page(); await porteOuvre(p, { porte: 'on', me: 'paul' });
-  ok(await poOuverte(p) && /Pourquoi Google/.test(await txt(p, '#porte')), 'pas de demande de connexion');
+  ok(await poOuverte(p) && /compte Google/.test(await poIci(p)) && /Continuer avec Google/.test(await poBas(p)), 'pas de demande de connexion : ' + await txt(p, '#porte'));
+  await poDoigt(p, '#porte .popage.ici', 150); ok(!(await has(p, '#porte .popage[data-p="3"]')), 'déjà à bord : d\'autres pages');
   await po(p, 'google'); await sleep(3500);
   ok(!(await poOuverte(p)), 'reste fermée'); ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo') === 'paul'), 'prénom perdu');
   await porteOuvre(p, { porte: 'off', me: 'paul' }); ok(!(await poOuverte(p)), 'porte off : demande quand même');
   return p;
 });
-T('E5355', 'Entrée par le lien (#535) : porte éteinte ou pas posée, la présentation reste (deux pages), « Commencer » entre, sans l\'ancienne en quatre écrans', async () => {
+T('E5355', 'Entrée par le lien (#535) : porte éteinte ou pas posée, la présentation reste (trois pages), « Commencer » entre, sans l\'ancienne en quatre écrans', async () => {
   const p = await page();
   for (const porte of [null, 'off']) {
     await porteOuvre(p, { porte, wait: 4500 });
     ok(await poOuverte(p) && /Kairos/.test(await txt(p, '#porte')) && !/Se connecter/.test(await txt(p, '#porte')), porte + ' : première page retirée ou demande de Google : ' + await txt(p, '#porte'));
     ok(!(await vis(p, '#presS')), porte + ' : ancienne présentation');
-    await po(p, 'p2'); ok(/Commencer/.test(await txt(p, '#porte')) && !/Google/.test(await txt(p, '#porte')), porte + ' : deuxième page : ' + await txt(p, '#porte'));
+    await po(p, 'suite'); await sleep(500); await po(p, 'suite'); await sleep(500);
+    ok(await poNum(p) === 'Page 3 sur 3' && /Commencer/.test(await poBas(p)) && !/Google/.test(await txt(p, '#porte')), porte + ' : troisième page : ' + await txt(p, '#porte'));
     await po(p, 'fin'); await sleep(4000);
     ok(!(await poOuverte(p)) && !(await vis(p, '#presS')), porte + ' : on reste dehors, ou l\'ancienne présentation revient');
   }
   /* « Urgences » pendant la présentation : l'ancienne fenêtre n'en profite pas pour s'ouvrir derrière */
   for (const porte of ['off', 'on']) {
-    await porteOuvre(p, { porte, wait: 1500 }); await po(p, 'p2');
+    await porteOuvre(p, { porte, wait: 1500 }); await po(p, 'suite');
     await p.$eval('#urgTop', e => e.click()); await sleep(5000);
     ok(!(await p.$eval('#whoM', e => e.classList.contains('on'))), porte + ' : ancienne présentation pendant « Urgences »');
   }
+  return p;
+});
+/* aucun voyage sur ce téléphone : adresse sans clé, ou celle qu'on donne */
+async function sansLienOuvre(p, { hash = '', avant = {}, wait = 1500 } = {}) {
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
+  await p.evaluate(a => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('ion27:porte-essai', '1'); for (const k in a) localStorage.setItem(k, a[k]); }, avant);
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + hash, { waitUntil: 'load' }); await sleep(wait);
+}
+T('E5461', 'Première ouverture sans lien (#546) : trois chemins, « Plus tard » mène à l\'accueil, et l\'intro ne revient pas', async () => {
+  const p = await page(); await sansLienOuvre(p);
+  ok(await poOuverte(p) && await poNum(p) === 'Page 1 sur 4', 'pas d\'intro sans lien');
+  await po(p, 'passer'); await sleep(700);
+  const t = await poIci(p); ok(/Rejoindre le voyage d’un ami/.test(t) && /Revoir un ancien voyage/.test(t) && /Voir la démo/.test(t) && !/invitation est/.test(t), 'entrée sans lien : ' + t);
+  await shot(p, 'E5461-sans-lien');
+  await po(p, 'coller'); await p.type('#porte .pocolle input', 'bonjour'); await p.$eval('#porte .pocolle', f => f.requestSubmit()); await sleep(600);
+  ok(await poOuverte(p) && await poNum(p) === 'Page 4 sur 4', 'un faux lien fait quitter l\'entrée');
+  await po(p, 'plustard'); await sleep(600); ok(!(await poOuverte(p)) && !(await vis(p, '#presS')), '« Plus tard » ne mène pas à l\'accueil');
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(!(await poOuverte(p)), 'l\'intro revient');
+  /* « Revoir » ouvre « Mes voyages », sans demander de prénom */
+  await sansLienOuvre(p); await po(p, 'passer'); await sleep(600); await po(p, 'revoir'); await sleep(1200);
+  ok(!(await poOuverte(p)) && await cls(p, '#vyP', 'on') && !(await cls(p, '#whoM', 'on')), '« Revoir » n\'ouvre pas « Mes voyages »');
+  return p;
+});
+T('E5462', 'Sans lien (#546) : coller un lien rouvre sur l\'invitation ; ni intro pour un lien de voyage passé ou qui a déjà un voyage', async () => {
+  const p = await page(); await sansLienOuvre(p, { avant: { 'ion27db:demo': JSON.stringify({ porte: { etat: 'on', code: '', membres: {}, bannis: {} } }) } });
+  await po(p, 'passer'); await sleep(600); await po(p, 'coller');
+  await p.type('#porte .pocolle input', BASE + '/index.html#k=demo'); await p.$eval('#porte .pocolle', f => f.requestSubmit()); await sleep(3000);
+  ok(await poOuverte(p) && await poNum(p) === 'Page 4 sur 4' && /Ton invitation est reconnue/.test(await poIci(p)) && /avec Google/.test(await poBas(p)), 'après le lien collé : ' + await txt(p, '#porte'));
+  for (const o of [{ hash: '#voy?v=abc123' }, { avant: { 'ion27:vyc': 'u1' } }, { avant: { 'ion27:pres:sans': '1' } }]) {
+    await sansLienOuvre(p, o); ok(!(await poOuverte(p)), 'intro affichée : ' + JSON.stringify(o)); }
+  return p;
+});
+T('E5463', 'Intro (#546) : porte sans réponse, le bouton Google reste utilisable ; animations réduites, le changement est immédiat', async () => {
+  const p = await page(); await porteOuvre(p, { porte: 'inconnue', wait: 100 });
+  /* droit sur la dernière page, comme au retour d'un lien collé : la réponse arrive après le premier dessin */
+  await p.evaluate(() => sessionStorage.setItem('ion27:porte-entree', '1')); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  ok(await poNum(p) === 'Page 4 sur 4' && await p.$eval('#porte [data-po="google"]', b => !b.disabled), 'bouton bloqué : ' + await poBas(p));
+  await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await porteOuvre(p, { porte: 'on' });
+  ok(await p.evaluate(() => { document.querySelector('#porte > .pob [data-po="suite"]').click();
+    const P = document.querySelectorAll('#porte .popage'); return /translateX\(0px\)/.test(P[1].style.transform) && ![...P].some(x => [...x.querySelectorAll('li,.popar')].some(e => e.style.transform)); }), 'quelque chose bouge encore');
   return p;
 });
 T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité » ; à bord, tout revient', async () => {

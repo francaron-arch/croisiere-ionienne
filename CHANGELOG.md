@@ -9,6 +9,7 @@ Dans la vraie appli : 3.3.10
 - En bas, partout : « À venir », « Passés » et « Mon profil » (ton prénom, l'affichage, l'installation, les remarques, le menu skipper).
 - Dans le voyage, « Programme », « Équipage » et « Infos » passent en onglets en haut de l'écran.
 - « Jeu » s'appelle « Jeux » partout.
+- Première ouverture refaite : quatre pages illustrées qui glissent du doigt, puis « Rejoindre », « Voir la démonstration » ou un lien à coller.
 
 ## 3.4.1 · 29/12
 - Au premier démarrage, les nouvelles pages restent à l'écran : elles ne disparaissent plus au profit de l'ancienne présentation.

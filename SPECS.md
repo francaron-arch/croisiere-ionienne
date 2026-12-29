@@ -283,15 +283,17 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.3 (#248) : la croix, le retour du téléphone et Échap font comme « Annuler » : on retrouve la journée telle que tapée. Dans la fiche du bateau, une information reçue ne remplace pas un champ que j'ai modifié, met à jour les autres, et changer de rubrique avec une saisie demande d'abord. Une nouvelle version de l'appli attend tant qu'une saisie ou un brouillon n'est pas enregistré, même panneau fermé.
 - ✅ v2.2.1 : une donnée abîmée ne bloque plus un onglet : le champ illisible est vidé, une ligne sans texte est ignorée.
 
-## Entrer avec son compte Google (#535, 3.4.0 et 3.4.1 🧪)
+## Entrer avec son compte Google (#535, 3.4.0 et 3.4.1 🧪 ; nouvelle intro #546, 3.5.0 🧪)
 
 Demandé par François le 28/12. Un lien suffit pour une croisière à venir, à condition de se connecter avec Google ; un voyage passé demande son accord.
 
-- **Première ouverture** : pleine page, tout de suite, sans nom de voyage ni de bateau. 1. « Kairos » et ses deux sens (sans la devise depuis la 3.4.1, gardée dans l'aperçu du lien) ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». On passe d'une page à l'autre par « Suivant » ou en glissant du doigt, dans les deux sens. Ensuite le prénom, prérempli. « Urgences » reste touchable.
+- **Première ouverture** (#546, 29/12) : pleine page, tout de suite, sans nom de voyage ni de bateau. Quatre pages qui suivent le doigt, même parti d'un bouton, avec soleil, mer et bateau ; immobiles si le téléphone réduit les animations. 1. « Kairos » et ses deux sens, sans devise ; 2. « Avant et à bord » (programme, idées, sac, jeux, sans réseau) ; 3. « Après, les voyages restent » ; 4. l'entrée. « Suivant », retour, « Passer la présentation » et « Déjà inscrit ? Se connecter ». « Urgences » reste touchable.
+- **Entrée avec un lien** : « Ton invitation est reconnue » (dit seulement une fois la base lue), le compte Google et pourquoi, « S'inscrire avec Google » ou « Voir la démo ». Ensuite le prénom, prérempli.
+- **Entrée sans lien** (#546), pour un téléphone qui n'a aucun voyage : « Rejoindre le voyage d'un ami » (coller son lien, qui rouvre sur l'invitation), « Revoir un ancien voyage » (« Mes voyages », connexion Google), « Voir la démo » ou « Plus tard » (l'accueil). Vue une fois. Pas pour un lien de voyage passé ni pour un téléphone qui en a gardé un.
 - **Attente** (3.4.1) : après la fenêtre Google, le bouton dit « Connexion en cours… » jusqu'à l'entrée.
 - **Infos sans accès** (3.4.1) : tant qu'on n'est pas entré (aucun voyage, ou présentation en cours sans prénom), seul « Sécurité » se montre. Ce n'est pas un secret : ces textes sont dans l'appli publiée.
-- **Déjà à bord** : une seule connexion, demandée à l'ouverture ; le prénom est gardé.
-- **Porte éteinte ou pas encore posée** (3.4.1) : les deux premières pages restent, la seconde finit par « Commencer » ; ni Google, ni l'ancienne présentation en quatre pages.
+- **Déjà à bord** : une seule connexion, demandée à l'ouverture, sur la seule page d'entrée ; le prénom est gardé.
+- **Porte éteinte ou pas encore posée** (3.4.1, #546) : les trois premières pages restent, la troisième finit par « Commencer » ; ni Google, ni l'ancienne présentation en quatre pages.
 - **Porte** : elle s'allume seule à la première ouverture du skipper (`portes/<clé>`), sans bouton. `off` posé à la main dans la base : tout redevient comme avant.
 - **Qui a accès** (menu du skipper) : la liste, « Retirer » (l'adresse ne peut plus revenir), « Remettre », « Envoyer le lien », « Couper ce lien » (les déjà entrés restent). Un refus de la base est dit comme tel, pas comme une panne de réseau ; « Réessayer » allume aussi la porte.
 - **Messageries** Facebook, Instagram, Line : la page propose d'ouvrir dans le navigateur.
