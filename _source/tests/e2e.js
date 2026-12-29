@@ -3783,6 +3783,14 @@ T('E92', 'Hors ligne : revenir au programme d\'origine, puis relancer, ne fait p
   return p;
 });
 
+T('E5430', 'Un seul signal de connexion quand elle manque ; bouton principal orange (#543)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'bring');
+  const css = (sel, k) => p.$eval(sel, (e, k) => getComputedStyle(e)[k], k);
+  ok(await css('#crewDot', 'display') === 'none', 'point vert encore affiché');
+  const fond = await css('#crB .addf .btn.main', 'backgroundColor'), accent = await p.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--accent)'; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+  ok(fond === accent, 'action principale pas orange : ' + fond + ' / ' + accent);
+});
+
 T('E186', 'Hors ligne : une suppression seule est en attente, après réouverture aussi ; rien à la consultation ; refus sans attente qui reste (#186)', async () => {
   const p = await page(); const bring = { b1: { t: 'Enceinte', who: null, at: 1 }, b2: { t: 'Cartes', who: null, at: 2 }, b3: { t: 'Gourde', who: null, at: 3 } };
   await open(p, { me: 'paul', db: { crew: CREW, bring } }); await crew(p, 'bring');

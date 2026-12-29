@@ -140,7 +140,7 @@ function tJeu(){if(MAN)return manHtml();if(SEC.game&&!SEC.game.fini||!SEC.game&&
    Tout joué : pas de bouton, les séries restent à rejouer dans la liste. Après une partie, « Série
    suivante » le remplace. */
 function quizJouer(){const s=QUIZ_FAMILLES.flatMap(f=>f.series).map(rubOf).find(x=>x&&quizTodo(x));
-  return s?'<button class="btn qgo" data-play="'+s.id+'"><b>▶ Jouer la série suivante</b><span>'+s.icone+' '+esc(s.nom)+'</span></button>':''}
+  return s?'<button class="btn main qgo" data-play="'+s.id+'"><b>▶ Jouer la série suivante</b><span>'+s.icone+' '+esc(s.nom)+'</span></button>':''}
 /* Le badge en grand, avec son nom : le moment où on le gagne doit se voir (#181). */
 function badgeGagne(g){const b=BREVETS.find(x=>x.id===g.id);
   return'<div class="bwin'+(g.res&&!g.res.e?' net':'')+'"><span class="med" aria-hidden="true">'+b.icone+'</span><b>'+(g.deja?'Badge déjà gagné':!g.inconnu?'Badge gagné':(rubOf(g.id)?'Série':'Épreuve')+' réussie')+' : '+esc(b.nom)+'</b>'+(g.sup?'<p class="bsup"><span class="med sup on" aria-hidden="true">'+g.sup.icone+'</span><b>Super badge gagné : '+esc(g.sup.nom)+'</b></p>':'')+'</div>'}

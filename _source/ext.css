@@ -15,6 +15,8 @@
 .addf input{flex:1 1 180px}.addf select{flex:1 1 150px}
 .addf input:focus,.frm input:focus,.frm select:focus,.frm textarea:focus{outline:none;border-color:var(--turq)}
 .btn{font-weight:800;border:0;border-radius:12px;padding:0 16px;min-height:46px;cursor:pointer;background:var(--navy);color:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* orange : l'action principale de l'écran ; bleu nuit pour les autres (#543) */
+.btn.main{background:var(--accent);color:var(--fonce)}
 .btn.s{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .btn.d{background:transparent;color:#b8323d;color:light-dark(#b8323d,#ff8a8f);border:1.5px solid color-mix(in srgb,#d64550 50%,transparent)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:10px}
@@ -925,11 +927,13 @@ body:has(#placeB.on,#coA,#hiA){--tabH:0px}
    Les rangées d'onglets et de pastilles ne se voient plus : on choisit dans le sommaire de l'accueil et dans les
    listes (#rubP, ext/nav.js). Elles restent dans la page, car les panneaux y lisent leur rubrique. */
 #crT,#itabs,#secP .stabs,#voyT>#goProg,#voyT>#goCrew,#voyT>#goInfo,#voyT>#cnB2{display:none!important}
+/* le point vert ne dit rien : on ne montre la connexion que quand elle manque ou attend (#543) */
+#voyT>.dot.ok{display:none}
 /* en haut du programme : le retour, le titre, « Liste / Carte » et le point de synchro */
 #voyT{align-items:center}
 #voyT #navAcc{flex:none;padding:0 10px;text-align:left}
 #voyT .navt{flex:1;color:#fff;font:800 15px var(--fh)}
-#voyT>.dot{position:static;width:9px;height:9px;border-radius:5px;background:#9aa9b3;margin-right:4px}#voyT>.dot.ok{background:#2fa86e}#voyT>.dot.wait{background:#f2a03d}#voyT>.dot.off{display:none}
+#voyT>.dot{position:static;width:9px;height:9px;border-radius:5px;background:#9aa9b3;margin-right:4px}#voyT>.dot.ok{background:#2fa86e}#voyT>.dot.wait{background:#f2a03d}
 #voyT .vic{visibility:visible!important}
 /* la barre du programme ne passe pas par-dessus une page ouverte */
 .dansV:has(#infoP.on,#crewP.on,#usP.on,#rubP.on) #voyT{display:none}
