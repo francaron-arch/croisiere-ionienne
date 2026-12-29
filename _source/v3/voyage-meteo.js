@@ -45,14 +45,14 @@ async function vyMtTelecharger(){const v=VYE.v;if(!v||EMP.run||!VYMT.cle||VYMT.v
     if([].concat(a).some(x=>x.timezone&&x.timezone!==fuseau))a=await vent(qf);
     const m=await emportDemande("https://marine-api.open-meteo.com/v1/marine?"+qf+"&hourly="+EMP_MER).catch(()=>null);
     const p=mtPrevision(lieux,a,m,Date.now(),fuseau);if(!p)throw new Error("météo incomplète");
-    const avant=await emportLire(run.cle);if(mtMerPerdue(m,avant))throw new Error("météo incomplète : la mer");
+    const avant=await emportLire(run.cle);if(mtMerPerdue(m,avant,mtIci(Date.now(),fuseau).date))throw new Error("météo sans mer");
     const L=mtGarde(avant,p);if(run.stop)return;
     await emportEcrire(run.cle,L);if(run.stop){await emportOte(run.cle);return}
     if(pour()){VYMT.L=L;VYMT.vu=0}
     for(const f of EMP_APRES)await f(run,lieux,fuseau);
     if(run.stop)return;
     if(run.msg){if(pour())VYMT.msg=run.msg}else toast("Météo emportée : elle se lit sans réseau",4000)}
-  catch(e){console.warn("météo à emporter",e);if(pour())VYMT.msg=e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone : rien n'a été enregistré.":"Le téléchargement n'est pas arrivé au bout : rien n'a changé, réessaie."}
+  catch(e){console.warn("météo à emporter",e);if(pour())VYMT.msg=e&&e.message==="météo sans mer"?"La mer n'est pas arrivée : rien n'a changé, réessaie.":e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone : rien n'a été enregistré.":"Le téléchargement n'est pas arrivé au bout : rien n'a changé, réessaie."}
   finally{if(EMP.run===run)EMP.run=null;vyMtDessine();emportDessine()}}
 
 /* ---------- gestes ---------- */

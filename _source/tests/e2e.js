@@ -6962,6 +6962,10 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   /* la mer qui ne vient pas n'écrase pas celle qu'on a */
   await p.evaluate(() => { window.MT_COUPE = /marine-api/; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1200);
   ok(/rien n'a changé/.test(await txt(p, '#mtZ')) && !/mer absente/.test(await txt(p, '#mtZ')), 'mer écrasée : ' + await txt(p, '#mtZ'));
+  /* la page relue sans la mer, copies du lieu vieillies : la mer gardée reste affichée */
+  await p.evaluate(() => { Object.keys(localStorage).filter(k => /ion27:met:/.test(k)).forEach(k => localStorage.removeItem(k)); });
+  await p.$eval('#metSel', e => e.dispatchEvent(new Event('change', { bubbles: true }))); await sleep(1500);
+  ok(/mer 0,4 m/.test(await txt(p, '#mtZ')) && !/mer absente/.test(await txt(p, '#mtZ')), 'mer masquée : ' + await txt(p, '#mtZ'));
   await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
   const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));

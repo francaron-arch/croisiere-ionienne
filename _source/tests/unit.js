@@ -3330,8 +3330,9 @@ test('U5709 voyage rangé : étapes d\'aujourd\'hui et à venir seulement, à 2 
   assert.equal(C.mtEtapesAVenir(P,L,'2027-01-01').length,0)});
 test('U5710 mer non reçue : la prévision qui l\'avait n\'est pas écrasée ; premier jour du voyage pas encore prévu (#570)',()=>{
   const avec={l:[{j:{'2026-12-29':[[5,8,0,0.4,20,1]]}}]},sans={l:[{j:{'2026-12-29':[[5,8,0,null,20,1]]}}]};
-  assert.equal(C.mtMerPerdue(null,[avec]),true);assert.equal(C.mtMerPerdue(null,[sans]),false);
-  assert.equal(C.mtMerPerdue(null,[]),false);assert.equal(C.mtMerPerdue({},[avec]),false);
+  assert.equal(C.mtMerPerdue(null,[avec],'2026-12-29'),true);assert.equal(C.mtMerPerdue(null,[sans],'2026-12-29'),false);
+  assert.equal(C.mtMerPerdue(null,[avec],'2026-12-30'),false,'mer périmée : le vent se rafraîchit');
+  assert.equal(C.mtMerPerdue(null,[],'2026-12-29'),false);assert.equal(C.mtMerPerdue({},[avec],'2026-12-29'),false);
   assert.equal(C.mtPasPrevu(avec,['2027-08-22','2026-12-28','2026-12-29','2027-08-21'],'2026-12-29'),'2027-08-21');
   assert.equal(C.mtPasPrevu(avec,['2026-12-29'],'2026-12-29'),'')});
 test('U3541 entrer sans lien : la recette ne lit que les clés « rec_ », la vraie appli jamais ; fiche mal formée écartée', () => {
