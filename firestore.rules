@@ -218,7 +218,9 @@ service cloud.firestore {
           && exists(porteP(k)) && get(porteP(k)).data.etat in ['prepare', 'on']
           && request.resource.data.keys().hasOnly(['a', 'at', 'i', 'n']) && request.resource.data.a == mel()
           && request.resource.data.at == request.time
-          && request.resource.data.i == get(/databases/$(database)/documents/portes/$(k)/prive/code).data.code
+          // le code du lien, ou bien le skipper a désigné cette adresse (#551, attendus/) : alors sans code
+          && ((request.resource.data.i == '' && exists(/databases/$(database)/documents/attendus/$(sha(k) + '_' + sha(mel()))))
+              || request.resource.data.i == get(/databases/$(database)/documents/portes/$(k)/prive/code).data.code)
           && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40;
         // ensuite, seul le prénom se change
         allow update: if request.auth.uid == uid && g() && resource.data.a == mel()
@@ -231,6 +233,36 @@ service cloud.firestore {
         allow get: if proprioK(k) || (g() && h == sha(mel()));
         allow list, write: if proprioK(k);
       }
+    }
+    // ENTRER SANS LIEN (#551). attendus/<empreinte de la clé entière>_<empreinte de l'adresse> = {k: la clé, t: croisière
+    // principale ou second voyage, a: l'adresse, p: le skipper, v: le nom montré, n: le prénom}. La fiche donne la clé à
+    // la seule adresse désignée ; le skipper relit les siennes. Créée par le propriétaire de la croisière, porte « on »
+    // seulement (sinon la clé suffit à entrer et un retrait ne fermerait rien) ; en recette il faut aussi être celui de
+    // la vraie croisière. Jamais modifiée : on la retire et on la refait.
+    match /attendus/{id} {
+      // « resource == null » : une transaction relit la fiche avant de l'écrire
+      allow get: if signed() && ((resource == null && g())
+        || (resource != null && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()))));
+      allow list: if signed() && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()));
+      allow create: if google()
+        && request.resource.data.keys().hasOnly(['k', 't', 'a', 'p', 'v', 'n'])
+        && request.resource.data.keys().hasAll(['k', 't', 'a', 'p', 'v'])
+        && request.resource.data.k is string && request.resource.data.t in ['k', 'w']
+        && request.resource.data.p == request.auth.uid
+        && request.resource.data.v is string && request.resource.data.v.size() <= 80
+        && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40
+        && request.resource.data.a is string && request.resource.data.a.size() <= 254
+        && request.resource.data.a == request.resource.data.a.lower()
+        && request.resource.data.a.matches('[^@\\s]+@[^@\\s]+[.][^@\\s]+')
+        && id == sha(request.resource.data.k) + '_' + sha(request.resource.data.a)
+        && declare(request.resource.data.k) && proprioK(request.resource.data.k)
+        && (!request.resource.data.k.matches('rec_.*') || proprioK(request.resource.data.k.replace('^rec_', '')))
+        && !exists(histP(request.resource.data.k))
+        && exists(porteP(request.resource.data.k)) && get(porteP(request.resource.data.k)).data.etat == 'on'
+        && !existsAfter(/databases/$(database)/documents/portes/$(request.resource.data.k)/bannis/$(sha(request.resource.data.a)));
+      allow update: if false;
+      // retirer quelqu'un entré par le lien efface une fiche qui n'existe pas : le même envoi doit passer
+      allow delete: if signed() && (resource == null || resource.data.p == request.auth.uid);
     }
     // « Mes croisières » d'un compte, pour les retrouver sur un autre téléphone. Lu et écrit par soi seul.
     match /comptes/{uid}/voyages/{k} {

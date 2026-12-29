@@ -4,7 +4,7 @@
    · B535e désactiver · B535f comptes et demandes · la porte de la recette ne ferme pas la vraie croisière. */
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, collection, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, collection, deleteDoc, serverTimestamp, writeBatch, query, where } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential } from 'firebase/auth';
 import { createHash } from 'node:crypto';
 import { declarer } from './regles-emu.mjs';
@@ -122,4 +122,49 @@ await denied(getDoc(nina.d('voyages/' + V + '/jours/j1')), 'voyage lu sur simple
 assert.equal((await getDocs(sk.c('voyages/' + V + '/demandes'))).size, 1);
 await deleteDoc(sk.d('voyages/' + V + '/demandes/' + dem('nina')));
 console.log('B535 entrée avec Google : OK');
+
+/* B551 : entrer sans lien. La porte est « on » avec un vrai code de lien. */
+await setDoc(sk.d(porte), { etat: 'on' }); await setDoc(sk.d(porte + '/prive/code'), { code: 'secretdulien' });
+const lou = await device(); await google(lou, 'lou-' + K); const ml = 'lou-' + K + '@example.com';
+const att = (who, k, mel) => who.d('attendus/' + sha(k) + '_' + sha(mel));
+const f = (who, k, mel, x = {}) => ({ k, t: 'k', a: mel, p: who.uid, v: 'Croisière', ...x });
+await denied(inscrire(lou, 'lou-' + K, ''), 'sans code ni désignation');
+await denied(setDoc(att(camille, K, ml), f(camille, K, ml)), 'désignation par un équipier');
+await denied(setDoc(att(sk, K, ml), f(sk, K, ml, { a: 'autre@example.com' })), 'adresse qui ne fait pas le nom de la fiche');
+await denied(setDoc(att(sk, K, ml), f(sk, K, ml, { en: 'plus' })), 'champ en plus');
+assert.equal((await getDoc(att(sk, K, ml))).exists(), false);
+await setDoc(sk.d(porte), { etat: 'prepare' });
+await denied(setDoc(att(sk, K, ml), f(sk, K, ml)), 'désignation porte « prepare »');
+await setDoc(sk.d(porte), { etat: 'on' });
+await setDoc(att(sk, K, ml), f(sk, K, ml, { n: 'Lou' }));
+await denied(setDoc(att(sk, K, ml), f(sk, K, ml, { v: 'Autre' })), 'fiche réécrite');
+/* qui la lit : la personne et le skipper */
+const mienne = who => getDocs(query(who.c('attendus'), where('a', '==', who === lou ? ml : 'nina-' + K + '@example.com')));
+assert.equal((await mienne(lou)).docs[0].data().k, K);
+assert.equal((await getDocs(query(sk.c('attendus'), where('p', '==', sk.uid)))).size, 1);
+await denied(getDoc(att(nina, K, ml)), 'fiche d’un autre lue');
+await denied(getDocs(query(nina.c('attendus'), where('a', '==', ml))), 'liste des désignations d’un autre');
+await denied(getDocs(nina.c('attendus')), 'toute la collection');
+await denied(deleteDoc(att(camille, K, ml)), 'retrait par un autre');
+assert.equal((await mienne(nina)).size, 0);
+await denied(inscrire(nina, 'nina-' + K, ''), 'non désignée');
+await inscrire(lou, 'lou-' + K, ''); await lit(lou); await ecrit(lou);
+/* retirer : fiche, inscription et bannissement d'un seul envoi ; puis plus rien ne rouvre */
+const ban = (who, mel) => who.d(porte + '/bannis/' + sha(mel));
+let w = writeBatch(sk.db); w.delete(att(sk, K, ml)); w.delete(sk.d(porte + '/membres/' + lou.uid)); w.set(ban(sk, ml), { a: ml }); await w.commit();
+await denied(lit(lou), 'retirée, elle lit encore'); await denied(inscrire(lou, 'lou-' + K, ''), 'retirée, elle se réinscrit');
+await denied(setDoc(att(sk, K, ml), f(sk, K, ml)), 'désignée en restant retirée');
+w = writeBatch(sk.db); w.delete(ban(sk, ml)); w.set(att(sk, K, ml), f(sk, K, ml)); await w.commit();
+/* effacer une fiche absente dans le même envoi qu'un bannissement : quelqu'un entré par le lien */
+w = writeBatch(sk.db); w.delete(att(sk, K, 'jamais@example.com')); w.set(ban(sk, 'jamais@example.com'), { a: 'x' }); await w.commit();
+/* recette : le propriétaire de la recette seule ne désigne pas */
+{ const R2 = K + '-z', faux = await device(); await declarer(K, R2); await google(faux, 'g-faux-' + K);
+  const kr = 'rec_' + R2; await setDoc(faux.d('trips/' + kr + '/meta/skkey'), { code: CODE }); await setDoc(faux.d('trips/' + kr + '/skdev/' + faux.uid), { code: CODE });
+  await setDoc(faux.d('trips/' + kr + '/meta/owner'), { uid: faux.uid }); await setDoc(faux.d('portes/' + kr), { etat: 'on' });
+  await denied(setDoc(att(faux, kr, ml), f(faux, kr, ml)), 'désignation en recette sans la vraie croisière'); }
+/* historique : on ne désigne plus, et la désignation n'ouvre rien */
+await setDoc(sk.d('histoire/' + sha(K)), { p: sk.uid, at: serverTimestamp() }).then(async () => {
+  await denied(setDoc(att(sk, K, 'x@example.com'), f(sk, K, 'x@example.com')), 'désignation en historique');
+  await denied(inscrire(lou, 'lou-' + K, ''), 'inscription en historique'); await denied(lit(lou), 'lecture en historique'); }, () => console.log('B551 : historique non posé ici (voir histoire-emu)'));
+console.log('B551 entrer sans lien : OK');
 process.exit(0);
