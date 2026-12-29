@@ -342,10 +342,13 @@ function porteSuite({porte,google,membre,banni,proprio}){
 /* Les messageries qui ouvrent les liens dans leur propre navigateur, où Google refuse souvent de se connecter.
    WhatsApp ne se reconnaît pas. */
 function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua||""))}
-/* Glisser du doigt entre les trois pages de la première ouverture : vers la gauche, la suivante ; vers la droite,
-   la précédente. Rien sur un petit geste, un geste surtout vertical (on fait défiler) ou un autre écran. */
-function porteGlisse(vue,dx,dy){if(Math.abs(dx)<50||Math.abs(dx)<1.5*Math.abs(dy))return"";
-  return(dx<0?{p1:"p2",p2:"p3"}:{p2:"p1",p3:"p2",messagerie:"p2"})[vue]||""}
+/* La page atteinte quand le doigt lâche (0 = la première, n pages) : la voisine si le geste a passé 22 % de la
+   largeur, ou s'il a été vif ; sinon on revient. */
+function porteArrivee(page,dx,dt,largeur,n){const passe=Math.abs(dx)>largeur*.22||Math.abs(dx)>30&&Math.abs(dx)/Math.max(1,dt)>.35;
+  return Math.max(0,Math.min(n-1,page+(passe?(dx<0?1:-1):0)))}
+/* L'intro sans lien (#546) : jamais vue, pas de prénom, et aucun voyage sur ce téléphone, ni passé gardé, ni second,
+   ni lien de voyage passé en cours d'ouverture. */
+function introSansLien({vis,tk,me,vu,recette,sk,recu,passes,voy}){return!me&&!vu&&!passes&&!voy&&pasRelie({vis,tk,recette,sk,recu})}
 /* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
 function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */

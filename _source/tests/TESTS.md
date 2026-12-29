@@ -648,15 +648,18 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5351 | Entrée avec Google : on ne ferme que sur une réponse de la base ; skipper jamais dehors ; retiré, connexion, inscription | unit |
 | U5352 | Messageries qui gênent Google reconnues ; le lien porte son code | unit |
 | U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
-| U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un défilement | unit |
+| U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un petit geste | unit |
+| U5461 | Intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546) | unit |
 | F27 | Vraies règles : porte allumée par le skipper, équipier arrêté puis entré avec Google, retiré en direct | auto (emu-e2e.js) |
 | F28 | Recette : entré par le lien d'un voyage d'essai, l'accueil ne redemande pas le lien (#535) | auto (emu-e2e.js) |
-| E5351 | Entrée par le lien : pleine page tout de suite, « Kairos » et sa devise, aucun nom de voyage ; pourquoi Google ; prénom prérempli | auto |
+| E5351 | Entrée par le lien : pleine page tout de suite, quatre pages qui suivent le doigt (boutons compris), jeux sans devise ; « Passer » ; invitation reconnue et Google ; prénom prérempli (#546) | auto |
 | E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
 | E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
 | E5354 | Skipper : la porte s'allume seule ; « Qui a accès » retire et coupe le lien | auto |
 | E5356 | Pas encore entré : « Infos » ne montre que « Sécurité » ; à bord, tout revient (#535) | auto |
-| E5355 | Porte éteinte ou pas posée : la présentation reste, en deux pages, sans l'ancienne en quatre écrans (#535) | auto |
+| E5355 | Porte éteinte ou pas posée : la présentation reste, en trois pages, sans Google ni l'ancienne en quatre écrans (#535, #546) | auto |
+| E5461 | Sans lien : intro avec trois chemins ; faux lien refusé ; « Plus tard » et « Revoir » ; elle ne revient pas (#546) | auto |
+| E5462 | Sans lien : un lien collé rouvre sur l'invitation ; pas d'intro pour un lien de voyage passé ni pour qui a un voyage (#546) | auto |
 | E4029 | Voyage passé : « Demander au skipper » ne donne aucun droit ; le skipper voit la demande, l'accepte, la personne ouvre | auto (voyages-e2e.js) |
 | B535 | Règles : portes, inscrits, retirés, demandes (a à f) | émulateur (portes-emu.mjs) |
 
