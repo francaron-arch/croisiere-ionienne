@@ -712,7 +712,9 @@ T('E4830', 'Statuts : « Invité » proposé avec le prénom ; la personne dési
   await attend(d, () => VYT.E.plus && VYT.E.plus.statut === 'invite' && !document.querySelector('#vyB [data-vy="ajout"]'), 'un invité ne doit pas pouvoir ajouter', 8000);
   await clic(d, '#vyB [data-vy="ong"][data-id="gerer"]', 200); await clic(d, '#vyB [data-vy="qui"]', 600);
   const t = await txt(d, '#vyB'); ok(/Camille/.test(t) && /Invité/.test(t) && /Skipper/.test(t) && !/@/.test(t), 'Qui a accès : ' + t); await shot(d, 'E4830-qui'); await sansDebord(d, 'qui a accès');
-  await clic(p, '[data-vy="pa-st"]', 800); E = await etat(p); a = E.acces[id + '_camille@example.com']; ok(a.s === 'equipier' && a.n === 'Camille', 'statut pas changé : ' + JSON.stringify(a));
+  await clic(p, '[data-vy="pa-st"]', 300); ok(await has(p, '[name="vystm"]') && (await etat(p)).acces[id + '_camille@example.com'].s === 'invite', '« Changer » a déjà écrit');
+  await clic(p, '[name="vystm"][value="equipier"]', 200); await clic(p, '[data-vy="pa-st-non"]', 400); ok((await etat(p)).acces[id + '_camille@example.com'].s === 'invite', '« Annuler » a écrit');
+  await clic(p, '[data-vy="pa-st"]', 300); await p.$eval('[name="vystm"][value="equipier"]', e => e.click()); await clic(p, '[data-vy="pa-st-ok"]', 800); E = await etat(p); a = E.acces[id + '_camille@example.com']; ok(a.s === 'equipier' && a.n === 'Camille', 'statut pas changé : ' + JSON.stringify(a));
   const e = await page(); await dansVoyage(e, moi, E); await attend(e, () => VYT.E.plus && VYT.E.plus.statut === 'equipier' && !!document.querySelector('#vyB [data-vy="ajout"]'), 'équipier sans bouton d\'ajout', 8000);
   /* le choix de l'écran l'emporte sur le statut que la personne a sur un autre voyage */
   const E2 = await etat(p); E2.acces['rec-autre_camille@example.com'] = { v: 'rec-autre', a: 'camille@example.com', p: SK.uid, s: 'equipier', n: 'Camille' }; delete E2.acces[id + '_camille@example.com'];

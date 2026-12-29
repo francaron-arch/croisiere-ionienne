@@ -14,7 +14,7 @@
 /* ---------- état et gestes communs ---------- */
 /* Ce qui attend une réponse (rappel, correction, texte à copier) appartient à l'écran où on l'a demandé : en changer
    l'abandonne. Sinon l'accord donné sous le nom d'une personne servirait à une autre. */
-function vyPaRange(){const P=VYE.pa;if(P)Object.assign(P,{demande:null,doute:"",remis:null,lien:"",msg:""})}
+function vyPaRange(){const P=VYE.pa;if(P)Object.assign(P,{demande:null,doute:"",remis:null,lien:"",msg:"",change:""})}
 const vyPaVue=()=>["partage","personnes","personne"].indexOf((vyHaut()||{}).vue)>=0;
 function vyPaDessine(){if(!vyPaVue())return;const c=document.activeElement,f=c&&c.id==="vyMel";vyDessine();if(f&&$("vyMel"))$("vyMel").focus()}
 async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charge";P.msg="";vyPaDessine();
@@ -121,6 +121,13 @@ function vyPaQuoi(P){const s=P.statut||"invite";
   return'<p class="vymel"><label for="vyPrenom">Son prénom (les autres le verront)</label><input id="vyPrenom" type="text" maxlength="40" autocomplete="off" value="'+esc(P.prenom||"")+'"></p>'+
     '<fieldset class="vyst"><legend>Son statut</legend>'+["invite","equipier"].map(k=>'<label><input type="radio" name="vyst" value="'+k+'"'+(s===k?" checked":"")+'><span>'+VY_STATUT[k].join(" ")+'<small>'+VY_QUOI[k]+'</small></span></label>').join("")+'</fieldset>'}
 
+/* Une personne qui peut ouvrir. « Changer » déplie les deux statuts expliqués ; rien n'est écrit avant « Enregistrer »
+   (#564 : avant, le bouton du statut basculait au premier toucher, sans le dire). */
+function vyPaLigne(P,x){const s=voyStatut(x.s),o=P.occupe?" disabled":"",id=esc(x.id);
+  const h='<li><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+'<br>'+VY_STATUT[s].join(" ")+'</span><button class="btn s sm" data-vy="pa-st" data-id="'+id+'" aria-label="Changer le statut de '+esc(x.a)+'" aria-expanded="'+(P.change===x.id)+'"'+o+'>Changer</button><button class="btn s sm" data-vy="pa-ote" data-id="'+id+'" aria-label="Retirer '+esc(x.a)+'"'+o+'>Retirer</button></li>';
+  if(P.change!==x.id)return h;
+  return h+'<li class="vystm"><fieldset class="vyst"><legend>Statut de '+esc(x.n||x.a)+'</legend>'+["invite","equipier"].map(k=>'<label><input type="radio" name="vystm" value="'+k+'"'+((P.nouveau||s)===k?" checked":"")+o+'><span>'+VY_STATUT[k].join(" ")+'<small>'+VY_QUOI[k]+'</small></span></label>').join("")+'</fieldset><button class="btn skm sm" data-vy="pa-st-ok" data-id="'+id+'"'+o+'>Enregistrer</button> <button class="btn s sm" data-vy="pa-st-non"'+o+'>Annuler</button></li>'}
+
 /* ---------- écran « Partager » d'un voyage ---------- */
 function vyPartageHtml(){const v=VYE.v,P=VYE.pa;if(!v||!P)return"";
   const vues=v.photos.filter(p=>p.ouverte).length,fermees=v.photos.length-vues,ret=(v.retirees||[]).length,L=P.tous?P.tous.filter(x=>x.v===v.id).sort((a,b)=>a.a<b.a?-1:1):[];
@@ -129,7 +136,7 @@ function vyPartageHtml(){const v=VYE.v,P=VYE.pa;if(!v||!P)return"";
   if(v.fiche.etat!=="complet")h+='<p class="alr" role="status">'+(v.id===HI.id&&!HI.mien?'La croisière n\'est pas encore en historique : les personnes ajoutées ici la reliront après le passage.':'Ce voyage est en cours de remplacement ou d\'effacement : personne d\'autre que toi ne le lit pour l\'instant.')+'</p>';
   h+=vyPaTete(P);if(P.etat!=="ok")return h;
   if(P.dem&&P.dem.length)h+='<h3>Attendent ta réponse ('+P.dem.length+')</h3><ul class="vyacc">'+P.dem.map(x=>'<li><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+'</span><button class="btn skm sm" data-vy="pa-acc" data-id="'+esc(x.id)+'"'+(P.occupe?" disabled":"")+'>Accepter</button> <button class="btn s sm" data-vy="pa-refu" data-id="'+esc(x.id)+'"'+(P.occupe?" disabled":"")+'>Refuser</button></li>').join("")+'</ul>';
-  h+='<h3>Peuvent ouvrir ('+L.length+')</h3>'+(L.length?'<ul class="vyacc">'+L.map(x=>'<li><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+'</span><button class="btn s sm" data-vy="pa-st" data-id="'+esc(x.id)+'"'+(P.occupe?" disabled":"")+' aria-label="Statut de '+esc(x.a)+' : '+VY_STATUT[voyStatut(x.s)][1]+'. Toucher pour changer">'+VY_STATUT[voyStatut(x.s)].join(" ")+'</button><button class="btn s sm" data-vy="pa-ote" data-id="'+esc(x.id)+'" aria-label="Retirer '+esc(x.a)+'"'+(P.occupe?" disabled":"")+'>Retirer</button></li>').join("")+'</ul>':'<p class="hint2">Personne pour l\'instant : toi seul le vois.</p>');
+  h+='<h3>Peuvent ouvrir ('+L.length+')</h3>'+(L.length?'<ul class="vyacc">'+L.map(x=>vyPaLigne(P,x)).join("")+'</ul>':'<p class="hint2">Personne pour l\'instant : toi seul le vois.</p>');
   if(P.remis&&P.remis.v===v.id)h+='<p class="hint2" role="status">Accès retiré. <button class="btn s sm" data-vy="pa-rem"'+(P.occupe?" disabled":"")+'>Remettre</button></p>';
   h+=P.demande?vyPaRappel(P):vyPaConnusHtml(P)+vyPaQuoi(P)+vyPaChamp(P,"Donner l'accès");
   if(v.fiche.etat==="complet")h+='<button class="btn vybc" data-vy="lien-env" data-id="'+esc(v.id)+'">Envoyer le lien</button><p class="hint2">Il ouvre ce voyage après connexion avec Google'+(L.length?', avec une adresse ci-dessus. Les autres peuvent te demander à le lire.':'. La personne peut alors te demander à le lire.')+' C\'est toi qui l\'envoies, l\'appli n\'écrit à personne.</p>'+vyLienTexte(v.id);
@@ -266,7 +273,10 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   else if(a==="pa-plus"){P.demande=null;vyPaDessine()}
   else if(a==="pa-ote"){const x=(P.tous||[]).find(y=>y.id===id);if(x)vyPaOte(x).then(ok=>{if(ok&&VYE.pa===P){P.remis={v:x.v,a:x.a,q:{s:x.s,n:x.n}};vyPaDessine()}})}
   else if(a==="pa-rem"){if(P.remis)vyPaVeut(P.remis.v,P.remis.a,true,P.remis.q)}
-  else if(a==="pa-st"){const x=(P.tous||[]).find(y=>y.id===id);if(x)vyPaStatut(x,x.s==="invite"?"equipier":"invite")}
+  else if(a==="pa-st"){P.change=P.change===id?"":id;P.nouveau="";P.msg="";vyPaDessine()}
+  else if(a==="pa-st-non"){P.change="";vyPaDessine()}
+  else if(a==="pa-st-ok"){const x=(P.tous||[]).find(y=>y.id===id),n=P.nouveau;P.change="";
+    if(x&&n&&n!==voyStatut(x.s))vyPaStatut(x,n);else vyPaDessine()}
   else if(a==="pa-qui"){P.msg="";vyVa({vue:"personne",a:id})}
   else return false;
   return true}
