@@ -63,6 +63,7 @@ function navDessine(){
         (ouvert?'<div class="navs">'+e.pages.map(p=>'<button data-page="'+p.id+'"'+(p.id===ici?' class="on" aria-current="page"':"")+'><b>'+esc(p.t)+'</b>'+navPuce(navCompte(p.id))+'</button>').join("")+'</div>':"")}).join("")}
   else{const e=A.find(x=>x.k===NAVK);
     if(e)h='<h2>'+esc(e.t)+'</h2>'+e.pages.map(p=>'<button data-page="'+p.id+'"><b>'+esc(p.t)+'</b>'+navPuce(navCompte(p.id))+'<em aria-hidden="true">›</em></button>').join("")}
+  if(large){const sk=skMenuLarge();if(sk)h=sk} /* la page Skipper a son propre menu (#583) */
   if($("rubB").innerHTML!==h)$("rubB").innerHTML=h;
   /* en large, le menu est toujours là dans le voyage ; la place change : la carte se redessine */
   const dedans=large&&$("splash").classList.contains("off")&&!document.documentElement.classList.contains("aporte")&&!($("vyP")&&$("vyP").classList.contains("on"));
@@ -75,7 +76,7 @@ function navRetour(){
   const liste=!navLarge()&&$("rubP").classList.contains("on")&&navArbre().find(x=>x.k===NAVK);
   for(const [id,qui] of [["inX","info"],["crX","crew"]]){
     /* « Urgences » posé sur une page de l'équipage : on revient à elle */
-    const dessous=qui==="info"&&$("crewP").classList.contains("on")?(CT==="skipper"?"Menu skipper":navPageCrew()):"";
+    const dessous=qui==="info"&&$("crewP").classList.contains("on")?(CT==="skipper"?"Menu skipper":navPageCrew()):qui==="crew"?skDessous():"";
     const n=dessous||(liste?liste.t:FROMHOME===qui?"Accueil":qui==="crew"&&CT==="skipper"&&SKRET?"L'équipage":"Programme"),t="‹ "+n,b=$(id);
     if(b.textContent!==t){b.textContent=t;b.setAttribute("aria-label","Revenir : "+n)}}}
 $("rubB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;

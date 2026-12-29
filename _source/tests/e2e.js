@@ -100,6 +100,11 @@ async function crew(p, tab) {
 }
 /* les commandes générales du skipper sont dans son menu (#363) */
 async function skmenu(p) { await crew(p, 'crew'); await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); }
+/* une rubrique du menu du skipper, et au besoin sa page : ce qu'on ferait au doigt (#583) */
+async function skPage(p, r, page) {
+  await hors(p, '#crB .skl [data-skr="' + r + '"]:not([data-skp])'); await sleep(300);
+  if (page && await has(p, '#crB [data-skp="' + page + '"]')) { await hors(p, '#crB [data-skp="' + page + '"]'); await sleep(300); }
+}
 /* le carnet est dans Infos › À bord depuis la 1.24 */
 async function carnet(p) {
   if (!(await cls(p, '#splash', 'off'))) await enter(p);
@@ -616,15 +621,15 @@ T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retir
   await p.evaluate(() => { localStorage.setItem('ion27:gg', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(3000);
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).porte.etat) === 'on', 'porte pas allumée');
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.membres.x = { uid: 'x', a: 'nina@example.com', n: 'Nina' }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
-  await skmenu(p); await sleep(1200);
-  ok(/Qui a accès/.test(await txt(p, '#crB')) && /nina@example\.com/.test(await txt(p, '#crB')), 'liste : ' + await txt(p, '#crB'));
+  await skmenu(p); await sleep(1200); await skPage(p, 'acces', 'equipage');
+  ok(/Entrés par ton lien/.test(await txt(p, '#crB')) && /nina@example\.com/.test(await txt(p, '#crB')), 'liste : ' + await txt(p, '#crB'));
   await shot(p, 'E5354-qui');
   await p.$eval('#crB [data-po="retirer"]', e => e.click()); await sleep(1500);
   const d = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).porte);
   ok(!d.membres.x && d.bannis['nina@example.com'] && d.code, 'retrait ou coupure : ' + JSON.stringify(d));
   /* un refus de la base n'est pas présenté comme une panne de réseau */
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.refus = true; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
-  await p.reload({ waitUntil: 'load' }); await sleep(3000); await skmenu(p); await sleep(1500);
+  await p.reload({ waitUntil: 'load' }); await sleep(3000); await skmenu(p); await sleep(1500); await skPage(p, 'acces', 'equipage');
   ok(/La base refuse la lecture/.test(await txt(p, '#crB')) && !/illisible sans réseau/.test(await txt(p, '#crB')), 'refus mal dit : ' + await txt(p, '#crB'));
   return p;
 });
@@ -875,11 +880,11 @@ T('E9', 'Idées : recherche avec autocomplétion, nom grec translittéré', asyn
 
 /* =================== MODE SKIPPER =================== */
 T('S1', 'Skipper : publier puis retirer une annonce', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await skPage(p, 'annonce');
   await p.type('#crB form[data-f="news"] textarea', 'Annonce test skipper'); await p.click('#crB form[data-f="news"] .btn'); await sleep(400);
   ok(/Annonce test skipper/.test(await txt(p, '#crB')), 'annonce absente de la liste');
   await hors(p, '#crX'); await sleep(600); ok(/Annonce test skipper/.test(await txt(p, '#newsS')), 'annonce absente de l\'accueil');
-  await skmenu(p); await p.click('#crB [data-a2="delN"]'); await sleep(400); ok(!/Annonce test skipper/.test(await txt(p, '#crB')), 'annonce non retirée');
+  await skmenu(p); await skPage(p, 'annonce'); await p.click('#crB [data-a2="delN"]'); await sleep(400); ok(!/Annonce test skipper/.test(await txt(p, '#crB')), 'annonce non retirée');
   return p;
 });
 T('S2', 'Skipper : modifier une fiche et l\'enregistrer', async () => {
@@ -925,7 +930,7 @@ T('S3', 'Non-skipper : pas de bouton « Modifier », pas de formulaire d\'annonc
 });
 
 T('S4', 'Skipper : connexion Google, propriétaire enregistré, le code ne marche plus ailleurs', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await skPage(p, 'compte');
   ok(await vis(p, '#crB [data-a="skGoogle"]'), 'bouton « Se connecter avec Google » absent');
   await p.click('#crB [data-a="skGoogle"]'); await sleep(600);
   ok(/Connecté avec ton compte Google/.test(await txt(p, '#crB')), 'pas d\'état « connecté avec Google » : ' + (await txt(p, '#crB')).slice(0, 200));
@@ -963,7 +968,7 @@ T('S7', 'Mousse connecté à Google sur un voyage avec code skipper : pas skippe
   return p;
 });
 T('S8', 'Mauvais compte Google : « Annuler » à la confirmation n\'enregistre rien', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await skPage(p, 'compte');
   p.removeAllListeners('dialog'); p.on('dialog', d => d.dismiss());
   await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
   ok(!(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner)), 'propriétaire enregistré malgré « Annuler »');
@@ -972,7 +977,7 @@ T('S8', 'Mauvais compte Google : « Annuler » à la confirmation n\'enregistre 
   return p;
 });
 T('S9', 'Skipper Google : le reste après rechargement et hors ligne', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await skPage(p, 'compte');
   await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
   await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await cls(p, 'html', 'isSk'), 'plus skipper après rechargement');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(1500);
@@ -3114,7 +3119,7 @@ T('E363', 'Menu du skipper : bouton à côté du bonjour (petit et couché, anno
   await p.evaluate(() => history.back()); await sleep(700); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', '« retour » ne revient pas à l\'équipage');
   await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await hors(p, '#crX'); await sleep(600); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', '✕ ne revient pas à l\'équipage');
   await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await p.keyboard.press('Escape'); await sleep(600); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', 'Échap ne revient pas à l\'équipage');
-  await p.setOfflineMode(false); await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await p.type('#crB form[data-f="news"] textarea', 'à midi');
+  await p.setOfflineMode(false); await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await p.click('#crB [data-skr="annonce"]'); await sleep(300); await p.type('#crB form[data-f="news"] textarea', 'à midi'); await p.click('#crX'); await sleep(300);
   p.removeAllListeners('dialog'); let demande = 0; p.on('dialog', d => { demande++; d.dismiss(); });
   await p.click('#crB [data-ct="crew"]'); await sleep(500); ok(demande === 1 && await p.$eval('#crB form[data-f="news"] textarea', e => e.value) === 'à midi', 'annonce perdue sans question');
   p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
@@ -3142,7 +3147,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   const btn = s => p.$(s).then(Boolean);
   const clos = () => p.$$eval('#crB [data-a="close"]', l => l.length);
   await open(p, { me: 'paul', db }); await crew(p, 'crew'); ok(!(await btn('#crB [data-a="eqOn"]')), 'bouton montré à un équipier');
-  await open(p, { sk: true, me: 'fran', db }); await skmenu(p); ok(await btn('#crB [data-a="eqOn"]'), 'bouton absent pour le skipper');
+  await open(p, { sk: true, me: 'fran', db }); await skmenu(p); await p.click('#crB [data-skr="compte"]'); await sleep(300); ok(await btn('#crB [data-a="eqOn"]'), 'bouton absent pour le skipper');
   const avant = await lu();
   await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
   ok(await vis(p, '#eqB') && !(await cls(p, 'html', 'isSk')), 'pas en mode équipier');
@@ -3171,7 +3176,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   ok(!(await btn('#eqB')), 'bandeau chez un visiteur');
   /* les boutons collés en bas restent au-dessus du bandeau : carnet, petit écran et couché (le repère posé plus haut est d'abord oublié) */
   await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' }); await sleep(800); await p.evaluate(() => sessionStorage.clear());
-  await open(p, { sk: true, me: 'fran', db }); await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  await open(p, { sk: true, me: 'fran', db }); await skmenu(p); await p.click('#crB [data-skr="compte"]'); await sleep(300); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
   const libre = sel => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) return 'absent'; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b === e || b.contains(e) ? '' : (e && (e.closest('button') || e).id) || 'couvert'; }, sel);
   for (const [w, h] of [[360, 640], [320, 568], [667, 375]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
@@ -3184,7 +3189,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   /* hors ligne : passer en équipier et revenir, appli rechargée sans réseau */
   await p.evaluate(() => sessionStorage.clear());
   await open(p, { sk: true, me: 'fran', db }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(2000);
-  await skmenu(p); await p.setOfflineMode(true);
+  await skmenu(p); await p.click('#crB [data-skr="compte"]'); await sleep(300); await p.setOfflineMode(true);
   await p.click('#crB [data-a="eqOn"]'); await sleep(3000); ok(await vis(p, '#eqB') && !(await cls(p, 'html', 'isSk')), 'hors ligne : pas passé en équipier');
   await p.click('#eqB'); await sleep(3000); ok(await cls(p, 'html', 'isSk') && !(await btn('#eqB')), 'hors ligne : pas redevenu skipper');
   await p.setOfflineMode(false); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
@@ -3192,7 +3197,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
 });
 T('E358', 'Mode équipier sur petit écran : le bouton de retour ne couvre aucun bouton, à l\'accueil ni sur « Installer l\'appli » (#358)', async () => {
   const p = await page();
-  await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await skPage(p, 'compte'); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
   /* les boutons encore touchables à l'endroit où le bandeau les recouvre */
   const sous = () => p.evaluate(() => { const b = document.getElementById('eqB'), a = b.getBoundingClientRect();
     return [...document.querySelectorAll('button,a[href]')].filter(x => { if (x === b) return false; const r = x.getBoundingClientRect(); const w = Math.min(r.right, a.right) - Math.max(r.left, a.left), h = Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top);
@@ -3222,7 +3227,7 @@ T('E358', 'Mode équipier sur petit écran : le bouton de retour ne couvre aucun
   /* accueil couché avec une vraie longue annonce, pastille du bonjour comprise : « Embarquer » reste entier à l'écran */
   await p.setViewport(MOB);
   await open(p, { sk: true, me: 'fran', db: { crew: CREW, news: { a: { t: 'Rendez-vous au ponton à dix heures. '.repeat(12), at: Date.now() } } } });
-  await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  await skmenu(p); await skPage(p, 'compte'); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
   await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
   ok(await vis(p, '#splash .newsb'), 'annonce pas affichée');
   const m = await p.evaluate(() => [document.getElementById('goB').getBoundingClientRect().bottom, document.querySelector('#splash .spc').getBoundingClientRect().bottom].map(Math.round));
@@ -3443,7 +3448,7 @@ T('E72', 'Résa, vote et annonce en cours : tous les champs restent quand un aut
   await arrive(p, db => { db.polls = { p1: { q: 'Autre vote', opts: ['a', 'b'], votes: {}, by: 'lea', at: 1, closed: false } }; });
   ok(await val('poll', 'q') === 'Dîner ?' && await val('poll', 'o') === 'Port', 'vote perdu');
   await p.$eval('#crB form[data-f="poll"]', f => f.reset());
-  await ctab(p, 'crew'); await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await p.type('#crB form[data-f="news"] textarea', 'Rendez-vous à midi'); await p.evaluate(() => document.activeElement.blur());
+  await ctab(p, 'crew'); await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await skPage(p, 'annonce'); await p.type('#crB form[data-f="news"] textarea', 'Rendez-vous à midi'); await p.evaluate(() => document.activeElement.blur());
   await arrive(p, db => { db.news = { z: { t: 'Zoé arrive', at: 1 } }; });
   ok(/Zoé/.test(await txt(p, '#crB')) && await val('news', 't') === 'Rendez-vous à midi', 'annonce perdue');
   return p;
@@ -5684,7 +5689,7 @@ T('E3601', 'Skipper : créer le lien des proches, voir qui est entré, retirer, 
   const p = await page(); await p.evaluateOnNewDocument(() => { const L = window.__L = []; let lien = null; const F = [{ h: 'h1', a: 'lea@example.com', n: '<b>Léa</b>', at: 1, r: false }];
     window.PROCHE_ESSAI = { skipper: { liste: async () => lien ? [lien] : [], visiteurs: async () => F.map(x => ({ ...x })), creer: async d => { L.push('creer:' + Object.keys(d).sort().join()); lien = { v: 'b'.repeat(24), etat: 'on', at: 1, nb: 1 }; return lien.v; }, publier: async () => {},
       etat: async (v, e) => { L.push('etat:' + e); lien = { ...lien, etat: e }; }, retirer: async (v, h, r) => { L.push('retirer:' + r); F[0].r = r; }, couperTout: async () => { L.push('couper'); lien = null; } } }; });
-  await open(p, { sk: true, me: 'fran', db: { ...DBE(), crew: CREW } }); await p.$eval('[data-skmenu]', e => e.click()); await sleep(800);
+  await open(p, { sk: true, me: 'fran', db: { ...DBE(), crew: CREW } }); await p.$eval('[data-skmenu]', e => e.click()); await sleep(800); await skPage(p, 'acces', 'proches');
   const bloc = () => p.$eval('#crB', e => e.innerText.replace(/\s+/g, ' '));
   const geste = async a => { await p.$eval('#crB [data-pr="' + a + '"]', e => e.click()); await sleep(800); };
   await geste('creer'); let t = await bloc(); ok(t.includes('<b>Léa</b>') && t.includes('lea@example.com'), 'liste (prénom affiché tel quel) : ' + t.slice(-600)); await shot(p, 'E3601-liste');
@@ -6891,12 +6896,42 @@ T('E473', 'Carnet : la frise tient sur une ligne, la météo manquante est un ti
   ok(f.lignes === 1 && f.on, 'frise : ' + JSON.stringify(f));
   return p;
 });
-T('E476', 'Skipper : « Retirer du programme » dernier bouton de la fiche et confirmé ; menu en trois groupes ; rien pour un équipier (#476)', async () => {
+T('E5830', 'Page Skipper : un sommaire, une page par sujet, retours nommés et « retour » un cran à la fois ; saisie gardée ; menu à gauche en grand écran (#583)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  const menu = async () => { await p.$eval('[data-skmenu]', e => e.click()); await sleep(800); }; await menu();
+  const vus = () => p.$$eval('#crB section.skpg:not([hidden])', l => l.map(x => x.dataset.sk).join()), ici = () => p.$eval('#crX', e => e.textContent);
+  const etroit = () => p.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, document.getElementById('crB').scrollWidth - document.getElementById('crB').clientWidth));
+  const libre = () => p.evaluate(() => { const b = document.getElementById('crX'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  ok(await vus() === '' && await ici() === '‹ Accueil' && await libre(), 'sommaire : ' + await vus() + ' ' + await ici()); ok(await etroit() <= 1, 'déborde'); await shot(p, 'E5830-sommaire');
+  await p.click('#crB [data-skr="annonce"]'); await sleep(400); ok(await vus() === 'annonce/annonce' && await ici() === '‹ Skipper' && await libre(), 'annonce : ' + await vus() + ' ' + await ici()); await shot(p, 'E5830-annonce');
+  await p.type('#crB form[data-f="news"] textarea', 'à midi');
+  p.removeAllListeners('dialog'); let demande = 0; p.on('dialog', d => { demande++; d.dismiss(); });
+  await p.click('#crX'); await sleep(500); ok(demande === 0 && await vus() === '' && await cls(p, '#crewP', 'on'), 'retour au sommaire : ' + await vus() + ' ' + demande);
+  await p.click('#crB [data-skr="annonce"]'); await sleep(400); ok(await p.$eval('#crB form[data-f="news"] textarea', e => e.value) === 'à midi', 'saisie perdue d\'une page à l\'autre');
+  await p.$eval('#crB form[data-f="news"]', f => f.reset());
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
+  await p.evaluate(() => history.back()); await sleep(600); ok(await vus() === '' && await cls(p, '#crewP', 'on'), '« retour » d\'Android : page -> sommaire');
+  /* « Le voyage » : plusieurs pages, donc une liste, puis la page ; deux crans en arrière */
+  await p.click('#crB [data-skr="voyage"]'); await sleep(400);
+  if (await vus() === '') { ok(await ici() === '‹ Skipper', 'liste : ' + await ici()); await shot(p, 'E5830-liste'); await p.click('#crB [data-skp]'); await sleep(400);
+    ok(/^voyage\//.test(await vus()) && await ici() === '‹ Le voyage', 'page : ' + await vus() + ' ' + await ici()); await p.evaluate(() => history.back()); await sleep(600); ok(await vus() === '' && await ici() === '‹ Skipper', 'retour à la liste : ' + await ici()); }
+  await p.evaluate(() => history.back()); await sleep(600); ok(await ici() === '‹ Accueil', 'retour au sommaire');
+  await p.click('#crB [data-a="usEcran"]'); await sleep(600); ok(await cls(p, '#usP', 'on'), '« Ce qui sert » en un geste'); await p.evaluate(() => history.back()); await sleep(600);
+  await p.evaluate(() => history.back()); await sleep(700); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'du sommaire, « retour » ramène à l\'accueil');
+  /* grand écran : le menu à gauche, toujours une page à droite, pas de cran */
+  await p.setViewport({ width: 1280, height: 800, isMobile: true, hasTouch: true }); await sleep(500); await menu();
+  ok(await vus() === 'annonce/annonce' && /Annonce/.test(await txt(p, '#rubB')) && !(await has(p, '#crB .skl:not([hidden])')), 'grand écran : ' + await vus()); await shot(p, 'E5830-large');
+  await p.click('#rubB [data-skr="voyage"]'); await sleep(500); ok(/^voyage\//.test(await vus()) && await has(p, '#rubB button.on[data-skr="voyage"]'), 'sous-menu : ' + await vus());
+  /* tournée : on reste sur la même page */
+  const la = await vus(); await p.setViewport({ width: 800, height: 1280, isMobile: true, hasTouch: true }); await sleep(600); ok(await vus() === la, 'rotation : ' + la + ' -> ' + await vus());
+  return p;
+});
+T('E476', 'Skipper : « Retirer du programme » dernier bouton de la fiche et confirmé ; menu en six rubriques (#583) ; rien pour un équipier (#476)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran' }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(p, 'kioni');
   const b = await p.$$eval('#shB button', l => l.map(x => x.textContent.trim()));
   ok(b[b.length - 1] === 'Retirer du programme', 'dernier bouton : ' + b[b.length - 1]);
   await p.$eval('#shX', e => e.click()); await sleep(500); await skmenu(p);
-  const g = await p.$$eval('#crB h3.skgrp', l => l.map(x => x.textContent)); ok(g.join() === 'L\'équipage,Le voyage,Mon compte', 'groupes : ' + g);
+  const g = await p.$$eval('#crB .skl:not([hidden]) b', l => l.map(x => x.textContent)); ok(g.join() === '📣 Annonce à l\'équipage,👥 Accès,📖 Carnet,🗺️ Le voyage,📊 Ce qui sert,👤 Mon compte', 'rubriques : ' + g);
   ok(await has(p, '#crB form[data-f="news"]') && await has(p, '#crB [data-a="usEcran"]') && await has(p, '#crB [data-a2="vis"]'), 'une commande a disparu');
   ok(!(await p.$$eval('#crB button', l => l.some(x => /base|copie|vitrine/i.test(x.textContent)))), 'mot technique dans un bouton');
   await p.ctx.close();
@@ -6939,6 +6974,33 @@ T('E384', 'Skipper : les cases suivent le « Type » choisi, et un resto n\'affi
   ok((await p.$eval('#edF [name="lvl"]', e => e.value)) === niv && (await p.$eval('#edF [name="dur"]', e => e.value)) === dur, 'anciennes valeurs perdues');
   await garde(); ok((await fiche()).includes(dur), 'la rando ne retrouve pas sa durée');
   return p;
+});
+
+/* =================== MÉTÉO À EMPORTER (#570) =================== */
+/* le service joué dans la page, une réponse par position, à partir d'aujourd'hui ; MT_COUPE : réseau coupé en route */
+const meteoJouee = p => p.evaluate(() => { const vrai = window.fetch; window.fetch = (u, o) => { u = String(u); if (!/open-meteo\.com/.test(u)) return vrai(u, o);
+  if (window.MT_COUPE && window.MT_COUPE.test(u)) return Promise.reject(new TypeError('coupé')); const n = new URL(u).searchParams.get('latitude').split(',').length;
+  const h = []; for (let j = 0; j < 7; j++) { const d = new Date(Date.now() + j * 864e5).toISOString().slice(0, 10); for (let i = 0; i < 24; i++) h.push(d + 'T' + String(i).padStart(2, '0') + ':00'); }
+  const un = () => ({ hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => 13), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 19), wave_height: h.map(() => .4) } });
+  return Promise.resolve(new Response(JSON.stringify(n === 1 ? un() : Array.from({ length: n }, un)))); }; });
+const pageMeteo = async p => { await p.evaluate(() => { document.querySelectorAll('.dlg.on').forEach(e => e.classList.remove('on')); }); await p.$eval('#goInfo', e => e.click()); await sleep(700); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(900); };
+const meteoRangee = p => p.evaluate(async () => (await (await caches.open('meteo-ion27')).keys()).length);
+T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; téléchargée, carte, mer jamais écrasée ; lisible hors ligne après relance ; ni bouton chez le visiteur', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p);
+  ok(/Rien d'emporté/.test(await txt(p, '#mtZ')), 'départ : ' + await txt(p, '#mtZ'));
+  await p.evaluate(() => { window.MT_COUPE = /\/v1\/forecast/; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(900);
+  ok(/rien n'a changé/.test(await txt(p, '#mtZ')) && !(await meteoRangee(p)), 'coupé : ' + await txt(p, '#mtZ'));
+  await p.evaluate(() => { window.MT_COUPE = null; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1500);
+  const t = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(t) && !/✅/.test(t) && /13 nds/.test(t) && /Jour par jour/i.test(t) && /Pas encore prévu|13 nds/.test(t), 'prêt : ' + t);
+  ok(await meteoRangee(p) === 2 && await has(p, '#mtZ .mtcarte svg'), 'rangé ou carte absents'); await shot(p, 'E5702-meteo');
+  ok(await p.$eval('#meteoP', e => e.scrollWidth - e.clientWidth <= 1), 'déborde');
+  /* la mer qui ne vient pas n'écrase pas celle qu'on a */
+  await p.evaluate(() => { window.MT_COUPE = /marine-api/; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1200);
+  ok(/rien n'a changé/.test(await txt(p, '#mtZ')) && !/mer absente/.test(await txt(p, '#mtZ')), 'mer écrasée : ' + await txt(p, '#mtZ'));
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
+  const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
+  p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
+  const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
 });
 
 /* ---------- exécution ---------- */

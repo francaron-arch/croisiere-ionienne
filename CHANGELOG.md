@@ -4,6 +4,17 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.7.1 · 29/12
+- Un voyage passé s'ouvre sur son sommaire, comme la croisière à venir : fini les onglets, « Le bateau » est au menu.
+- Sur grand écran, le voyage passé prend toute la place, avec son menu à gauche.
+- La page Skipper est rangée en six rubriques avec leurs pages, au lieu d'une longue page.
+- Page Skipper au téléphone : le bouton « ‹ Accueil » n'est plus caché par « Urgences ».
+
+## 3.7.0 · 29/12
+- Météo à emporter : un bouton télécharge la météo de tout le voyage, lisible sans réseau, avec « cette nuit » et « demain » en tête et une carte du vent.
+- Les cinq dernières prévisions restent sur le téléphone, pour voir ce qui a changé.
+- Un voyage en cours rangé avec les voyages passés a la même chose dans son onglet Météo, une fois gardé sur le téléphone.
+
 ## 3.6.0 · 29/12
 - Un « lien des proches » pour suivre la croisière sans rien pouvoir changer, avec un compte Google ; le skipper voit qui est entré, peut retirer quelqu'un ou fermer le lien.
 - Nouveau jeu « Arriver au quai », météo en couleurs, et le genre d'une idée se choisit mieux.

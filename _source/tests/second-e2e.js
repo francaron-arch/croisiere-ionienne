@@ -149,7 +149,7 @@ T('E4421', 'Le skipper prépare un voyage : refus expliqués, port trouvé, un s
   await p.$$eval('#vyB [data-vy="aller"]', l => l[1].click()); await sleep(3500);
   ok(await titre(p) === 'Tour <b>inventé</b>', 'ouvert : ' + await titre(p)); ok(await p.evaluate(() => document.documentElement.classList.contains('isSk')), 'je suis skipper du nouveau');
   await sansIonienne(p, 'voyage créé'); await p.screenshot({ path: SHOTS + '/E4421-ouvert.png' });
-  await p.$eval('[data-skmenu]', e => e.click()); await sleep(600); ok(!await p.$('[data-histo]') && /seule la croisière principale peut passer en historique/.test(await txt(p, '#crB')), 'passage en historique proposé en recette (#407)'); await p.evaluate(() => history.back()); await sleep(600);
+  await p.$eval('[data-skmenu]', e => e.click()); await sleep(600); ok(!await p.$('[data-histo]') && /seule la croisière principale peut passer en historique/.test(await p.$eval('#crB', e => e.textContent)), 'passage en historique proposé en recette (#407)'); await p.evaluate(() => history.back()); await sleep(600);
   await clic(p, '#goB', 1500); await p.screenshot({ path: SHOTS + '/E4421-carte.png' }); return p;
 });
 T('E4422', 'Création coupée : elle se reprend avec la même clé ; sans réseau, rien n’est commencé ; un équipier n’a pas le bouton', async () => {

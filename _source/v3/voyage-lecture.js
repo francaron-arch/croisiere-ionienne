@@ -8,7 +8,7 @@
    Le serveur d'abord. Voyage gardé sur ce téléphone : hors ligne, la copie tout de suite ; en ligne, elle s'affiche si
    rien n'est venu quatre secondes après le toucher, et la lecture continue derrière (un refus tardif ferme tout). */
 async function vyOuvreVoyage(id){if(VYE.occupe)return;VYE.occupe=true;vyLache(); /* double toucher : un seul écran */
-  const tour=++VYE.tourV,la=()=>tour===VYE.tourV;VYE.v=null;VYE.ong="";VYE.plus=null;VYE.vEtat="charge";VYE.grandes={};VYE.msg="";vyVa({vue:"voyage",id});let mi=0;
+  const tour=++VYE.tourV,la=()=>tour===VYE.tourV;VYE.v=null;VYE.plus=null;VYE.vEtat="charge";VYE.grandes={};VYE.msg="";vyVa({vue:"voyage",id});let mi=0;
   try{const C=await vyCopieLire(id);if(!la())return;
     if(C&&!navigator.onLine){vyPose(C);return}
     if(C)mi=setTimeout(()=>{if(la()&&!VYE.v&&vyCompteCle()===C.uid){vyPose(C);VYE.occupe=false}},4000);
@@ -59,15 +59,40 @@ function vyPhotoJour(d){const v=VYE.v,L=voyPhotosDuJour(v.photos,d),j=v.jours[d]
 const vyImg=(p,cls)=>'<img'+(cls?' class="'+cls+'"':"")+' src="'+esc(VYE.grandes[p.id]||p.img)+'" data-grande="'+esc(p.id)+'" alt="'+esc(p.legende||"")+'" loading="lazy" decoding="async">';
 
 /* ---------- couverture et jours ---------- */
-/* les onglets d'un voyage et d'une journée (#455) : en haut, la barre commune restant en bas. « Gérer » et « Météo »
-   sont des parties de la page du voyage, montrées une à la fois ; la carte est son écran. */
-function vyOnglets(actif){return'<nav class="vyong" aria-label="Le voyage">'+[["jours","Jours"],["carte","Carte"],["meteo","Météo"],["gerer",VYE.v&&!VYE.v.mien?"Ce voyage":"Gérer"]].map(([k,n])=>
-  '<button data-vy="'+(k==="carte"?"carte":"ong")+'" data-id="'+k+'"'+(k===actif?' class="on" aria-current="true"':"")+'>'+n+'</button>').join("")+'</nav>'}
 /* une ligne par jour navigué : d'où à où, les milles, le temps qu'il a fait */
 function vyTrajetsHtml(v,dates){return dates.map(d=>{const j=v.jours[d],J=voyJournee(j,[],v.lieux),N=J.etapes.map(x=>x.nom);if(!N.length)return"";
   const de=N[0],a=N[N.length-1],M=voyMillesJour(j),meteo=voyMeteoJour(j&&j.meteo),niv=voyNiveauJour(j&&j.meteo);
   return'<button class="vytraj'+(niv?" cnv"+(niv-1):"")+'" data-vy="jour" data-id="'+d+'"><b>'+esc(voyJourNom(d))+' · '+esc(de===a?de:de+" → "+a)+'</b><span>'+esc([j.moyen==="voilier"?voyMillesTexte(M):"",meteo||"météo inconnue"].filter(Boolean).join(" · "))+'</span></button>'}).join("")}
-function vyVoyageHtml(){const v=VYE.v;
+/* ---------- le menu d'un voyage (#582) ---------- */
+const vyArbre=()=>{const v=VYE.v;return arbreVoyage({mien:v.mien,copie:!!v.copie,etat:v.fiche.etat,bat:!!v.fiche.bat},(v.retirees||[]).length+(v.ajCaches||[]).length)};
+/* les pages qui sont des écrans de la pile à part ; les autres sont l'écran « voyage » avec sa page (h.p) */
+const VY_ECRANS=["carte","bateau","qui","partage","choix","retraits"];
+const VY_PAGES={jours:"Les jours",meteo:"Météo",album:"Album Google Photos",acces:"Accès et partage",photos:"Photos",gerer:"Ce voyage"};
+/* une rubrique à une seule page l'ouvre directement ; sinon sa liste */
+const vyVers=(e,un)=>{const p=un||e.pages.length===1?e.pages[0].id:e.k;return VY_ECRANS.includes(p)?'data-vy="'+p+'"':'data-vy="ong" data-id="'+p+'"'};
+const vyAttente=k=>k==="acces"&&VYE.v.mien&&VYE.veut?VYE.veut[VYE.v.id]||0:k==="photos"?vyDemandes(VYE.v):0;
+const vyPuce=n=>n?'<span class="cnt">'+n+'</span>':"";
+/* la liste d'une rubrique à plusieurs pages */
+function vyListeRubrique(k){const e=vyArbre().find(x=>x.k===k);if(!e)return"";
+  return'<div class="vyrubl">'+e.pages.map(p=>'<button data-vy="'+p.id+'"><b>'+esc(p.t)+'</b>'+vyPuce(p.id==="partage"?vyAttente("acces"):p.id==="retraits"?vyDemandes(VYE.v):0)+'<em aria-hidden="true">›</em></button>').join("")+'</div>'}
+/* le sommaire : la grande photo, les rubriques, puis les jours. En écran large il cède la place aux jours (voyages.css). */
+function vySommaireHtml(v,alertes){const f=v.fiche,P=vyVedettes()[0],mi={mn:f.mn||0,connu:f.mnSur!==false};
+  const bas=(vyPeutAjouter()?'<button data-vy="ajout">＋ Ma photo ou ma note</button>':"")+(vyAlbumHtml()?'<button data-vy="ong" data-id="album">📷 Album photos</button>':"");
+  return'<div class="vysom">'+(P?vyImg(P):"")+'<div class="vysomb"><span class="vypill">'+esc(voyPeriode(f.debut,f.fin))+(f.zone?" · "+esc(f.zone):"")+'</span>'+
+    '<p>'+esc(voyMillesTexte(mi))+(batNom(f)?" · "+esc(batNom(f)):"")+'</p><h2>'+esc(f.titre)+'</h2>'+alertes+
+    '<div class="vyrub">'+vyArbre().map(e=>'<button '+vyVers(e)+'><i aria-hidden="true">'+e.i+'</i><b>'+esc(e.t)+'</b>'+vyPuce(vyAttente(e.k))+'</button>').join("")+'</div>'+
+    (bas?'<div class="vybas">'+bas+'</div>':"")+vyBrHtml(v.id)+'<button class="btn s vyjrs" data-vy="ong" data-id="jours">Revoir les jours →</button></div></div>'}
+/* le menu de gauche, en écran large : les jours, puis les mêmes rubriques, celle de la page dépliée */
+function vyMenuHtml(){const v=VYE.v,h=vyHaut();if(!v||!h||!["voyage","jour","carte","bateau","qui","partage","choix","retraits","ajout","corriger"].includes(h.vue))return"";
+  const ici=h.vue==="voyage"?h.p||"jours":h.vue==="jour"||h.vue==="corriger"||h.vue==="ajout"?"jours":h.vue,on=x=>x?' class="on" aria-current="page"':"";
+  return'<button class="vymr" data-vy="mliste">‹ Mes voyages</button><p>'+esc(v.fiche.titre)+'</p><button data-vy="ong" data-id="jours"'+on(ici==="jours")+'><i>📅</i><b>Les jours</b></button>'+
+    vyArbre().map(e=>{const seule=e.pages.length===1,dedans=!seule&&(e.k===ici||e.pages.some(p=>p.id===ici));
+      return'<button '+vyVers(e,!seule)+on(seule&&e.pages[0].id===ici)+'><i>'+e.i+'</i><b>'+esc(e.t)+'</b>'+vyPuce(dedans?0:vyAttente(e.k))+(seule?"":'<em aria-hidden="true">'+(dedans?"▾":"›")+'</em>')+'</button>'+
+        (dedans?'<div>'+e.pages.map(p=>'<button data-vy="'+p.id+'"'+on(p.id===ici)+'><b>'+esc(p.t)+'</b></button>').join("")+'</div>':"")}).join("")}
+/* Un choix dans le menu de gauche remplace la page : on redescend au sommaire sans empiler. Faux : saisie gardée. */
+function vyAuSommaire(){const i=VYE.pile.findIndex(x=>x.vue==="voyage"&&!x.p);if(i<0)return false;if(VYE.pile.length===i+1)return true;
+  if(!vyPeutQuitter())return false;VYE.pile.length=i+1;VYE.co=VYE.fo=VYE.ch=null;VYE.pa=null;vyCarteOte();vyDessine();syncHist();return true}
+function vyVoyageHtml(p){const v=VYE.v;
   if(VYE.vEtat==="charge")return'<p class="hint2 vyatt" role="status">J\'ouvre le voyage…</p>';
   if(!v)return'<div class="empty">'+(VYE.vEtat==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":VYE.vEtat==="panne"?"Ça n'a pas marché. Réessaie dans un instant.":"Il faut du réseau pour ouvrir ce voyage.")+'<br><button class="btn s sm" data-vy="reessayer">Réessayer</button></div>';
   const f=v.fiche,V=vyVedettes(),dates=voyDates(f.debut,f.fin),mi={mn:f.mn||0,connu:f.mnSur!==false},e=v.mien?vyEtatTxt(Object.assign({id:v.id},f)):"",copie=v.id===HI.id&&f.etat==="import";
@@ -82,7 +107,7 @@ function vyVoyageHtml(){const v=VYE.v;
   h+='<div id="vyAlb">'+vyAlbumHtml()+'</div>';
   if(vyPeutAjouter())h+='<button class="btn vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
   h+=vyBrHtml(v.id);
-  /* une demande de retrait à traiter se voit dès l'arrivée, pas seulement dans « Gérer » */
+  /* une demande de retrait à traiter se voit dès l'arrivée, pas seulement dans « Photos » */
   const dem=v.mien&&!v.copie?vyDemandes(v):0;if(dem)h+=vyRetraitsBouton(v);
   /* les jours en photos ; un jour dont on ne voit aucune photo s'affiche comme un jour sans photo */
   h+=dates.map(d=>{const j=v.jours[d],p=vyPhotoJour(d),n=voyPhotosDuJour(v.photos,d).length,J=voyJournee(j,[],v.lieux),noms=[];
@@ -92,23 +117,25 @@ function vyVoyageHtml(){const v=VYE.v;
       vyPastille(m)+
       '<b>'+esc(voyJourNom(d))+'</b><span>'+esc(noms.join(" · ")||"Rien de connu ce jour-là")+(n?' · '+n+(n>1?" photos":" photo"):"")+'</span></button>'}).join("");
   h+=vyTextesHtml(voyTextesSansJour(v.textes,v.jours));
-  /* « Météo » : le graphe de la semaine, puis un trajet par ligne */
-  const meteo=(vyMeteoHtml(v.jours,dates)||'<div class="empty">Météo inconnue pour ce voyage.</div>')+vyMiniCarte(null,true)+vyTrajetsHtml(v,dates);
-  /* « Gérer » : les actions, regroupées */
-  let g='';{let h='';
-  if(!v.copie&&f.etat==="complet")h+='<button class="btn s vybc" data-vy="qui">👥 Qui a accès</button>';
-  if(f.bat||(v.mien&&!v.copie&&f.etat==="complet"))h+='<button class="btn s vybc" data-vy="bateau">⛵ '+(f.bat?"Le bateau":"Ajouter le bateau")+'</button>';
-  if(v.mien&&!v.copie)h+=(dem?"":vyRetraitsBouton(v))+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage'+(VYE.veut&&VYE.veut[v.id]?" · "+vyVeutTxt(VYE.veut[v.id]):"")+'</button>':"")+(f.etat==="complet"?'<button class="btn s vybc" data-vy="exporter">Exporter pour une IA</button>':"");
-  h+='<div id="vyG" class="vygarde">'+vyGHtml()+'</div>';
+  const titre=t=>'<h1>'+t+'</h1>';
+  if(p==="meteo")return titre("Météo")+vyMtHtml(v)+(vyMeteoHtml(v.jours,dates)||'<div class="empty">Météo inconnue pour ce voyage.</div>')+vyMiniCarte(null,true)+vyTrajetsHtml(v,dates);
+  if(p==="album")return titre("Album Google Photos")+'<div id="vyAlb">'+vyAlbumHtml()+'</div>';
+  if(p==="acces"||p==="photos")return titre(vyArbre().some(x=>x.k===p)?esc(vyArbre().find(x=>x.k===p).t):VY_PAGES[p])+vyListeRubrique(p);
+  if(p==="gerer"){const mien=v.mien&&!v.copie;let g=titre(mien?"Ce voyage":"Sur ce téléphone");
+  if(mien)g+=(f.etat==="complet"?'<button class="btn s vybc" data-vy="exporter">Exporter pour une IA</button>':"");
+  g+='<div id="vyG" class="vygarde">'+vyGHtml()+'</div>';
   /* pour le skipper seul : ce qui a été supposé à la reprise, la place prise, effacer */
   if(v.mien&&!v.copie){
-    if(v.suppose.length)h+='<details class="vysup"><summary>À vérifier ('+v.suppose.length+')</summary><p class="hint2">Ce qui a été supposé en reprenant ce voyage. Tu es seul à voir cette liste ; tu pourras corriger plus tard.</p><ul>'+
+    if(v.suppose.length)g+='<details class="vysup"><summary>À vérifier ('+v.suppose.length+')</summary><p class="hint2">Ce qui a été supposé en reprenant ce voyage. Tu es seul à voir cette liste ; tu pourras corriger plus tard.</p><ul>'+
       v.suppose.map(s=>'<li>'+esc(s.quoi)+(s.ou?' <small>'+esc(s.ou)+'</small>':"")+'</li>').join("")+'</ul></details>';
     /* comptées sur ce qui est là : une photo effacée depuis l'import ne compte plus */
-    const T=v.photos.concat(v.retirees||[]);h+='<p class="hint2 vypl">'+T.length+(T.length>1?" photos":" photo")+', '+vyMo(T.reduce((n,p)=>n+(p.po||0),0)||v.entree.octets)+' utilisés. Une photo fermée n\'est visible que de toi.</p>'+
+    const T=v.photos.concat(v.retirees||[]);g+='<p class="hint2 vypl">'+T.length+(T.length>1?" photos":" photo")+', '+vyMo(T.reduce((n,p)=>n+(p.po||0),0)||v.entree.octets)+' utilisés. Une photo fermée n\'est visible que de toi.</p>'+
       '<button class="btn d vyeff" data-vy="effacer"'+(VYE.eff?" disabled":"")+'>'+(VYE.eff?"⏳ "+(VYE.effDe===v.id?esc(VYE.eff):"Un autre voyage s'efface…"):f.etat==="retrait"?"Finir d'effacer ce voyage":"Effacer ce voyage")+'</button>'}
-  g=h}
-  return vyOnglets(VYE.ong||"jours")+'<div class="vyo vyo-jours">'+h+'</div><div class="vyo vyo-meteo">'+meteo+'</div><div class="vyo vyo-gerer">'+g+'</div>'}
+  return g}
+  if(p==="jours")return h;
+  /* ce qui ne doit pas attendre qu'on ouvre une rubrique */
+  const alertes=(v.copie?'<p class="alr vycop" role="status">Copie du téléphone</p>':"")+(e?'<p class="alr" role="status">'+esc(e)+'</p>':"")+(dem?vyRetraitsBouton(v):"");
+  return vySommaireHtml(v,alertes)+'<div class="vysomj">'+h+'</div>'}
 
 /* ---------- un jour ---------- */
 function vyTypeTxt(t){return{depart:"Départ",passage:"Passage",bain:"Baignade",port:"Port",nuit:"Nuit"}[t]||""}
@@ -141,7 +168,7 @@ function vyMiniCarte(d,vent){const v=VYE.v,K=vyCarteModele(),R=d?K.reperes.filte
 function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
   /* la photo de tête en grand (la vignette d'une photo en hauteur, étirée, est floue) : demandée à chaque ouverture, la vignette reste sans réseau */
   {const t=vyPhotoJour(d);if(t)vyGrandeDe(t.id,VYE.tourV)}const f=v.fiche,dates=voyDates(f.debut,f.fin),j=v.jours[d],P=voyPhotosDuJour(v.photos,d),J=voyJournee(j,P,v.lieux),p=vyPhotoJour(d),mi=voyMillesJour(j);
-  let h=vyOnglets("jours")+'<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
+  let h='<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
     '<figure class="cnhero vyhero">'+(p?'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo du jour">'+vyImg(p)+'</button>':'<div class="vysans"></div>')+'<div><h2>'+esc(voyJourNom(d))+'</h2><span>'+esc(j&&j.titre||"")+'</span></div></figure>';
   /* ce qui manque est dit, sans trou ni erreur */
   {const m=j&&j.meteo,nv=voyNiveauJour(m),mil=j&&j.moyen==="voilier"?(mi.connu?String(mi.mn).replace(".",",")+" milles":"milles inconnus"):"";
@@ -160,9 +187,10 @@ function vyTextesHtml(L){return L.length?'<section class="vyet vytx">'+L.map(t=>
 
 /* ---------- gestes dans un voyage ---------- */
 function vyClicVoyage(a,t){const id=t.dataset.id;
-  if(a==="ong"){const h=vyHaut();VYE.ong=id==="jours"?"":id;/* depuis une journée ou sa carte : on remonte jusqu'au voyage en une fois */
-    if(h.vue!=="voyage"){while(VYE.pile.length>1&&vyHaut().vue!=="voyage")VYE.pile.pop();vyCarteOte()}
-    vyDessine();syncHist();$("vyP").scrollTop=0;return}
+  /* une page du voyage : toujours posée sur le sommaire, « retour » y ramène. « jours » en écran large est le sommaire lui-même. */
+  if(a==="ong"){const h=vyHaut();if(!vyAuSommaire())return;
+    if(!(id==="jours"&&navLarge()))vyVa({vue:"voyage",id:vyHaut().id||h.id,p:id});$("vyP").scrollTop=0;return}
+  if(a==="mliste"){if(vyAuSommaire())history.back();return}
   if(a==="jour"){if(!VYE.v)return;const h=vyHaut();
     /* d'un jour à l'autre par la frise : on reste au même niveau, « retour » revient au voyage */
     if(h.vue==="jour"){h.d=id;vyDessine();$("vyP").scrollTop=0}else vyVa({vue:"jour",d:id})}

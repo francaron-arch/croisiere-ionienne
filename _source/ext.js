@@ -38,6 +38,8 @@
 /*@inclure ext/skipper.js*/
 /*@inclure ext/phases.js*/
 /*@inclure ext/meteo-visiteur.js*/
+/*@inclure ext/meteo-emport.js*/
+/*@inclure ext/meteo-carte.js*/
 /*@inclure ext/idees.js*/
 /*@inclure ext/carte.js*/
 /*@inclure ext/fond.js*/

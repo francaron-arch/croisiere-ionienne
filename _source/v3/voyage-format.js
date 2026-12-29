@@ -437,3 +437,13 @@ function voyJpegNet(o){const r=voyJpegSegments(o);if(!r)return null;const garde=
 function voyJpegTaille(o){const r=voyJpegSegments(o);if(!r)return null;
   const s=r.segments.find(s=>s.m>=0xC0&&s.m<=0xCF&&s.m!==0xC4&&s.m!==0xC8&&s.m!==0xCC);if(!s||s.fin-s.debut<9)return null;
   return{h:o[s.debut+5]*256+o[s.debut+6],l:o[s.debut+7]*256+o[s.debut+8]}}
+/* Le menu d'un voyage passé (#582), comme arbre() pour la croisière à venir : des rubriques, chacune avec ses pages,
+   et seulement celles que cette personne peut ouvrir. v : {mien, copie, etat, bat} ; retraits : photos et ajouts retirés.
+   Une page sans droit ne doit pas figurer ici : l'écran s'en sert aussi avant de la dessiner. */
+function arbreVoyage(v,retraits){const E=(k,i,t,...p)=>({k,i,t,pages:p.filter(Boolean).map(([id,t])=>({id,t}))});
+  const complet=v.etat==="complet",ligne=!v.copie,mien=!!v.mien&&ligne;
+  return[E("carte","🗺️","La carte",["carte","La carte"]),E("meteo","🌤️","Météo",["meteo","Météo"]),
+    E("bateau","⛵",v.bat?"Le bateau":"Ajouter le bateau",(v.bat||mien&&complet)&&["bateau","Le bateau"]),
+    E("acces","👥",mien?"Accès et partage":"Qui a accès",ligne&&complet&&["qui","Qui a accès"],mien&&(complet||v.etat==="import")&&["partage","Partager ce voyage"]),
+    E("photos","📷","Photos",mien&&complet&&["choix","Choisir les photos"],mien&&retraits>0&&["retraits","Photos retirées"]),
+    E("gerer","🧳",mien?"Ce voyage":"Sur ce téléphone",["gerer",mien?"Ce voyage":"Sur ce téléphone"])].filter(e=>e.pages.length)}

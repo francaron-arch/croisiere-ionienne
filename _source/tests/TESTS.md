@@ -261,6 +261,20 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4708 | bateau (#488) resté en base sans sa marque (ancienne version, copie restaurée) : il se remplace au lieu de tourner en rond | unit |
 | U4709 | bateau (#488), envoi abandonné : ses images partent aussitôt, l’ancien bateau reste ; si la bascule était passée, rien n’est ôté | unit |
 | U4710 | bateau (#488), abandon coupé entre la note et les images : recommencé, il les retire quand même | unit |
+| U5701 | météo à emporter (#570) : lieux à télécharger (un par identifiant, jours couverts d'abord, pas de jour passé, 40 au plus) | unit |
+| U5702 | météo à emporter (#570) : tranches de 3 h, le plus fort de la tranche, direction du vent le plus fort, mer absente | unit |
+| U5703 | météo à emporter (#570) : tout ou rien, un lieu sans vent refuse la prévision | unit |
+| U5704 | météo à emporter (#570) : relecture filtrée et bornée, format inconnu refusé | unit |
+| U5705 | météo à emporter (#570) : une prévision par demi-journée, 5 au plus, jusqu'à quel jour, lieux sans mer | unit |
+| U5706 | météo à emporter (#570) : cet après-midi, cette nuit, demain au fuseau du voyage | unit |
+| U5707 | météo à emporter (#570) : demande au service et grille de la carte, 80 points au plus | unit |
+| U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
+| U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
+| U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
+| U5820 | menu d’un voyage passé (#582) : pages permises selon le rôle, la copie et l’état du voyage | unit |
+| E5820 | voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés, grand écran avec menu à gauche | auto (voyages-e2e.js) |
+| U5830 | menu du skipper (#583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
+| E5830 | page Skipper (#583) : sommaire, pages, retours nommés et « retour » un cran à la fois, saisie gardée, menu à gauche en grand écran, rotation | auto |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
@@ -360,6 +374,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
 | I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
 | I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
+| E5702 | Météo à emporter (#570) : coupé, rien n'a changé ; téléchargée, prêt, carte ; hors ligne après relance ; rien chez le visiteur | auto |
 
 ## Espace équipage
 
@@ -508,7 +523,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U373 | Escales au mouillage et au port sur l'eau (carte détaillée), chaque trait part et arrive près de son escale (#373) | unit |
 | U471 | La ponctuation reste avec son mot sans changer le texte lu (#471) | unit |
 | U473 | Voyage à venir, en cours, fini ; plus de « Bon vent ! » après le retour (#473) | unit |
-| U476 | Menu du skipper en trois groupes, rien de perdu (#476) | unit |
 | U537 | L'appli s'appelle Kairos : manifeste, titre, aide d'installation, recette (#537) | unit |
 | U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
@@ -568,7 +582,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E533 | L'endroit s'appelle « Jeux » : pastille, onglet, retour de la manœuvre, première ouverture, texte partagé ; « quiz » reste le nom des questions (#533) | auto |
 | E475 | « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la série (#475) | auto |
 | E473 | Carnet : frise sur une ligne, météo manquante en tiret expliqué une fois, plus de « Bon vent ! » (#473) | auto |
-| E476 | « Retirer du programme » dernier bouton ; menu Skipper en trois groupes ; rien pour un équipier (#476) | auto |
+| E476 | « Retirer du programme » dernier bouton ; menu Skipper en six rubriques ; rien pour un équipier (#476) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E326 | Carte couchée (667×375, 640×360, 740×350, 568×320) : recherche autour d'un point, filtre et « Ma position » : chaque bouton se touche, chaque ligne des bandeaux se lit, aucune escale filtrée sous un bouton (#326) | auto |
 | E3261 | Les mêmes gestes debout (320×480, 360×500, 320×568, 390×710) et sur grand écran (950×700) (#326) | auto |
@@ -774,6 +788,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4044 | « Se déconnecter » chez une personne invitée : demande l'accord quand un voyage est gardé ; refusé, rien ne change ; accepté, copies effacées et compte fermé (#403) | auto (voyages-e2e.js) |
 | E4045 | Changer de compte pendant que la fenêtre Google attend, un voyage rouvert entre-temps : il quitte l'écran ; un voyage lu par un autre compte ne se garde pas (#403) | auto (voyages-e2e.js) |
 | E4046 | Effacer un voyage puis en ouvrir un autre avant la fin : l'autre reste à l'écran, même en chargement ; la liste ne propose plus l'effacé et reste utilisable (#400) | auto (voyages-e2e.js) |
+| E5701 | Météo d'un voyage rangé pas fini (#570) : garder d'abord, étapes à venir, coupure, hors ligne, effacée avec la copie | auto (voyages-e2e.js) |
 | E4047 | « Se déconnecter » quand le téléphone refuse d'effacer les copies : l'appli le dit, et la marque des copies reste (#403) | auto (voyages-e2e.js) |
 | E4048 | Changer de compte avec « Par personne » ouvert : les adresses de l'ancien compte quittent l'écran ; pendant qu'un voyage s'efface, la page d'un autre le dit ; un voyage effacé n'est plus à cocher et ne reçoit plus d'accès (#402) | auto (voyages-e2e.js) |
 | E4049 | Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n'est écrit (#404) | auto (voyages-e2e.js) |
@@ -1175,3 +1190,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.5.4 | Accès sans lien, « Donner un accès », « Changer » (#551, #563, #564) : U3541, U3542, E3541, E3542, E3631, E3632, B551 ; E4830 adapté au bouton « Changer » |
 | 29/12/2026 | v3.6.0 | Relectures finales : E4024 à E4026, E5440, E5455, E5456 au vert ; lien des proches (B36, U3600, E3600, E3601), audit design (E5410, E5430), « retour » et carte (E5440, U2130), jeu et météo : essais touchés au vert ici, unitaires 304/304 ; toute la suite par GitHub avant la recette |
 | 29/12/2026 | outils (sans version) | Mises en recette : `recette.py` reprend sa propre recette sans attendre (4 essais neufs dans `agentique-test.py`) ; F8 retouche « Voir » tant que le voyage en base n'est pas relu (#566, 10 réussites sur 10) ; F25 dit ce qu'il voit s'il échoue. |
+| 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |

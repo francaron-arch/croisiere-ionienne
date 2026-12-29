@@ -136,7 +136,7 @@ function vyPaLigne(P,x){const s=voyStatut(x.s),o=P.occupe?" disabled":"",id=esc(
   return h+'<li class="vystm"><fieldset class="vyst"><legend>Statut de '+esc(x.n||x.a)+'</legend>'+["invite","equipier"].map(k=>'<label><input type="radio" name="vystm" value="'+k+'"'+((P.nouveau||s)===k?" checked":"")+o+'><span>'+VY_STATUT[k].join(" ")+'<small>'+VY_QUOI[k]+'</small></span></label>').join("")+'</fieldset><button class="btn skm sm" data-vy="pa-st-ok" data-id="'+id+'"'+o+'>Enregistrer</button> <button class="btn s sm" data-vy="pa-st-non"'+o+'>Annuler</button></li>'}
 
 /* ---------- écran « Partager » d'un voyage ---------- */
-function vyPartageHtml(){const v=VYE.v,P=VYE.pa;if(!v||!P)return"";
+function vyPartageHtml(){const v=VYE.v,P=VYE.pa;if(!v||!P||!v.mien||v.copie)return"";
   const vues=v.photos.filter(p=>p.ouverte).length,fermees=v.photos.length-vues,ret=(v.retirees||[]).length,L=P.tous?P.tous.filter(x=>x.v===v.id).sort((a,b)=>a.a<b.a?-1:1):[];
   let h='<h1>Partager</h1><h2>'+esc(v.fiche.titre)+'</h2><p class="vytxt"><b>Seules les personnes désignées peuvent ouvrir.</b> Le lien transféré à quelqu\'un d\'autre ne montre rien, pas même le titre.</p>'+
     '<p class="vyres">'+(vues?vues+(vues>1?" photos visibles":" photo visible"):"0 photo visible : elles liraient les jours, les étapes et la carte, sans image")+(fermees?" · "+fermees+(fermees>1?" fermées":" fermée")+" (toi seul)":"")+(ret?" · "+ret+(ret>1?" retirées":" retirée"):"")+'</p>';

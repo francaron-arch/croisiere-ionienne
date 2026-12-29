@@ -121,7 +121,7 @@ const vyDemTxt=n=>n+(n>1?" demandes de retrait":" demande de retrait");
 /* le bouton dans la page du voyage */
 function vyRetraitsBouton(v){const R=(v.retirees||[]).concat(v.ajCaches||[]),n=vyDemandes(v);return R.length?'<button class="btn '+(n?"skm":"s")+' vybc" data-vy="retraits">'+(n?"🙈 "+vyDemTxt(n):"🙈 Photos retirées ("+R.length+")")+'</button>':""}
 function vyQuand(t){return t?new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):""}
-function vyRetraitsHtml(){const v=VYE.v;if(!v||!v.mien)return"";const R=v.retirees||[],D=VYE.dec||{},b=(a,t,c,id)=>'<button class="btn '+c+' sm" data-vy="'+a+'" data-id="'+esc(id)+'"'+(D.envoi?" disabled":"")+'>'+t+'</button>';
+function vyRetraitsHtml(){const v=VYE.v;if(!v||!v.mien||v.copie)return"";const R=v.retirees||[],D=VYE.dec||{},b=(a,t,c,id)=>'<button class="btn '+c+' sm" data-vy="'+a+'" data-id="'+esc(id)+'"'+(D.envoi?" disabled":"")+'>'+t+'</button>';
   let h='<h1>Photos retirées</h1><p class="hint2">Plus personne ne les voit, sauf toi ici. « Effacer » est définitif : ni un import, ni une sauvegarde ne la ramène dans l\'appli. « Remettre » efface aussi le nom et la date de la demande.</p>';
   if(D.msg)h+='<p class="alr" role="status">'+esc(D.msg)+'</p>';
   const AJ=v.ajCaches||[];

@@ -27,7 +27,8 @@ function mayClose(t){
   /* une autre rubrique de Sécurité efface la fiche du bateau en cours de saisie */
   const sb=t.closest("#secP [data-sec]");if(sb&&sb.dataset.sec!==SEC.tab)return quitPanel($("secP"));
   if(t.closest("#shX"))return quitSheet();
-  if(t.closest("#crX"))return quitPanel($("crewP"));
+  /* dans le menu du skipper, reculer d'une page garde la saisie : rien à demander (#583) */
+  if(t.closest("#crX"))return skNiveau()>0||quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
   if(t.closest('[data-a2="docX"],[data-a2="docE"]'))return quitPanel($("crewP"));
   /* changer de rubrique efface le formulaire affiché (#165) ; retoucher la même, non */
@@ -88,6 +89,9 @@ const LAYERS=[
   [()=>on("infoP")&&cnFeuilleVue(),()=>cnRanger()],
   [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
+  /* menu du skipper : un cran par niveau avant de fermer le panneau (#583, menu-skipper.js) */
+  [()=>skNiveau()>1,()=>skRecule()],
+  [()=>skNiveau()>0,()=>skRecule()],
   [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
   /* la liste d'une rubrique, sous sa page (#545) ; en large, le menu est toujours là et ne compte pas */
   [()=>on("rubP")&&!navLarge(),()=>goHome()],

@@ -41,7 +41,7 @@ const vyMsg=code=>code==="reseau"?"Il faut du réseau.":code==="ferme"?"Ce voyag
 /* ---------- panneau, navigation, « retour » ---------- */
 function vyPanneau(){let p=$("vyP");if(p)return p;
   p=document.createElement("aside");p.id="vyP";p.className="panel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","Mes voyages");
-  p.innerHTML='<div class="px"><button data-vy="retour" aria-label="Revenir en arrière">‹</button><button data-vy="fermer" aria-label="Fermer mes voyages">✕</button></div><div id="vyB"></div><div id="vyA" hidden></div><div id="vyZ" hidden></div>';
+  p.innerHTML='<div class="px"><button data-vy="retour" aria-label="Revenir en arrière">‹</button><button data-vy="fermer" aria-label="Fermer mes voyages">✕</button></div><nav id="vyM" aria-label="Le voyage" hidden></nav><div id="vyB"></div><div id="vyA" hidden></div><div id="vyZ" hidden></div>';
   document.body.appendChild(p);
   p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);else if(d.pac)vyPaCocheConnu(t);else if(d.pak)vyPaAvenirCoche(t);
     else if(d.ch==="fichiers")vyChFichiers(t);else if(d.ch==="range")vyChRange(d.id,t.value);else if(t.id==="btFichier")btChoisi(t);else if(d.co)vyCoSaisie(t);else if(d.fo)vyFoSaisie(t);else if(d.aj)vyAjNomme(t)});
@@ -57,14 +57,14 @@ function vyOuvrir(){const p=vyPanneau();VYE.pile=[{vue:"liste"}];VYE.msg="";p.cl
 /* à la fermeture, tout est lâché : liste, voyage ouvert, images, carte */
 function vyFermer(){const p=$("vyP");btLache();vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.veut={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
   if(HI.recharge){location.reload();return} /* téléphone vidé pendant que ce panneau était ouvert */
-  vyCarteOte();if(p){p.classList.remove("on");$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
+  vyCarteOte();if(p){p.classList.remove("on");$("vyM").innerHTML="";$("vyM").hidden=true;$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
 /* ouvrir un écran : la place de lecture de celui qu'on quitte est retenue, pour y revenir au même endroit */
 function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
   /* liste, carte de tous les voyages, années : trois façons de voir le même écran, une seule à la fois */
   if((e.vue==="cartes"||e.vue==="annees")&&h&&(h.vue==="cartes"||h.vue==="annees"))VYE.pile.pop();
-  /* carte, jour, carte, jour… : au-delà de six écrans on remplace le dernier, « retour » reste compté juste */
-  if(VYE.pile.length>=6)VYE.pile.pop();
-  vyPaRange();VYE.pile.push(e);if(e.vue==="voyage"){VYE.aj=null}if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
+  /* carte, jour, carte, jour… : au-delà de huit écrans on remplace le dernier, « retour » reste compté juste */
+  if(VYE.pile.length>=8)VYE.pile.pop();
+  vyPaRange();VYE.pile.push(e);if(e.vue==="voyage"&&!e.p){VYE.aj=null}if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
 function vyRetour(){
   if(VYE.photo){vyPhotoFerme();return}
   const h=vyHaut();if(!h)return;
@@ -76,7 +76,7 @@ function vyRetour(){
   if(h.vue==="ajout")VYE.fo=null;
   if(h.vue==="neuf"&&!NE.occ&&!NE.msg)neLache();
   if(h.vue==="choix")VYE.ch=null;
-  if(h.vue==="voyage"){btLache();vyLache();vyGStop();VYE.v=null;VYE.grandes={};VYE.tourV++;VYE.occupe=false}
+  if(h.vue==="voyage"&&!h.p){btLache();vyLache();vyGStop();VYE.v=null;VYE.grandes={};VYE.tourV++;VYE.occupe=false}
   if(h.vue==="lien"){VYE.tourL++;vyLienOte()}
   VYE.pile.pop();if(!vyPaVue())VYE.pa=null;vyPaRange();VYE.groupe=null;VYE.choix=null;vyCarteOte();
   const n=vyHaut();if(!n){vyFermer();return}
@@ -86,11 +86,17 @@ function vyRetour(){
   if(n.vue==="liste"&&(VYE.relire||(!VYE.liste&&!VYE.etat))){VYE.relire=false;vyCharge()}
   else vyCouvReviens()}
 function vyDessine(){const h=vyHaut(),b=$("vyB");if(!h||!b)return;
-  {const r=$("vyP").querySelector('[data-vy="retour"]'),t=h.vue==="voyage"?"‹ Mes voyages":h.vue==="jour"?"‹ Le voyage":"‹";r.hidden=VYE.pile.length<2;r.textContent=t;r.classList.toggle("mot",t!=="‹");r.setAttribute("aria-label",t==="‹"?"Revenir en arrière":t.slice(2))}
-  b.className="vy-"+h.vue+(h.vue==="voyage"?" vyo-"+(VYE.ong||"jours"):"");
-  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?(VYE.v?vyOnglets("carte"):"")+vyCarteHtml():h.vue==="qui"?vyQuiHtml():h.vue==="bateau"?btHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="histo"?hiHtml(h):h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
+  /* le bouton de retour dit où il mène */
+  {const r=$("vyP").querySelector('[data-vy="retour"]'),t=vyRetourNom(h);r.hidden=VYE.pile.length<2;r.textContent=t;r.classList.toggle("mot",t!=="‹");r.setAttribute("aria-label",t==="‹"?"Revenir en arrière":t.slice(2))}
+  b.className="vy-"+h.vue+(h.vue==="voyage"?" vyp-"+(h.p||"som"):"");
+  b.innerHTML=h.vue==="voyage"?vyVoyageHtml(h.p):h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="qui"?vyQuiHtml():h.vue==="bateau"?btHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="histo"?hiHtml(h):h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
+  {const m=$("vyM"),x=vyMenuHtml();if(m.innerHTML!==x)m.innerHTML=x;m.hidden=!x}
   vyAnnulDessine();if(h.vue==="voyage"&&VYE.v){vyGVoir();vyPlusVoir()}
   if(h.vue==="carte")vyCarteApres();if(h.vue==="corriger")vyCoApres();if(h.vue==="bateau")btApres()}
+function vyRetourNom(h){const p=VYE.pile[VYE.pile.length-2];if(!p)return"‹";
+  if(p.vue==="voyage")return p.p?"‹ "+(VY_PAGES[p.p]||"Retour"):"‹ Le voyage";
+  if(p.vue==="jour")return"‹ La journée";
+  return h.vue==="voyage"?"‹ Mes voyages":"‹"}
 /* quelque chose de tapé ou en train de partir : on demande avant de fermer l'écran */
 function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
   if(h==="histo")return hiQuitte();
@@ -113,6 +119,7 @@ async function vyFiche(){if(!ST||!ST.regSkipper||!ST.chefDe)return;
    La clé ne sort pas du téléphone : elle ne va que dans ma propre fiche, où la vraie appli l'écrit déjà. */
 function vyCleVraie(){try{return voyCleVraie(localStorage["ion27:k"])}catch(_){return""}}
 function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)return;const a=t.dataset.vy,id=t.dataset.id;
+  if(t.closest("#vyM")&&a!=="ong"&&a!=="mliste"&&!vyAuSommaire())return;
   if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;if(vyPeutQuitter())vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
   else if(a==="mode"){if(id==="liste"){if(vyHaut().vue!=="liste")history.back()}else if(vyHaut().vue!==id)vyVa({vue:id})}
