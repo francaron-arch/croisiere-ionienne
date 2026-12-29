@@ -1212,3 +1212,10 @@ function mtCarteValide(c){if(!c||c.f!==MT_FORMAT||!(c.t>0)||typeof c.fuseau!=="s
   const pts=c.pts.map(p=>[mtNombre(p&&p[0],-90,90),mtNombre(p&&p[1],-180,180)]);if(pts.some(p=>p[0]===null||p[1]===null))return null;const j={};
   for(const d of Object.keys(c.j).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).slice(0,16))j[d]=Array.from({length:8},(_,i)=>pts.map((_,k)=>{const s=c.j[d]&&c.j[d][i]&&c.j[d][i][k],v=s?mtNombre(s[0],0,250):null;return v===null?null:[v,mtNombre(s[1],0,360)]}));
   return{f:MT_FORMAT,t:c.t,fuseau:c.fuseau.slice(0,40),pts,j}}
+/* les étapes d'un voyage rangé à partir d'aujourd'hui, comme des lieux à télécharger, à 2 décimales ; toutes : un même
+   lieu revient à chaque passage, pour la liste jour par jour */
+function mtEtapesAVenir(jours,lieux,auj,toutes){const L=[],vus=new Set();
+  for(const d of Object.keys(jours||{}).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d>=auj).sort())for(const e of jours[d].etapes||[]){const l=e&&e.lieu&&lieux&&lieux[e.lieu];
+    if(!l||typeof l.a!=="number"||typeof l.o!=="number"||!isFinite(l.a)||!isFinite(l.o)||(!toutes&&vus.has(e.lieu)))continue;vus.add(e.lieu);
+    L.push({id:String(e.lieu),nom:String(l.nom||e.lieu).slice(0,120),la:Math.round(l.a*100)/100,lo:Math.round(l.o*100)/100,jour:d})}
+  return L}

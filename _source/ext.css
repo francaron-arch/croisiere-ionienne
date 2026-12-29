@@ -1010,3 +1010,4 @@ html.dansV:not(.hiF):has(#rubP.on,#crewP.on,#infoP.on):not(:has(#sheet.on,#usP.o
 .mtheure{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mtheure .btn{display:inline-block;width:auto;margin:0;min-height:44px}
 .mtheure b{text-align:center}.mtheure b::first-letter{text-transform:uppercase}
+.mtlieu{display:block;margin:0 0 10px;font-weight:700}.mtlieu select{width:100%;margin-top:4px}

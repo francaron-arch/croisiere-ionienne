@@ -14,8 +14,8 @@ const emportAdresse=cle=>"meteo/"+encodeURIComponent(cle);
 async function emportLire(cle){try{const r=await(await caches.open(EMP_CACHE)).match(emportAdresse(cle));const L=r?await r.json():[];return Array.isArray(L)?L.map(mtValide).filter(Boolean):[]}catch(_){return[]}}
 async function emportEcrire(cle,L){await(await caches.open(EMP_CACHE)).put(emportAdresse(cle),new Response(JSON.stringify(L)))}
 /* Effacer la météo d'un voyage : un téléchargement en cours est d'abord arrêté, pour qu'il ne réécrive pas après.
-   Aussi les entrées « <clé>/… » (la carte). Les notes ion27:met: du voyage partent avec ses autres notes (coRetire). */
-async function emportOte(cle){if(EMP.run&&EMP.run.cle===cle)EMP.run.stop=true;if(EMP.cle===cle){EMP.L=[];EMP.vu=0}
+   Aussi les entrées « <clé>/… » (la carte, ou tous les voyages passés d'un compte). Les notes ion27:met: du voyage partent avec ses autres notes (coRetire). */
+async function emportOte(cle){if(EMP.run&&(EMP.run.cle===cle||EMP.run.cle.startsWith(cle+"/")))EMP.run.stop=true;if(EMP.cle===cle){EMP.L=[];EMP.vu=0}
   try{const c=await caches.open(EMP_CACHE),a=new URL(emportAdresse(cle),location.href).href;
     for(const k of await c.keys())if(k.url===a||k.url.startsWith(a+"%2F"))await c.delete(k)}catch(_){/* pas de cache : rien n'y est */}}
 
@@ -47,10 +47,11 @@ async function emportTelecharger(){if(EMP.run||!emportActif())return;
     const L=mtGarde(await emportLire(run.cle),p);if(run.stop)return;
     await emportEcrire(run.cle,L);if(run.stop){await emportOte(run.cle);return}
     EMP.L=L;EMP.vu=0;
-    for(const f of EMP_APRES)await f(run,lieux); /* un ajout qui rate n'annule pas les lieux */
+    for(const f of EMP_APRES)await f(run,lieux,VOYAGE.fuseau); /* un ajout qui rate n'annule pas les lieux */
     if(run.stop)return;
+    if(run.msg)EMP.msg=run.msg;
     if(!emportNuits([].concat(a),m?[].concat(m):[],lieux,t))EMP.msg="Prévisions gardées, sauf pour l'alerte de vent des nuits : la mémoire du téléphone est pleine.";
-    else toast("Météo emportée : elle se lit sans réseau",4000)}
+    else if(!run.msg)toast("Météo emportée : elle se lit sans réseau",4000)}
   catch(e){console.warn("météo à emporter",e);EMP.msg=e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone : rien n'a été enregistré.":"Le téléchargement n'est pas arrivé au bout : rien n'a changé, réessaie."}
   finally{if(EMP.run===run)EMP.run=null;emportDessine()}}
 
@@ -65,14 +66,14 @@ function emportSource(o){const g=EMP.L[EMP.vu];
   if(c&&(!l||c.t>g.t))return{t:c.t,l:{id:o.id,j:mtTranches(c.a,seaOk(c.m)?c.m:null)}};
   return l?{t:g.t,l}:null}
 /* la prévision d'avant : la plus récente gardée d'une demi-journée antérieure à celle qu'on lit */
-function emportAvant(t){const d=mtDemi({t,fuseau:VOYAGE.fuseau});return EMP.L.find(p=>p.t<t&&mtDemi(p)!==d)||null}
+function emportAvant(L,t,fuseau){const d=mtDemi({t,fuseau});return L.find(p=>p.t<t&&mtDemi(p)!==d)||null}
 const emportPastille=(kn)=>'<span class="wd mtkn" style="background:'+bftCol(bft(kn))+'">'+kn+' nds</span>';
-function emportReponses(o){const s=emportSource(o);
-  if(!s)return'<p class="hint2">'+(EMP.vu>0?"Ce lieu n'est pas dans cette prévision.":"Pas encore de prévision pour ce lieu sur ce téléphone.")+'</p>';
-  const vieux=metAge(s.t,Date.now()).old,av=emportAvant(s.t),al=emportLieuDe(av,o);
+function emportReponses(o,s,L,vu,fuseau){
+  if(!s)return'<p class="hint2">'+(vu>0?"Ce lieu n'est pas dans cette prévision.":"Pas encore de prévision pour ce lieu sur ce téléphone.")+'</p>';
+  const vieux=metAge(s.t,Date.now()).old,av=emportAvant(L,s.t,fuseau),al=emportLieuDe(av,o);
   let h='<p class="hint2 mtage">Prévision '+esc(emportQuand(s.t))+'</p>';
   if(vieux)h+='<p class="shw mtperime">⚠️ Cette prévision a plus de 24 h : à ne pas suivre sans la rafraîchir.</p>';
-  h+='<div class="'+(vieux?"mtvieux":"")+'">'+mtMoments(Date.now(),VOYAGE.fuseau).map(m=>{const r=mtPeriode(s.l,m.tranches),a=al&&mtPeriode(al,m.tranches);
+  h+='<div class="'+(vieux?"mtvieux":"")+'">'+mtMoments(Date.now(),fuseau).map(m=>{const r=mtPeriode(s.l,m.tranches),a=al&&mtPeriode(al,m.tranches);
     return'<div class="mtc"><h4>'+esc(m.nom)+'</h4>'+(r?'<p class="mtbig">'+emportPastille(r.kn)+' '+esc(dirTxt(r.dir))+' · '+mtMot(r.kn)+'</p><p>'+
       (r.rafales===null?"":"rafales "+r.rafales+" · ")+(r.vague===null?"mer absente":"mer "+String(r.vague).replace(".",",")+" m")+'</p>':'<p>Pas de prévision.</p>')+
       (av&&r?'<p class="mtavant">'+(a?esc(emportQuand(av.t))+" : "+a.kn+" nds "+esc(dirTxt(a.dir)):"pas de comparaison pour ce lieu")+'</p>':"")+'</div>'}).join("")+'</div>';
@@ -80,7 +81,7 @@ function emportReponses(o){const s=emportSource(o);
 
 /* ---------- ce qui est prêt ---------- toujours relu dans le téléphone */
 const emportJour=d=>d?voyageLe(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"";
-function emportEtat(){const g=EMP.L[0],C=emportChoix(),manque=C.pris.filter(x=>!(g&&g.l.some(l=>l.id===x.id&&l.p===mtPos(x.la,x.lo)))),n=C.pris.length-manque.length,noms=L=>L.map(x=>x.nom).join(", ");
+function emportEtat(C,L,vu,msg,att){const g=L[0],manque=C.pris.filter(x=>!(g&&g.l.some(l=>l.id===x.id&&l.p===mtPos(x.la,x.lo)))),n=C.pris.length-manque.length,noms=L=>L.map(x=>x.nom).join(", ");
   let h='<div class="mtc mtpret">';
   if(g){const complet=!manque.length&&!C.laisses.length,vieux=metAge(g.t,Date.now()).old;
     h+='<p><b>'+(vieux?"🕐 À rafraîchir":complet?"✅ Prêt pour la mer":"⚠️ Presque prêt")+'</b> : '+n+' lieu'+(n>1?"x":"")+' sur '+C.pris.length+', '+esc(emportQuand(g.t))+'.</p>';
@@ -91,10 +92,10 @@ function emportEtat(){const g=EMP.L[0],C=emportChoix(),manque=C.pris.filter(x=>!
   else h+='<p><b>Rien d\'emporté</b> : sans réseau, seuls les lieux déjà ouverts ont une prévision.</p>';
   if(C.laisses.length)h+='<p class="hint2">Non emportés (40 lieux au plus) : '+esc(noms(C.laisses))+'</p>';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone)h+='<p class="hint2">Sur iPhone, télécharge depuis l\'icône de l\'appli : Safari ne partage pas sa mémoire avec elle.</p>';
-  h+='<button class="btn" data-mt="telecharger"'+(EMP.run?" disabled":"")+'>'+(EMP.run?"⏳ Téléchargement…":"⬇ Télécharger la météo du voyage")+'</button>';
-  if(EMP.msg)h+='<p class="shw" role="status">'+esc(EMP.msg)+'</p>';
+  h+='<button class="btn" '+att+'="telecharger"'+(EMP.run?" disabled":"")+'>'+(EMP.run?"⏳ Téléchargement…":"⬇ Télécharger la météo du voyage")+'</button>';
+  if(msg)h+='<p class="shw" role="status">'+esc(msg)+'</p>';
   h+='</div>';
-  if(EMP.L.length>1)h+='<details class="mtgardees"><summary>Prévisions gardées ('+EMP.L.length+')</summary>'+EMP.L.map((p,i)=>'<button class="btn s sm" data-mt="voir" data-i="'+i+'"'+(i===EMP.vu?' aria-current="true"':"")+'>'+esc(emportQuand(p.t))+(i?"":" (dernière)")+'</button>').join("")+'</details>';
+  if(L.length>1)h+='<details class="mtgardees"><summary>Prévisions gardées ('+L.length+')</summary>'+L.map((p,i)=>'<button class="btn s sm" '+att+'="voir" data-i="'+i+'"'+(i===vu?' aria-current="true"':"")+'>'+esc(emportQuand(p.t))+(i?"":" (dernière)")+'</button>').join("")+'</details>';
   return h}
 
 /* ---------- jour par jour ---------- au mouillage de chaque nuit, à partir d'aujourd'hui */
@@ -115,7 +116,7 @@ function emportDessine(){const P=$("meteoP"),sel=$("metSel");if(!P||!sel||!empor
   const g=EMP.L[EMP.vu];
   z.innerHTML=(EMP.vu>0&&g?'<div class="note mtancien">Tu lis une prévision ancienne, '+esc(emportQuand(g.t))+'. <button class="btn s sm" data-mt="voir" data-i="0">Revenir à la dernière</button></div>':"")+
     (PHASE()==="prep"||PHASE()==="soon"?'<p class="hint2">C\'est la météo d\'aujourd\'hui, pas celle de ta semaine.</p>':"")+
-    emportReponses(o)+'<p class="hint2">Open-Meteo · ne remplace pas le bulletin officiel.</p>'+emportEtat()+EMP_BLOCS.map(f=>f()).join("")+emportJours()}
+    emportReponses(o,emportSource(o),EMP.L,EMP.vu,VOYAGE.fuseau)+'<p class="hint2">Open-Meteo · ne remplace pas le bulletin officiel.</p>'+emportEtat(emportChoix(),EMP.L,EMP.vu,EMP.msg,"data-mt")+EMP_BLOCS.map(f=>f(TK)).join("")+emportJours()}
 async function emportOuvre(){if(!emportActif())return;const cle=TK;if(EMP.cle!==cle){EMP.cle=cle;EMP.L=[];EMP.vu=0;EMP.msg=""}
   emportDessine();const L=await emportLire(cle);for(const f of EMP_LUS)await f(cle);if(EMP.cle!==cle)return;EMP.L=L;if(EMP.vu>=L.length)EMP.vu=0;emportDessine()}
 /* la page Météo se redessine (choix d'un lieu, réception) : nos blocs la suivent */

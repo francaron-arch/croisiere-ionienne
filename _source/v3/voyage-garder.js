@@ -75,7 +75,8 @@ async function vyCopieMaj(v,images){const uid=vyCompteCle(),B=vyBase();if(!uid||
 async function vyCopieSans(uid,v,p){if(!uid||!LS.get("ion27:vyc"))return;const k=uid+"/"+v;
   try{await vyGFais("readwrite",o=>{const g=o("voyages").get(k);g.onsuccess=()=>{if(g.result)o("voyages").put(Object.assign({},g.result,{photos:(g.result.photos||[]).filter(x=>x.id!==p)}),k)};o("images").delete(vyGPlage(k+"/"+p+"/"))})}catch(_){/* la prochaine vérification s'en charge */}}
 async function vyCopieAMoi(uid,id){if(!uid||!LS.get("ion27:vyc"))return false;try{const r=await vyGFais("readonly",o=>o("voyages").get(uid+"/"+id));return!!r&&r.mien===true}catch(_){return false}}
-async function vyCopieOte(uid,id){if(!LS.get("ion27:vyc"))return;if(VYG.run&&VYG.run.id===id)VYG.run.stop=true;
+async function vyCopieOte(uid,id){emportOte(vyMtCle(uid,id)); /* sa météo emportée (#570) part avec lui */
+  if(!LS.get("ion27:vyc"))return;if(VYG.run&&VYG.run.id===id)VYG.run.stop=true;
   try{await vyGFais("readwrite",o=>{o("voyages").delete(uid+"/"+id);o("images").delete(vyGPlage(uid+"/"+id+"/"))})}catch(_){/* rien à ôter */}
   await vyGReste(uid);vyGVoir()}
 /* plus aucune copie : le compte n'est plus retenu, et sur le téléphone d'un équipier il ne reste aucune marque */
@@ -177,5 +178,5 @@ async function vyVerifie(){const uid=vyCompteCle(),B=vyBase();if(!uid||!B||B.moi
 /* ---------- tout effacer ---------- */
 /* uid vide : tous les comptes */
 async function vyCopiesCombien(uid){if(!LS.get("ion27:vyc"))return 0;try{return await vyGFais("readonly",o=>uid?o("voyages").count(vyGPlage(uid+"/")):o("voyages").count())}catch(_){return 0}}
-async function vyCopiesOte(uid){vyGStop();if(!uid||!LS.get("ion27:vyc"))return;
+async function vyCopiesOte(uid){vyGStop();if(uid)emportOte(vyMtCle(uid));if(!uid||!LS.get("ion27:vyc"))return;
   await vyGFais("readwrite",o=>{o("voyages").delete(vyGPlage(uid+"/"));o("images").delete(vyGPlage(uid+"/"))}).catch(()=>toast("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.",9000));await vyGReste(uid);vyGVoir()}

@@ -93,7 +93,7 @@ function vyVoyageHtml(){const v=VYE.v;
       '<b>'+esc(voyJourNom(d))+'</b><span>'+esc(noms.join(" · ")||"Rien de connu ce jour-là")+(n?' · '+n+(n>1?" photos":" photo"):"")+'</span></button>'}).join("");
   h+=vyTextesHtml(voyTextesSansJour(v.textes,v.jours));
   /* « Météo » : le graphe de la semaine, puis un trajet par ligne */
-  const meteo=(vyMeteoHtml(v.jours,dates)||'<div class="empty">Météo inconnue pour ce voyage.</div>')+vyMiniCarte(null)+vyTrajetsHtml(v,dates);
+  const meteo=vyMtHtml(v)+(vyMeteoHtml(v.jours,dates)||'<div class="empty">Météo inconnue pour ce voyage.</div>')+vyMiniCarte(null)+vyTrajetsHtml(v,dates);
   /* « Gérer » : les actions, regroupées */
   let g='';{let h='';
   if(!v.copie&&f.etat==="complet")h+='<button class="btn s vybc" data-vy="qui">👥 Qui a accès</button>';

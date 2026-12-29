@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
+  ';Object.assign(globalThis,{mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -3270,3 +3270,18 @@ test('U5707 grille de la carte : 80 points au plus, même pour un grand tour', (
   const g = C.mtGrille([{ la: 41.4, lo: 8.6 }, { la: 43.0, lo: 9.5 }]);
   assert.ok(g.pts.length <= 80 && g.pts.length > 20, String(g.pts.length)); assert.equal(C.mtGrille([]), null);
 });
+test('U5708 carte du vent : [vent, direction] par point et par tranche ; relecture bornée (#570)',()=>{
+  const J=x=>JSON.parse(JSON.stringify(x));
+  const un=v=>({hourly:{time:['2026-12-29T00:00','2026-12-29T01:00'],wind_speed_10m:[v,v+4],wind_direction_10m:[10,90]}});
+  const c=C.mtCarte([{la:42,lo:9},{la:42,lo:9.2}],[un(5),un(12)],1000,'Europe/Paris');
+  assert.deepEqual(J(c.j['2026-12-29'][0]),[[9,90],[16,90]]);assert.strictEqual(c.j['2026-12-29'][1][0],null);
+  assert.strictEqual(C.mtCarte([{la:42,lo:9}],[un(5),un(12)],1000,'UTC'),null);
+  assert.deepEqual(J(C.mtCarteValide(J(c)).j),J(c.j));
+  assert.strictEqual(C.mtCarteValide({...c,pts:[['<img>',9]]}),null);
+  assert.strictEqual(C.mtCarteValide({...c,j:{'2026-12-29':[[['<b>',1]]]}}).j['2026-12-29'][0][0],null)});
+test('U5709 voyage rangé : étapes d\'aujourd\'hui et à venir seulement, à 2 décimales (#570)',()=>{
+  const J=x=>JSON.parse(JSON.stringify(x)),P={'2026-12-28':{etapes:[{lieu:'a'}]},'2026-12-30':{etapes:[{lieu:'b'},{lieu:'x'}]},'2026-12-29':{etapes:[{lieu:'b'},{}]}};
+  const L={a:{nom:'Hier',a:42,o:9},b:{nom:'Calvi',a:42.5678,o:8.7512},x:{nom:'Sans position'}};
+  assert.deepEqual(J(C.mtEtapesAVenir(P,L,'2026-12-29')),[{id:'b',nom:'Calvi',la:42.57,lo:8.75,jour:'2026-12-29'}]);
+  assert.equal(C.mtEtapesAVenir(P,L,'2026-12-29',true).map(x=>x.jour).join(),'2026-12-29,2026-12-30');
+  assert.equal(C.mtEtapesAVenir(P,L,'2027-01-01').length,0)});

@@ -946,6 +946,34 @@ T('E4038', 'Petit écran, paysage et mode sombre : rien ne déborde sur retirer,
   await p.setViewport({ width: 640, height: 320, isMobile: true, hasTouch: true }); await sleep(300); ok(await p.evaluate(() => { const b = document.querySelector('[data-vy="ret-oui"]'); b.scrollIntoView(); return b.getBoundingClientRect().bottom <= innerHeight + 1; }), 'confirmation hors de portée, téléphone couché'); await shot(p, 'E4038-retirer-couche');
   await p.setViewport(PETIT); await clic(p, '[data-vy="ret-oui"]', 600); await vu('annuler'); await retour(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 500); await vu('par personne'); await clic(p, '[data-vy="pa-qui"]', 400); await vu('personne'); await shot(p, 'E4038-personne-sombre'); return p;
 });
+/* =================== MÉTÉO À EMPORTER D'UN VOYAGE RANGÉ PAS FINI (#570) =================== */
+/* le service météo est joué dans la page : une réponse par position demandée, à partir d'aujourd'hui */
+const meteoJouee = p => p.evaluate(() => { window.MT_VU = []; const vrai = window.fetch; window.fetch = (u, o) => { u = String(u); if (!/open-meteo\.com/.test(u)) return vrai(u, o);
+  window.MT_VU.push(u); if (window.MT_COUPE) return Promise.reject(new TypeError('coupé')); const n = new URL(u).searchParams.get('latitude').split(',').length;
+  const h = []; for (let j = 0; j < 7; j++) { const d = new Date(Date.now() + j * 864e5).toISOString().slice(0, 10); for (let i = 0; i < 24; i++) h.push(d + 'T' + String(i).padStart(2, '0') + ':00'); }
+  const un = () => ({ timezone: 'Europe/Athens', hourly: { time: h, wind_speed_10m: h.map(() => 12), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 18), temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), wave_height: h.map(() => .4) } });
+  return Promise.resolve(new Response(JSON.stringify(n === 1 ? un() : Array.from({ length: n }, un)))); }; });
+const meteoGardee = p => p.evaluate(async () => (await (await caches.open('meteo-ion27rec')).keys()).map(k => decodeURIComponent(k.url.split('/meteo/')[1])));
+T('E5701', 'Météo d\'un voyage rangé pas fini : garder d\'abord, télécharger les étapes à venir seulement, « rien n\'a changé » si coupé, lisible hors ligne après relance, effacée avec la copie', async () => {
+  const { g, id } = await ouvert(), J = g.voyages[id].cols.jours, p = await page();
+  /* le voyage inventé est déplacé : un jour passé, deux à venir */
+  const jour = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), anciens = Object.keys(J).sort(), neufs = {};
+  anciens.forEach((d, i) => { neufs[jour(i - 1)] = J[d]; }); g.voyages[id].cols.jours = neufs; Object.assign(g.voyages[id].fiche, { debut: jour(-1), fin: jour(anciens.length - 2) }); Object.values(g.voyages[id].cols.photos).forEach(x => { x.jour = jour(anciens.indexOf(x.jour) - 1); });
+  await dansVoyage(p, DESIGNE, g); await clic(p, '[data-vy="ong"][data-id="meteo"]', 700);
+  ok(/garde d'abord/.test(await txt(p, '#vyMt')) && !(await has(p, '[data-mts="telecharger"]')), 'sans copie : ' + await txt(p, '#vyMt'));
+  await clic(p, '#vyMt [data-id="gerer"]'); await garde(p); await clic(p, '[data-vy="ong"][data-id="meteo"]', 900); await meteoJouee(p);
+  await p.evaluate(() => { window.MT_COUPE = true; }); await clic(p, '[data-mts="telecharger"]', 900); ok(/rien n'a changé/.test(await txt(p, '#vyMt')) && !(await meteoGardee(p)).length, 'coupé : ' + await txt(p, '#vyMt'));
+  await p.evaluate(() => { window.MT_COUPE = false; window.MT_VU = []; }); await clic(p, '[data-mts="telecharger"]', 1500);
+  const t = await txt(p, '#vyMt'); ok(/Prêt pour la mer/.test(t) && /12 nds/.test(t) && /envoyées/.test(t), 'prêt : ' + t);
+  const u = await p.evaluate(() => window.MT_VU); ok(u.length === 3 && u.every(x => { const q = new URL(x).searchParams; return q.get('latitude').split(',').every(v => (v.split('.')[1] || '').length <= 2); }), 'demandes : ' + u.join(' '));
+  ok(await has(p, '#vyMt .mtcarte svg'), 'carte du vent'); await sansDebord(p, 'météo'); await shot(p, 'E5701-meteo');
+  const c = await meteoGardee(p); ok(c.length === 2 && c.every(k => k.startsWith('s:' + DESIGNE.uid + '/' + id)), 'rangé : ' + c.join(' '));
+  await rouvre(p, { g, hors: true }); await mesVoyages(p); await listePrete(p); await ouvreVoyage(p); await clic(p, '[data-vy="ong"][data-id="meteo"]', 900);
+  ok(/Prêt pour la mer/.test(await txt(p, '#vyMt')) && /12 nds/.test(await txt(p, '#vyMt')) && await has(p, '#vyMt .mtcarte svg'), 'hors ligne : ' + await txt(p, '#vyMt'));
+  await p.setOfflineMode(false); await clic(p, '[data-vy="ong"][data-id="gerer"]'); await clic(p, '[data-vy="g-ote"]', 900); ok(!(await meteoGardee(p)).length, 'restée : ' + (await meteoGardee(p)).join(' '));
+  p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e)); return p;
+});
+
 /* =================== CHOISIR, CORRIGER, AJOUTER (tickets 404 à 406) =================== */
 const photo = (p, id, x) => etat(p).then(E => E.voyages[id].cols.photos[x]);
 const sel = async (p, s, v) => { await p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await sleep(400); };
