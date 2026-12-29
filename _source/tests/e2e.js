@@ -456,7 +456,7 @@ T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans li
   const t = await txt(p, '#whoD'); ok(/La semaine, jour par jour/.test(t) && /Ouvre-la une fois avec du réseau/.test(t) && /Écris le même prénom/.test(t), 'texte : ' + t);
   ok(!(await has(p, '#whoD [data-me]')) && !/Léa|Paul/.test(t), 'des prénoms sont proposés');
   ok(await p.$$eval('#presS section', l => l.length) === 4, 'quatre pages attendues');
-  ok(await has(p, '#instB:not([hidden])') && /voyages précédents/.test(t), 'bouton d\'installation ou raison absents');
+  ok(await has(p, '#instB:not([hidden])') && /voyages passés/.test(t), 'bouton d\'installation ou raison absents');
   await passe(p); ok(await vis(p, '#whoF input') && await vis(p, '#whoX'), 'la dernière page n\'est pas atteinte');
   await p.$eval('#presS [data-pres="inst"]', e => e.click()); await sleep(400);
   ok(await cls(p, '#instM', 'on'), 'aide d\'installation fermée'); await p.$eval('#instM [data-a="instOk"]', e => e.click());
@@ -6577,6 +6577,18 @@ T('E538', 'Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en ha
   await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on'), '« Mon profil » pas ouvert');
   await p.evaluate(() => history.back()); await sleep(700); ok(!(await cls(p, '#plusM', 'on')) && await cls(p, '#vyP', 'on'), '« retour » a fermé les voyages avant « Mon profil »');
   return p;
+});
+T('E539', 'Après la croisière, les onglets restent dans le voyage ; sans voyage, le lien à copier n’a pas de « #k=null » (#538, #546)', async () => {
+  const p = await page(NARROW); await faireDate(p, '2027-09-10T10:00:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.click('#accPL [data-acc="tel"]'); await sleep(900);
+  ok(await vis(p, '#goProg') && await vis(p, '#goCrew') && await vis(p, '#goInfo'), 'après la croisière, onglets absents dans le voyage');
+  await p.click('#goCrew'); await sleep(700); ok(await cls(p, '#crewP', 'on'), 'équipage pas ouvert');
+  /* sans voyage, depuis une messagerie : « Revoir un ancien voyage » propose de copier le lien de la page */
+  const q = await page(); await q.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0.0.0');
+  await sansLienOuvre(q); await po(q, 'passer'); await sleep(600); await po(q, 'revoir'); await sleep(600);
+  await q.evaluate(() => { window.__c = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; return Promise.resolve(); } }, configurable: true }); });
+  await po(q, 'copier'); await sleep(400); const lien = await q.evaluate(() => window.__c); ok(/^http/.test(lien) && !/null|#/.test(lien), 'lien copié sans voyage : ' + lien);
+  await q.ctx.close(); return p;
 });
 T('E533', 'Un seul nom : pastille, onglet, retour de la manœuvre, première ouverture et texte partagé disent « Jeux » ; « quiz » reste aux questions (#533)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });

@@ -106,7 +106,7 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
   renderTodo()});
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */
 /* de même pour une rubrique des Infos */
-function goInfoTab(t){$("goInfo").click();setTab(t)}
+function goInfoTab(t){$("goInfo").click();const b=document.querySelector('#itabs [data-t="'+t+'"]');if(b&&!b.classList.contains("on")&&!infoFerme())b.click();else setTab(t)}
 function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}
 APRES_CREW.push(renderTodo);
 /* l'accueil n'attend pas la première donnée pour montrer le carnet (#315) */

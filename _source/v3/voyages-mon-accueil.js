@@ -30,15 +30,15 @@ let accVu="";
 /* recu : appelé à chaque réception de l'équipage, sans relire les copies gardées (#502) */
 function accDessine(recu){const m=accMode(),R=document.documentElement;
   R.classList.toggle("accR",m==="rien");R.classList.toggle("accP",m==="passes");
-  /* sans voyage à venir, les onglets du voyage n'ont plus d'objet : « Équipage » et « Infos » passent dans « Mon profil » (#538) */
-  for(const id of ["goProg","goCrew","goInfo"])$(id).hidden=!!m&&!(id==="goInfo"&&m==="rien");
+  /* sans aucun voyage, il ne reste que « Infos » (la sécurité) ; après la croisière, les onglets servent toujours dans le voyage (#538) */
+  for(const id of ["goProg","goCrew","goInfo"])$(id).hidden=m==="rien"&&id!=="goInfo";
   $("plusEq").hidden=!(m==="passes"&&TK);$("plusInfo").hidden=!(m==="passes"&&TK);$("plusCn").hidden=!(m==="passes"&&TK&&!VIS);
   /* « Passés » : mêmes conditions qu'avant pour voir ses voyages ; jamais dans l'aperçu « comme mes proches » */
   $("goVoyB").hidden=(typeof APERCU!=="undefined"&&!!APERCU)||!((TK&&!VIS)||!!LS.get("ion27:vyc")||coListe().length>0);
   if(m!==accVu){accVu=m;renderLien()}
   let A=$("accP"),D=$("accR");
   if(m==="passes"){
-    if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages <br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir tous les voyages <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
+    if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages <br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir les voyages passés <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
       $("splash").querySelector(".spft").before(A)}
     accCartes();if(recu!==true||!ACCG.length)accGardes()}
   else if(A)A.remove();

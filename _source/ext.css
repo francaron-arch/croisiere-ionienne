@@ -887,7 +887,8 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .dansV.isRec .itabs{padding-top:26px}
 .dansV .px button{margin-top:8px}
 .dansV #infoP .px{top:var(--tabH)}.dansV #infoP .px button{margin-top:6px}
-body:has(#placeB.on,#coA,#hiA) #voyT,html.aporte #voyT{display:none}
+html.aporte #voyT{display:none}
+body:has(#placeB.on,#coA,#hiA) #voyT{display:none}
 body:has(#placeB.on,#coA,#hiA){--tabH:0px}
 /* le compte à rebours passe sous la marque */
 .isVis #instB{display:none}
@@ -909,5 +910,7 @@ body:has(#placeB.on,#coA,#hiA){--tabH:0px}
 @media(max-height:600px){#todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}#todoH .pas b{font-size:14px}#todoH .pas small{display:none}#todoH .pas button{grid-template-columns:22px minmax(0,1fr)}#todoH .pas i{font-size:16px}}
 .spc:has(.newsb) #todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}.spc:has(.newsb) #todoH .pas b{font-size:14px}.spc:has(.newsb) #todoH .pas small{display:none}
 .spc:has(.newsb) #todoH .pas button{grid-template-columns:22px minmax(0,1fr);min-height:44px}
+/* petit écran à bord : la ligne de chiffres s'efface, le pied de l'accueil reste au-dessus de la barre */
+@media(max-height:660px){html:not(.avant) #splash .spc .sfig{display:none}}
 /* téléphone couché : quatre colonnes, sans le titre */
 @media(orientation:landscape) and (max-height:500px){#todoH{max-width:none;margin:2px 0}#todoH .pas{grid-template-columns:repeat(4,minmax(0,1fr))}#splash .spc>h1{display:none}#duoH{margin-bottom:4px}}

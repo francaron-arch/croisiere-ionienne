@@ -22,7 +22,7 @@ $("plusM").addEventListener("click",e=>{const a=e.target.closest("[data-aff]");i
   if(e.target.closest("[data-reg]")){afterWho=null;openWho("court")}});
 $("plusCn").onclick=()=>{const h=deLAccueil();goCarnet();if(h)FROMHOME="info"};
 $("plusJ").onclick=()=>$("spVer").click();
-$("plusSk").onclick=()=>openSkipper(false);
+$("plusSk").onclick=()=>{const h=deLAccueil();openSkipper(false);if(!h)FROMHOME=null};
 /* le Carnet à un toucher depuis le Programme (#538) */
 $("cnB2").onclick=()=>goCarnet();
 $("cnB2").hidden=!TK||VIS;
