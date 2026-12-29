@@ -16,7 +16,7 @@ const porteCle=n=>"ion27:"+n+":"+TK;
    si un essai la demande. */
 const porteIci=()=>LS.get("ion27:porte-essai")==="1"||
   !!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&!window.FIREBASE_EMU&&!new URLSearchParams(location.search).has("local")&&!window.DEMO);
-const porteNeuf=()=>porteIci()&&doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())});
+const porteNeuf=()=>porteIci()&&!voyLienId(location.hash)&&doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())});
 /* aucun voyage sur ce téléphone (#546) : l'intro aussi, avec ses trois chemins à la fin */
 const porteSansLien=()=>porteIci()&&introSansLien({vis:VIS,tk:TK,me:ME,vu:LS.get("ion27:pres:sans")||TK&&LS.get(presKey()),recette:!!window.RECETTE,sk:skReel(),
   recu:!!LS.get("ion27:recu:"+TK),passes:!!LS.get("ion27:vyc")||coListe().length>0,voy:!!voyLienId(location.hash)});
@@ -80,7 +80,7 @@ async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
     Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);PO.etat=etat;
-  if(etat!=="inconnue")poMaj(); /* le bouton Google n'attend pas la suite, qui peut prendre dix secondes */
+  poMaj(); /* le bouton Google n'attend pas la suite (dix secondes au plus), ni une réponse qui ne vient pas */
   if(etat==="inconnue"){if(LS.get(porteCle("refus")))poMontre("refus");return}
   /* croisière rangée : ses propres écrans suffisent, personne ne s'y inscrit plus */
   if(rangee){poFerme();return}
@@ -111,10 +111,10 @@ async function poEntrer(){try{await ST.porte.entrer(LS.get("ion27:i:"+TK)||"")}
 /* la présentation est vue : ici, et sous la clé du voyage (celle d'essai en recette), sinon l'ancienne ressortait */
 function poVu(){if(PO.sansLien)LS.set("ion27:pres:sans","1");if(TK)LS.set(presKey(),"1")}
 /* lien collé : rejoindre() juge et recharge ; la marque fait rouvrir sur l'entrée. Elle accepte aussi un lien de voyage passé. */
-function poCollage(e){e.preventDefault();const v=String(e.target.elements.l.value||"").trim(),voy=voyLienId(v.slice(v.indexOf("#")));
+function poCollage(e){e.preventDefault();const v=String(e.target.elements.l.value||"").trim(),h=(/#voy\?v=[a-z0-9]+/i.exec(v)||[""])[0],voy=voyLienId(h);
   if(!voy&&!coLien(v,!!window.RECETTE)&&!parseInvite(v)&&!parseVitrine(v)){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
   if(navigator.onLine===false){toast("Il faut du réseau pour rejoindre");return}
-  if(voy){poVu();location.hash=v.slice(v.indexOf("#"));location.reload();return}
+  if(voy){poVu();location.hash=h;location.reload();return}
   SS.set("ion27:porte-entree","1");rejoindre(v)}
 function poFini(recharger){LS.set(presKey(),"1");if(!ME)LS.set(porteCle("prenom"),"1");poFerme();if(recharger)location.reload();else poPrenom()}
 /* le prénom, après la connexion : la fenêtre habituelle, préremplie avec celui du compte Google */
@@ -133,7 +133,8 @@ function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.
   else if(a==="quandmeme"){PO.quandMeme=true;poMontre("p4")}
   else if(a==="coller"){const f=D.querySelector(".pocolle");f.hidden=false;f.elements.l.focus()}
   /* sans lien : sortir de l'intro sans rien demander ; « Revoir » ouvre « Mes voyages », qui propose Google */
-  else if(a==="plustard"||a==="revoir"){poVu();poFerme();if(a==="revoir")vyOuvrir()}
+  else if(a==="revoir"&&!PO.quandMeme&&dansMessagerie(navigator.userAgent))poMontre("messagerie");
+  else if(a==="plustard"||a==="revoir"){poVu();poFerme();PO.sansLien=false;if(a==="revoir")vyOuvrir()}
   else if(a==="demo"){if(!navigator.onLine){toast("La démo demande du réseau");return}location.href="demo/"}
   else if(a==="copier"){copy(crewLink());toast("Lien copié")}
   else if(a==="changer")ST.porte.changer().then(()=>{LS.set(porteCle("refus"),null);location.reload()},()=>toast("Il faut du réseau"));

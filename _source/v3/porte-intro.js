@@ -70,7 +70,9 @@ function poGlissable(D){let g=null,glisse=false;
     if(!g.pris){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;g.pris=glisse=true;PO.geste=true;try{D.setPointerCapture(g.id)}catch(_){/* geste simulé */}}
     PO.pos=Math.max(0,Math.min(D.querySelectorAll(".popage").length-1,g.s-dx/D.clientWidth));poDessine()});
   const lache=e=>{if(!g||e.pointerId!==g.id)return;const G=g;g=null;PO.geste=false;
-    if(!G.pris){if(Math.abs(PO.pos-G.n)>.001)poVa(G.n);return}
+    /* un toucher pendant une animation : elle reprend vers la page annoncée, pas la plus proche */
+    if(!G.pris){const k=+PO.vue[1]-1;if(Math.abs(PO.pos-k)>.001)poVa(k);return}
+    setTimeout(()=>{glisse=false},50); /* seul le clic né du geste est avalé, pas la touche Entrée suivante */
     const k=e.type==="pointerup"?porteArrivee(G.n,e.clientX-G.x,e.timeStamp-G.t,D.clientWidth,D.querySelectorAll(".popage").length):G.n;
     poVa(k);poArrive(k)};
   D.addEventListener("pointerup",lache);D.addEventListener("pointercancel",lache);

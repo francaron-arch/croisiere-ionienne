@@ -658,6 +658,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5354 | Skipper : la porte s'allume seule ; « Qui a accès » retire et coupe le lien | auto |
 | E5356 | Pas encore entré : « Infos » ne montre que « Sécurité » ; à bord, tout revient (#535) | auto |
 | E5355 | Porte éteinte ou pas posée : la présentation reste, en trois pages, sans Google ni l'ancienne en quatre écrans (#535, #546) | auto |
+| E5463 | Porte sans réponse : le bouton Google reste utilisable ; animations réduites : changement immédiat, rien d'autre ne bouge (#546) | auto |
 | E5461 | Sans lien : intro avec trois chemins ; faux lien refusé ; « Plus tard » et « Revoir » ; elle ne revient pas (#546) | auto |
 | E5462 | Sans lien : un lien collé rouvre sur l'invitation ; pas d'intro pour un lien de voyage passé ni pour qui a un voyage (#546) | auto |
 | E4029 | Voyage passé : « Demander au skipper » ne donne aucun droit ; le skipper voit la demande, l'accepte, la personne ouvre | auto (voyages-e2e.js) |

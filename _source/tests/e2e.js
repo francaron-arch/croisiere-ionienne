@@ -406,6 +406,17 @@ T('E5462', 'Sans lien (#546) : coller un lien rouvre sur l\'invitation ; ni intr
     await sansLienOuvre(p, o); ok(!(await poOuverte(p)), 'intro affichée : ' + JSON.stringify(o)); }
   return p;
 });
+T('E5463', 'Intro (#546) : porte sans réponse, le bouton Google reste utilisable ; animations réduites, le changement est immédiat', async () => {
+  const p = await page(); await porteOuvre(p, { porte: 'inconnue', wait: 100 });
+  /* droit sur la dernière page, comme au retour d'un lien collé : la réponse arrive après le premier dessin */
+  await p.evaluate(() => sessionStorage.setItem('ion27:porte-entree', '1')); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  ok(await poNum(p) === 'Page 4 sur 4' && await p.$eval('#porte [data-po="google"]', b => !b.disabled), 'bouton bloqué : ' + await poBas(p));
+  await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await porteOuvre(p, { porte: 'on' });
+  ok(await p.evaluate(() => { document.querySelector('#porte > .pob [data-po="suite"]').click();
+    const P = document.querySelectorAll('#porte .popage'); return /translateX\(0px\)/.test(P[1].style.transform) && ![...P].some(x => [...x.querySelectorAll('li,.popar')].some(e => e.style.transform)); }), 'quelque chose bouge encore');
+  return p;
+});
 T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité » ; à bord, tout revient', async () => {
   const p = await page(), montre = async () => { await p.$eval('#urgTop', e => e.click()); await sleep(700);
     return p.evaluate(() => [...document.querySelectorAll('#itabs [data-ig], #itabs [data-t]')].filter(b => !b.hidden && b.offsetParent).map(b => b.dataset.ig || b.dataset.t)); };
