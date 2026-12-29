@@ -36,7 +36,10 @@ const metPos=o=>o.la.toFixed(3)+","+o.lo.toFixed(3);
 function metStored(o){try{const c=JSON.parse(LS.get("ion27:met:"+o.id));return c&&c.p===metPos(o)&&c.t>0&&metOk(c.a)?c:null}catch(_){return null}}
 /* Fraîche de moins de 30 min (2 min s'il y manque la mer) : telle quelle. Sinon on redemande (8 s au plus) ; sans réponse,
    la copie gardée, avec sa vraie date. maxAge sert au préchargement. */
-async function getMet(o,maxAge){const c=metStored(o);if(metFresh(c,Date.now(),maxAge||30*60e3))return c;
+/* une demande en route pour ce lieu sert aussi à ceux qui la redemandent (#213) */
+const METV=new Map();
+function getMet(o,maxAge){const k=o.id+"|"+metPos(o);if(!METV.has(k))METV.set(k,metAsk(o,maxAge).finally(()=>METV.delete(k)));return METV.get(k)}
+async function metAsk(o,maxAge){const c=metStored(o);if(metFresh(c,Date.now(),maxAge||30*60e3))return c;
   const q="latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone="+encodeURIComponent(VOYAGE.fuseau)+"&forecast_days=7";
   const ask=u=>{const a=new AbortController();setTimeout(()=>a.abort(),8000);return fetch(u,{signal:a.signal}).then(r=>r.ok?r.json():Promise.reject(new Error("météo "+r.status)))};
   try{const [a,m]=await Promise.all([

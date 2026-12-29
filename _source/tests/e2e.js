@@ -3791,6 +3791,29 @@ T('E5430', 'Un seul signal de connexion quand elle manque ; bouton principal ora
   ok(fond === accent, 'action principale pas orange : ' + fond + ' / ' + accent);
 });
 
+T('E5440', '« Retour » et carte : zoom gardé, lien retouché, « Avancer », recherche autour d\'un point, Échap, météo demandée une fois (#213)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const accueil = () => p.$eval('#splash', e => !e.classList.contains('off')), entrer = async () => { await p.$eval('#goB', e => e.click()); await sleep(900); };
+  /* Échap sur l'accueil entre comme le bouton : « retour » ramène à l'accueil */
+  ok(await accueil(), 'pas sur l\'accueil'); await p.keyboard.press('Escape'); await sleep(900); ok(!(await accueil()), 'Échap n\'entre pas');
+  await p.goBack(); await sleep(900); ok(await accueil(), 'retour après Échap : pas à l\'accueil');
+  /* « Avancer » puis « Découvrir » puis « retour » */
+  await p.goForward().catch(() => {}); await sleep(900); await entrer(); await p.goBack(); await sleep(900); ok(await accueil(), 'retour après Avancer : sans effet');
+  /* le zoom survit à un passage par l'accueil */
+  await entrer(); await p.$eval('#zIn', e => e.click()); await sleep(900); const vue = () => p.$eval('#map', e => e.getAttribute('viewBox'));
+  const avant = await vue(); await p.$eval('#homeB', e => e.click()); await sleep(500); await entrer(); ok(avant && await vue() === avant, 'cadrage perdu : ' + avant + ' / ' + await vue());
+  /* recherche autour d'un point, lieux sur la carte : « retour » la termine et on reste sur la carte */
+  await loupe(p); await p.mouse.click(200, 330); await sleep(500); await p.$eval('#placeOk', e => e.click()); await sleep(1500);
+  if (await cls(p, '#sheet', 'on')) { await p.$eval('#shX', e => e.click()); await sleep(900); }
+  ok(await cls(p, '#xpB', 'on'), 'pas de recherche en cours sur la carte'); await p.goBack(); await sleep(900); ok(!(await cls(p, '#xpB', 'on')) && !(await accueil()), '« retour » ne termine pas la recherche d\'abord');
+  /* lien de son voyage retouché : le premier « retour » agit */
+  await p.evaluate(() => { location.hash = location.hash + '&x=1'; }); await sleep(900); await p.goBack(); await sleep(900); ok(await accueil(), 'premier retour sans effet après le lien retouché');
+  /* la météo d'un lieu n'est demandée qu'une fois */
+  await p.evaluate(() => { window.__m = []; const f = window.fetch; window.fetch = (u, o) => { if (/api\.open-meteo\.com\/v1\/forecast/.test(String(u))) window.__m.push(String(u)); return f(u, o); }; localStorage.removeItem('ion27:met:demo'); Object.keys(localStorage).filter(k => k.startsWith('ion27:met:')).forEach(k => localStorage.removeItem(k)); });
+  await p.$eval('#goInfo', e => e.click()); await sleep(300); await p.evaluate(() => document.querySelector('#itabs [data-t="meteo"]').click()); await sleep(1200);
+  const n = await p.evaluate(() => window.__m.length); ok(n === 1, 'météo demandée ' + n + ' fois');
+});
+
 T('E186', 'Hors ligne : une suppression seule est en attente, après réouverture aussi ; rien à la consultation ; refus sans attente qui reste (#186)', async () => {
   const p = await page(); const bring = { b1: { t: 'Enceinte', who: null, at: 1 }, b2: { t: 'Cartes', who: null, at: 2 }, b3: { t: 'Gourde', who: null, at: 3 } };
   await open(p, { me: 'paul', db: { crew: CREW, bring } }); await crew(p, 'bring');

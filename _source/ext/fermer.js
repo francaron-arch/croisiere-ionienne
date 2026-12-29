@@ -78,6 +78,8 @@ const LAYERS=[
   [()=>on("whoM"),()=>{if(presBloque())return;$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&!spotRetour()&&quitSheet())closeSheet()}],
+  /* recherche autour d'un point, lieux sur la carte : « retour » la termine d'abord (#213) */
+  [()=>!!XP.pin&&!on("sheet")&&!on("infoP")&&!on("crewP"),()=>pinEnd()],
   /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
   [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
   [()=>on("usP"),()=>usFerme()],
@@ -113,13 +115,15 @@ addEventListener("popstate",()=>{
      Entrée déjà vue : « retour » après un lien accepté ; on ne rouvre pas l'ancien voyage, on recule encore. */
   if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||coAdresse());history.back()}return}
   /* le lien de son propre voyage, retouché : une page de plus, rien à fermer ni à recharger */
-  if(!history.state){history.replaceState({ion:HN},"");return}
+  /* le navigateur vient d'ajouter une page : on la reprend, sinon le « retour » suivant ne ferait rien (#213) */
+  if(!history.state){history.back();return}
   if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}
   const k=history.state&&history.state.ion||0;
-  if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
+  if(k>HN)HN=k; /* « Avancer » : l'entrée retrouvée sans fenêtre sera retirée par syncHist (#213) */
+  else if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","rubP","usP","whoM","nvM","instM","plusM","fondM","placeB","splash"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","rubP","usP","whoM","nvM","instM","plusM","fondM","placeB","xpB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});

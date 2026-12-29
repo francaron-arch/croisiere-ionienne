@@ -19,7 +19,7 @@ const sleepHere=o=>sleepDay(DAYS.map(eff),o.id,d=>Date.parse(dateNuit(d)+"T08:00
 function shelterBlock(o){const x=ABRIS[o.id],nuit=o.type==="nuit"||x?sleepHere(o):null;if(!nuit&&!dateNuit(o.day)||!x&&o.type!=="nuit")return"";
   if(x&&nuit)setTimeout(()=>shelterCheck(o,nuit),0);
   return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>'+(x?'Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').':'Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.')+
-    '<div id="shelR"><span class="hint2">'+(nuit?'Nuit du '+esc(DAY[nuit].D.toLowerCase())+'.':'Aucune nuit prévue ici dans le programme.')+'</span></div></div>'}
+    '<div id="shelR"><span class="hint2">'+(nuit?(nuitPassee(dateNuit(nuit),Date.now())?'La nuit du '+esc(DAY[nuit].D.toLowerCase())+' est passée.':'Nuit du '+esc(DAY[nuit].D.toLowerCase())+'.'):'Aucune nuit prévue ici dans le programme.')+'</span></div></div>'}
 /* Une alerte de vent reste affichée même ancienne, avec son âge ; le « tout va bien » demande une
    prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
 function shelterCheck(o,nuit){const date=dateNuit(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;

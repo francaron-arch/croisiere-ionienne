@@ -322,6 +322,8 @@ const porteurPresent=(who,ids)=>who&&(!ids||ids.includes(who))?who:null;
    Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision touche
    cette nuit ; complete = elle donne le vent à chacune de ses heures (sinon pas de « tout va bien »). */
 const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
+/* la nuit du « date » est finie à 8 h le lendemain, heure du voyage : la même borne que nightRisk (#213) */
+function nuitPassee(date,maintenant){return!!date&&maintenant>Date.parse(date+"T08:00:00"+VOYAGE.decalage)+864e5}
 function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
   let covered=false,worst=null,heures=0;
   ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;

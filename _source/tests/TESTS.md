@@ -406,6 +406,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3601 | Skipper : lien des proches créé, liste, retirer, remettre, fermer, couper | auto |
 | E5410 | Croix d'une fiche à droite ; « Zoom » et « Dézoom » retirés au doigt sur téléphone (#541) | auto |
 | E5430 | Point vert de connexion caché ; action principale en orange (#543) | auto |
+| E5440 | « Retour » et carte : zoom gardé, lien retouché, « Avancer », recherche autour d'un point, Échap, météo demandée une fois (#213) | auto |
 | E3320 | Liste : le skipper range les idées d’un jour avec les flèches, l’ordre reste, rien pour un équipier (#332) | auto |
 | E4950 | Grand écran (ordinateur, tablette) : accueil et barre centrés ; le téléphone ne change pas (#495) | auto |
 | E5100 | La même barre en bas partout : écran ouvert surligné, boutons en double partis, « Plus » par-dessus, saisie commencée protégée, libellés entiers à 320 (#510) | auto |
@@ -924,6 +925,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U3932 | Fichier des groupes : ordre, titre, une à trois lignes, aucun groupe vide (#393) | unit |
 | U4490 | Famille d'une idée : le type d'escale passe avant le genre (#449) | unit |
 | U2384 | Exemple de recette : cinq semaines closes, gestes connus (#238) | unit |
+| U2130 | Nuit passée : finie à 8 h le lendemain, heure du voyage (#213) | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette

@@ -845,6 +845,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 - 🧪 v3.6 (#541) : la croix d'une fiche est à droite ; rien ne se lit sous la barre du bas ; au doigt sur un téléphone, plus de boutons « Zoom » et « Dézoom » ; dans un voyage passé, les onglets sont au-dessus des jours, « Gérer » s'appelle « Ce voyage » pour qui n'en est pas propriétaire, et « Ajouter ma photo » est un bouton ordinaire.
 - 🧪 v3.6 (#543) : bouton orange pour l'action principale de l'écran (ajouter, proposer, partager, jouer, position radio), bleu nuit pour les autres ; le point de connexion ne se montre que quand l'envoi attend ou que la copie du téléphone est seule.
+- 🧪 v3.6 (#213) : la carte déplacée à la main revient telle quelle depuis l'accueil ; « retour » a toujours un effet (lien retouché, après « Avancer », recherche autour d'un point, Échap sur l'accueil) ; une nuit passée est dite passée ; la prévision d'un lieu n'est demandée qu'une fois à la fois.
 
 ### Droits de la 3.0 (règles en service depuis le 26/12/2026)
 - Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.
