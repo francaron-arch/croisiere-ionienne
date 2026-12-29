@@ -688,6 +688,46 @@ T('E3522', 'Croisière à venir : dans « Qui a accès », cocher d\'anciens éq
   ok(!(await has(p, '[data-inv-a="dedans@example.com"]')) && !(await has(p, '[data-inv-a="retire@example.com"]')), 'inscrit ou retiré proposé');
   await clic(p, '#crewP [data-po="couper"]', 900); ok((await p.$eval('#invMail', e => e.getAttribute('href'))) !== h, 'mail resté sur l\'ancien lien'); ok(JSON.stringify((await etat(p)).acces) === avant, 'écrit dans la base'); return p;
 });
+T('E3541', 'Sans lien : le skipper désigne une adresse, la voit « Attendu », la prévient puis la retire (#551)', async () => {
+  const { g } = await partage(null), p = await page();
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', membres: {}, bannis: {} }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await clic(p, '[data-skmenu]', 1200);
+  await attend(p, () => !!document.querySelector('#attF'), 'formulaire');
+  await p.type('#attF [name="m"]', 'Lou@Example.com'); await p.type('#attF [name="n"]', 'Lou'); await clic(p, '#attF button', 1200);
+  let t = await txt(p, '#crewP'); ok(/Lou[\s\S]*lou@example\.com · Attendu, pas encore entré/.test(t), 'attendu : ' + t);
+  const h = await p.$eval('#crewP a[href^="mailto:?bcc=lou"]', e => e.getAttribute('href')); ok(/connecte-toi/i.test(decodeURIComponent(h)) && !/%23k%3D/.test(h), 'message : ' + h);
+  await p.evaluate(() => { document.getElementById('porte') && document.getElementById('porte').classList.remove('on'); document.documentElement.classList.remove('aporte'); const o = document.getElementById('ouv'); if (o) o.remove(); }); await p.$eval('#attF', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E3541-attendu'); await sansDebord(p, 'qui a accès');
+  await clic(p, '#crewP [data-po="oublier"]', 1200);
+  t = await txt(p, '#crewP'); ok(!/Attendu, pas encore entré/.test(t) && /Retirés/.test(t), 'après retrait : ' + t); return p;
+});
+T('E3542', 'Sans lien : la personne désignée voit « Tu es attendu à bord » dans « Mes voyages » et embarque ; rien pour une autre clé de recette (#551)', async () => {
+  const { g } = await partage(), p = await page();
+  await p.evaluateOnNewDocument(() => { window.VY_ATTENDUS = [{ k: 'rec_abc123', t: 'k', v: 'Croisière Inventée', p: 'x' }, { k: 'vraie999', t: 'k', v: 'Jamais ici', p: 'x' }]; window.VY_EMBARQUE = { autre: 'autre@example.com' }; });
+  await comme(p, DESIGNE, g); await mesVoyages(p); await listePrete(p);
+  await attend(p, () => !!document.querySelector('#vyB [data-vy="embarquer"]'), 'carte');
+  const t = await txt(p, '#vyB'); ok(/Tu es attendu à bord[\s\S]*Croisière Inventée/i.test(t) && !/Jamais ici/.test(t), 'carte : ' + t); await shot(p, 'E3542-attendu'); await sansDebord(p, 'attendu');
+  await clic(p, '#vyB [data-vy="embarquer"]', 600); ok(/autre@example\.com/.test(await txt(p, 'body')), 'autre compte pas dit');
+  await p.evaluate(() => { window.VY_EMBARQUE = { ok: true }; }); await clic(p, '#vyB [data-vy="embarquer"]', 2500);
+  ok(/k=abc123/.test(await p.evaluate(() => location.hash + ' ' + (localStorage.getItem('rec:ion27:k') || localStorage.getItem('ion27:k') || ''))), 'clé pas ouverte'); return p;
+});
+T('E3631', 'Donner un accès depuis la page des voyages : bouton en haut, prénom et statut choisis avant de cocher ; la croisière à venir en « Équipier » (#563)', async () => {
+  const { g, id } = await partage(null), p = await page();
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', membres: {}, bannis: {} }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await p.evaluate(() => { const o = document.getElementById('ouv'); if (o) o.remove(); const q = document.getElementById('porte'); if (q) q.classList.remove('on'); document.documentElement.classList.remove('aporte'); });
+  await mesVoyages(p); await listePrete(p);
+  ok(await p.$eval('#vyB [data-vy="personnes"]', e => e.getBoundingClientRect().bottom < innerHeight && /Donner un accès/.test(e.textContent)), 'bouton pas en haut'); await shot(p, 'E3631-liste');
+  await clic(p, '[data-vy="personnes"]', 600); await saisit(p, 'lou@example.com'); await clic(p, '[data-vy="pa-add"]', 900);
+  await attend(p, () => !!document.querySelector('[data-pak]'), 'croisière à venir', 8000);
+  await p.type('#vyPrenom', 'Lou'); await clic(p, 'input[name="vyst"][value="equipier"]', 200);
+  await clic(p, '[data-pav="' + id + '"]', 500); await clic(p, '[data-vy="pa-prev"]', 900);
+  const a = (await etat(p)).acces[id + '_lou@example.com']; ok(a && a.s === 'equipier' && a.n === 'Lou', 'accès : ' + JSON.stringify(a));
+  await clic(p, '[data-pak]', 1500); const t = await txt(p, '#vyB'); ok(/À venir · Équipier · attendu, pas encore entré/.test(t) && /Équipier/.test(t), 'à venir : ' + t);
+  await shot(p, 'E3631-personne'); await sansDebord(p, 'donner un accès'); return p;
+});
 T('E4022', 'Partager sans réseau ou avec une réponse perdue : rien n\'est dit fait à tort, rien ne part en retard', async () => {
   const { g } = await partage(), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
   await p.setOfflineMode(true); await saisit(p, 'tard@example.com'); await clic(p, '[data-vy="pa-add"]', 400); ok(/Il faut du réseau : rien n'est partagé/.test(await txt(p, '#vyB')), 'hors ligne : ' + await txt(p, '#vyB')); await p.setOfflineMode(false); await sleep(1200); ok((await acces(p)).length === 1, 'parti en retard');
@@ -716,7 +756,9 @@ T('E4830', 'Statuts : « Invité » proposé avec le prénom ; la personne dési
   await attend(d, () => VYT.E.plus && VYT.E.plus.statut === 'invite' && !document.querySelector('#vyB [data-vy="ajout"]'), 'un invité ne doit pas pouvoir ajouter', 8000);
   await clic(d, '#vyB [data-vy="ong"][data-id="gerer"]', 200); await clic(d, '#vyB [data-vy="qui"]', 600);
   const t = await txt(d, '#vyB'); ok(/Camille/.test(t) && /Invité/.test(t) && /Skipper/.test(t) && !/@/.test(t), 'Qui a accès : ' + t); await shot(d, 'E4830-qui'); await sansDebord(d, 'qui a accès');
-  await clic(p, '[data-vy="pa-st"]', 800); E = await etat(p); a = E.acces[id + '_camille@example.com']; ok(a.s === 'equipier' && a.n === 'Camille', 'statut pas changé : ' + JSON.stringify(a));
+  await clic(p, '[data-vy="pa-st"]', 300); ok(await has(p, '[name="vystm"]') && (await etat(p)).acces[id + '_camille@example.com'].s === 'invite', '« Changer » a déjà écrit');
+  await clic(p, '[name="vystm"][value="equipier"]', 200); await clic(p, '[data-vy="pa-st-non"]', 400); ok((await etat(p)).acces[id + '_camille@example.com'].s === 'invite', '« Annuler » a écrit');
+  await clic(p, '[data-vy="pa-st"]', 300); await p.$eval('[name="vystm"][value="equipier"]', e => e.click()); await clic(p, '[data-vy="pa-st-ok"]', 800); E = await etat(p); a = E.acces[id + '_camille@example.com']; ok(a.s === 'equipier' && a.n === 'Camille', 'statut pas changé : ' + JSON.stringify(a));
   const e = await page(); await dansVoyage(e, moi, E); await attend(e, () => VYT.E.plus && VYT.E.plus.statut === 'equipier' && !!document.querySelector('#vyB [data-vy="ajout"]'), 'équipier sans bouton d\'ajout', 8000);
   /* le choix de l'écran l'emporte sur le statut que la personne a sur un autre voyage */
   const E2 = await etat(p); E2.acces['rec-autre_camille@example.com'] = { v: 'rec-autre', a: 'camille@example.com', p: SK.uid, s: 'equipier', n: 'Camille' }; delete E2.acces[id + '_camille@example.com'];

@@ -87,6 +87,8 @@ const LAYERS=[
   [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
   [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
+  /* la liste d'une rubrique, sous sa page (#545) ; en large, le menu est toujours là et ne compte pas */
+  [()=>on("rubP")&&!navLarge(),()=>goHome()],
   /* tout en bas : la carte ouverte par le bouton principal de l'accueil (#198) */
   [()=>VENU&&$("splash").classList.contains("off"),()=>goHome()],
 ];
@@ -117,7 +119,7 @@ addEventListener("popstate",()=>{
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","usP","whoM","nvM","instM","plusM","fondM","placeB","splash"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","rubP","usP","whoM","nvM","instM","plusM","fondM","placeB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});

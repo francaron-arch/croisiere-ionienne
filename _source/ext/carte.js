@@ -37,7 +37,7 @@ $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b
 /* ---------- première ouverture : à quoi sert l'appli, puis le prénom (#346) ---------- */
 /* Une fiche ou les infos (urgences comprises) sont à l'écran : la fenêtre ne doit pas les
    recouvrir, on repassera quand la personne aura fini. */
-const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
+const reading=()=>["sheet","infoP","rubP"].some(i=>$(i).classList.contains("on")&&!(i==="rubP"&&navLarge()));
 /* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte, l'aide d'installation ou « Une remarque ? » */
 /* « PO.vue » : l'entrée avec Google s'efface le temps des « Urgences », l'ancienne présentation ne doit pas en profiter (#535) */
 const occupe=()=>reading()||typeof PO!=="undefined"&&!!PO.vue||!!document.querySelector("#porte.on,#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;

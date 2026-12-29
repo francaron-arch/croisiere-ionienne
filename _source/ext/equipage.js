@@ -98,7 +98,7 @@ const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
 function openCrew(t){IDF="";if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
-function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+function closeCrew(){if($("crewP").classList.contains("on"))navCede();PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
    relève donc tous les champs touchés, pas seulement celui sous le doigt. CTD : rubrique dessinée. */
@@ -134,7 +134,7 @@ function dessinCrew(){
   if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
   else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]();if(sk)h=menuGroupes(h)}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  else{try{h=({ideas:tIdeesVotes,bring:tBring,polls:tIdeesVotes,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]();if(sk)h=menuGroupes(h)}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   /* relire la présentation (#346) : dans Groupe, sur les deux rubriques */
   if(cg==="groupe"&&TK&&ST)h='<button class="btn s apropos" data-a="apropos">❓ À quoi sert l\'appli ?</button>'+h;
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
@@ -157,6 +157,8 @@ function noTrip(){return'<h2>Rejoindre l\'équipage</h2>'+(lienDit()?'<p class="
 function tBring(){const ids=crewSur(),L=DATA.bring.map(b=>({...b,who:porteurPresent(b.who,ids)})).sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
   (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
+/* « Idées » (#545) : une seule page, les votes en tête tant qu'un vote est ouvert. CT reste « ideas » ou « polls ». */
+function tIdeesVotes(){return DATA.polls.some(p=>!p.closed)?tPolls()+tIdeas():tIdeas()+tPolls()}
 function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b.at||0)-(a.at||0));
   let h='<h2>Les votes</h2><p class="hint2">Touche ton choix ; touche-le encore pour l\'annuler.</p>';
   const ids=crewSur();

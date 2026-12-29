@@ -192,11 +192,12 @@ function makeLocal(K){
     porte:LS.get("ion27:porte-essai")!=="1"?undefined:(()=>{const G=()=>LS.get("ion27:gg")==="1",MEL="camille@example.com",P=()=>(db.porte=db.porte||{etat:"absente",code:null,membres:{},bannis:{}});
       return{async proprio(){load();return!!db.meta&&!!db.meta.owner&&db.meta.owner.uid===uid},async etat(){load();return P().etat},google:G,prenomGoogle:()=>G()?"Camille":"",
         async moi(){load();if(P().lent)await new Promise(r=>setTimeout(r,P().lent));return{membre:!!P().membres[uid],banni:!!P().bannis[MEL]}},
-        async entrer(i){load();const p=P();if(p.bannis[MEL])throw{code:"banni"};if(p.code===null||String(i||"")!==p.code)throw{code:"lien"};p.membres[uid]={uid,a:MEL};save()},
+        async entrer(i){load();const p=P();if(p.bannis[MEL])throw{code:"banni"};if(!(p.attendus||{})[MEL]&&(p.code===null||String(i||"")!==p.code))throw{code:"lien"};p.membres[uid]={uid,a:MEL};save()},
         async nommer(n){load();if(P().membres[uid]){P().membres[uid].n=n;save()}},async noter(){},async codeLire(){return P().code},async changer(){LS.set("ion27:gg",null)},
         async ouvrir(){load();const p=P();if(p.etat!=="absente")return false;if(p.code===null)p.code="";p.etat="on";save();return true},
         async membres(){load();if(P().refus)throw{code:"permission-denied"};return Object.values(P().membres)},async bannis(){load();return Object.entries(P().bannis).map(([id,x])=>({id,...x}))},
-        async retirer(a){load();const p=P();for(const k in p.membres)if(p.membres[k].a===a)delete p.membres[k];p.bannis[a]={a};save()},
+        async retirer(a){load();const p=P();for(const k in p.membres)if(p.membres[k].a===a)delete p.membres[k];if(p.attendus)delete p.attendus[a];p.bannis[a]={a};save()},
+        async designer(x){load();const p=P();delete p.bannis[x.a];(p.attendus=p.attendus||{})[x.a]={a:x.a,n:x.n,v:x.v,t:x.t,k:(window.RECETTE?"rec_":"")+K.replace(/^rec_/,"")};save()},async attendus(){load();return Object.values(P().attendus||{})},
         async remettre(id){load();delete P().bannis[id];save()},async couper(){load();P().code=rid(12);save();return P().code},
         suivre(){return()=>{}}}})(),
     async claimOwner(){if(LS.get("ion27:deny")==="1")throw{code:"permission-denied"};if(db.meta&&db.meta.owner)throw new Error("déjà un propriétaire");if(db.meta&&db.meta.skkey&&!ISSK)throw new Error("code skipper requis");if(!S.isGoogle())throw new Error("Google requis");db.meta=db.meta||{};db.meta.owner={uid};save();return true}};

@@ -142,19 +142,32 @@ const DOC_STR=["cat","who","t","when","ref","tel","url","note"];
    <équipier>_<escale>, sinon quelqu'un pourrait avoir deux notes, ou signer pour un autre par erreur. */
 function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===n.by+"_"+n.s).map(n=>({id:n.id,s:n.s,by:n.by,t:txtOf(n.t).trim().slice(0,400),at:numOf(n.at)})).filter(n=>n.t)}
 /* ---------- accueil : l'invitation, les rubriques, ce qui est nouveau (#143, #280, #538) ---------- */
-/* Les rubriques nommées de l'accueil (#538), dans l'ordre : avant le départ, sans météo ni carnet ; à bord, sans le sac.
-   « r » : la rubrique ouverte au toucher. Un visiteur ne voit que ce qu'il avait déjà (ni équipage, ni idées, ni jeux). */
-function rubriques({phase,vis,qui,sac,votes,equipage,nouv,quiz}){
-  const R=(k,i,t,s)=>({k,i,t,s:s||""}),bord=phase==="trip";
-  if(vis)return[R("vols","✈️","Vols"),R("bateau","⛵","Le bateau"),R("sac","🎒","Mon sac"),R("secu","🛟","Sécurité","que faire, VHF")];
-  const vols=R("vols","✈️","Vols"),bateau=R("bateau","⛵","Le bateau"),secu=R("secu","🛟","Sécurité","que faire, VHF"),
-    crew=R("crew","👥","Qui vient",equipage?equipage+" à bord":""),jeux=R("quiz","🎲","Jeux",quiz?"à toi de jouer":""),
-    idees=R(votes?"votes":"idee","💡","Idées",votes?votes+(votes>1?" votes":" vote")+" à donner":""),
-    mien=R("sac","🎒","Mon sac",sac?sac[0]+" sur "+sac[1]:""),carnet=R("carnet","📖","Carnet");
-  const L=bord?[R("meteo","🌤️","Météo"),secu,carnet,crew,bateau,vols,idees,jeux]
-    :phase==="after"?[carnet,crew,vols,bateau,idees,secu,jeux]:[vols,bateau,crew,idees,mien,secu,jeux];
+/* L'arborescence du voyage (#545) : les rubriques, dans l'ordre, et leurs pages (deux niveaux au plus). La même liste sert
+   au sommaire de l'accueil, au menu et à la porte des pages (ouvrePage) : ce qui n'y est pas ne s'ouvre pas.
+   « à bord » : toujours là, remonté en tête à 7 jours du départ et pendant (choix de François). Un visiteur ne voit
+   que ce qu'il avait déjà ; « ferme » (pas encore entré) : la sécurité seule, sans « Notre bateau » (#535). */
+function arbre({phase,joursAvant,vis,ferme}){
+  const E=(k,i,t,...p)=>({k,i,t,pages:p.filter(Boolean).map(([id,t])=>({id,t}))});
+  const secu=E("secu","🛟","Sécurité",["urg","Urgences"],["reflex","Réflexes"],["regles","Règles"],["vhf","VHF"],!ferme&&!vis&&["nbateau","Notre bateau"]);
+  if(ferme)return[secu];
+  const vols=E("vols","✈️",vis?"Trajet":"Trajet et résas",["voyage","Trajet"],!vis&&["resas","Résas & infos"],!vis&&["budget","Budget"]),
+    bateau=E("bateau","⛵","Le bateau",["bateau","Le bateau"]),sac=E("sac","🎒","Mon sac",["sac","Ma liste"],!vis&&["apporte","Qui apporte"]),
+    abord=E("abord","🧭","À bord",["meteo","Météo"],["rythme","Mouillages & ports"],["eau","Eau & courses"],!vis&&["carnet","Carnet"]),
+    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Jeux"]);
+  const bientot=phase!=="trip"&&phase!=="after"&&joursAvant<=7; /* phase absente ou "prep", "soon" : avant le départ */
+  let L=phase==="trip"?[abord,secu,crew,bateau,vols,idees,jeux,sac]:phase==="after"?[abord,crew,vols,bateau,idees,secu,jeux,sac]:[vols,bateau,crew,idees,sac,abord,secu,jeux];
+  if(vis)L=(phase==="trip"?[abord,secu,bateau,vols,sac]:[vols,bateau,sac,abord,secu]);
+  if(bientot)L=[abord,...L.filter(x=>x!==abord)];
+  return L}
+/* Le sommaire de l'accueil (#538) : les rubriques de l'arborescence, avec leurs petits textes. */
+function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv,quiz}){
+  const R=(k,i,t,s)=>({k,i,t,s:s||""});
+  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",quiz:quiz?"à toi de jouer":"",
+    idees:votes?votes+(votes>1?" votes":" vote")+" à donner":"",sac:sac&&!vis?sac[0]+" sur "+sac[1]:""};
+  const L=arbre({phase,joursAvant,vis}).map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
+  if(vis)return L;
   if(qui)L.unshift(R("qui","👋","Qui es-tu ?"));
-  if(nouv&&!bord)L.push(R("vu","🆕",nouv+(nouv>1?" nouveautés":" nouveauté")));
+  if(nouv&&phase!=="trip")L.push(R("vu","🆕",nouv+(nouv>1?" nouveautés":" nouveauté")));
   return L}
 /* Quel accueil montrer (#479) ? L : les voyages de ce téléphone qui ne sont pas rangés en historique, sous la
    forme {ici, fin} ; fini : la croisière ouverte est terminée. Un autre voyage sans date connue compte comme à venir.
@@ -377,6 +390,13 @@ function voyConnus(v,acces,membres,titres,ecarter){const net=a=>String(a||"").tr
   for(const x of acces||[])ajoute(x.a,x.n,titres&&titres[x.v]);
   for(const m of membres||[])ajoute(m.a,m.n,"Croisière à venir");
   return[...par.values()].sort((x,y)=>(x.n||x.a).localeCompare(y.n||y.a,"fr"))}
+/* Entrer sans lien (#551). Les désignations lues en base (attendus/) → [{k, cle, t, v, p}], celles de ce côté seulement :
+   la recette n'a que les clés « rec_ », la vraie appli jamais. k : la clé de la base ; cle : celle du lien, sans « rec_ ». */
+function attendusMiens(L,rec){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.k==="string"&&/^(rec_)?[A-Za-z0-9-]{1,64}$/.test(x.k)&&/^rec_/.test(x.k)===!!rec&&(x.t==="k"||x.t==="w"))
+  .map(x=>({k:x.k,cle:x.k.replace(/^rec_/,""),t:x.t,v:typeof x.v==="string"?x.v.slice(0,80):"",p:String(x.p||"").slice(0,128)}))}
+/* Les désignations d'une croisière pour son skipper : [{a, n}], sans ceux qui sont déjà entrés (membres) ni les retirés. */
+function attendusRestants(L,k,membres,bannis){const dedans=new Set((membres||[]).concat(bannis||[]).map(x=>x.a));
+  return porteFiches((Array.isArray(L)?L:[]).filter(x=>x&&x.k===k&&!dedans.has(x.a))).sort((a,b)=>(a.n||a.a).localeCompare(b.n||b.a,"fr"))}
 /* Un mail tout prêt, les adresses en copie cachée : personne ne voit celles des autres. */
 function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */

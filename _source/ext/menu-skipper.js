@@ -15,7 +15,7 @@ function openSkipper(depuisEquipage){if(!ISSK)return;SKRET=!!depuisEquipage;
 document.addEventListener("click",e=>{if(e.target.closest("[data-skmenu]"))openSkipper(false)});
 
 /* le carnet à relire est dans Infos : on y va, en gardant le chemin du retour vers l'accueil */
-function skCarnet(){if(!quitPanel($("crewP")))return;const accueil=FROMHOME==="crew";closeCrew();CNVUE="relire";openInfo();setTab("carnet");if(accueil)FROMHOME="info"}
+function skCarnet(){if(!quitPanel($("crewP")))return;const accueil=FROMHOME==="crew";navGarde(closeCrew);CNVUE="relire";openInfo();setTab("carnet");if(accueil)FROMHOME="info"}
 $("crewP").addEventListener("click",e=>{if(!e.target.closest("[data-skc]"))return;e.stopImmediatePropagation();skCarnet()},true);
 
 function tSkipper(){const n=skARelire();

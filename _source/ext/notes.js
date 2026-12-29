@@ -77,7 +77,7 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
     quiz=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()})==="quiz";
     let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
     N=nouveautes(vuTout(),vu,ME)}
-  let L=rubriques({phase:p,vis:VIS,qui,votes,quiz,nouv:N.length,equipage:GOT.crew?DATA.crew.length:0,
+  let L=rubriques({phase:p,joursAvant:joursAvant(departVoyage(),Date.now()),vis:VIS,qui,votes,quiz,nouv:N.length,equipage:GOT.crew?DATA.crew.length:0,
     sac:qui?null:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
   const vide=accVide();
   if(vide&&ISSK){ctaPhase();L=L.filter(x=>x.k==="qui").concat([{k:"escales",i:"🗺️",t:"Ajouter des escales"},{k:"inviter",i:"👥",t:"Inviter l'équipage"},{k:"photo",i:"🖼️",t:"Choisir une photo"}])}
@@ -98,22 +98,13 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
   else if(k==="escales"){const d=DAYS[1]||DAYS[0];enter();VENU=true;setDay(d.id);openDayEditor(d.id);syncHist();return} /* « retour » ramène à l'accueil */
   else if(k==="inviter"){shareLink(crewLink(),"Rejoins l'équipage : "+VOYAGE.nom);return}
   else if(k==="photo"){openSkipper(false);cvVa("c:slides");return}
-  else if(k==="quiz"){goCrewTab("jeu");return}
-  else if(k==="idee"){goCrewTab("ideas");return}else if(k==="votes"){goCrewTab("polls");return}
-  else if(k==="sac"){goInfoTab("sac");return}
-  else if(k==="vols"){goInfoTab("voyage");return}
-  else if(k==="bateau"){goInfoTab("bateau");return}
-  else if(k==="meteo"){goInfoTab("meteo");return}
-  else if(k==="secu"){goInfoTab("sec");return}
-  else if(k==="crew"){goCrewTab("crew");return}
-  else if(k==="carnet"){goCarnet();return}
+  else if(k!=="vu"&&k!=="ok"&&k!=="qui"){navOuvre(k);return}
   else if(k==="qui"){afterWho=null;openWho("court");return}
   renderTodo()});
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */
 /* de même pour une rubrique des Infos */
-function goInfoTab(t){$("goInfo").click();const b=document.querySelector('#itabs [data-t="'+t+'"]');if(b&&!infoFerme())b.click();else setTab(t)}
-function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}
 APRES_CREW.push(renderTodo);
 /* l'accueil n'attend pas la première donnée pour montrer le carnet (#315) */
 setTimeout(renderTodo);
-function goCarnet(){CNVUE="";$("goInfo").click();setTab("carnet")}
+function goCarnet(){const h=deLAccueil();if(ouvrePage("carnet")&&h)FROMHOME="info"}
+function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}

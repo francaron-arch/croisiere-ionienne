@@ -11,7 +11,7 @@ const PO_OUV={charge:["Chargement…",""],entrer:["Entrer",""],hors:["Entrer hor
   premiere:["Voir la présentation","La première fois, il faut un bon réseau pour entrer."]};
 /* Ce que la page contient. build_repo.py l'écrit aussi en tête de <body> : la page Kairos est ainsi dessinée avant que
    l'appli (2 Mo) ne soit lue, sinon l'accueil passait un instant devant (#548, retour de François sur la 3.5.1). */
-const poOuvHtml=()=>poMer()+poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><p class="poveille" role="status"></p><div class="pob"><button type="button" class="btn" disabled>Chargement…</button></div>';
+const poOuvHtml=()=>poMer()+poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><blockquote class="pocit"><p>« Dans chronos il y a kairos, et dans kairos il y a peu de chronos. »</p><cite>Hippocrate, Préceptes</cite></blockquote><p class="poveille" role="status"></p><div class="pob"><button type="button" class="btn" disabled>Chargement…</button></div>';
 /* une fois par lancement : le retour de Google, un lien collé ou une mise à jour rechargent la page sans la remontrer */
 function poOuvre(){let D=$("ouv");const root=document.documentElement,retire=()=>{if(D)D.remove();root.classList.remove("aouv")};
   if(!porteIci()||VIS||window.DEMO||SS.get("ion27:ouvert"))return retire();
