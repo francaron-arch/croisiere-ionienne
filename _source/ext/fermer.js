@@ -79,7 +79,7 @@ const LAYERS=[
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&!spotRetour()&&quitSheet())closeSheet()}],
   /* recherche autour d'un point, lieux sur la carte : « retour » la termine d'abord (#213) */
-  [()=>!!XP.pin&&!on("sheet")&&!on("infoP")&&!on("crewP"),()=>pinEnd()],
+  [()=>!!XP.pin&&!on("sheet")&&!on("infoP")&&!on("crewP")&&!on("usP")&&(navLarge()||!on("rubP"))&&$("splash").classList.contains("off"),()=>pinEnd()],
   /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
   [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
   [()=>on("usP"),()=>usFerme()],
@@ -116,7 +116,8 @@ addEventListener("popstate",()=>{
   if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||coAdresse());history.back()}return}
   /* le lien de son propre voyage, retouché : une page de plus, rien à fermer ni à recharger */
   /* le navigateur vient d'ajouter une page : on la reprend, sinon le « retour » suivant ne ferait rien (#213) */
-  if(!history.state){history.back();return}
+  /* seulement pour le lien d'équipage : un lien de voyage passé ou de rubrique doit garder sa page */
+  if(!history.state){if(/^#k=/.test(location.hash))history.back();else history.replaceState({ion:HN},"");return}
   if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}
   const k=history.state&&history.state.ion||0;
   if(k>HN)HN=k; /* « Avancer » : l'entrée retrouvée sans fenêtre sera retirée par syncHist (#213) */

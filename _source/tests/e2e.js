@@ -511,6 +511,7 @@ T('E5456', 'Navigation en grand écran (#545) : menu à gauche, sous-menu, la pa
   const boite = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(r.right) }; });
   const a = await boite('#rubP'), m = await boite('#app');
   ok(a.g === 104 && a.d === 324 && m.g === 324 && await vis(p, '#map') && await vis(p, '#cards') && await vis(p, '#urgTop'), 'programme : ' + JSON.stringify([a, m]));
+  ok(await p.evaluate(() => getComputedStyle(document.body, '::after').content) === 'none', 'fond de la barre du bas sur grand écran (#541)');
   await toucher(p, '#rubB [data-rub="vols"]');
   ok((await boite('#infoP')).g === 324 && !(await vis(p, '#scrim')) && !(await vis(p, '#inX')), 'la page n\'est pas à côté du menu');
   for (const r of ['abord', 'secu']) { await toucher(p, '#rubB [data-rub="' + r + '"]'); const ids = await p.$$eval('#rubB .navs [data-page]', l => l.map(e => e.dataset.page));

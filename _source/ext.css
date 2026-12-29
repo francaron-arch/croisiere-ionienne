@@ -999,6 +999,6 @@ html.dansV:not(.hiF):has(#rubP.on,#crewP.on,#infoP.on):not(:has(#sheet.on,#usP.o
 #shX{margin-left:auto}
 /* rien ne se lit sous la barre du bas : un fond plein derrière elle, quand une page est ouverte */
 body:has(.panel.on,#vyP.on)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--barH);background:var(--bg);z-index:60;pointer-events:none}
-@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){body::after{display:none}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){body:has(.panel.on,#vyP.on)::after{content:none}} /* écrans larges : pas de barre en bas, donc pas de fond */
 /* au doigt sur un téléphone, on zoome à deux doigts : les boutons « Zoom » et « Dézoom » restent aux écrans larges */
 @media(pointer:coarse) and (max-width:899px),(pointer:coarse) and (max-height:500px){#zIn,#zOut{display:none}}
