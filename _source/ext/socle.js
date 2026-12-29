@@ -414,6 +414,8 @@ function refreshProg(){
 }
 function updDot(){const d=$("crewDot");if(!d)return;const pend=enAttente();
   d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
+  /* l'onglet Équipage n'est pas sur l'accueil (#538) : « à envoyer » se voit aussi sur « À venir » */
+  $("accDot").className="dot"+(TK&&(pend||SYNC.err)?" wait":"");
   const s=$("syncL");if(s)s.outerHTML=syncLine()}
 function syncLine(){const[c,t]=etatSync({demo:SYNC.mode==="local",erreur:!!SYNC.err,connecte:!!ST,enAttente:enAttente(),copie:SYNC.cache,horsLigne:!navigator.onLine});
   return'<div class="syncL" id="syncL"><i style="background:'+c+'"></i><span>'+esc(t)+'</span></div>'}

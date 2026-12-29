@@ -99,13 +99,9 @@
 /* l'aide d'installation s'ouvre aussi depuis la présentation : au-dessus d'elle */
 #instM{z-index:63}
 /* accueil : impossible à manquer tant que l'appli n'est pas installée */
-.instb{margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:8px;align-self:stretch;max-width:520px;min-height:52px;flex:none;border:3px solid #fff;border-radius:16px;background:#ffd23f;color:#06202f;font:900 18px var(--fh);padding:8px 12px;cursor:pointer}
-.instb small{flex-basis:100%;font-size:13px;font-weight:800}.instb[hidden],.isVis .instb{display:none}
 /* écran court ou téléphone couché : le grand bouton poussait « Découvrir le programme » sous la barre. Il devient
    alors une case jaune dans la barre du bas, toujours à l'écran sans rien prendre en hauteur. */
-#accB #instT{background:#ffd23f;color:#06202f;border-radius:14px}.isVis #accB #instT{display:none}
-@media(max-height:600px) and (max-width:360px){#accB #instT{flex:0 0 50px}}
-@media(max-height:600px){.instb{display:none}.spc>#todoH:empty~.sbt{margin-top:auto;padding-top:14px}}
+@media(max-height:600px){.spc>#todoH:empty~.sbt{margin-top:auto;padding-top:14px}}
 .dlg .presn{font-size:13px;margin:0 0 12px}
 .dlg .qui{font-weight:800;color:var(--ink);margin:0 0 2px;font-size:16px}
 #whoF{flex-wrap:nowrap;margin:6px 0 8px}#whoF input{flex:1 1 0;min-width:0}
@@ -115,7 +111,6 @@
 #nvM>div{max-height:calc(100dvh - 90px);overflow-y:auto;background:linear-gradient(transparent,var(--bg) 70%) bottom/100% 44px no-repeat local,radial-gradient(farthest-side at 50% 100%,rgba(0,0,0,.28),transparent) bottom/100% 16px no-repeat scroll,var(--bg)}
 #nvM>div{position:relative}#nvM h2{padding-right:40px}.nvx{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
 .nvl{margin:10px 0 16px;padding-left:20px;line-height:1.4}.nvl li{margin-bottom:6px}.nvok{width:100%;min-height:46px}.nvd{width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:700 15px var(--fh);text-decoration:underline;cursor:pointer}
-#splash #todoH .pas button[data-todo="qui"],#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */
 @media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.pres i{font-size:24px}.pres p{font-size:13.5px;margin-bottom:4px}.presd{margin-bottom:2px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
@@ -239,7 +234,6 @@
 /* la même barre partout (#510) : l'onglet ouvert en corail ; les panneaux et la carte s'arrêtent au-dessus d'elle */
 :root{--barH:calc(66px + env(safe-area-inset-bottom))}
 #accB button.on{background:#ff6a3d;color:#1d0a02;border-radius:14px}
-#accB.ailleurs #instT{display:none}
 #app{bottom:var(--barH)}
 .toast{bottom:calc(var(--barH) + 8px)}
 .panel,#vyP{padding-bottom:var(--barH);scroll-padding-bottom:var(--barH)}
@@ -574,36 +568,19 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 /* grand écran : « Ma position » tient entre la colonne de gauche (« Hors ligne ») et celle de droite, plus larges que sur téléphone */
 @media(min-width:900px){#gpsBox{left:118px;right:84px}}
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
-#todoH:empty{display:none}
-#todoH{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
-#todoH button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:rgba(3,20,31,.62);color:#fff;font:800 15px var(--fh);padding:6px 13px;text-align:left;cursor:pointer}
 /* les pastilles : une seule rangée (#412), de la même forme quel que soit leur nombre : en ajouter une à droite ne
    déplace ni ne redimensionne les autres (#420). Au-delà de la largeur (cas rare), la rangée glisse. */
-#todoH{width:100%;max-width:520px}
-#todoH .pas{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:3px 0}
-#todoH .pas::-webkit-scrollbar{display:none}
-#splash #todoH .pas button{flex:none;width:auto;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;min-width:48px;border-radius:13px;font-size:11px;line-height:1.1;padding:2px 9px;white-space:nowrap;background:rgba(3,20,31,.6)}
-#todoH .pas i{font-style:normal;font-size:16px;line-height:1.1}
-#splash #todoH .pas button.rem span{text-align:center}
-#splash #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
 /* les libellés tiennent sur deux lignes, donc six pastilles entrent même à 320 sans rien resserrer ; les mots ne sont
    coupés que si le texte est très agrandi, pour ne rien sortir de l'écran */
-#splash #todoH .pas button{flex:0 1 auto;white-space:normal;text-align:center;overflow-wrap:break-word}#splash #todoH .pas button span{max-width:100%}
-@media(max-width:400px){#splash #todoH .pas button{padding-left:4px;padding-right:4px;min-width:44px}#todoH .pas{gap:4px}}
-@media(max-width:340px){#splash #todoH .pas button{padding-left:1px;padding-right:1px;min-width:40px}#todoH .pas{gap:2px}}
 /* nouveautés dépliées : la ligne de chiffres laisse la place */
-.spc:has(.vul) .sfig{display:none}
 @media(max-height:760px){.avant .spc:has(.newsb) :is(h1,h1+p){display:none}}
 /* écran court : le texte d'accueil (puis le titre) cède la place, pour que le bouton de remarque reste au
    premier écran (#177) */
-.spc:has(.vul) h1+p{display:none}
 /* écran court avant le départ : le texte d'accueil puis le titre cèdent la place aux pastilles (#177). Décidé à
    l'ouverture, pas à l'arrivée des données : le titre ne disparaît plus sous les yeux (#420). */
 @media(max-height:760px){.avant .spc h1+p{display:none}}
 @media(max-height:640px){.avant .spc>h1{display:none}}
 .spcred{pointer-events:none}
-#todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
-#todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
 
 /* accueil sans invitation (#272) : en tête, lisible sur la photo ; « Urgences » reste en haut sur petit écran */
 #lienH:empty{display:none}
@@ -624,7 +601,6 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   .spc>#lienH:not(:empty){margin-top:0}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:8px}
   /* le grand bouton d'installation s'intercale entre les deux : c'est lui qui pousse vers le bas, sinon les boutons */
-  .spc>#todoH:empty+.instb{margin-top:auto}.spc>#todoH:empty+.instb[hidden]+.sbt{margin-top:auto;padding-top:14px}
   .spc>.spft{margin-top:6px}
 }
 
@@ -643,10 +619,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   #splash .sbt{flex-direction:row;max-width:100%}#splash .sbt>button{flex:1 1 0;min-width:0}
   .lie #splash #newsS{min-height:0}
   /* couché, la hauteur manque : pastilles basses, picto à côté du texte */
-  #splash #todoH .pas button{flex-direction:row;gap:4px;min-height:38px}#splash #todoH .pas button br{display:none}
   /* en plus, mode équipier avec une annonce : le bouton « Redevenir skipper » prend aussi sa place, les pastilles attendent */
-  .isEq .spc:has(.newsb) #todoH{display:none}
-  #todoH{margin:0 0 8px}
   /* avec une annonce, la date et le titre cèdent la place et l'annonce prend la largeur : trois lignes au moins avant « OK, vu » ; au-delà de la
      place, elle défile et une ombre au bas du cadre le dit (la bande jaune la cache une fois arrivé en bas) */
   .spc:has(.newsb) :is(h1,#newsS~.kick){display:none}.spc:has(.newsb) #todoH{margin-top:auto}#splash .newsb p{max-width:none}.newsc{max-width:100%}.newsb{padding:6px 10px;max-width:100%;background:#ffd23f}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 338px),12em);overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}
@@ -849,7 +822,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 @media(orientation:landscape) and (max-height:340px){.spc>h1{display:none}}
 /* couché avec une annonce (#479) : la hauteur manque depuis la barre du bas ; les pastilles attendent « OK, vu »
    et l'annonce, selon la police du téléphone, garde la place de se lire */
-@media(orientation:landscape) and (max-height:400px){.spc:has(.newsb) #todoH{display:none}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em)}}
+@media(orientation:landscape) and (max-height:400px){.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em)}}
 
 /* ---------- accueil sur grand écran (#495) : ordinateur et tablette ----------
    Le contenu et la barre se centrent, les boutons passent côte à côte. Le téléphone ne change pas. */
@@ -857,7 +830,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   .spc{max-width:900px;margin-inline:auto;align-items:center;text-align:center}
   #splash .spc h1{max-width:none;font-size:clamp(40px,4.4vw,58px);text-wrap:balance}
   #splash .spc p{max-width:52ch;margin-inline:auto}
-  #splash .spc>:is(#lienH,#newsS,#majH,#todoH,.instb,#accR,.sbt){align-self:center;width:100%;max-width:640px}
+  #splash .spc>:is(#lienH,#newsS,#majH,#todoH,#duoH,#accR,.sbt){align-self:center;width:100%;max-width:640px}
   #splash .spc h1{margin-inline:auto}#splash .spc #lienH{justify-items:center}#splash #todoH .pas{justify-content:center}
   #splash .sbt{flex-direction:row}#splash .sbt>button{flex:1 1 0;min-width:0}
   #splash .spft{align-self:stretch;max-width:100%}
@@ -873,3 +846,49 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #crB .manh{margin:6px 0 4px}#crB .manmer+.manlevs{margin-top:0}#crB .note[role=status]{margin:0}
 .manlev .btn{min-height:44px;margin:0}.manlev .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .note.manok{border-color:#1f7a52}
+
+/* ---------- accueil « sommaire » et onglets du voyage (#538) ---------- */
+#marque{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;color:#fff;font:400 27px/1 KairosDidot,serif;letter-spacing:1px;pointer-events:none}
+#marque img{width:32px;height:32px;border-radius:8px}
+#marque span{display:flex;align-items:baseline}#marque b{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff6a3d;margin:0 2px}
+.lie #splash .spc h1+p{display:none}
+#todoH:empty{display:none}
+#todoH{display:flex;flex-direction:column;gap:6px;width:100%;max-width:520px;margin:4px 0 6px}
+#todoH button{border:0;background:none;color:#fff;font-family:var(--fh);text-align:left;cursor:pointer}
+#todoH .pas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
+#todoH .pas button{display:grid;grid-template-columns:28px minmax(0,1fr);align-content:center;min-height:48px;padding:4px 0;border-top:1px solid rgba(255,255,255,.3);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#todoH .pas i{grid-row:span 2;align-self:center;font-style:normal;font-size:19px}
+#todoH .pas b{font-size:17px;line-height:1.15;overflow-wrap:break-word}
+#todoH .pas small{font-size:11.5px;font-weight:600;opacity:.85}
+#todoH .pas button[data-todo="qui"]{background:var(--accent);color:var(--fonce);border-radius:12px;padding-inline:8px;text-shadow:none}
+#todoH .neuf{align-self:flex-start;min-height:36px;padding:4px 12px;border-radius:14px;background:rgba(3,20,31,.62);font-weight:800;font-size:13px}
+#todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain;background:rgba(3,20,31,.85);border-radius:14px;padding:8px 10px}
+#todoH .vul button{min-height:44px;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
+#duoH{display:flex;width:100%;max-width:520px;border-top:1px solid rgba(255,255,255,.3);margin-bottom:8px}
+#duoH:not(:has(button:not([hidden]))){display:none}
+#duoH button{flex:1 1 0;min-width:0;min-height:44px;border:0;background:none;color:#fff;font:800 14px var(--fh);text-align:left;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#duoH button[hidden]{display:none}
+#duoH button+button{border-left:1px solid rgba(255,255,255,.3);padding-left:14px}
+#accB .dot{display:none}#accB #accDot.wait{display:block;left:calc(50% + 10px);background:#f2a03d}
+@media(max-height:760px){#todoH .pas button{min-height:44px}#todoH .pas b{font-size:15.5px}#todoH .pas small{font-size:10.5px}
+  #marque{font-size:22px}#marque img{width:26px;height:26px}#splash .spc h1{font-size:22px;max-width:none;margin-bottom:4px}.lie #splash .kick{margin-bottom:4px}}
+/* les onglets du voyage : bas, pour laisser la place à la carte */
+:root{--tabH:0px}
+#voyT{display:none;position:fixed;z-index:61;left:0;right:0;top:0;gap:4px;padding:calc(env(safe-area-inset-top) + 3px) 8px 3px;background:rgba(6,32,47,.96)}
+#voyT button{flex:1 1 0;min-width:0;position:relative;min-height:38px;border:0;border-radius:11px;background:none;color:#fff;font:800 13.5px var(--fh);cursor:pointer}
+#voyT button.on{background:#ff6a3d;color:#1d0a02}#voyT button[hidden]{display:none}
+#voyT .dot{position:absolute;left:auto;right:8px;top:6px;width:9px;height:9px;border-radius:5px;background:#9aa9b3}
+#voyT .dot.ok{background:#2fa86e}#voyT .dot.wait{background:#f2a03d}
+.dansV{--tabH:calc(44px + env(safe-area-inset-top))}
+.dansV #voyT{display:flex}
+.dansV #app{top:var(--tabH)}
+.dansV .panel{padding-top:var(--tabH)}
+.dansV .itabs{top:0;padding-top:8px}
+.dansV.isRec .itabs{padding-top:26px}
+.dansV .px button{margin-top:8px}
+.dansV #infoP .px{top:var(--tabH)}.dansV #infoP .px button{margin-top:6px}
+.dansV #top{padding-top:8px}
+body:has(#placeB.on,#coA,#hiA) #voyT,html.aporte #voyT{display:none}
+body:has(#placeB.on,#coA,#hiA){--tabH:0px}
+/* le compte à rebours passe sous la marque */
+#splash .sptop{top:40px;justify-content:flex-end}
