@@ -405,7 +405,7 @@ function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));retu
    de recette (« rec- ») ne s'ouvre jamais dans la vraie appli. */
 function vueLien(t,rec){const m=/(?:[#&]x=vues(?:\/|%2F)|^vues:)((?:rec-)?[a-z0-9]{24})(?![a-z0-9-])/.exec(String(t||""));return m&&(rec||!/^rec-/.test(m[1]))?m[1]:""}
 /* Le lien des proches en service : le plus récent qui n'est pas coupé. L : [{v, etat, at}] */
-function prochesCourant(L){return(Array.isArray(L)?L:[]).filter(x=>x&&x.etat!=="off").sort((a,b)=>(b.at||0)-(a.at||0))[0]||null}
+function prochesCourant(L){return(Array.isArray(L)?L:[]).filter(x=>x&&x.etat!=="off"&&x.etat!=="prep").sort((a,b)=>(b.at||0)-(a.at||0))[0]||null}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
    seulement si le serveur a répondu pour tous les dossiers attendus, tous vides, et qu'il n'y a pas de propriétaire.
    Jamais pour un skipper : il peut préparer un voyage neuf. n : fiches par dossier, absent tant que le serveur n'a

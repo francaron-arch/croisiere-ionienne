@@ -2896,7 +2896,7 @@ test('U3600 lien des proches : lecture du lien, recette refusée dans la vraie a
   assert.equal(C.vueLien('https://exemple.test/#x=vues/' + v, false), v); assert.equal(C.vueLien('#x=vues%2F' + v + '&ap=1', false), v); assert.equal(C.vueLien('vues:' + v, false), v); assert.equal(C.vueLien('Tiens : #x=vues/' + v + ' !', false), v);
   assert.equal(C.vueLien('#x=vues/rec-' + v, true), 'rec-' + v); assert.equal(C.vueLien('#x=vues/rec-' + v, false), '', 'lien de recette ouvert dans la vraie appli');
   for (const t of ['', null, '#k=abc', '#x=pub/' + v, '#x=vues/court', '#x=vues/' + v + 'z', '#x=vues/../' + v]) assert.equal(C.vueLien(t, true), '', String(t));
-  assert.equal(C.prochesCourant([{ v: 'a', etat: 'on', at: 1 }, { v: 'b', etat: 'plein', at: 3 }, { v: 'c', etat: 'off', at: 9 }]).v, 'b'); assert.equal(C.prochesCourant([{ etat: 'off' }]), null); assert.equal(C.prochesCourant(false), null);
+  assert.equal(C.prochesCourant([{ v: 'a', etat: 'on', at: 1 }, { v: 'b', etat: 'plein', at: 3 }, { v: 'c', etat: 'off', at: 9 }]).v, 'b'); assert.equal(C.prochesCourant([{ etat: 'off' }]), null); assert.equal(C.prochesCourant(false), null); assert.equal(C.prochesCourant([{ etat: 'prep', at: 5 }]), null, 'lien pas encore prêt');
   for (const t of ['#x=vues/' + v, 'ion27:pub:vues:' + v, 'vues/' + v + '/page/programme']) assert.ok(!C.masqueJournal(t).includes(v), t);
 });
 test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la croisière rangée, et une nouvelle doit être classée', async () => {
