@@ -458,6 +458,74 @@ T('E5451', 'Intro sur grand écran (#545) : l\'appli dans un cadre à côté du 
   ok(await p.$eval('#porte .pobateau', b => !b.style.width && b.getBoundingClientRect().width < 110), 'bateau géant après rotation');
   return p;
 });
+/* la navigation sans onglets (#545) : tout se touche pour de vrai */
+const toucher = async (p, s) => { await p.click(s); await sleep(600); };
+const entre = async p => { await p.evaluate(() => ['whoM', 'nvM', 'instM'].forEach(i => document.getElementById(i).classList.remove('on'))); await sleep(200); };
+const dites = p => p.evaluate(() => ({ retour: [...document.querySelectorAll('#inX, #crX')].filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden').map(b => b.textContent).join(),
+  page: document.querySelector('#infoP.on') ? document.querySelector('#infoP .ipane.on').dataset.p : document.querySelector('#crewP.on') ? 'équipage' : '', liste: [...document.querySelectorAll('#rubP.on [data-page]')].map(b => b.dataset.page).join() }));
+T('E5455', 'Navigation au téléphone (#545) : chaque page en deux touchers depuis l\'accueil, sans onglets ; le retour dit où il mène ; visiteur ; saisie gardée', async () => {
+  const p = await page(); await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: { lea: { name: 'Léa' } } }, essai: true }); await entre(p);
+  const rubs = await p.$$eval('#todoH [data-todo]', a => a.map(e => e.dataset.todo).filter(k => k !== 'vu'));
+  const vues = [];
+  for (const k of rubs) {
+    await toucher(p, '#todoH [data-todo="' + k + '"]');
+    const d = await dites(p), pages = d.liste ? d.liste.split(',') : [];
+    if (!pages.length) { ok(d.page && d.retour === '‹ Accueil', k + ' : ' + JSON.stringify(d)); vues.push(k); await toucher(p, d.page === 'équipage' ? '#crX' : '#inX'); }
+    for (const id of pages) {
+      ok(await p.$eval('#rubB [data-page="' + id + '"]', e => e.getBoundingClientRect().height >= 44), id + ' : entrée trop petite');
+      await toucher(p, '#rubB [data-page="' + id + '"]'); const e = await dites(p);
+      ok(e.page && /^‹ (?!Accueil|Programme)/.test(e.retour), id + ' : ' + JSON.stringify(e)); vues.push(id);
+      ok(!(await vis(p, '#itabs')) && !(await vis(p, '#crT')) && !(await vis(p, '#secP .stabs')), id + ' : des onglets restent');
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' : déborde');
+      await toucher(p, e.page === 'équipage' ? '#crX' : '#inX'); ok((await dites(p)).liste, id + ' : le retour ne revient pas à la liste');
+    }
+    if (pages.length) await toucher(p, '#rubX');
+    ok(!(await cls(p, '#splash', 'off')), k + ' : pas revenu à l\'accueil');
+  }
+  ok(vues.length >= 17, 'pages atteintes : ' + vues.join());
+  /* « retour » d'Android : page, puis liste, puis accueil */
+  await toucher(p, '#todoH [data-todo="secu"]'); await toucher(p, '#rubB [data-page="vhf"]');
+  await p.evaluate(() => history.back()); await sleep(700); ok((await dites(p)).liste.includes('vhf') && !(await dites(p)).page, 'retour 1');
+  await p.evaluate(() => history.back()); await sleep(900); ok(!(await cls(p, '#splash', 'off')), 'retour 2');
+  /* une saisie entamée se confirme avant de partir */
+  let n = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { n++; d.dismiss(); });
+  await toucher(p, '#todoH [data-todo="sac"]'); await toucher(p, '#rubB [data-page="apporte"]'); await p.type('#crB form[data-f="bring"] input', 'enceinte'); await p.$eval('#crB form[data-f="bring"] input', e => e.blur()); await sleep(200);
+  await toucher(p, '#crX'); ok(n === 1 && (await dites(p)).page === 'équipage', 'saisie perdue sans demander : ' + n);
+  /* le programme garde son retour et « Liste / Carte », sans onglets */
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.accept()); await toucher(p, '#crX'); await toucher(p, '#rubX'); await toucher(p, '#goB');
+  ok(await vis(p, '#navAcc') && await vis(p, '#vueB') && !(await vis(p, '#goCrew')) && !(await vis(p, '#urgTop')), 'barre du programme');
+  /* visiteur : rien de fermé */
+  const q = await page(); await open(q, { hash: 'v=demo', wait: 2000 }); await entre(q);
+  const vues2 = [];
+  for (const k of await q.$$eval('#todoH [data-todo]', a => a.map(e => e.dataset.todo))) {
+    await toucher(q, '#todoH [data-todo="' + k + '"]'); const d = await dites(q);
+    if (d.liste) { vues2.push(...d.liste.split(',')); await toucher(q, '#rubX'); } else { vues2.push(d.page); await toucher(q, d.page === 'équipage' ? '#crX' : '#inX'); }
+  }
+  ok(vues2.length && !vues2.some(x => ['équipage', 'budget', 'resas', 'carnet', 'apporte', 'jeux', 'nbateau', 'crew', 'idees'].includes(x)), 'visiteur : ' + vues2.join());
+  await q.ctx.close();
+  return p;
+});
+T('E5456', 'Navigation en grand écran (#545) : menu à gauche, sous-menu, la page à côté sans fenêtre ; la carte reste avec le programme ; rotation', async () => {
+  const p = await page(); await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: { lea: { name: 'Léa' } } }, essai: true }); await entre(p);
+  await toucher(p, '#goB');
+  const boite = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(r.right) }; });
+  const a = await boite('#rubP'), m = await boite('#app');
+  ok(a.g === 104 && a.d === 324 && m.g === 324 && await vis(p, '#map') && await vis(p, '#cards') && await vis(p, '#urgTop'), 'programme : ' + JSON.stringify([a, m]));
+  await toucher(p, '#rubB [data-rub="vols"]');
+  ok((await boite('#infoP')).g === 324 && !(await vis(p, '#scrim')) && !(await vis(p, '#inX')), 'la page n\'est pas à côté du menu');
+  for (const r of ['abord', 'secu']) { await toucher(p, '#rubB [data-rub="' + r + '"]'); const ids = await p.$$eval('#rubB .navs [data-page]', l => l.map(e => e.dataset.page));
+    for (const id of ids) { await toucher(p, '#rubB [data-page="' + id + '"]'); ok(await cls(p, '#rubB [data-page="' + id + '"]', 'on'), id + ' : pas surlignée'); } }
+  await toucher(p, '#rubB [data-rub="idees"]'); ok(await cls(p, '#crewP', 'on') && !(await cls(p, '#infoP', 'on')), 'idées');
+  await toucher(p, '#rubB [data-page="programme"]'); ok(!(await cls(p, '#crewP', 'on')) && await vis(p, '#map'), 'retour au programme');
+  /* tablette tournée : la page reste, le menu se range */
+  await toucher(p, '#rubB [data-rub="bateau"]');
+  await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(900);
+  ok(await cls(p, '#infoP', 'on') && !(await vis(p, '#rubP')) && await vis(p, '#inX'), 'debout : ' + JSON.stringify(await dites(p)));
+  await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900);
+  ok(await vis(p, '#rubP') && (await boite('#infoP')).g === 324, 'recouchée');
+  await toucher(p, '#goAcc'); ok(!(await vis(p, '#rubP')) && !(await cls(p, '#splash', 'off')), 'accueil');
+  return p;
+});
 T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hors ligne ; « Urgences » ; une fois par lancement', async () => {
   const p = await page(); await lance(p, { porte: 'off', me: 'paul' });
   ok(await ouv(p) && /Kairos/.test(await txt(p, '#ouv')) && await vis(p, '#urgTop'), 'pas de page d\'ouverture');

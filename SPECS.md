@@ -169,6 +169,18 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.2.0 (#495), grand écran (à partir de 700 × 600, ordinateur et tablette) : le contenu de l'accueil et la barre du bas sont centrés, les deux grands boutons côte à côte. Sur téléphone, rien ne change.
 - ✅ v3.2.0 (#510), la même barre en bas sur tous les écrans : accueil, programme, fiches, équipage, infos, « Ce qui sert », voyages passés. L'écran ouvert est surligné. Un onglet quitte l'écran en cours ; si une saisie n'est pas enregistrée, l'appli demande d'abord. « Plus » s'ouvre par-dessus sans rien quitter. Sans voyage à venir, la barre montre Accueil, Voyages, Carte, Plus. Les boutons « Accueil », « Équipage » et « Infos » du haut et les croix en double sont partis ; sur écran large, les croix restent. La barre se cache pendant qu'on pose un point sur la carte, qu'on tape au clavier, et sur un téléphone couché avec une saisie ouverte.
 
+## Navigation dans le voyage (#562, 3.5.3 🧪)
+
+- **Plus d'onglets ni de rangées de pastilles** (demande de François, 29/12) ; remplace la barre du haut « Programme · Équipage · Infos » de la 3.5.0. Deux niveaux au plus : une rubrique, puis ses pages.
+- Rubriques : Programme ; Trajet et résas (Trajet, Résas & infos, Budget) ; Le bateau ; Qui vient ; Idées (votes en tête tant qu'un vote est ouvert) ; Mon sac (Ma liste, Qui apporte) ; À bord (Météo, Mouillages & ports, Eau & courses, Carnet) ; Sécurité (Urgences, Réflexes, Règles, VHF, Notre bateau) ; Jeux.
+- Ordre : avant le départ, comme ci-dessus ; « À bord » toujours là, en tête à partir de 7 jours avant le départ, pendant et après. Pendant et après, « Mon sac » passe en dernier. Le sommaire de l'accueil garde sa forme et suit ces rubriques.
+- **Visiteur** : Trajet, Le bateau, Ma liste, À bord sans carnet, Sécurité sans « Notre bateau ». **Pas encore entré** : Sécurité seule. Une page fermée ne s'ouvre par aucun chemin.
+- **Téléphone et tablette debout** : une rubrique à plusieurs pages ouvre sa liste ; le bouton en haut à gauche dit où il mène (« ‹ Accueil », « ‹ Sécurité », « ‹ Programme ») ; « retour » d'Android suit le même chemin ; « Urgences » reste en haut à droite des pages. Une saisie entamée se confirme.
+- **Programme** : « ‹ Accueil », le point de synchro et « Liste / Carte » en haut.
+- **Tablette couchée et ordinateur** (à partir de 1000 × 600, paysage) : « À venir · Passés · Mon profil » à gauche, le menu du voyage à côté, la page à droite, sans fenêtre flottante ; « Urgences » en bas à gauche.
+- L'appli installée pivote sur tablette ; un téléphone reste debout.
+- Page d'ouverture : « Dans chronos il y a kairos, et dans kairos il y a peu de chronos. » (Hippocrate, Préceptes, chap. 1 ; choix de François), sauf téléphone couché.
+
 ## Programme et carte
 
 - ✅ v2.21.0 (#73) : les jours d'arrivée, de départ et de l'option longue, et le fuseau sur place, sont désormais décrits avec le voyage et non plus supposés par le programme. Rien ne change à l'écran ; les identifiants déjà utilisés ne sont ni renommés ni retirés.
