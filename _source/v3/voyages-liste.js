@@ -236,9 +236,11 @@ function vyEntree(){if($("goVoy"))return;
   const b=document.createElement("button");b.className="ghost";b.id="goVoy";b.onclick=()=>vyOuvrir();
   /* avec un second voyage à venir, l'écran ne montre pas que des voyages passés (#479) */
   b.textContent=coListe().length?"⛵ Autre voyage à venir ›":"⛵ Mes voyages passés ›";
-  /* sur l'accueil, « Passés » de la barre suffit (#538) : le bouton ne reste que s'il y a un autre voyage à venir */
-  b.hidden=!coListe().length;
-  $("goB").insertAdjacentElement("afterend",b)}
+  /* sur l'accueil, « Passés » de la barre suffit (#538) : le bouton ne reste que s'il y a un autre voyage à venir,
+     ou chez un visiteur, qui n'a pas de barre */
+  b.hidden=!VIS&&!coListe().length;
+  $("goB").insertAdjacentElement("afterend",b);
+  $("goVoyB").hidden=false} /* « Passés » de la barre : la même entrée, y compris pour un visiteur arrivé par le lien d'un voyage */
 function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   const lien=voyLienId(location.hash);
   /* « retour » d'Android : un cran par écran ouvert, au-dessus de l'appli mais sous les photos, journaux et petites
