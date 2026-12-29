@@ -35,7 +35,7 @@ var BARRE_QUITTE=[];
 function barreQuitte(accueil){
   if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP"))||!BARRE_QUITTE.every(f=>f()))return false;
   if(accueil)return true;
-  if(S.placing)endPlacing();closeSheet();closeCrew();closeInfo();usFerme();plusFerme();return true}
+  if(S.placing)endPlacing();closeSheet();closeCrew();closeInfo();navFerme();usFerme();plusFerme();return true}
 /* « Mon profil » s'ouvre par-dessus l'écran : lui ne quitte rien. Le carnet et le menu du skipper changent d'écran. */
 for(const id of ["accB","voyT","plusM"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");
   if(!b||!(id==="plusM"?b.id==="plusCn"||b.id==="plusSk":b.id!=="goPlus"))return;
@@ -50,13 +50,13 @@ $("goVoyB").hidden=!window.DEMO;
 function barreEtat(){
   const on=id=>!!$(id)&&$(id).classList.contains("on"),accueil=!$("splash").classList.contains("off"),
     k=on("plusM")?"goPlus":on("vyP")?"goVoyB":"goAcc",
-    t=on("vyP")?"":on("infoP")?"goInfo":on("crewP")?"goCrew":on("usP")||accueil?"":"goProg",
+    t=on("vyP")?"":on("infoP")?"goInfo":on("crewP")?"goCrew":on("usP")||on("rubP")&&!navLarge()||accueil?"":"goProg",
     marque=(n,la)=>n.querySelectorAll("button").forEach(b=>{const oui=b.id===la;b.classList.toggle("on",oui);if(oui)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   marque($("accB"),k);marque($("voyT"),t);
   /* les onglets ne sont là que dans le voyage */
-  document.documentElement.classList.toggle("dansV",!on("vyP")&&(on("infoP")||on("crewP")||on("usP")||!accueil))}
+  document.documentElement.classList.toggle("dansV",!on("vyP")&&(on("infoP")||on("crewP")||on("usP")||on("rubP")&&!navLarge()||!accueil))}
 {const mo=new MutationObserver(barreEtat),voit=id=>{if($(id))mo.observe($(id),{attributes:true,attributeFilter:["class","hidden"]})};
-  ["splash","crewP","infoP","usP","plusM","goVoyB"].forEach(voit);
+  ["splash","crewP","infoP","rubP","usP","plusM","goVoyB"].forEach(voit);
   new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.id==="vyP"){voit("vyP");barreEtat()}}))).observe(document.body,{childList:true});
   setTimeout(()=>{voit("goVoyB");barreEtat()})}
 /* « Programme » : la carte et la semaine, comme le bouton principal avant le départ (« retour » ramène ici, #198) */

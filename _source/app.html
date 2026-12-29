@@ -83,7 +83,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <!-- barre du bas (#538) : « À venir · Passés · Mon profil », la même sur tous les écrans -->
 <nav id="accB" aria-label="Menu"><button id="goAcc"><i>⛵</i><span>À venir</span><b class="dot" id="accDot"></b></button><button id="goVoyB" hidden><i>🕰️</i><span>Passés</span></button><button id="goPlus" aria-haspopup="dialog"><i>👤</i><span>Mon profil</span></button></nav>
 <!-- dans le voyage (#538) : les rubriques en onglets, en haut -->
-<nav id="voyT" aria-label="Voyage"><button id="goProg">Programme</button><button id="goCrew">Équipage<b class="dot" id="crewDot"></b></button><button id="goInfo" aria-label="Infos et sécurité">Infos</button><button type="button" id="cnB2" class="vic" aria-label="Carnet de bord" title="Carnet de bord" hidden>📖</button><button type="button" id="vueB" class="vic"></button></nav>
+<nav id="voyT" aria-label="Voyage"><button type="button" id="navAcc" data-home>‹ Accueil</button><b class="navt">Programme</b><b class="dot" id="crewDot"></b><button id="goProg">Programme</button><button id="goCrew">Équipage</button><button id="goInfo" aria-label="Infos et sécurité">Infos</button><button type="button" id="cnB2" class="vic" aria-label="Carnet de bord" title="Carnet de bord" hidden>📖</button><button type="button" id="vueB" class="vic"></button></nav>
 
 <!-- présent dès le départ : un lecteur d'écran n'annonce que ce qui change dans une zone déjà là (#150) -->
 <div class="toast" id="toast" role="status"></div>
@@ -91,6 +91,11 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <aside class="panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="shX" aria-label="Fermer la fiche">✕</button></div>
   <div id="shB"></div>
+</aside>
+
+<aside class="panel" id="rubP" aria-label="Rubriques du voyage">
+  <div class="px"><button type="button" id="rubX" aria-label="Revenir : Accueil">‹ Accueil</button></div>
+  <nav id="rubB"></nav>
 </aside>
 
 <aside class="panel" id="crewP" role="dialog" aria-modal="true" aria-label="Espace équipage">

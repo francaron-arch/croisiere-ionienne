@@ -77,3 +77,10 @@ html:not(.aouv) #ouv:not(.part){display:none}
 #ouv .pob .btn{width:100%;min-height:52px;background:#ff6a3d;color:#0c2333;border:0;font-family:var(--fh)}
 @media (max-height:700px){#ouv{--mer:104px;padding-top:calc(env(safe-area-inset-top,0px) + 62px)}#ouv .posens{margin-top:12px;font-size:21px}#ouv .pobateau{width:62px;height:54px}}
 @media (max-height:460px){#ouv{--mer:0px}#ouv .pomer{display:none}#ouv .pob{bottom:10px}}
+/* la citation sous les deux sens (#545, choix de François) : un Grec, deux temps */
+#ouv .pocit{margin:28px auto 0;max-width:430px;position:relative;z-index:3;color:#fff;text-shadow:0 1px 8px #04202f}
+#ouv .pocit p{margin:0;font:italic 400 19px/1.4 KairosDidot,serif;text-wrap:balance}
+#ouv .pocit cite{display:block;margin-top:6px;font:normal 400 12.5px var(--fh);color:#d5e8ef}
+@media (max-height:700px){#ouv .pocit{margin-top:12px}#ouv .pocit p{font-size:16px}#ouv .pocit cite{margin-top:3px}}
+@media (max-height:520px){#ouv .pocit{display:none}}
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape){#ouv .pocit{margin-top:8px}}

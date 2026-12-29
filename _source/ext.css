@@ -241,7 +241,7 @@
 #homeB,#crewB,#infoB,.panel .px .hm,.hmt{display:none!important}
 /* les croix en double, sur téléphone ; celle du menu skipper reste (pas d'onglets), et celle de « Mes voyages »
    quand la barre est cachée sous un écran d'attente */
-@media(max-width:899px){#inX,#crewP:has(#crT:not(:empty)) #crX,#vyP [data-vy=fermer]{display:none!important}
+@media(max-width:899px){#vyP [data-vy=fermer]{display:none!important}
   body:has(#coA,#hiA) #vyP [data-vy=fermer]{display:grid!important}}
 /* écran large : la barre se range sous le panneau ouvert, à droite */
 @media(min-width:900px){body:has(.panel.on) #accB{left:auto;right:8px;width:504px}}
@@ -917,3 +917,69 @@ body:has(#placeB.on,#coA,#hiA){--tabH:0px}
 @media(max-height:660px){html:not(.avant) #splash .spc .sfig{display:none}}
 /* téléphone couché : quatre colonnes, sans le titre */
 @media(orientation:landscape) and (max-height:500px){#todoH{max-width:none;margin:2px 0}:is(#todoH,#accP) .pas{grid-template-columns:repeat(4,minmax(0,1fr))}#splash .spc>h1{display:none}#duoH{margin-bottom:4px}}
+
+/* ---------- navigation sans onglets (#545) ----------
+   Les rangées d'onglets et de pastilles ne se voient plus : on choisit dans le sommaire de l'accueil et dans les
+   listes (#rubP, ext/nav.js). Elles restent dans la page, car les panneaux y lisent leur rubrique. */
+#crT,#itabs,#secP .stabs,#voyT>#goProg,#voyT>#goCrew,#voyT>#goInfo,#voyT>#cnB2{display:none!important}
+/* en haut du programme : le retour, le titre, « Liste / Carte » et le point de synchro */
+#voyT{align-items:center}
+#voyT #navAcc{flex:none;padding:0 10px;text-align:left}
+#voyT .navt{flex:1;color:#fff;font:800 15px var(--fh)}
+#voyT>.dot{position:static;width:9px;height:9px;border-radius:5px;background:#9aa9b3;margin-right:4px}#voyT>.dot.ok{background:#2fa86e}#voyT>.dot.wait{background:#f2a03d}#voyT>.dot.off{display:none}
+#voyT .vic{visibility:visible!important}
+/* la barre du programme ne passe pas par-dessus une page ouverte */
+.dansV:has(#infoP.on,#crewP.on,#usP.on,#rubP.on) #voyT{display:none}
+.dansV .panel{padding-top:0}
+.dansV #infoP .px{top:0}
+/* le retour, en haut à gauche, dit où il mène */
+#infoP .px,#crewP .px,#rubP .px{left:0;right:auto;justify-content:flex-start;height:auto}
+#crewP .px,#infoP .px{position:fixed;top:0}
+#rubP .px{position:sticky;top:0}
+#inX,#crX,#rubX{display:block!important;width:auto!important;min-width:44px;padding:0 14px;font:800 14.5px var(--fh);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;height:44px;margin-top:max(9px,env(safe-area-inset-top));cursor:pointer;pointer-events:auto;backdrop-filter:none}
+.isRec #rubX{margin-top:calc(env(safe-area-inset-top) + 28px)}
+/* la page commence sous le retour */
+#infoP .ipane,#crewP .ipane{padding-top:calc(max(9px,env(safe-area-inset-top)) + 56px)}
+.isRec #infoP .ipane,.isRec #crewP .ipane{padding-top:calc(env(safe-area-inset-top) + 84px)}
+#infoP.defile .px::before,#crewP.defile .px::before,#crewP.defile:has(#crT:not([hidden])) .px::before,#infoP.defile .px::before{content:"";width:100vw;pointer-events:auto}
+/* la liste d'une rubrique, et le menu en large */
+#rubB{display:flex;flex-direction:column;gap:8px;padding:10px 16px 20px}
+#rubB h2{margin:4px 0 6px;font-size:26px}
+#rubB button{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;border:0;border-radius:14px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);text-align:left;cursor:pointer}
+#rubB button b{flex:1;min-width:0;font-weight:800}
+#rubB button em{font-style:normal;color:var(--muted)}
+#rubB button i{font-style:normal;width:22px;text-align:center}
+#rubB .cnt{min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:var(--accent);color:var(--fonce);font-size:12px;line-height:20px;text-align:center}
+/* « Urgences » reste à un toucher sur les pages, qui n'ont plus d'onglet Sécurité ; jamais sur la carte (choix de François) */
+html.dansV:not(.hiF):has(#rubP.on,#crewP.on,#infoP.on):not(:has(#sheet.on,#usP.on,#infoP.on #urgP.on,#vyP.on,#placeB.on)) #urgTop{display:block;z-index:59}
+.isRec.dansV #urgTop{top:calc(env(safe-area-inset-top) + 28px)}
+/* ---------- grand écran (#545) : menu général à gauche, sous-menu à côté, la page à droite, sans fenêtre flottante ----------
+   Mêmes seuils que navLarge() (ext/nav.js). html.navG : on est dans le voyage. */
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
+  html{--barH:0px;--rail:104px;--menu:220px}
+  #app{bottom:0}
+  html #accB,body:has(.panel.on) #accB,body:has(input:focus,textarea:focus) #accB,html body:has(#splash:not(.off)):not(:has(.panel.on)) #accB{display:flex;flex-direction:column;justify-content:flex-start;gap:10px;left:0;right:auto;top:0;bottom:0;width:var(--rail);max-width:none;transform:none;border-radius:0;padding:calc(env(safe-area-inset-top) + 24px) 8px 12px;background:#06202f}
+  html.aporte #accB,body:has(#coA,#hiA,#placeB.on) #accB{display:none}
+  #accB button{flex:none;min-height:66px}
+  #splash,#vyP{left:var(--rail)}
+  .toast{bottom:16px}
+  html.navG #voyT{display:none}
+  html.navG{--tabH:0px}
+  html.navG #app{left:calc(var(--rail) + var(--menu));top:0}
+  html.navG #rubP{display:block;left:var(--rail);top:0;bottom:0;right:auto;width:var(--menu);padding:0;border-radius:0;transform:none;transition:none;visibility:visible;box-shadow:none;border-right:1px solid var(--line);background:var(--panel);z-index:41}
+  html.navG #rubP .px{display:none}
+  html.navG #rubB{gap:4px;padding:calc(env(safe-area-inset-top) + 16px) 10px 16px}
+  html.navG #rubB button{min-height:44px;padding:0 10px;background:none;font-size:14.5px;border-radius:12px}
+  html.navG #rubB button.on{background:var(--navy);color:#fff}
+  html.navG #rubB button.on em{color:#fff}
+  html.navG #rubB .navs{display:flex;flex-direction:column;gap:2px;padding-left:28px}
+  html.navG #rubB .navs button{font-size:13.5px}
+  html.navG :is(#infoP,#crewP,#usP){left:calc(var(--rail) + var(--menu));right:0;top:0;bottom:0;width:auto;max-width:none;border-radius:0;box-shadow:none;transform:none;transition:none}
+  html.navG :is(#infoP,#crewP,#usP):not(.on){visibility:hidden}
+  html.navG :is(#infoP,#crewP) .ipane{padding-top:24px;max-width:780px}
+  html.navG :is(#inX,#crX){display:none!important}
+  html.navG #crewP:has(#crT[hidden]) #crX{display:block!important}
+  html.navG body:not(:has(#sheet.on)) .scrim{display:none}
+  /* « Urgences » en bas du menu général, partout sauf sur la page des urgences */
+  html.navG body:not(:has(#sheet.on,#infoP.on #urgP.on)) #urgTop,html.navG:has(body) #splash:not(.off)~#urgTop{display:block;left:8px;right:auto;top:auto;bottom:10px;width:88px;padding:9px 4px;font-size:12.5px;z-index:70!important}
+}

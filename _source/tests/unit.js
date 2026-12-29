@@ -3144,15 +3144,24 @@ test('U5461 intro sans lien : seulement sans aucun voyage sur le téléphone, et
   for (const o of [{ tk: 'abc123' }, { vis: true }, { me: 'lea' }, { vu: '1' }, { passes: true }, { voy: true }, { tk: 'essai-abc', recette: true, sk: true },
     { tk: 'essai-abc', recette: true, recu: true }, { tk: 'essai-abc' }]) assert.ok(!f(o), JSON.stringify(o));
 });
-test('U538 rubriques de l’accueil selon la phase et la personne (#538)', () => {
+test('U538 rubriques de l’accueil selon la phase et la personne (#538, #545)', () => {
   const r = o => plain(C.rubriques(o)), k = o => r(o).map(x => x.k);
-  assert.deepEqual(k({ phase: 'prep' }), ['vols', 'bateau', 'crew', 'idee', 'sac', 'secu', 'quiz']);
-  assert.deepEqual(k({ phase: 'trip' }), ['meteo', 'secu', 'carnet', 'crew', 'bateau', 'vols', 'idee', 'quiz']);
-  assert.deepEqual(k({ phase: 'after' }), ['carnet', 'crew', 'vols', 'bateau', 'idee', 'secu', 'quiz']);
-  assert.deepEqual(k({ phase: 'prep', vis: true }), ['vols', 'bateau', 'sac', 'secu']);
+  assert.deepEqual(k({ phase: 'prep', joursAvant: 90 }), ['vols', 'bateau', 'crew', 'idee', 'sac', 'abord', 'secu', 'quiz']);
+  assert.deepEqual(k({ phase: 'soon', joursAvant: 7 }), ['abord', 'vols', 'bateau', 'crew', 'idee', 'sac', 'secu', 'quiz']);
+  assert.deepEqual(k({ phase: 'trip' }), ['abord', 'secu', 'crew', 'bateau', 'vols', 'idee', 'quiz', 'sac']);
+  assert.deepEqual(k({ phase: 'after' }), ['abord', 'crew', 'vols', 'bateau', 'idee', 'secu', 'quiz', 'sac']);
+  assert.deepEqual(k({ phase: 'prep', joursAvant: 90, vis: true }), ['vols', 'bateau', 'sac', 'abord', 'secu']);
   assert.equal(k({ phase: 'prep', qui: true })[0], 'qui');
   assert.equal(r({ phase: 'prep', nouv: 2 }).pop().t, '2 nouveautés');
   assert.ok(!k({ phase: 'trip', nouv: 2 }).includes('vu'), 'à bord, les nouveautés sont une pastille à part');
+});
+test('U545 arborescence : deux niveaux, visiteur et pas encore entré (#545)', () => {
+  const a = o => plain(C.arbre(o)), pages = o => a(o).flatMap(e => e.pages.map(p => p.id));
+  const tout = ['voyage', 'resas', 'budget', 'bateau', 'crew', 'idees', 'sac', 'apporte', 'meteo', 'rythme', 'eau', 'carnet', 'urg', 'reflex', 'regles', 'vhf', 'nbateau', 'jeux'];
+  for (const [phase, joursAvant] of [['prep', 90], ['soon', 3], ['trip'], ['after']]) assert.deepEqual(pages({ phase, joursAvant }).sort(), tout.slice().sort(), phase + ' : tout s’atteint');
+  assert.deepEqual(pages({ phase: 'trip', vis: true }).sort(), ['voyage', 'bateau', 'sac', 'meteo', 'rythme', 'eau', 'urg', 'reflex', 'regles', 'vhf'].sort(), 'visiteur : rien de fermé');
+  assert.deepEqual(pages({ phase: 'prep', ferme: true }), ['urg', 'reflex', 'regles', 'vhf'], 'pas entré : la sécurité seule');
+  assert.equal(a({ phase: 'prep', vis: true })[0].t, 'Trajet');
 });
 test('U5542 reprise fermée : la session des voyages est rendue et les copies de l\'ancien compte ne se lisent plus (#554)', async () => {
   const src = fs.readFileSync(path.join(__dirname, '../v3/fb/entree.js'), 'utf8'), a = src.indexOf('function repriseSession'), code = src.slice(a, src.indexOf('export async function makeFire', a)).replace('export function', 'function');
