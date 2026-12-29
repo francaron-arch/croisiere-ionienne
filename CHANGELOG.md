@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.4.1 · 29/12
+- Au premier démarrage, les nouvelles pages restent à l'écran : elles ne disparaissent plus au profit de l'ancienne présentation.
+- « Qui a accès » dit quand la base refuse la lecture, au lieu d'annoncer une panne de réseau.
+
 ## 3.4.0 · 29/12
 - Entrer à bord : on touche le lien envoyé par le skipper, puis « Continuer avec Google ». Sans connexion, la démo reste ouverte à tous.
 - Première ouverture en pleine page, tout de suite : « Kairos », ce qu'on peut faire, et pourquoi Google.

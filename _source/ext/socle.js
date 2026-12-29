@@ -195,7 +195,7 @@ function makeLocal(K){
         async entrer(i){load();const p=P();if(p.bannis[MEL])throw{code:"banni"};if(p.code===null||String(i||"")!==p.code)throw{code:"lien"};p.membres[uid]={uid,a:MEL};save()},
         async nommer(n){load();if(P().membres[uid]){P().membres[uid].n=n;save()}},async noter(){},async codeLire(){return P().code},async changer(){LS.set("ion27:gg",null)},
         async ouvrir(){load();const p=P();if(p.etat!=="absente")return false;if(p.code===null)p.code="";p.etat="on";save();return true},
-        async membres(){load();return Object.values(P().membres)},async bannis(){load();return Object.entries(P().bannis).map(([id,x])=>({id,...x}))},
+        async membres(){load();if(P().refus)throw{code:"permission-denied"};return Object.values(P().membres)},async bannis(){load();return Object.entries(P().bannis).map(([id,x])=>({id,...x}))},
         async retirer(a){load();const p=P();for(const k in p.membres)if(p.membres[k].a===a)delete p.membres[k];p.bannis[a]={a};save()},
         async remettre(id){load();delete P().bannis[id];save()},async couper(){load();P().code=rid(12);save();return P().code},
         suivre(){return()=>{}}}})(),

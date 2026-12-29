@@ -1,7 +1,7 @@
 //~ L'entrée avec Google (#535) : première ouverture en pleine page, inscription, refus, « Qui a accès » du skipper.
 //~ Sommaire : écrans · démarrage · connexion · skipper. Côté base : fb/porte.js ; choix de l'écran : porteSuite (core.js).
 
-const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,lu:0,tourne:false,suit:false};
+const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,refusee:false,lu:0,tourne:false,suit:false};
 /* le nom de l'appli, ses deux sens et sa devise (choix de François, 28 et 29/12) : écrits ici seulement ; l'aperçu du
    lien (app.html, icons/partage.png) les reprend, U537 vérifie l'accord */
 const PO_APP={nom:"Kairos",grec:"καιρός",sens:["le moment opportun","le temps qu’il fait"],devise:"Le bon moment, le bon endroit, les bonnes personnes."};
@@ -19,11 +19,13 @@ const porteNeuf=()=>doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())})&&(
 /* ---------- écrans ---------- */
 const poL=(i,t,x)=>'<li><i aria-hidden="true">'+i+'</i><div><b>'+t+'</b>'+(x?'<span>'+x+'</span>':'')+'</div></li>';
 const poBtn=(a,t,c)=>'<button type="button" class="btn'+(c?" "+c:"")+'" data-po="'+a+'">'+t+'</button>';
-const poPoints=n=>'<p class="popts" role="img" aria-label="Page '+n+' sur 3">'+[1,2,3].map(k=>'<span'+(k===n?' class="ici"':'')+'></span>').join("")+'</p>';
+/* Porte éteinte ou pas encore posée : rien à demander à Google. La présentation reste, en deux pages (#535, retour de recette). */
+const poLibre=()=>PO.etat==="off"||PO.etat==="absente";
+const poPoints=n=>{const L=poLibre()?[1,2]:[1,2,3];return'<p class="popts" role="img" aria-label="Page '+n+' sur '+L.length+'">'+L.map(k=>'<span'+(k===n?' class="ici"':'')+'></span>').join("")+'</p>'};
 const poGoogle=()=>poBtn("google",PO.prete?"Continuer avec Google":"Un instant…","pog")+poBtn("demo","Voir la démo","s");
 const PO_VUES={
-  p1:()=>poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><div class="pob"><p class="podev">'+PO_APP.devise+'</p>'+poPoints(1)+poBtn("p2","Suivant")+poBtn("p3","Déjà inscrit ? Se connecter","lnk")+'</div>',
-  p2:()=>'<h2>Ce que tu peux faire</h2><ul>'+poL("🗺️","Suivre la semaine, jour par jour","Mouillages, ports, randos")+poL("👍","Proposer des idées","Et donner ton avis")+poL("🎒","Préparer ton sac","Et dire qui apporte quoi")+poL("📶","Lire sans réseau","Une fois ouverte, elle se lit en mer")+'</ul><div class="pob">'+poPoints(2)+poBtn("p3","Suivant")+'</div>',
+  p1:()=>poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><div class="pob"><p class="podev">'+PO_APP.devise+'</p>'+poPoints(1)+poBtn("p2","Suivant")+(poLibre()?'':poBtn("p3","Déjà inscrit ? Se connecter","lnk"))+'</div>',
+  p2:()=>'<h2>Ce que tu peux faire</h2><ul>'+poL("🗺️","Suivre la semaine, jour par jour","Mouillages, ports, randos")+poL("👍","Proposer des idées","Et donner ton avis")+poL("🎒","Préparer ton sac","Et dire qui apporte quoi")+poL("📶","Lire sans réseau","Une fois ouverte, elle se lit en mer")+'</ul><div class="pob">'+poPoints(2)+(poLibre()?poBtn("fin","Commencer"):poBtn("p3","Suivant"))+'</div>',
   p3:()=>'<h2>Pourquoi Google ?</h2><ul>'+poL("👥","Savoir qui monte à bord","Le skipper voit ton adresse")+poL("🔒","Garder les photos entre nous","")+poL("📱","Te reconnaître","Sur un autre téléphone aussi")+'</ul><p class="pon">Aucun mot de passe à créer. L\'appli ne lit ni tes mails ni tes contacts.</p><div class="pob">'+(ME?'':poPoints(3))+poGoogle()+'</div>',
   messagerie:()=>'<h2>Ouvre la page dans Safari ou Chrome</h2><p class="pon">Depuis cette messagerie, la connexion Google ne marche pas toujours. Touche ••• puis « Ouvrir dans le navigateur ».</p><div class="pob">'+poBtn("copier","Copier le lien")+poBtn("p3b","Essayer quand même","s")+poBtn("demo","Voir la démo","s")+'</div>',
   lien:()=>'<h2>Ce lien n\'est plus valable</h2><p class="pon">Demande le nouveau lien au skipper, puis touche-le.</p><div class="pob">'+poBtn("demo","Voir la démo","s")+poBtn("changer","Changer de compte","s")+'</div>',
@@ -42,7 +44,7 @@ document.addEventListener("click",e=>{if(!PO.vue||!e.target.closest("#urgTop"))r
   document.documentElement.classList.remove("aporte");const t=setInterval(()=>{if($("infoP").classList.contains("on"))return;clearInterval(t);if(PO.vue){D.classList.add("on");document.documentElement.classList.add("aporte")}},600)},true);
 
 /* « Pourquoi Google ? », ou d'abord la sortie de la messagerie */
-const poP3=()=>poMontre(dansMessagerie(navigator.userAgent)?"messagerie":"p3");
+const poP3=()=>poLibre()?poFini(false):poMontre(dansMessagerie(navigator.userAgent)?"messagerie":"p3");
 /* le code du lien suit celui de la base : après une coupure, un inscrit ne partage pas un lien mort */
 async function poCode(){const c=await ST.porte.codeLire();if(typeof c==="string")LS.set("ion27:i:"+TK,c||null)}
 
@@ -67,7 +69,8 @@ async function porteVoit(){const etat=await ST.porte.etat();PO.etat=etat;
       const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(ok=>{if(ok!==false)LS.set(porteCle("nomme"),n)})}
     if(moi.membre||proprio)poCode().catch(()=>{});
     /* porte éteinte ou pas encore posée : tout est comme avant, un nouveau téléphone n'a pas besoin de Google */
-    if(PO.vue&&!google&&(PO.etat==="off"||PO.etat==="absente"))poFerme();
+    /* les deux premières pages restent sous les yeux (les retirer ressortait l'ancienne présentation) ; la troisième n'a plus d'objet */
+    if(PO.vue&&!google&&poLibre()){if(PO.vue==="p1"||PO.vue==="p2")poMontre(PO.vue);else poFini(false)}
     else if(PO.vue&&google)poFini(false);else if(PO.vue==="p3")poMontre("p3");
     poPrenom()}}
 /* inscription, puis on recharge : les dossiers refusés jusque-là se relisent tous */
@@ -85,6 +88,7 @@ function poPrenom(){if(ME||!LS.get(porteCle("prenom")))return;
 function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;
   if(a==="p2")poMontre("p2");
   else if(a==="p3")poP3();
+  else if(a==="fin")poFini(false);
   else if(a==="p3b")poMontre("p3");
   else if(a==="demo"){if(!navigator.onLine){toast("La démo demande du réseau");return}location.href="demo/"}
   else if(a==="copier"){copy(crewLink());toast("Lien copié")}
@@ -104,7 +108,7 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
   /* relue quand le menu se rouvre, l'ancienne liste restant à l'écran pendant ce temps */
   if(PO.membres!==null&&Date.now()-PO.lu>15000)porteLire();
   if(PO.membres===null){porteLire();return'<h3>Qui a accès</h3><p class="hint2">Lecture de la liste…</p>'}
-  if(PO.membres===false)return'<h3>Qui a accès</h3><p class="hint2">Liste illisible sans réseau.</p>'+poBtn("relire","Réessayer","s sm");
+  if(PO.membres===false)return'<h3>Qui a accès</h3><p class="hint2">'+(PO.refusee?"La base refuse la lecture. Les règles Firebase sont-elles à jour ?":"Liste illisible sans réseau.")+'</p>'+poBtn("relire","Réessayer","s sm");
   const vus={},L=PO.membres.filter(m=>!vus[m.a]&&(vus[m.a]=1));
   return'<h3>Qui a accès</h3><p class="hint2">Entrés par ton lien. '+(L.length?"":"Personne pour l'instant.")+'</p><ul class="lst">'+
     L.map(m=>'<li><div class="tx"><b>'+esc(m.n||"Sans prénom")+'</b><span>'+esc(m.a)+'</span></div><button type="button" class="btn s sm" data-po="retirer" data-a-mel="'+esc(m.a)+'">Retirer</button></li>').join("")+'</ul>'+
@@ -113,12 +117,13 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
 let poLit=false;
 async function porteLire(){if(poLit)return;poLit=true;
   try{const[m,b]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
-  catch(e){console.warn("porte",e);if(PO.membres===null)PO.membres=false}
+  catch(e){console.warn("porte",e);if(PO.membres===null){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
   PO.lu=Date.now();poLit=false;if(CT==="skipper")renderCrew()}
 async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
 $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;
   const rate=x=>{console.warn("porte",x);toast("Rien n'a changé : réessaie avec du réseau",5000)},relis=()=>{PO.membres=null;renderCrew()};
-  if(a==="relire")relis();
+  /* « Réessayer » allume aussi la porte, si les règles viennent d'être collées */
+  if(a==="relire"){relis();porteDemarre().catch(x=>console.warn("porte",x))}
   else if(a==="envoyer")shareLink(crewLink(),"Rejoins l'équipage : "+VOYAGE.nom);
   else if(a==="couper"){if(confirm("Couper ce lien ? Il ne fera plus entrer personne. Ceux qui sont déjà entrés restent."))poCouper().catch(rate)}
   else if(a==="remettre")ST.porte.remettre(b.dataset.id).then(relis,rate);

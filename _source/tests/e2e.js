@@ -329,7 +329,19 @@ T('E5353', 'Entrée par le lien (#535) : déjà dans l\'équipage, on se connect
   await po(p, 'google'); await sleep(3500);
   ok(!(await poOuverte(p)), 'reste fermée'); ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo') === 'paul'), 'prénom perdu');
   await porteOuvre(p, { porte: 'off', me: 'paul' }); ok(!(await poOuverte(p)), 'porte off : demande quand même');
-  await porteOuvre(p, { porte: 'off' }); ok(!(await poOuverte(p)), 'porte off : un nouveau téléphone reste enfermé'); return p;
+  return p;
+});
+T('E5355', 'Entrée par le lien (#535) : porte éteinte ou pas posée, la présentation reste (deux pages), « Commencer » entre, sans l\'ancienne en quatre écrans', async () => {
+  const p = await page();
+  for (const porte of [null, 'off']) {
+    await porteOuvre(p, { porte, wait: 4500 });
+    ok(await poOuverte(p) && /Kairos/.test(await txt(p, '#porte')) && !/Se connecter/.test(await txt(p, '#porte')), porte + ' : première page retirée ou demande de Google : ' + await txt(p, '#porte'));
+    ok(!(await vis(p, '#presS')), porte + ' : ancienne présentation');
+    await po(p, 'p2'); ok(/Commencer/.test(await txt(p, '#porte')) && !/Google/.test(await txt(p, '#porte')), porte + ' : deuxième page : ' + await txt(p, '#porte'));
+    await po(p, 'fin'); await sleep(4000);
+    ok(!(await poOuverte(p)) && !(await vis(p, '#presS')), porte + ' : on reste dehors, ou l\'ancienne présentation revient');
+  }
+  return p;
 });
 T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {
   const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
@@ -341,7 +353,12 @@ T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retir
   await shot(p, 'E5354-qui');
   await p.$eval('#crB [data-po="retirer"]', e => e.click()); await sleep(1500);
   const d = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).porte);
-  ok(!d.membres.x && d.bannis['nina@example.com'] && d.code, 'retrait ou coupure : ' + JSON.stringify(d)); return p;
+  ok(!d.membres.x && d.bannis['nina@example.com'] && d.code, 'retrait ou coupure : ' + JSON.stringify(d));
+  /* un refus de la base n'est pas présenté comme une panne de réseau */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.refus = true; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(3000); await skmenu(p); await sleep(1500);
+  ok(/La base refuse la lecture/.test(await txt(p, '#crB')) && !/illisible sans réseau/.test(await txt(p, '#crB')), 'refus mal dit : ' + await txt(p, '#crB'));
+  return p;
 });
 T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans liste, une seule fois ; ensuite « Qui es-tu ? »', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
