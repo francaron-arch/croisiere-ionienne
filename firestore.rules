@@ -240,9 +240,8 @@ service cloud.firestore {
     // seulement (sinon la clé suffit à entrer et un retrait ne fermerait rien) ; en recette il faut aussi être celui de
     // la vraie croisière. Jamais modifiée : on la retire et on la refait.
     match /attendus/{id} {
-      // « resource == null » : une transaction relit la fiche avant de l'écrire
-      allow get: if signed() && ((resource == null && g())
-        || (resource != null && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()))));
+      // une fiche absente ne se lit ni ne s'efface : sinon le refus sur les autres dirait qui est attendu
+      allow get: if signed() && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()));
       allow list: if signed() && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()));
       allow create: if google()
         && request.resource.data.keys().hasOnly(['k', 't', 'a', 'p', 'v', 'n'])
@@ -261,8 +260,7 @@ service cloud.firestore {
         && exists(porteP(request.resource.data.k)) && get(porteP(request.resource.data.k)).data.etat == 'on'
         && !existsAfter(/databases/$(database)/documents/portes/$(request.resource.data.k)/bannis/$(sha(request.resource.data.a)));
       allow update: if false;
-      // retirer quelqu'un entré par le lien efface une fiche qui n'existe pas : le même envoi doit passer
-      allow delete: if signed() && (resource == null || resource.data.p == request.auth.uid);
+      allow delete: if signed() && resource.data.p == request.auth.uid;
     }
     // « Mes croisières » d'un compte, pour les retrouver sur un autre téléphone. Lu et écrit par soi seul.
     match /comptes/{uid}/voyages/{k} {

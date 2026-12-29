@@ -22,9 +22,10 @@ export function porteApi(db,auth,K){
   return{
     /* désigner : une transaction par personne, jamais mise en file (hors ligne c'est un échec, rien n'est enregistré).
        Quelqu'un de retiré qu'on redésigne sort des retirés dans le même envoi. x : {a, n, v: nom de la croisière, t} */
-    async designer(x){const ref=at(await attendu(x.a)),ban=at(P+"/bannis/"+await sha(x.a));
-      await delai(runTransaction(db,async tx=>{const b=await tx.get(ban),f=await tx.get(ref);if(b.exists())tx.delete(ban);
-        if(!f.exists())tx.set(ref,Object.assign({k:K,t:x.t==="w"?"w":"k",a:x.a,p:u().uid,v:String(x.v||"").slice(0,80)},x.n?{n:String(x.n).slice(0,40)}:{}))},{maxAttempts:1}))},
+    async designer(x){const ref=at(await attendu(x.a)),ban=at(P+"/bannis/"+await sha(x.a)),
+        deja=(await this.attendus()).some(d=>d.k===K&&d.a===x.a);
+      await delai(runTransaction(db,async tx=>{const b=await tx.get(ban);if(b.exists())tx.delete(ban);
+        if(!deja)tx.set(ref,Object.assign({k:K,t:x.t==="w"?"w":"k",a:x.a,p:u().uid,v:String(x.v||"").slice(0,80)},x.n?{n:String(x.n).slice(0,40)}:{}))},{maxAttempts:1}))},
     /* mes désignations, toutes croisières : attendusRestants trie */
     async attendus(){const s=await delai(getDocsFromServer(query(collection(db,"attendus"),where("p","==",u().uid))));return s.docs.map(d=>d.data())},
     /* propriétaire du voyage : lu en direct, sans attendre que l'appli connaisse mon rôle. null : illisible */
@@ -59,11 +60,11 @@ export function porteApi(db,auth,K){
       await delai(setDoc(at(P),{etat:"on"}));return true},
     async membres(){const s=await delai(getDocsFromServer(collection(db,P+"/membres")));return s.docs.map(d=>({uid:d.id,...d.data()}))},
     /* retirer : toutes les fiches de cette adresse, et l'adresse bannie, d'un seul envoi */
-    async retirer(adresse){const L=await this.membres(),ban=at(P+"/bannis/"+await sha(adresse)),des=at(await attendu(adresse));
-      const envoi=avec=>{const b=writeBatch(db);L.filter(x=>x.a===adresse).forEach(x=>b.delete(at(P+"/membres/"+x.uid)));
-        if(avec)b.delete(des);b.set(ban,{a:adresse,at:serverTimestamp()});return delai(b.commit())};
-      /* refusé : des règles d'avant ne connaissent pas attendus/. Le retrait, lui, doit passer. */
-      try{await envoi(true)}catch(e){if(!refus(e))throw e;await envoi(false)}},
+    async retirer(adresse){const L=await this.membres(),ban=at(P+"/bannis/"+await sha(adresse));
+      /* la désignation part avec, si elle existe. Refusée à la lecture : des règles d'avant, et le retrait doit passer. */
+      const des=await this.attendus().then(l=>l.some(d=>d.k===K&&d.a===adresse),e=>{if(!refus(e))throw e;return false});
+      const b=writeBatch(db);L.filter(x=>x.a===adresse).forEach(x=>b.delete(at(P+"/membres/"+x.uid)));
+      if(des)b.delete(at(await attendu(adresse)));b.set(ban,{a:adresse,at:serverTimestamp()});await delai(b.commit())},
     async bannis(){const s=await delai(getDocsFromServer(collection(db,P+"/bannis")));return s.docs.map(d=>({id:d.id,...d.data()}))},
     async remettre(id){await delai(deleteDoc(at(P+"/bannis/"+id)))},
     /* couper le lien : un code neuf. Les inscrits restent. */

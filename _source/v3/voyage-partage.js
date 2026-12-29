@@ -107,7 +107,7 @@ async function vyInvitVoit(){if(PI.lit)return;PI.lit=true;PI.msg="";renderCrew()
   catch(e){console.warn("invit",e);PI.msg="Il faut du réseau pour lire cette liste."}
   PI.lit=false;if(CT==="skipper")renderCrew()}
 /* les mêmes, désignés un par un (#551) : on s'arrête au premier échec, ceux déjà faits restent */
-async function vyInvitDesigne(){const c=voyConnus("",PI.liste,[],PI.titres,[]).filter(x=>PI.choix[x.a]);
+async function vyInvitDesigne(){const c=voyConnus("",PI.liste,[],PI.titres,[vyBase().compte()].concat((PO.membres||[]).concat(PO.bannis||[]).map(m=>m.a))).filter(x=>PI.choix[x.a]);
   for(const x of c){if(!await poDesigner(x.a,x.n))return;PI.choix[x.a]=false}}
 $("crewP").addEventListener("click",e=>{if(e.target.closest('[data-inv="voir"]'))vyInvitVoit();else if(e.target.closest('[data-inv="designer"]'))vyInvitDesigne()});
 $("crewP").addEventListener("change",e=>{const a=e.target.dataset&&e.target.dataset.invA;if(a){PI.choix[a]=e.target.checked;renderCrew()}});
@@ -159,9 +159,9 @@ function vyPersonneHtml(a){const P=VYE.pa;if(!P)return"";let h='<h1>Donner un ac
   return h+'<p class="hint2">Seules les personnes désignées peuvent ouvrir. Elle se connecte avec Google, avec cette adresse précise, et ne voit jamais celles des autres.</p>'}
 /* La croisière à venir (#563) : toujours « Équipier ». Seul son propriétaire la voit ici, porte ouverte. Entrée faite, la
    case ne se décoche plus : le retrait d'un inscrit reste dans « Qui a accès ». */
-function vyPaAvenir(P,a){if(!ST||!ST.porte||!ISSK||OWNER!==UID||PO.etat!=="on")return"";
+function vyPaAvenir(P,a){if(!poPeutDesigner())return"";
   if(P.att===undefined){P.att=null;vyPaAvenirLit(P)}
-  if(!P.att)return'<p class="hint2">'+(P.att===false?"La croisière à venir est illisible sans réseau.":"Je lis la croisière à venir…")+'</p>';
+  if(!P.att)return'<p class="hint2">'+(P.att===false?"La croisière à venir est illisible : pas de réseau, ou règles Firebase à mettre à jour.":"Je lis la croisière à venir…")+'</p>';
   const dedans=P.att.m.some(x=>x.a===a),attendu=P.att.d.some(x=>x.a===a&&x.k===(window.RECETTE?"rec_":"")+TK.replace(/^rec_/,""));
   return'<div class="vycase"><label><input type="checkbox" data-pak="'+esc(a)+'"'+(dedans||attendu?" checked":"")+(dedans||P.occupe?" disabled":"")+'><span><b>'+esc(VOYAGE.nom)+'</b><small>À venir · Équipier'+(dedans?" · à bord":attendu?" · attendu, pas encore entré":"")+'</small></span></label>'+
     (attendu&&!dedans?'<a class="btn s sm" href="'+esc(poPrevenir(a))+'">Prévenir</a>':"")+'</div>'}

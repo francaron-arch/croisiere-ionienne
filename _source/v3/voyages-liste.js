@@ -124,7 +124,7 @@ function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)retur
   else if(a==="groupe"){VYE.groupe=+id;vyDessine()}
   else if(a==="relire")vyCharge()
   else if(a==="google")vyGoogle()
-  else if(a==="embarquer")vyEmbarquer(+id)
+  else if(a==="embarquer")vyEmbarquer(id)
   else if(a==="importer"){
     VYE.imp={etat:"choix"};vyVa({vue:"import"})}
   else vyClicVoyage(a,t)}
@@ -134,16 +134,16 @@ async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* 
 
 /* ---------- embarquer, sans lien (#551) ---------- */
 /* les croisières où le skipper m'attend et qui ne sont pas déjà sur ce téléphone */
-const vyAttendus=()=>VYE.etat==="anonyme"?[]:(VYE.att||[]).filter(x=>x.cle!==TK&&x.k!==TK&&!coListe().some(y=>y.k===x.cle||y.k===x.k));
-const vyAttendusHtml=()=>vyAttendus().map((x,i)=>'<div class="vyatt"><p>Tu es attendu à bord</p><b>'+esc(x.v||"Une croisière")+'</b><button class="btn" data-vy="embarquer" data-id="'+i+'">Embarquer</button></div>').join("");
-async function vyEmbarquer(i){const x=vyAttendus()[i],B=vyBase();if(!x||!B||!B.embarquer||VYE.emb)return;
+const vyAttendus=()=>VYE.etat==="anonyme"?[]:(VYE.att||[]).filter(x=>x.cle!==TK&&x.k!==TK&&x.cle!==coPrincipal().k&&!coListe().some(y=>y.k===x.cle||y.k===x.k));
+const vyAttendusHtml=()=>vyAttendus().map(x=>'<div class="vyatt"><p>Tu es attendu à bord</p><b>'+esc(x.v||"Une croisière")+'</b><button class="btn" data-vy="embarquer" data-id="'+esc(x.k)+'">Embarquer</button></div>').join("");
+async function vyEmbarquer(k){const x=vyAttendus().find(y=>y.k===k),B=vyBase();if(!x||!B||!B.embarquer||VYE.emb)return;
   if(!navigator.onLine){toast("Il faut du réseau pour embarquer");return}
   VYE.emb=true;
-  try{const r=await B.embarquer(ISSK&&!(ST&&ST.isGoogle&&ST.isGoogle()));
-    if(r.autre)toast("Ce téléphone est déjà à bord avec "+r.autre+". Change de compte dans l'appli, ou utilise un autre téléphone.",9000);
+  try{const r=await B.embarquer(skReel()&&!(ST&&ST.isGoogle&&ST.isGoogle()));
+    if(r.autre)toast("Ce téléphone est déjà à bord avec "+r.autre+" : embarque avec ce compte-là, ou sur un autre téléphone.",9000);
     else if(r.garde)toast("Ce téléphone est skipper par code : connecte-le d'abord avec Google dans « Mode skipper ».",9000);
     else{LS.set("ion27:i:"+x.cle,null);SS.set("ion27:porte-attente","1");SS.set("ion27:porte-entree","1");
-      vyFermer();rejoindre(x.t==="w"?coEcrit({q:"w",k:x.cle,s:""},vyRec()):"#k="+x.cle)}}
+      rejoindre(x.t==="w"?coEcrit({q:"w",k:x.cle,s:""},vyRec()):"#k="+x.cle)}}
   catch(e){console.warn("embarquer",e);toast("Rien n'a changé : réessaie avec du réseau",5000)}
   VYE.emb=false}
 
@@ -219,7 +219,7 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
   if(VYE.msg)h+='<p class="alr" role="status">'+esc(VYE.msg)+'</p>';
   h+=vyBrHtml("")+vyAttendusHtml();
   /* en haut : le geste du skipper qui donne un accès, sans ouvrir chaque voyage (#563) */
-  if(VYE.etat==="ok"&&L.some(v=>v.mien))h+='<button class="btn skm vydonner" data-vy="personnes">Donner un accès</button>';
+  if((VYE.etat==="ok"||VYE.etat==="vide")&&(L.some(v=>v.mien)||typeof poPeutDesigner==="function"&&poPeutDesigner()))h+='<button class="btn skm vydonner" data-vy="personnes">Donner un accès</button>';
   /* la croisière en cours, toujours en tête ; elle s'ouvre sans réseau */
   if(vue==="liste"||(vue==="annees"&&TK))h+=coListeHtml();else if(vue==="cartes"&&(V.length||L.length))h+=vyToutesHtml(V.concat(L));
   if(VYE.etat==="charge")h+='<p class="hint2" role="status">Je cherche tes voyages passés…</p>';

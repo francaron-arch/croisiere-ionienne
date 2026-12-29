@@ -132,7 +132,8 @@ await denied(inscrire(lou, 'lou-' + K, ''), 'sans code ni désignation');
 await denied(setDoc(att(camille, K, ml), f(camille, K, ml)), 'désignation par un équipier');
 await denied(setDoc(att(sk, K, ml), f(sk, K, ml, { a: 'autre@example.com' })), 'adresse qui ne fait pas le nom de la fiche');
 await denied(setDoc(att(sk, K, ml), f(sk, K, ml, { en: 'plus' })), 'champ en plus');
-assert.equal((await getDoc(att(sk, K, ml))).exists(), false);
+/* une fiche absente ne dit rien : ni lecture ni effacement, donc personne ne sonde qui est attendu */
+await denied(getDoc(att(sk, K, ml)), 'fiche absente lue'); await denied(deleteDoc(att(camille, K, ml)), 'fiche absente effacée');
 await setDoc(sk.d(porte), { etat: 'prepare' });
 await denied(setDoc(att(sk, K, ml), f(sk, K, ml)), 'désignation porte « prepare »');
 await setDoc(sk.d(porte), { etat: 'on' });
@@ -155,8 +156,6 @@ let w = writeBatch(sk.db); w.delete(att(sk, K, ml)); w.delete(sk.d(porte + '/mem
 await denied(lit(lou), 'retirée, elle lit encore'); await denied(inscrire(lou, 'lou-' + K, ''), 'retirée, elle se réinscrit');
 await denied(setDoc(att(sk, K, ml), f(sk, K, ml)), 'désignée en restant retirée');
 w = writeBatch(sk.db); w.delete(ban(sk, ml)); w.set(att(sk, K, ml), f(sk, K, ml)); await w.commit();
-/* effacer une fiche absente dans le même envoi qu'un bannissement : quelqu'un entré par le lien */
-w = writeBatch(sk.db); w.delete(att(sk, K, 'jamais@example.com')); w.set(ban(sk, 'jamais@example.com'), { a: 'x' }); await w.commit();
 /* recette : le propriétaire de la recette seule ne désigne pas */
 { const R2 = K + '-z', faux = await device(); await declarer(K, R2); await google(faux, 'g-faux-' + K);
   const kr = 'rec_' + R2; await setDoc(faux.d('trips/' + kr + '/meta/skkey'), { code: CODE }); await setDoc(faux.d('trips/' + kr + '/skdev/' + faux.uid), { code: CODE });

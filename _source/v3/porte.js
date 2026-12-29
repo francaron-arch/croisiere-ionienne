@@ -79,7 +79,8 @@ async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
   PO.tourne=porteVoit().finally(()=>{PO.tourne=false});return PO.tourne}
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
-    Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);PO.etat=etat;
+    Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);
+  if(etat!=="inconnue"||!PO.etat)PO.etat=etat; /* le réseau coupé ne fait pas oublier une porte connue */
   poMaj(); /* le bouton Google n'attend pas la suite (dix secondes au plus), ni une réponse qui ne vient pas */
   /* page d'ouverture : déjà connecté, ou rien à demander à Google, inutile d'attendre la suite */
   if(etat==="inconnue"||rangee||poLibre()||ST.porte.google())PO.su=true;
@@ -165,6 +166,10 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
     (PO.bannis&&PO.bannis.length?'<h3>Retirés</h3><ul class="lst">'+PO.bannis.map(x=>'<li><div class="tx"><span>'+esc(x.a||"")+'</span></div><button type="button" class="btn s sm" data-po="remettre" data-id="'+esc(x.id)+'">Remettre</button></li>').join("")+'</ul>':'')+
     '<p>'+poBtn("envoyer","Envoyer le lien")+' '+poBtn("couper","Couper ce lien","s")+'</p>'+poSansLienBloc()+vyInvitBloc()}
 /* ---------- désigner sans lien (#551) : la personne se connecte avec Google et embarque depuis « Mes voyages » ---------- */
+/* désigner n'a de sens que porte ouverte, et pour le seul propriétaire */
+function poPeutDesigner(){return!!(ST&&ST.porte&&ISSK&&OWNER===UID&&PO.etat==="on")}
+/* désigner n'a de sens que porte ouverte, et pour le seul propriétaire */
+function poPeutDesigner(){return!!(ST&&ST.porte&&ISSK&&OWNER===UID&&PO.etat==="on")}
 function poSansLienBloc(){if(PO.etat!=="on")return""; /* porte ouverte à tous : un retrait ne fermerait rien */
   const L=attendusRestants(PO.att,(window.RECETTE?"rec_":"")+TK.replace(/^rec_/,""),PO.membres,PO.bannis);
   return'<h3>Sans lien</h3><p class="hint2">Donne son adresse Google : la personne se connecte et trouve la croisière.</p>'+
@@ -172,14 +177,18 @@ function poSansLienBloc(){if(PO.etat!=="on")return""; /* porte ouverte à tous :
     (L.length?'<ul class="lst">'+L.map(x=>'<li><div class="tx"><b>'+esc(x.n||x.a)+'</b><span>'+(x.n?esc(x.a)+" · ":"")+'Attendu, pas encore entré</span></div><a class="btn s sm" href="'+esc(poPrevenir(x.a))+'">Prévenir</a><button type="button" class="btn s sm" data-po="oublier" data-a-mel="'+esc(x.a)+'">Retirer</button></li>').join("")+'</ul>':"")+
     '<form class="addf" id="attF"><input name="m" type="email" autocomplete="off" placeholder="adresse@gmail.com" aria-label="Adresse Google" required><input name="n" maxlength="40" placeholder="Prénom (facultatif)" aria-label="Prénom"><button class="btn">Désigner</button></form>'}
 /* le message à envoyer : l'adresse de l'appli et le compte attendu, sans nom de croisière */
-const poPrevenir=a=>voyMailto([a],"Tu es attendu à bord","Ouvre "+location.origin+location.pathname+" et connecte-toi avec Google ("+a+"). Touche ensuite « Revoir un ancien voyage » : la croisière t'attend en tête de la liste.");
+const poPrevenir=a=>voyMailto([a],"Tu es attendu à bord","Ouvre "+location.origin+location.pathname+" et va dans « Passés » (à la toute première ouverture : « Déjà inscrit ? Se connecter », puis « Revoir un ancien voyage »). Connecte-toi avec Google, avec "+a+" : la croisière t'attend en tête, avec « Embarquer ».");
 let poEnvoi=false;
 async function poDesigner(a,n){const m=voyAdresse(a).a;if(!m){toast("Cette adresse n'a pas la bonne forme : rien n'est enregistré",5000);return false}
   if(!navigator.onLine){toast("Il faut du réseau : rien n'est enregistré",5000);return false}
-  if((PO.bannis||[]).some(x=>x.a===m)&&!confirm("Tu avais retiré "+m+". La désigner de nouveau ?"))return false;
   if(poEnvoi)return false;poEnvoi=true;let ok=false;
-  try{await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:CO?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
-  catch(e){console.warn("désigner",e);toast(e&&e.code==="permission-denied"?"La base refuse : rien n'est enregistré. Les règles Firebase sont-elles à jour ?":"Rien n'est enregistré : réessaie avec du réseau",6000)}
+  try{
+    /* les retirés et les inscrits sont relus ici : « Donner un accès » n'a pas forcément ouvert le menu du skipper */
+    const[mm,bb]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);
+    if(porteFiches(mm).some(x=>x.a===m)){toast(m+" est déjà à bord.",5000);poEnvoi=false;return true}
+    if(porteFiches(bb).some(x=>x.a===m)&&!confirm("Tu avais retiré "+m+". La désigner de nouveau ?")){poEnvoi=false;return false}
+    await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:CO?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
+  catch(e){console.warn("désigner",e);toast(e&&e.code==="permission-denied"?"La base refuse : rien n'est enregistré (croisière en historique, ou règles Firebase à mettre à jour).":e&&e.code==="timeout"?"Pas de réponse : on ne sait pas si c'est passé. Rouvre « Qui a accès » avec du réseau.":"Rien n'est enregistré : réessaie avec du réseau",7000)}
   poEnvoi=false;return ok}
 $("crewP").addEventListener("submit",e=>{if(e.target.id!=="attF")return;e.preventDefault();poDesigner(e.target.elements.m.value,e.target.elements.n.value)});
 let poLit=false;
