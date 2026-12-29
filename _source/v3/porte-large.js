@@ -36,7 +36,8 @@ function poLarge(D){D.insertAdjacentHTML("afterbegin",'<div class="polarge" aria
    parts de l'écran, hors des colonnes de texte : [x, y, diamètre] pour le soleil, [x, largeur] pour le bateau. */
 function poLargeDessine(D,p,ici){
   D.dataset.ici=ME?3:ici;
-  if(!poLargeIci())return;
+  /* tablette tournée debout, clavier ouvert : les tailles posées en grand ne doivent pas rester */
+  if(!poLargeIci()){const b=D.querySelector(".pobateau");b.style.width=b.style.height="";return}
   const L=D.clientWidth,H=D.clientHeight,i=Math.min(2,Math.floor(p)),t=p-i,mix=(a,b)=>a+(b-a)*t,calme=poCalme();
   D.querySelectorAll(".pociel").forEach((c,k)=>{c.style.opacity=Math.max(0,Math.min(1,p-k+1))});
   D.querySelectorAll(".poiles").forEach(v=>{v.style.transform="translateX("+-(p*v.dataset.v)+"px)"});
@@ -51,6 +52,6 @@ function poLargeDessine(D,p,ici){
   if(mot){const r=mot.getBoundingClientRect();o0={x:r.left-A.left+r.width/2+(calme?ici:p*1.55)*L,y:r.top-A.top+r.height*.6,r:parseFloat(getComputedStyle(mot.parentNode).fontSize)*.52}}
   const S=[[o0.x,o0.y,o0.r],[L*.62,H*.095,72],[L*.66,H*.12,96],[L*.74,H*.66,Math.min(230,L*.18)]],a=S[i],b=S[i+1],d=mix(a[2],b[2]),x=mix(a[0],b[0]),y=mix(a[1],b[1]);
   s.style.width=s.style.height=d+"px";s.style.transform="translate("+(x-d/2)+"px,"+(y-d/2)+"px)";s.style.zIndex=p>2.3?0:2; /* au soir, il passe derrière la mer */
-  const B=[[L*.76,L*.15],[L*.65,L*.09],[L*.5,L*.09],PO.sansLien?[L*.16,L*.15]:[L*.56,L*.27]] /* sans lien, les trois chemins sont à droite */,ba=D.querySelector(".pobateau"),w=mix(B[i][1],B[i+1][1]);
+  const B=[[L*.76,L*.15],[L*.65,L*.09],[L*.5,L*.09],PO.sansLien?[L*.27,L*.09]:[L*.56,L*.27]] /* sans lien, les trois chemins sont à droite */,ba=D.querySelector(".pobateau"),w=mix(B[i][1],B[i+1][1]);
   ba.style.width=w+"px";ba.style.height=w*370/372+"px";ba.style.transform="translateX("+mix(B[i][0],B[i+1][0])+"px) rotate("+Math.sin(p*Math.PI*3)*4+"deg)";
   const r=D.querySelector(".poreflet");r.style.transform="translateX("+(x-90)+"px)"}

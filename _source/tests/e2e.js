@@ -442,6 +442,20 @@ T('E5451', 'Intro sur grand écran (#545) : l\'appli dans un cadre à côté du 
     await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' }); await p.$eval('#ouv .btn', e => e.click()).catch(() => {});
     ok(await p.$eval('#porte .pocadre', e => getComputedStyle(e).display === 'none'), width + 'x' + height + ' : le grand décor s\'affiche');
   }
+  /* petit écran d'ordinateur : aucun texte sous le bouton (pages 2 et 3) ni le soleil devant le mot */
+  for (const [width, height] of [[1000, 600], [1280, 640]]) {
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' });
+    ok(await p.evaluate(() => [...document.querySelectorAll('#ouv .pocles span, #ouv .posens')].every(e => { const r = e.getBoundingClientRect(); return !r.width || e.closest('#ouv').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })
+      && getComputedStyle(document.querySelector('#ouv .pomot')).zIndex === '3'), width + ' : mot couvert');
+    await p.$eval('#ouv .btn', e => e.click()); await sleep(300);
+    for (const n of [2, 3]) { await po(p, 'suite'); await sleep(900);
+      const m = await p.evaluate(() => ({ texte: Math.max(...[...document.querySelectorAll('#porte .popage.ici li span, #porte .popage.ici .ponote')].map(e => e.getBoundingClientRect().bottom)), bouton: document.querySelector('#porte > .pob .btn').getBoundingClientRect().top }));
+      ok(m.texte <= m.bouton, width + 'x' + height + ' page ' + n + ' : texte sous le bouton ' + JSON.stringify(m)); }
+  }
+  /* tournée debout au milieu de l'intro : le bateau reprend sa taille */
+  await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' }); await p.$eval('#ouv .btn', e => e.click()); await sleep(300); await po(p, 'suite'); await sleep(900);
+  await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(600);
+  ok(await p.$eval('#porte .pobateau', b => !b.style.width && b.getBoundingClientRect().width < 110), 'bateau géant après rotation');
   return p;
 });
 T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hors ligne ; « Urgences » ; une fois par lancement', async () => {

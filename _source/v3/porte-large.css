@@ -21,18 +21,20 @@
   html #porte .pobateau,html #ouv .pobateau{bottom:calc(var(--mer) - 4px);z-index:2}
 
   /* la première page et la page d'ouverture : le mot en grand, au centre */
-  html #porte .pocles,html #ouv .pocles{grid-template-columns:repeat(6,112px);font-size:104px}
+  html #porte .pocles,html #ouv .pocles{grid-template-columns:repeat(6,min(112px,13vh));font-size:min(104px,12vh)}
+  /* le mot et ses deux sens restent devant le soleil et les îles de la page d'ouverture */
+  html #ouv .pomot,html #ouv .posens{position:relative;z-index:3}
   html #porte .pomot,html #ouv .pomot{margin-top:2vh}
-  html #porte .posens,html #ouv .posens{font-size:34px;line-height:1.4;text-shadow:0 2px 12px #04202f99}
+  html #porte .posens,html #ouv .posens{font-size:min(34px,4.4vh);line-height:1.4;text-shadow:0 2px 12px #04202f99}
   html #porte.intro .popage[data-p="1"] .posens span,html #ouv .posens span{color:#d9f6ff}
 
   /* pages 2 et 3 : le texte à gauche, sans cartes ni icônes ; l'appli à droite */
-  html #porte .popage[data-p="2"],html #porte .popage[data-p="3"]{padding:96px 0 0 56px;width:40%;right:auto;z-index:1;overflow:visible}
-  html #porte.intro .popage h2{font-size:clamp(40px,4.4vw,60px);line-height:1.08;margin-bottom:22px}
-  html #porte.intro .popage ul{gap:clamp(8px,1.8vh,18px)}
-  html #porte.intro .popage li{background:none;padding:0;font-size:clamp(18px,2vw,26px)}
-  html #porte.intro .popage li i{display:none}html #porte.intro .popage li span{font-size:clamp(15px,1.5vw,19px);color:#e3f3f8}
-  html #porte.intro .popage .ponote{font-size:19px;color:#fff;margin-top:22px}
+  html #porte .popage[data-p="2"],html #porte .popage[data-p="3"]{padding:max(72px,11vh) 0 0 56px;width:40%;right:auto;z-index:1;overflow:visible}
+  html #porte.intro .popage h2{font-size:clamp(30px,min(4.4vw,6.4vh),60px);line-height:1.08;margin-bottom:min(22px,2.4vh)}
+  html #porte.intro .popage ul{gap:min(18px,1.5vh)}
+  html #porte.intro .popage li{background:none;padding:0;font-size:clamp(16px,min(2vw,3vh),26px);line-height:1.25}
+  html #porte.intro .popage li i{display:none}html #porte.intro .popage li span{font-size:clamp(13px,min(1.5vw,2.3vh),19px);color:#e3f3f8}
+  html #porte.intro .popage .ponote{font-size:clamp(15px,2.4vh,19px);color:#fff;margin-top:min(22px,2vh);text-shadow:0 1px 8px #04202f}
   html #porte .popiste{z-index:4}
   html #porte.intro>.pob{left:56px;right:auto;width:360px;bottom:24px}
   html #porte.intro>.pob .btn{min-height:60px;font-size:20px}html #porte.intro>.pob .btn.lnk{min-height:40px;font-size:17px;color:#fff}
@@ -40,7 +42,7 @@
   html #porte.intro[data-ici="3"]>.pob{left:auto;right:48px}
 
   /* dernière page : avec un lien, le texte à gauche et le bateau qui arrive ; sans lien, les trois chemins à droite */
-  html #porte .popage[data-p="4"]{padding:96px 48px 120px 56px}
+  html #porte .popage[data-p="4"]{padding:96px 48px 150px 56px}
   html #porte .popage[data-p="4"]>*{max-width:520px}
   html #porte.intro .popage[data-p="4"] .ponote{font-size:21px;color:#fff}html #porte.intro .popage[data-p="4"] .popetit{font-size:17px;color:#e3f3f8}
   html #porte .popage[data-p="4"]:has(.pochoix){padding-left:46%}
@@ -49,6 +51,9 @@
   html #porte .popage[data-p="4"]:has(.pochoix)>h2{top:96px}
   html #porte.intro .popage[data-p="4"]:has(.pochoix)>h2{font-size:clamp(34px,3.4vw,50px)}
   html #porte .popage[data-p="4"]:has(.pochoix)>h2~.ponote:not(.pochoix~.ponote){top:340px}
+  /* un message au-dessus de la question (lien refusé) : chacun sa ligne */
+  html #porte .popage[data-p="4"]:has(.pochoix)>.ponote[role=status]{top:290px}
+  html #porte .popage[data-p="4"]:has(.pochoix)>.ponote[role=status]+.ponote{top:390px}
   html #porte .popage[data-p="4"] .pochoix{padding:20px 24px;border:0;background:#fffffff2;color:#0c2f47;margin-bottom:16px;border-radius:24px}
   html #porte .popage[data-p="4"] .pochoix b{font-size:23px}html #porte .popage[data-p="4"] .pochoix small{font-size:17px;color:#4f6778}
 
@@ -70,7 +75,7 @@
 
   /* page d'ouverture : l'aube, tout en CSS */
   html #ouv{background:linear-gradient(#0a2a45,#1d5f86 46%,#f6a36b 72%)}
-  html #ouv::before{content:"";position:absolute;left:81vw;bottom:calc(var(--mer) + 20px);width:240px;height:240px;margin-left:-120px;border-radius:50%;background:#ff6a3d;box-shadow:0 0 0 40px #ffb38a33}
+  html #ouv::before{content:"";position:absolute;left:86vw;bottom:calc(var(--mer) + 20px);width:min(240px,28vh);height:min(240px,28vh);margin-left:max(-120px,-14vh);border-radius:50%;background:#ff6a3d;box-shadow:0 0 0 40px #ffb38a33}
   html #ouv::after{content:"";right:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1300 120' preserveAspectRatio='none'%3E%3Cpath fill='%23355a6e' d='M0 120Q90 10 180 70T360 120ZM780 120Q880 0 990 62T1140 50T1300 120Z'/%3E%3Cpath fill='%231d3f4f' d='M0 120Q70 48 150 88T300 120ZM1040 120Q1110 60 1190 90T1300 120Z'/%3E%3C/svg%3E") 0 0/100% 100%}
   html #ouv .pobateau{width:14vw;height:13.9vw;transform:translateX(74vw)}
   html #ouv .pob{left:calc(50% - 180px);right:auto;width:360px;bottom:36px}html #ouv .pob .btn{min-height:60px;font-size:20px}

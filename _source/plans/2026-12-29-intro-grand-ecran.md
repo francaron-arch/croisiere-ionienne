@@ -17,3 +17,4 @@ Sur tablette couchée et ordinateur, l'intro cesse d'être le téléphone étir�
 - E5451 ; E5351, E5355, E5461 à E5481 inchangés.
 
 ## Bilan (après le push)
+Relectures testeur et securite : bateau géant après rotation, mot couvert et textes sous le bouton sur petit écran, message de lien superposé ; corrigés, essais ajoutés à E5451. Non essayé : Safari, vraie tablette.
