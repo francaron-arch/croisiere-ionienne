@@ -1,10 +1,10 @@
 # Produit
 
-État au 28/12/2026. En service chez l'équipage : v3.3.10.
+État au 29/12/2026. En service chez l'équipage : v3.5.5.
 
 ## En une phrase
 
-Une appli de poche pour un équipage d'amis : avoir envie avant le départ, préparer ensemble, et garder l'essentiel sous la main à bord, sans réseau.
+**Kairos**, une appli de poche pour un équipage d'amis : avoir envie avant le départ, préparer ensemble, et garder l'essentiel sous la main à bord, sans réseau.
 
 ## Pour qui
 
@@ -75,12 +75,19 @@ Depuis les versions 3.2.0 à 3.3.1 :
 
 Depuis les versions 3.3.5 à 3.3.10 : des correctifs seulement. La feuille de route donne la date à laquelle le programme a été reçu, la carte se touche mieux sur très petit écran, et un lien saisi qui ne peut pas être gardé est signalé.
 
+Depuis les versions 3.4.0 à 3.5.5 :
+
+- le nom **Kairos**, une nouvelle icône et une page d'ouverture à chaque lancement ;
+- on **entre avec le lien puis un compte Google** ; le skipper voit « Qui a accès » et peut retirer une personne ;
+- un voyage passé se **demande au skipper**, et le partage propose les anciens équipiers ;
+- un **accueil en sommaire**, la barre « À venir · Passés · Mon profil », plus d'onglets, et un menu à gauche sur tablette couchée et ordinateur.
+
 ## Ce qui est dehors
 
 - **La navigation** : la carte, les trajets et les distances sont indicatifs. Ils ne remplacent ni la carte marine ni le skipper.
 - **La caisse de bord et les courses** : retirées en 1.24, d'autres applis le font mieux.
 - **Les notifications** sur le téléphone : il faut ouvrir l'appli.
-- **Les comptes et mots de passe** pour l'équipage : un lien suffit.
+- **Les mots de passe à créer** : on se sert de son compte Google.
 - **Les passeports, cartes bancaires, mots de passe** : à ne jamais saisir, tout l'équipage lit les listes.
 - **Changer les dates d'un second voyage créé, ou le supprimer** : pas encore. Il n'a pas non plus de carte détaillée hors de la zone de l'Ionienne.
 
@@ -90,7 +97,7 @@ Depuis les versions 3.3.5 à 3.3.10 : des correctifs seulement. La feuille de ro
 |---|---|---|
 | Une page web installable, sans magasin d'applis | un lien suffit, les mises à jour arrivent seules | pas de notifications |
 | Hors ligne d'abord | en mer le réseau manque | les autres voient les ajouts au retour du réseau |
-| Un lien comme clé | rien à créer pour l'équipage | le lien d'invitation ne se publie pas |
+| Un lien et un compte Google pour entrer (3.4) | on sait qui monte à bord et on peut retirer quelqu'un | il faut un compte Google et du réseau la première fois |
 | Le skipper décide, l'équipage propose | les votes conseillent, rien ne change seul | le programme n'est modifiable que par lui |
 | Photos réelles et créditées | on montre les vrais lieux | jamais d'image fabriquée par IA |
 | Tout en français, ton de skipper | l'équipage est francophone | pas d'autre langue |

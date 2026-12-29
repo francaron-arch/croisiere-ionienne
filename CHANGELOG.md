@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.3.10
+Dans la vraie appli : 3.5.5
 
 ## 3.5.5 · 29/12
 - Plus d'onglets ni de rangées de boutons dans le voyage : on choisit une rubrique dans le sommaire, puis une page dans sa liste, et le retour dit où il mène.
