@@ -139,10 +139,7 @@ const DOC_STR=["cat","who","t","when","ref","tel","url","note"];
 /* notes d'une escale (#144) : un document par personne et par escale. L'identifiant doit être exactement
    <équipier>_<escale>, sinon quelqu'un pourrait avoir deux notes, ou signer pour un autre par erreur. */
 function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===n.by+"_"+n.s).map(n=>({id:n.id,s:n.s,by:n.by,t:txtOf(n.t).trim().slice(0,400),at:numOf(n.at)})).filter(n=>n.t)}
-/* ---------- accueil : l'invitation, ce qu'il reste à faire, ce qui est nouveau (#143, #280) ----------
-   Les vols ne sont plus sur l'accueil (#280) : ils se notent dans Résas & infos. sac : [cochés, total]. */
-function aFaire({me,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
-  return[n&&{k:"votes",t:"🗳 "+n+(n>1?" votes":" vote")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Sac "+sac[0]+"/"+sac[1]}].filter(Boolean)}
+/* ---------- accueil : l'invitation, les rubriques, ce qui est nouveau (#143, #280, #538) ---------- */
 /* Les rubriques nommées de l'accueil (#538), dans l'ordre : avant le départ, sans météo ni carnet ; à bord, sans le sac.
    « r » : la rubrique ouverte au toucher. Un visiteur ne voit que ce qu'il avait déjà (ni équipage, ni idées, ni jeux). */
 function rubriques({phase,vis,qui,sac,votes,equipage,nouv,quiz}){

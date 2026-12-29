@@ -55,7 +55,7 @@ APRES_CREW.push(renderLien);renderLien();
 if(SS.get("ion27:lienfaux")==="garde"){SS.set("ion27:lienfaux",null);setTimeout(()=>toast("Ce lien ne mène à aucun voyage : il a sans doute été coupé. Tu gardes ton voyage.",9000),600)}
 
 /* ---------- accueil : invitation, à faire et nouveautés ----------
-   Les calculs sont dans core.js (accInvite, aFaire, nouveautes). Les éléments déjà vus sont gardés sur le
+   Les calculs sont dans core.js (accInvite, rubriques, nouveautes). Les éléments déjà vus sont gardés sur le
    téléphone par identifiant (ion27:vu:<clé>), pas par date : un ajout parti hors ligne arrive avec une
    vieille date et serait manqué. Rien pour le visiteur ni sans prénom, ni avant d'avoir tout reçu. */
 const vuKey=()=>"ion27:vu:"+TK;

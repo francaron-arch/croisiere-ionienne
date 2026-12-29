@@ -57,8 +57,10 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
 const on=id=>!!$(id)&&$(id).classList.contains("on");
 /* de la plus haute à la plus basse : ouverte ?, comment la fermer (false : la personne a refusé) */
 const shown=id=>!!$(id)&&$(id).style.display!=="none";
-/* photo en grand : « Mes voyages » la remonte au-dessus de ses écrans (voyages-liste.js) */
+/* photo en grand */
 const VZCOUCHE=[()=>!!VZ,()=>vzClose()];
+/* dernière des petites fenêtres : « Mes voyages » range ses écrans juste en dessous (voyages-liste.js) */
+const FONDCOUCHE=[()=>on("fondM"),()=>$("fondM").classList.remove("on")];
 const LAYERS=[
   /* les journaux (technique, versions) couvrent tout */
   [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
@@ -71,7 +73,7 @@ const LAYERS=[
   [()=>on("nvM"),()=>$("nvM").classList.remove("on")],
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
   [()=>on("plusM"),()=>plusFerme()],
-  [()=>on("fondM"),()=>$("fondM").classList.remove("on")],
+  FONDCOUCHE,
   /* première ouverture (#514) : comptée comme ouverte, mais « retour » ne la ferme pas avant la dernière page */
   [()=>on("whoM"),()=>{if(presBloque())return;$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],

@@ -241,10 +241,10 @@ function vyEntree(){if($("goVoy"))return;
   $("goB").insertAdjacentElement("afterend",b)}
 function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   const lien=voyLienId(location.hash);
-  /* « retour » d'Android : un cran par écran ouvert, au-dessus de tout le reste */
-  for(let k=1;k<=8;k++)LAYERS.unshift([()=>vyProf()>=k,()=>vyRetour()]);
-  /* la photo du bateau en grand s'ouvre par-dessus « Mes voyages » : « retour » la ferme d'abord */
-  LAYERS.splice(LAYERS.indexOf(VZCOUCHE),1);LAYERS.unshift(VZCOUCHE);
+  /* « retour » d'Android : un cran par écran ouvert, au-dessus de l'appli mais sous les photos, journaux et petites
+     fenêtres, qui s'ouvrent par-dessus « Mes voyages » (« Mon profil » de la barre, « Une remarque », #538) */
+  const ecrans=[];for(let k=1;k<=8;k++)ecrans.unshift([()=>vyProf()>=k,()=>vyRetour()]);
+  LAYERS.splice(LAYERS.indexOf(FONDCOUCHE)+1,0,...ecrans);
   /* Échap : comme « retour » */
   addEventListener("keydown",e=>{if(e.key!=="Escape"||!vyProf())return;e.preventDefault();e.stopImmediatePropagation();history.back()},true);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)vyReveil()});addEventListener("online",async()=>{vyReveil();

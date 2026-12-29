@@ -38,7 +38,6 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <button class="ib txt" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg><span>Accueil</span></button>
     <span class="sp"></span>
     <nav id="pills" role="tablist" aria-label="Choisir un jour"></nav>
-    <button class="ib txt" id="vueB"></button>
     <button class="ib txt" id="crewB" aria-label="Espace équipage"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span></button>
     <button class="ib txt" id="infoB" aria-label="Infos et sécurité"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Infos</span></button>
   </header>
@@ -53,7 +52,6 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <div class="mctl">
       <button id="zIn" class="mb" aria-label="Zoomer">+<small>Zoom</small></button>
       <button id="zOut" class="mb" aria-label="Dézoomer">−<small>Dézoom</small></button>
-      <button id="cnB2" class="mb" aria-label="Carnet de bord" title="Carnet de bord" hidden>📖<small>Carnet</small></button>
       <button id="gpsB" class="mb" aria-label="Voir ma position" aria-pressed="false" title="Ma position">📍<small>Ma position</small></button>
       <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée" class="mb">💡<small>Idée</small></button>
       <button id="zFit" class="mb" aria-label="Recentrer : tout voir"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><small>Tout voir</small></button>
@@ -85,7 +83,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <!-- barre du bas (#538) : « À venir · Passés · Mon profil », la même sur tous les écrans -->
 <nav id="accB" aria-label="Menu"><button id="goAcc"><i>⛵</i><span>À venir</span><b class="dot" id="accDot"></b></button><button id="goVoyB" hidden><i>🕰️</i><span>Passés</span></button><button id="goPlus" aria-haspopup="dialog"><i>👤</i><span>Mon profil</span></button></nav>
 <!-- dans le voyage (#538) : les rubriques en onglets, en haut -->
-<nav id="voyT" aria-label="Voyage"><button id="goProg">Programme</button><button id="goCrew">Équipage<b class="dot" id="crewDot"></b></button><button id="goInfo" aria-label="Infos et sécurité">Infos</button></nav>
+<nav id="voyT" aria-label="Voyage"><button id="goProg">Programme</button><button id="goCrew">Équipage<b class="dot" id="crewDot"></b></button><button id="goInfo" aria-label="Infos et sécurité">Infos</button><button type="button" id="cnB2" class="vic" aria-label="Carnet de bord" title="Carnet de bord" hidden>📖</button><button type="button" id="vueB" class="vic"></button></nav>
 
 <!-- présent dès le départ : un lecteur d'écran n'annonce que ce qui change dans une zone déjà là (#150) -->
 <div class="toast" id="toast" role="status"></div>

@@ -11,8 +11,9 @@ document.documentElement.classList.toggle("avant",!!TK&&!VIS&&(PHASE()==="prep"|
 /* ---------- « Mon profil » ---------- */
 const plusFerme=()=>$("plusM").classList.remove("on");
 /* « Mes réglages » (#235) : ce qui ne vaut que pour ce téléphone, au même endroit ; rien pour un visiteur */
-function regDessine(){const nom=TK&&!VIS&&ME&&DATA.crew.some(m=>m.id===ME),aff=affBlock();
-  $("regS").innerHTML=(nom?'<div class="regq"><span>Tu es <b>'+esc(mName(ME))+'</b></span><button type="button" class="btn s sm" data-reg="who">Changer</button></div>':'')+aff}
+function regDessine(){const nom=TK&&!VIS&&ME&&DATA.crew.some(m=>m.id===ME),aff=affBlock(),
+    gg=TK&&!VIS&&ST&&ST.isGoogle&&ST.isGoogle()?ST.email():""; /* compte Google : lu à l'écran seulement, jamais gardé */
+  $("regS").innerHTML=(nom?'<div class="regq"><span>Tu es <b>'+esc(mName(ME))+'</b></span><button type="button" class="btn s sm" data-reg="who">Changer</button></div>':'')+(gg?'<div class="regq"><span>Compte Google <b>'+esc(gg)+'</b></span></div>':'')+aff}
 function plusOuvre(){$("plusSk").hidden=!(ISSK&&!VIS&&!window.DEMO);$("cnB2").blur();updInst();regDessine();$("plusM").classList.add("on");setTimeout(()=>$("plusX").focus({preventScroll:true}),60)}
 $("goPlus").onclick=plusOuvre;
 /* le fond ferme ; un choix ferme aussi, avant que son propre geste (déjà branché sur le bouton) n'agisse */

@@ -4,6 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.5.0 · 29/12
+- Nouvel accueil en sommaire : les rubriques du voyage d'un coup d'œil, différentes avant et pendant la croisière.
+- En bas, partout : « À venir », « Passés » et « Mon profil » (ton prénom, l'affichage, l'installation, les remarques, le menu skipper).
+- Dans le voyage, « Programme », « Équipage » et « Infos » passent en onglets en haut de l'écran.
+- « Jeu » s'appelle « Jeux » partout.
+
 ## 3.4.1 · 29/12
 - Au premier démarrage, les nouvelles pages restent à l'écran : elles ne disparaissent plus au profit de l'ancienne présentation.
 - En recette, entrer par le lien d'un voyage d'essai ouvre bien ce voyage sur l'accueil.

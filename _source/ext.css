@@ -870,7 +870,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #duoH button[hidden]{display:none}
 #duoH button+button{border-left:1px solid rgba(255,255,255,.3);padding-left:14px}
 #accB .dot{display:none}#accB #accDot.wait{display:block;left:calc(50% + 10px);background:#f2a03d}
-@media(max-height:760px){#todoH .pas button{min-height:44px}#todoH .pas b{font-size:15.5px}#todoH .pas small{font-size:10.5px}
+@media(max-height:760px){#todoH .pas button{min-height:46px}#todoH .pas b{font-size:15.5px}#todoH .pas small{font-size:10.5px}
   #marque{font-size:22px}#marque img{width:26px;height:26px}#splash .spc h1{font-size:22px;max-width:none;margin-bottom:4px}.lie #splash .kick{margin-bottom:4px}}
 /* les onglets du voyage : bas, pour laisser la place à la carte */
 :root{--tabH:0px}
@@ -887,8 +887,27 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .dansV.isRec .itabs{padding-top:26px}
 .dansV .px button{margin-top:8px}
 .dansV #infoP .px{top:var(--tabH)}.dansV #infoP .px button{margin-top:6px}
-.dansV #top{padding-top:8px}
 body:has(#placeB.on,#coA,#hiA) #voyT,html.aporte #voyT{display:none}
 body:has(#placeB.on,#coA,#hiA){--tabH:0px}
 /* le compte à rebours passe sous la marque */
-#splash .sptop{top:40px;justify-content:flex-end}
+.isVis #instB{display:none}
+/* le compte à rebours tient sur la ligne de la marque, avant « Urgences » */
+#splash .sptop{top:0;justify-content:flex-start;padding-left:146px}
+@media(max-width:360px){#splash .sptop{padding-left:122px}#splash .sptop>span{padding:5px 8px;font-size:12px}}
+/* sous une annonce pas encore lue : le titre s'efface et elle défile, pour garder le bouton principal à l'écran */
+@media(max-height:900px){#splash .spc:has(.newsb)>h1{display:none}}
+@media(max-height:900px) and (orientation:portrait){.spc:has(.newsb) .newsb p{max-height:7.2em;overflow-y:auto}}
+@media(max-height:600px){.spc:has(.newsb) :is(#newsS~.kick,.sfig){display:none}}
+@media(orientation:landscape) and (max-height:500px){.spc:has(.newsb) :is(#todoH,#duoH){display:none}}
+/* « Liste » et le carnet tiennent au bout des onglets : l'ancien rang du haut ne prend plus de place à la carte */
+#voyT .vic{flex:none;padding:0 8px;border:1px solid rgba(255,255,255,.35);white-space:nowrap}#voyT #cnB2{width:38px;padding:0}
+/* liste et carnet : sur « Programme » seulement ; leur place reste, les onglets ne bougent pas */
+#voyT:not(:has(#goProg.on)) .vic{visibility:hidden}
+@media(max-width:899px){.dansV #top{padding:0;border:0;min-height:0;box-shadow:none}}
+@media(max-width:360px){#voyT{gap:2px;padding-inline:4px}#voyT button{font-size:12px;padding-inline:0}#voyT .vic{padding:0 5px}#voyT #cnB2{width:32px}#voyT .dot{right:2px;top:3px}}
+/* écrans bas, ou sous une annonce : le sommaire passe sur trois colonnes, sans les sous-titres, pour garder le bouton à l'écran */
+@media(max-height:600px){#todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}#todoH .pas b{font-size:14px}#todoH .pas small{display:none}#todoH .pas button{grid-template-columns:22px minmax(0,1fr)}#todoH .pas i{font-size:16px}}
+.spc:has(.newsb) #todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}.spc:has(.newsb) #todoH .pas b{font-size:14px}.spc:has(.newsb) #todoH .pas small{display:none}
+.spc:has(.newsb) #todoH .pas button{grid-template-columns:22px minmax(0,1fr);min-height:44px}
+/* téléphone couché : quatre colonnes, sans le titre */
+@media(orientation:landscape) and (max-height:500px){#todoH{max-width:none;margin:2px 0}#todoH .pas{grid-template-columns:repeat(4,minmax(0,1fr))}#splash .spc>h1{display:none}#duoH{margin-bottom:4px}}
