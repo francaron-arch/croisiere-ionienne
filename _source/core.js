@@ -1118,7 +1118,7 @@ globalThis.grouperJournal=grouperJournal;
    (écran des textes du voyage) : null, rien ne change. Les blocs sont à plat et les textes reçus échappés :
    couper aux <h3> est sûr. */
 const SK_RUBS=[["annonce","📣","Annonce à l'équipage"],["acces","👥","Accès"],["carnet","📖","Carnet"],["voyage","🗺️","Le voyage"],["sert","📊","Ce qui sert"],["compte","👤","Mon compte"]];
-const SK_BLOCS=[["Annonce à l","annonce","annonce"],["Qui a accès","acces","equipage","L'équipage"],["Inviter","acces","equipage","L'équipage"],["Proches","acces","proches","Les proches, lecture seule"],
+const SK_BLOCS=[["Annonce à l","annonce","annonce"],["Qui a accès","acces","equipage","L'équipage"],["Retirés","acces","equipage","L'équipage"],["Sans lien","acces","equipage","L'équipage"],["Déjà dans tes","acces","equipage","L'équipage"],["Inviter","acces","equipage","L'équipage"],["Proches","acces","proches","Les proches, lecture seule"],
   ["Lien visiteur","acces","visiteur","Lien visiteur"],["Ancien lien","acces","visiteur","Ancien lien visiteur"],["Carnet","carnet","carnet"],["Le voyage","voyage","textes","Textes et photos"],
   ["Historique","voyage","histo","Historique"],["Voyages passés","voyage","passes","Voyages passés : qui peut lire"],["Suivi","sert","sert"],["Mode skipper","compte","compte"],["Mon compte","compte","compte"]];
 function skMenu(h){if(h.indexOf("<h2>Skipper</h2>")<0)return null;const[tete,...B]=h.split(/(?=<h3>)/),R={};

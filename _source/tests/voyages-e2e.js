@@ -727,7 +727,8 @@ T('E3541', 'Sans lien : le skipper désigne une adresse, la voit « Attendu », 
   await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', membres: {}, bannis: {} }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
   await p.reload({ waitUntil: 'load' }); await sleep(2500); await clic(p, '[data-skmenu]', 1200);
-  await attend(p, () => !!document.querySelector('#attF'), 'formulaire');
+  await attend(p, () => !!document.querySelector('#attF'), 'formulaire'); await clic(p, '#crB .skl [data-skr="acces"]', 400); if (await has(p, '#crB [data-skp="equipage"]')) await clic(p, '#crB [data-skp="equipage"]', 400);
+  ok(await vis(p, '#attF') && !(await has(p, 'section[data-sk$="/autre"]')), 'les accès ne sont pas tous sur la page de l\'équipage');
   await p.type('#attF [name="m"]', 'Lou@Example.com'); await p.type('#attF [name="n"]', 'Lou'); await clic(p, '#attF button', 1200);
   let t = await txt(p, '#crewP'); ok(/Lou[\s\S]*lou@example\.com · Attendu, pas encore entré/.test(t), 'attendu : ' + t);
   const h = await p.$eval('#crewP a[href^="mailto:?bcc=lou"]', e => e.getAttribute('href')); ok(/connecte-toi/i.test(decodeURIComponent(h)) && !/%23k%3D/.test(h), 'message : ' + h);

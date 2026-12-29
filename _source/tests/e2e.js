@@ -6916,6 +6916,12 @@ T('E5830', 'Page Skipper : un sommaire, une page par sujet, retours nommés et �
   if (await vus() === '') { ok(await ici() === '‹ Skipper', 'liste : ' + await ici()); await shot(p, 'E5830-liste'); await p.click('#crB [data-skp]'); await sleep(400);
     ok(/^voyage\//.test(await vus()) && await ici() === '‹ Le voyage', 'page : ' + await vus() + ' ' + await ici()); await p.evaluate(() => history.back()); await sleep(600); ok(await vus() === '' && await ici() === '‹ Skipper', 'retour à la liste : ' + await ici()); }
   await p.evaluate(() => history.back()); await sleep(600); ok(await ici() === '‹ Accueil', 'retour au sommaire');
+  /* « Modifier le voyage » s'ouvre au-dessus de sa page : le retour y revient, puis remonte cran par cran */
+  await p.click('#crB [data-skr="voyage"]'); await sleep(400); if (await has(p, '#crB [data-skp="textes"]') && await vus() === '') { await p.click('#crB [data-skp="textes"]'); await sleep(400); }
+  await p.click('#crB section[data-sk="voyage/textes"] [data-cv="va"]'); await sleep(600); ok(await ici() === '‹ Textes et photos' || await ici() === '‹ Le voyage', 'dans les textes : ' + await ici());
+  await p.evaluate(() => history.back()); await sleep(700); ok(await vus() === 'voyage/textes' && await cls(p, '#crewP', 'on'), '« retour » des textes : ' + await vus());
+  for (let i = 0; i < 2 && await vus() !== '' || i < 1; i++) { await p.evaluate(() => history.back()); await sleep(600); } if (await ici() !== '‹ Accueil') { await p.evaluate(() => history.back()); await sleep(600); }
+  ok(await ici() === '‹ Accueil' && await cls(p, '#crewP', 'on'), 'des textes au sommaire : ' + await ici());
   await p.click('#crB [data-a="usEcran"]'); await sleep(600); ok(await cls(p, '#usP', 'on'), '« Ce qui sert » en un geste'); await p.evaluate(() => history.back()); await sleep(600);
   await p.evaluate(() => history.back()); await sleep(700); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'du sommaire, « retour » ramène à l\'accueil');
   /* grand écran : le menu à gauche, toujours une page à droite, pas de cran */

@@ -3018,6 +3018,9 @@ test('U5830 menu du skipper : six rubriques, leurs pages, rien de perdu, autre �
   t.forEach((_, i) => assert.ok(tout.includes('<p>b' + i + '.</p>'), 'bloc perdu : ' + t[i]));
   assert.equal(M.rubs[5].pages[0].h, '<h4>Mode skipper ✓</h4><p>b6.</p><h4>Mon compte</h4><p>b10.</p>');
   assert.equal(C.skMenu('<h2>Le voyage</h2><h3>Carnet</h3>'), null);
+  /* les sous-titres de « Qui a accès » restent avec lui, ils ne partent pas dans « Le voyage » */
+  const A = C.skMenu('<h2>Skipper</h2><h3>Qui a accès</h3><h3>Retirés</h3><h3>Sans lien</h3><h3>Déjà dans tes équipages</h3><h3>Proches retirés</h3>');
+  assert.equal(A.rubs.map(r => r.k + ':' + r.pages.map(p => p.id).join('+')).join(), 'acces:equipage+proches');
   /* sans le lien des proches ni l'ancien : « Accès » n'a qu'une page, il s'ouvre tout de suite */
   const S = C.skMenu('<h2>Skipper</h2><h3>Annonce à l\'équipage</h3><h3>Qui a accès</h3><h3>Le voyage</h3><h3>Historique</h3>');
   assert.deepEqual(plain(C.skOu(S, null, null, false)), { r: null, p: null });

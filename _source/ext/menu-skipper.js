@@ -7,18 +7,20 @@ let SKRET=false; /* ouvert depuis Équipage : on propose d'y revenir */
 const skARelire=()=>DATA.carnetp.length;
 /* La rubrique et la page regardées (#583) ; rien : le sommaire. SKM : le menu du dernier dessin. */
 let SKR=null,SKP=null,SKM=null;
-const skLa=()=>$("crewP").classList.contains("on")&&CT==="skipper"&&ISSK&&!(typeof CV!=="undefined"&&CV.vue);
+const skLa=()=>$("crewP").classList.contains("on")&&CT==="skipper"&&ISSK;
+/* dans les écrans « Modifier le voyage » (contenu-ecran.js) : ils s'ouvrent au-dessus de la page, les crans d'en dessous restent comptés */
+const skSousTextes=()=>typeof CV!=="undefined"&&!!CV.vue;
 /* Un cran en arrière, au téléphone : de la page à sa liste, de la liste (ou d'une page seule) au sommaire.
    En large le menu reste à côté, il n'y a pas de cran. Faux : déjà en haut. */
 function skNiveau(){if(!skLa()||navLarge()||!SKM)return 0;const R=SKM.rubs.find(x=>x.k===SKR);return!R?0:R.pages.length>1&&SKP?2:1}
-function skRecule(){const n=skNiveau();if(!n)return false;if(n===2)SKP=null;else SKR=SKP=null;skDessine();return true}
+function skRecule(){const n=skNiveau();if(!n)return false;if(skSousTextes()){cvRecule();return true}if(n===2)SKP=null;else SKR=SKP=null;skDessine();return true}
 function skDessine(){renderCrew();$("crewP").scrollTop=0;syncHist()}
 /* le nom de l'écran d'en dessous, pour le bouton de retour (nav.js) */
-function skDessous(){const n=skNiveau();return n===2?SKM.rubs.find(x=>x.k===SKR).t:n===1?"Skipper":""}
+function skDessous(){const n=skNiveau();if(n&&skSousTextes())return CV.vue==="acc"?SKM.rubs.find(x=>x.k===SKR).pages.find(x=>x.id===SKP).t:"Retour";return n===2?SKM.rubs.find(x=>x.k===SKR).t:n===1?"Skipper":""}
 /* ✕ ou « retour » : un cran dans le menu ; puis, ouvert depuis Équipage, on y revient, le panneau reste */
 function skRetour(){if(skRecule())return true;if(CT!=="skipper"||!SKRET)return false;CT="crew";renderCrew();$("crewP").scrollTop=0;return true}
 /* Une rubrique ou une page touchée. « Ce qui sert » n'a qu'un écran : il s'ouvre tout de suite (data-a="usEcran"). */
-function skVa(r,p){SKR=r;SKP=p||null;skDessine()}
+function skVa(r,p){if(skSousTextes()){if(!quitPanel($("crewP")))return;CV.vue=CV.ed=null}SKR=r;SKP=p||null;skDessine()}
 document.addEventListener("click",e=>{const b=e.target.closest("#crB [data-skr],#rubB [data-skr]");if(b)skVa(b.dataset.skr,b.dataset.skp)});
 /* dans le menu de gauche, « Ce qui sert » est hors du panneau : son bouton n'y est pas entendu */
 $("rubP").addEventListener("click",e=>{if(e.target.closest('[data-a="usEcran"]'))usOuvrir()});
@@ -41,7 +43,8 @@ function tSkipper(){const n=skARelire();
 const skLigne=(attr,t,n)=>'<button type="button" '+attr+'><b>'+esc(t)+'</b>'+navPuce(n||0)+'<em aria-hidden="true">›</em></button>';
 /* Le menu complet, découpé : le sommaire, la liste, et toutes les pages, une seule montrée. Elles restent toutes
    là pour qu'une saisie tienne d'une page à l'autre (crbKeep, equipage.js) et que les redessins ne changent pas. */
-function skHtml(h){SKM=skMenu(h);if(!SKM)return h;
+function skHtml(h){const M=skMenu(h);if(!M)return h; /* écran des textes : SKM, SKR et SKP restent */
+  SKM=M;
   const large=navLarge(),o=skOu(SKM,SKR,SKP,large);SKR=o.r;SKP=o.p;
   const R=SKM.rubs.find(x=>x.k===o.r),cache=b=>b?"":" hidden",n=k=>k==="carnet"?skARelire():0;
   /* avant le titre : « ‹ L'équipage » ; après lui : l'état de la synchro, gardé sur chaque écran */

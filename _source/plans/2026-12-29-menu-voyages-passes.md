@@ -26,3 +26,6 @@ Ceux du ticket #582.
 - Bout en bout (`voyages-e2e.js`) : essais à onglets réécrits pour le nouveau chemin, vérification pour vérification ; sommaire, retours, grand écran, 320 px.
 
 ## Bilan (après le push)
+
+## Ajout : la page Skipper (#583), accordé le 29/12 après le plan
+Six rubriques (Annonce, Accès, Carnet, Le voyage, Ce qui sert, Mon compte), mêmes règles que les voyages passés. Toutes les pages sont dessinées, une seule montrée : la saisie tient d'une page à l'autre. Risque : un titre de bloc inconnu part dans « Le voyage » (vu en relecture pour les accès, corrigé, essai E3541). Essais : U5830, E5830.
