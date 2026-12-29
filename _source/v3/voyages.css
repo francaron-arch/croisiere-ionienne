@@ -126,7 +126,7 @@ body:has(#coA) :is(#whoM,#nvM,#instM){display:none!important}
 .vyimp+.hint2{margin-top:14px}
 .coV{margin:0 0 10px}.coV .vyc{margin-bottom:4px}.coV .btn{min-height:44px}
 #neF{display:flex;flex-direction:column;gap:10px}#neF summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
-html.second .flight,html.second #boatGal,html.second #boatGal+.hint2,html.second #spCred{display:none}
+html.second .flight,html.second #boatGal,html.second #boatGal+.hint2,html.second:not(.phl) #spCred{display:none}
 /* passer en historique (ticket 407) : écran d'un voyage fermé, équipage et adresses côte à côte */
 #hiA{position:fixed;inset:0;z-index:59;overflow:auto;background:var(--bg);color:var(--ink);padding:max(60px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 #hiA>*{max-width:480px;margin-left:auto;margin-right:auto}#hiA h1{font:900 26px var(--fh)}#hiA h2{font:900 18px var(--fh);margin-top:28px}#hiA .btn{min-height:44px}
@@ -143,17 +143,13 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
 .btav{background:var(--panel);border-radius:16px;padding:4px 14px 14px;margin:8px 0}
 .btgere{margin:22px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 /* l'accueil sans voyage à venir (#479) : la photo, puis ce qu'on peut ouvrir, sous le pouce */
-.accP #splash .spc>:is(.kick,#sfig,h1,h1+p,#majH,#todoH,.sbt),.accR #splash .spc>:is(#newsS,.kick,#sfig,h1,h1+p,#majH,#todoH,.sbt){display:none!important}
+.accP #splash .spc>:is(.kick,#sfig,h1,h1+p,#majH,#todoH),.accP #splash .spc>.sbt>:not(#accCta),.accR #splash .spc>:is(#newsS,.kick,#sfig,h1,h1+p,#majH,#todoH,.sbt){display:none!important}
 .accP .sptop,.accR .sptop{display:none}
 #accP,#accR{align-self:stretch;display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:520px}
 .accP #splash .spc>#accP{margin-top:auto}.accR #splash .spc>#lienH{margin-top:auto}
 #splash #accP h1{margin:0;max-width:11ch;font-size:clamp(30px,8.5vw,46px);line-height:1.05}
-#accPL{display:grid;gap:8px}
-.accv{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;text-align:left;background:#fff;color:#0c2333;border:0;border-radius:14px;padding:7px;font:900 15px var(--fh);cursor:pointer}
-.accv img,.accv i{width:48px;height:48px;flex:none;border-radius:9px;object-fit:cover}.accv i{display:grid;place-items:center;background:#eef5f8;font-style:normal;font-size:22px}
-.accv span{min-width:0}.accv b{display:block;overflow-wrap:anywhere}.accv small{display:block;font:600 12.5px var(--fh);color:#4f6778}
-.accv em{margin-left:auto;padding-right:6px;font-style:normal}
-#accP>.cta{justify-content:center;min-height:46px;padding:10px;font-size:16px}
+#accP>.kick{align-self:flex-start}#accP .pas button:only-child{grid-column:1/-1}
+#splash #accCta{display:flex;justify-content:center}
 .accR #splash .spc>#lienH{border:0;background:none;padding:0;margin-bottom:8px;gap:8px}
 .accR #splash #lienH h1{margin:0;max-width:12ch;font-size:clamp(30px,8.5vw,46px);line-height:1.05}
 #splash #accR>.ghost{display:flex;justify-content:center;align-items:center;min-height:46px;text-decoration:none;text-align:center;border-radius:14px;padding:8px}
@@ -162,7 +158,7 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
    au-dessus de la barre */
 @media(orientation:landscape) and (max-height:500px){
   #splash #accP h1,.accR #splash #lienH h1{font-size:24px;max-width:none}#accP h1 br{display:none}
-  #accP{gap:6px}#accPL .accv+.accv{display:none}#accPL .accv{min-height:0;padding:4px 8px}#accPL .accv img,#accPL .accv i{width:36px;height:36px}
+  #accP{gap:4px}#accP>.kick{display:none}
 }
 
 /* coller la réponse d'une IA (#391) */

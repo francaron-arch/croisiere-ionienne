@@ -1,4 +1,4 @@
-//~ L'accueil quand il n'y a pas de voyage à venir (#479) : « Nos voyages en mer » ou « Aucun voyage pour l'instant ».
+//~ L'accueil quand il n'y a pas de voyage à venir (#479, #549) : le dernier voyage, ou « Où partons-nous ? ».
 //~ Sommaire : quel accueil · les voyages de ce téléphone · dessin · gestes. Trié après voyages-liste.js, dont il se sert.
 /* ---------- quel accueil ----------
    "" : l'accueil habituel. "rien" : aucun voyage (ni lien, ni voyage passé, ni second voyage). "passes" : tous les
@@ -12,18 +12,26 @@ function accMode(){const vu=!!LS.get("ion27:vyc"),seul=pasRelie({vis:VIS,tk:TK,r
 
 /* ---------- les voyages de ce téléphone ----------
    Les croisières de ce téléphone qui sont finies, puis les voyages gardés pour la mer (voyage-garder.js). Les autres
-   voyages passés sont dans « Voir tous les voyages », qui seul interroge la base. */
+   voyages passés sont dans « Tous tes voyages passés », qui seul interroge la base. */
 let ACCG=[],accTour=0;
 function accVoyages(){const L=coAVenir().filter(v=>!v.hist&&(v.ici?PHASE()==="after":!!v.fin&&v.fin<accAuj()))
     .map(v=>({id:v.id,titre:v.titre,debut:v.debut,fin:v.fin,img:v.ph?img(v.ph):"",ou:"tel"}));
-  return L.concat(ACCG).sort((a,b)=>a.debut<b.debut?1:-1).slice(0,2)}
+  return L.concat(ACCG).sort((a,b)=>a.debut<b.debut?1:-1)}
 async function accGardes(){const tour=++accTour;let G=[];try{G=await vyCopies()}catch(_){/* aucun gardé */}
   if(tour!==accTour)return;
   ACCG=G.map(c=>{const p=(c.fiche.vedettes||[]).map(id=>c.photos.find(x=>x.id===id)).filter(Boolean)[0]||c.photos[0];
     return{id:c.id,titre:c.fiche.titre,debut:c.fiche.debut,fin:c.fiche.fin,img:p&&okImg(p.img)?p.img:"",ou:"garde"}});
   if($("accP"))accCartes()}
-function accCartes(){const B=$("accPL");if(!B)return;const h=accVoyages().map(v=>'<button class="accv" data-acc="'+v.ou+'" data-id="'+esc(v.id)+'">'+(v.img?'<img src="'+esc(v.img)+'" alt="">':'<i>⛵</i>')+'<span><b>'+esc(v.titre)+'</b><small>'+esc(v.debut?voyPeriode(v.debut,v.fin):"")+'</small></span><em>›</em></button>').join("");
-  if(B.innerHTML!==h)B.innerHTML=h}
+/* « Rien à venir » (#549) : le dernier voyage de ce téléphone, ses accès, et le bouton pour le revoir. « Préparer un
+   voyage » n'est proposé qu'à qui le peut (second-creer.js). Tant qu'aucun voyage n'est connu : le titre d'avant. */
+function accCartes(){const A=$("accP"),C=$("accCta");if(!A||!C)return;const v=accVoyages()[0],
+    mois=v&&v.fin?new Date(v.fin+"T12:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"}):"",
+    h=(v?'<span class="kick visb">Dernier voyage'+(mois?" · "+esc(mois):"")+'</span><h1>'+esc(v.titre)+'</h1>':'<h1>Nos voyages <br>en mer</h1>')+
+      '<div class="pas"><button data-acc="tous"><i>🕰️</i><b>Tous tes voyages passés</b></button>'+
+      (typeof nePeut==="function"&&nePeut()?'<button data-acc="neuf"><i>📅</i><b>Préparer un voyage</b></button>':"")+'</div>';
+  if(A.innerHTML!==h)A.innerHTML=h;
+  C.dataset.acc=v?v.ou:"tous";C.dataset.id=v?v.id:"";
+  C.firstChild.textContent=v?"Revoir ce voyage ":"Voir les voyages passés "}
 
 /* ---------- dessin ---------- */
 let accVu="";
@@ -36,12 +44,12 @@ function accDessine(recu){const m=accMode(),R=document.documentElement;
   /* « Passés » : mêmes conditions qu'avant pour voir ses voyages ; jamais dans l'aperçu « comme mes proches » */
   $("goVoyB").hidden=(typeof APERCU!=="undefined"&&!!APERCU)||!((TK&&!VIS)||!!LS.get("ion27:vyc")||coListe().length>0);
   if(m!==accVu){accVu=m;renderLien()}
-  let A=$("accP"),D=$("accR");
+  let A=$("accP"),D=$("accR");const C=$("accCta");
   if(m==="passes"){
-    if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages <br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir les voyages passés <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
-      $("splash").querySelector(".spft").before(A)}
+    if(!A){A=document.createElement("div");A.id="accP";$("duoH").before(A);
+      $("goB").insertAdjacentHTML("afterend",'<button class="cta" id="accCta" data-acc="tous"><span></span><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>')}
     accCartes();if(recu!==true||!ACCG.length)accGardes()}
-  else if(A)A.remove();
+  else{if(A)A.remove();if(C)C.remove()}
   if(m==="rien"){
     if(!D){D=document.createElement("div");D.id="accR";D.innerHTML='<a class="ghost" id="goDemo" href="demo/">Voir un voyage de démonstration</a>'+
       /* sans lien, une personne désignée retrouve ses voyages avec son compte Google (#496) */
@@ -64,6 +72,7 @@ $("splash").addEventListener("click",e=>{
   if(e.target.closest("#goDemo")){if(navigator.onLine===false){e.preventDefault();toast("La démonstration demande du réseau.")}return}
   const b=e.target.closest("[data-acc]");if(!b)return;const a=b.dataset.acc,id=b.dataset.id;
   if(a==="tous")vyOuvrir();
+  else if(a==="neuf"){vyOuvrir();neClic("ne")}
   else if(a==="garde"){vyOuvrir();vyOuvreVoyage(id)}
   else if(a==="essai"){SS.set("ion27:essai","1");accDessine()}
   /* la croisière ouverte : son carnet (#315) ; une autre : on y passe */

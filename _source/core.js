@@ -877,7 +877,7 @@ function errGate(etat,m,jour){
 /* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
-function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";if(n>0)return"J − "+n;if(n===0)return"C'est le jour J !";return retour?"Jour "+(1-n)+" sur "+(joursAvant(retour,depart)+1):"Bon vent !"}
 /* Où en est un voyage, d'après ses dates « AAAA-MM-JJ » (#473) : « avenir », « encours » (jour du retour
    compris) ou « fini ». Sans dates (voyage pas encore ouvert) : « avenir ». */
 function momentVoyage(debut,fin,auj){return!debut?"avenir":fin&&fin<auj?"fini":debut<=auj?"encours":"avenir"}

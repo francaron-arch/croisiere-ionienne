@@ -831,7 +831,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   #splash .spc h1{max-width:none;font-size:clamp(40px,4.4vw,58px);text-wrap:balance}
   #splash .spc p{max-width:52ch;margin-inline:auto}
   #splash .spc>:is(#lienH,#newsS,#majH,#todoH,#duoH,#accR,.sbt){align-self:center;width:100%;max-width:640px}
-  #splash .spc h1{margin-inline:auto}#splash .spc #lienH{justify-items:center}#splash #todoH .pas{justify-content:center}
+  #splash .spc h1{margin-inline:auto}#splash .spc #lienH{justify-items:center}#splash :is(#todoH,#accP) .pas{justify-content:center}
   #splash .sbt{flex-direction:row}#splash .sbt>button{flex:1 1 0;min-width:0}
   #splash .spft{align-self:stretch;max-width:100%}
   body:has(#splash:not(.off)):not(:has(.panel.on)) #accB{left:50%;right:auto;width:600px;max-width:calc(100vw - 16px);transform:translateX(-50%)}
@@ -854,23 +854,26 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .lie #splash .spc h1+p{display:none}
 #todoH:empty{display:none}
 #todoH{display:flex;flex-direction:column;gap:6px;width:100%;max-width:520px;margin:4px 0 6px}
-#todoH button{border:0;background:none;color:#fff;font-family:var(--fh);text-align:left;cursor:pointer}
-#todoH .pas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
-#todoH .pas button{display:grid;grid-template-columns:28px minmax(0,1fr);align-content:center;min-height:48px;padding:4px 0;border-top:1px solid rgba(255,255,255,.3);text-shadow:0 1px 4px rgba(0,0,0,.7)}
-#todoH .pas i{grid-row:span 2;align-self:center;font-style:normal;font-size:19px}
-#todoH .pas b{font-size:17px;line-height:1.15;overflow-wrap:break-word}
-#todoH .pas small{font-size:11.5px;font-weight:600;opacity:.85}
-#todoH .pas button[data-todo="qui"]{background:var(--accent);color:var(--fonce);border-radius:12px;padding-inline:8px;text-shadow:none}
+:is(#todoH button,#accP .pas button){border:0;background:none;color:#fff;font-family:var(--fh);text-align:left;cursor:pointer}
+:is(#todoH,#accP) .pas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
+:is(#todoH,#accP) .pas button{display:grid;grid-template-columns:28px minmax(0,1fr);align-content:center;min-height:48px;padding:4px 0;border-top:1px solid rgba(255,255,255,.3);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+:is(#todoH,#accP) .pas i{grid-row:span 2;align-self:center;font-style:normal;font-size:19px}
+:is(#todoH,#accP) .pas b{font-size:17px;line-height:1.15;overflow-wrap:break-word}
+:is(#todoH,#accP) .pas small{font-size:11.5px;font-weight:600;opacity:.85}
+:is(#todoH,#accP) .pas button[data-todo="qui"]{background:var(--accent);color:var(--fonce);border-radius:12px;padding-inline:8px;text-shadow:none}
 #todoH .neuf{align-self:flex-start;min-height:36px;padding:4px 12px;border-radius:14px;background:rgba(3,20,31,.62);font-weight:800;font-size:13px}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain;background:rgba(3,20,31,.85);border-radius:14px;padding:8px 10px}
 #todoH .vul button{min-height:44px;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
+:is(#todoH,#accP) .pas{margin:0}
+@media(max-width:340px){#todoH .pas b{font-size:14.5px}}
+#splash #todoH .attente{display:block;margin:0;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 #duoH{display:flex;width:100%;max-width:520px;border-top:1px solid rgba(255,255,255,.3);margin-bottom:8px}
 #duoH:not(:has(button:not([hidden]))){display:none}
 #duoH button{flex:1 1 0;min-width:0;min-height:44px;border:0;background:none;color:#fff;font:800 14px var(--fh);text-align:left;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 #duoH button[hidden]{display:none}
 #duoH button+button{border-left:1px solid rgba(255,255,255,.3);padding-left:14px}
 #accB .dot{display:none}#accB #accDot.wait{display:block;left:calc(50% + 10px);background:#f2a03d}
-@media(max-height:760px){#todoH .pas button{min-height:46px}#todoH .pas b{font-size:15.5px}#todoH .pas small{font-size:10.5px}
+@media(max-height:760px){:is(#todoH,#accP) .pas button{min-height:46px}:is(#todoH,#accP) .pas b{font-size:15.5px}:is(#todoH,#accP) .pas small{font-size:10.5px}
   #marque{font-size:22px}#marque img{width:26px;height:26px}#splash .spc h1{font-size:22px;max-width:none;margin-bottom:4px}.lie #splash .kick{margin-bottom:4px}}
 /* les onglets du voyage : bas, pour laisser la place à la carte */
 :root{--tabH:0px}
@@ -907,10 +910,10 @@ body:has(#placeB.on,#coA,#hiA){--tabH:0px}
 @media(max-width:899px){.dansV #top{padding:0;border:0;min-height:0;box-shadow:none}}
 @media(max-width:360px){#voyT{gap:2px;padding-inline:4px}#voyT button{font-size:12px;padding-inline:0}#voyT button:not(.vic){flex:1 1 auto}#voyT .vic{padding:0 5px}#voyT #cnB2{width:32px}#voyT .dot{right:2px;top:3px}}
 /* écrans bas, ou sous une annonce : le sommaire passe sur trois colonnes, sans les sous-titres, pour garder le bouton à l'écran */
-@media(max-height:600px){#todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}#todoH .pas b{font-size:14px}#todoH .pas small{display:none}#todoH .pas button{grid-template-columns:22px minmax(0,1fr)}#todoH .pas i{font-size:16px}}
-.spc:has(.newsb) #todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}.spc:has(.newsb) #todoH .pas b{font-size:14px}.spc:has(.newsb) #todoH .pas small{display:none}
-.spc:has(.newsb) #todoH .pas button{grid-template-columns:22px minmax(0,1fr);min-height:44px}
+@media(max-height:600px){:is(#todoH,#accP) .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}:is(#todoH,#accP) .pas b{font-size:14px}:is(#todoH,#accP) .pas small{display:none}:is(#todoH,#accP) .pas button{grid-template-columns:22px minmax(0,1fr)}:is(#todoH,#accP) .pas i{font-size:16px}}
+.spc:has(.newsb) :is(#todoH,#accP) .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}.spc:has(.newsb) :is(#todoH,#accP) .pas b{font-size:14px}.spc:has(.newsb) :is(#todoH,#accP) .pas small{display:none}
+.spc:has(.newsb) :is(#todoH,#accP) .pas button{grid-template-columns:22px minmax(0,1fr);min-height:44px}
 /* petit écran à bord : la ligne de chiffres s'efface, le pied de l'accueil reste au-dessus de la barre */
 @media(max-height:660px){html:not(.avant) #splash .spc .sfig{display:none}}
 /* téléphone couché : quatre colonnes, sans le titre */
-@media(orientation:landscape) and (max-height:500px){#todoH{max-width:none;margin:2px 0}#todoH .pas{grid-template-columns:repeat(4,minmax(0,1fr))}#splash .spc>h1{display:none}#duoH{margin-bottom:4px}}
+@media(orientation:landscape) and (max-height:500px){#todoH{max-width:none;margin:2px 0}:is(#todoH,#accP) .pas{grid-template-columns:repeat(4,minmax(0,1fr))}#splash .spc>h1{display:none}#duoH{margin-bottom:4px}}

@@ -515,7 +515,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
 | E109 | Un seul nom d'espace, « Nydri », Résas en liste d'abord, adresse longue coupée, message annoncé (#150) | auto |
 | E479 | Accueil à bord : « Aujourd'hui : <mouillage du soir> » ouvre la journée ; « Plus » s'ouvre et « retour » la ferme (#479) | auto |
-| E4791 | Accueil après la croisière : « Nos voyages en mer », la croisière en carte, barre Voyages · Carte · Plus, tout reste atteignable (#479) | auto |
+| E4791 | Accueil après la croisière : le dernier voyage, « Revoir ce voyage », barre Voyages · Carte · Plus, tout reste atteignable (#479) | auto |
 | E420 | Accueil : ce qui est affiché ne bouge pas quand le quiz, les votes et les nouveautés s'ajoutent (#420) | auto |
 | E110 | Mesure d'usage : une visite complète compte chaque geste une fois, refaire ne change rien, aucun nom (#179) | auto |
 | E111 | Mesure d'usage : idée et quiz commencés puis finis, recherche vide ; modifier, rejouer ou une panne ne comptent pas (#179) | auto |
@@ -553,6 +553,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E474 | La loupe ouvre la recherche par nom ; fermée, la carte est comme avant ; sans réseau, l'écran le dit (#474) | auto |
 | E471 | Photos du bateau à la même hauteur, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés (#471) | auto |
 | E538 | Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en haut dans le voyage, « Liste » et carnet sur « Programme » seulement ; « retour » ferme « Mon profil » avant les voyages passés (#538) | auto |
+| E549 | Voyage encore vide : rubriques du skipper, message à l’équipier, photos qui défilent (#549) | auto (second-e2e.js) |
 | E539 | Après la croisière, les onglets du voyage restent ; sans voyage, le lien copié est l’adresse nue (#538, #546) | auto |
 | E533 | L'endroit s'appelle « Jeux » : pastille, onglet, retour de la manœuvre, première ouverture, texte partagé ; « quiz » reste le nom des questions (#533) | auto |
 | E475 | « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la série (#475) | auto |
