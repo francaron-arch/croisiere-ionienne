@@ -905,7 +905,7 @@ body:has(#placeB.on,#coA,#hiA){--tabH:0px}
 /* liste et carnet : sur « Programme » seulement ; leur place reste, les onglets ne bougent pas */
 #voyT:not(:has(#goProg.on)) .vic{visibility:hidden}
 @media(max-width:899px){.dansV #top{padding:0;border:0;min-height:0;box-shadow:none}}
-@media(max-width:360px){#voyT{gap:2px;padding-inline:4px}#voyT button{font-size:12px;padding-inline:0}#voyT .vic{padding:0 5px}#voyT #cnB2{width:32px}#voyT .dot{right:2px;top:3px}}
+@media(max-width:360px){#voyT{gap:2px;padding-inline:4px}#voyT button{font-size:12px;padding-inline:0}#voyT button:not(.vic){flex:1 1 auto}#voyT .vic{padding:0 5px}#voyT #cnB2{width:32px}#voyT .dot{right:2px;top:3px}}
 /* écrans bas, ou sous une annonce : le sommaire passe sur trois colonnes, sans les sous-titres, pour garder le bouton à l'écran */
 @media(max-height:600px){#todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}#todoH .pas b{font-size:14px}#todoH .pas small{display:none}#todoH .pas button{grid-template-columns:22px minmax(0,1fr)}#todoH .pas i{font-size:16px}}
 .spc:has(.newsb) #todoH .pas{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}.spc:has(.newsb) #todoH .pas b{font-size:14px}.spc:has(.newsb) #todoH .pas small{display:none}

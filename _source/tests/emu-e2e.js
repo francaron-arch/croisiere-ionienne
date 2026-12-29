@@ -739,7 +739,7 @@ const TESTS = [
     ok((await db.doc('portes/' + k + '/prive/code').get()).data().code === '', 'porte allumée sans code');
     /* sans prénom à l'arrivée : porte allumée, la fiche de Paul ne se lit pas encore */
     const q = await phone(k); await q.evaluate(k => localStorage.setItem('ion27:me:' + k, 'paul'), k); await rouvre(q);
-    await until(async () => /Pourquoi Google/.test(await txt(q, '#porte')), 'équipier sans Google pas arrêté', 30000);
+    await until(async () => (await q.$('#porte.on')) && /compte Google/.test(await txt(q, '#porte')), 'équipier sans Google pas arrêté', 30000);
     ok(!(await db.collection('portes/' + k + '/membres').get()).size, 'inscrit sans Google');
     await q.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('paul')); await rouvre(q);
     const m = await until(async () => (await db.collection('portes/' + k + '/membres').get()).docs.find(d => d.data().a === mel('paul')), 'pas inscrit', 40000);
