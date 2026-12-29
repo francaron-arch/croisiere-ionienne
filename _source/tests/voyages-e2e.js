@@ -728,6 +728,17 @@ T('E3631', 'Donner un accès depuis la page des voyages : bouton en haut, préno
   await clic(p, '[data-pak]', 1500); const t = await txt(p, '#vyB'); ok(/À venir · Équipier · attendu, pas encore entré/.test(t) && /Équipier/.test(t), 'à venir : ' + t);
   await shot(p, 'E3631-personne'); await sansDebord(p, 'donner un accès'); return p;
 });
+T('E3632', 'Une personne retirée, cochée depuis « Donner un accès » sans avoir ouvert le menu skipper : confirmation demandée (#551)', async () => {
+  const { g } = await partage(null), p = await page(), dits = [];
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', membres: {}, bannis: { 'lou@example.com': { a: 'lou@example.com' } } }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await p.evaluate(() => { const o = document.getElementById('ouv'); if (o) o.remove(); const q = document.getElementById('porte'); if (q) q.classList.remove('on'); document.documentElement.classList.remove('aporte'); });
+  await mesVoyages(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 600); await saisit(p, 'lou@example.com'); await clic(p, '[data-vy="pa-add"]', 900);
+  await attend(p, () => !!document.querySelector('[data-pak]'), 'croisière à venir', 8000);
+  p.on('dialog', d => dits.push(d.message())); await clic(p, '[data-pak]', 1500);
+  ok(dits.some(m => /Tu avais retiré lou@example\.com/.test(m)), 'pas de confirmation : ' + JSON.stringify(dits)); return p;
+});
 T('E4022', 'Partager sans réseau ou avec une réponse perdue : rien n\'est dit fait à tort, rien ne part en retard', async () => {
   const { g } = await partage(), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
   await p.setOfflineMode(true); await saisit(p, 'tard@example.com'); await clic(p, '[data-vy="pa-add"]', 400); ok(/Il faut du réseau : rien n'est partagé/.test(await txt(p, '#vyB')), 'hors ligne : ' + await txt(p, '#vyB')); await p.setOfflineMode(false); await sleep(1200); ok((await acces(p)).length === 1, 'parti en retard');

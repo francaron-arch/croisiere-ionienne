@@ -743,6 +743,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3541 | Sans lien : le skipper désigne une adresse, la voit « Attendu », la prévient puis la retire | auto (voyages-e2e.js) |
 | E3542 | Sans lien : la personne désignée voit « Tu es attendu à bord » et embarque | auto (voyages-e2e.js) |
 | E3631 | Donner un accès depuis la page des voyages : prénom et statut avant de cocher, croisière à venir en « Équipier » | auto (voyages-e2e.js) |
+| E3632 | Personne retirée redésignée depuis « Donner un accès » : confirmation demandée | auto (voyages-e2e.js) |
 | U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
 | U3541 | Entrer sans lien : désignations filtrées par côté (recette ou vraie appli), fiche mal formée écartée | unit |
 | U3542 | Désignations du skipper : cette croisière seulement, sans les entrés ni les retirés | unit |
@@ -1166,3 +1167,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |
 | 29/12/2026 | v3.5.2 | Premier affichage et « Urgences » (#548), connexion unique (#554), intro grand écran (#545) : U5482, U5541, U5542, E5482, E5451 ; F16 et flux Google de emu-e2e adaptés ; suite complète. |
 | 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |
+| 29/12/2026 | v3.5.4 | Accès sans lien, « Donner un accès », « Changer » (#551, #563, #564) : U3541, U3542, E3541, E3542, E3631, E3632, B551 ; E4830 adapté au bouton « Changer » |
