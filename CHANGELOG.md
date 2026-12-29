@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.5.1 · 29/12
+- À chaque ouverture, la page Kairos attend que tu touches « Entrer », grisé tant que l'appli charge. Sans réseau, le bouton devient « Entrer hors ligne ».
+- Accueils sans voyage à venir et voyage vide revus, photos qui défilent, compteur « Jour N sur M » à bord.
+
 ## 3.5.0 · 29/12
 - Nouvel accueil en sommaire : les rubriques du voyage d'un coup d'œil, différentes avant et pendant la croisière.
 - En bas, partout : « À venir », « Passés » et « Mon profil » (ton prénom, l'affichage, l'installation, les remarques, le menu skipper).

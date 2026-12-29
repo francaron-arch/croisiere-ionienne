@@ -357,6 +357,9 @@ function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua|
    largeur, ou s'il a été vif ; sinon on revient. */
 function porteArrivee(page,dx,dt,largeur,n){const passe=Math.abs(dx)>largeur*.22||Math.abs(dx)>30&&Math.abs(dx)/Math.max(1,dt)>.35;
   return Math.max(0,Math.min(n-1,page+(passe?(dx<0?1:-1):0)))}
+/* La page d'ouverture (#548) : « charge » (bouton grisé), « entrer », ou quand le réseau manque ou traîne plus de cinq
+   secondes, « hors » si quelqu'un est déjà entré sur ce téléphone, « premiere » sinon. Jamais bloquée. */
+function ouvertureEtat({ms,su,reseau,deja}){const hors=deja?"hors":"premiere";return!reseau?hors:su?"entrer":ms>=5000?hors:"charge"}
 /* L'intro sans lien (#546) : jamais vue, pas de prénom, et aucun voyage sur ce téléphone, ni passé gardé, ni second,
    ni lien de voyage passé en cours d'ouverture. */
 function introSansLien({vis,tk,me,vu,recette,sk,recu,passes,voy}){return!me&&!vu&&!passes&&!voy&&pasRelie({vis,tk,recette,sk,recu})}

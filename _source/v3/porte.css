@@ -29,18 +29,18 @@
 #porte.intro .pob .btn{background:#ff6a3d;color:#0c2333;border:0}#porte.intro .pob .btn[disabled]{opacity:.7}
 #porte.intro .pob .btn.lnk{background:none;color:#cfe9f1}
 #porte .posoleil{position:absolute;left:0;top:0;border-radius:50%;background:#ff6a3d;pointer-events:none}
-#porte .pomer{position:absolute;left:0;right:0;bottom:0;height:calc(var(--mer) + 100px);z-index:1;pointer-events:none}
-#porte .pofond{position:absolute;left:0;right:0;bottom:0}#porte .povague{position:absolute;left:0;width:300%;height:30px}
-#porte .pobateau{position:absolute;left:0;bottom:calc(var(--mer) + 26px);width:86px;height:74px;z-index:1}
+#porte .pomer,#ouv .pomer{position:absolute;left:0;right:0;bottom:0;height:calc(var(--mer) + 100px);z-index:1;pointer-events:none}
+#porte .pofond,#ouv .pofond{position:absolute;left:0;right:0;bottom:0}#porte .povague,#ouv .povague{position:absolute;left:0;width:300%;height:30px}
+#porte .pobateau,#ouv .pobateau{position:absolute;left:0;bottom:calc(var(--mer) + 26px);width:86px;height:74px;z-index:1}
 /* le geste de côté reste à l'appli (pages à glisser), le défilement vertical au navigateur */
 #porte{touch-action:pan-y pinch-zoom}
 /* première page (#537) : les lettres se resserrent sur un écran étroit ; le soleil dessiné prend la place du « o » */
 #porte .popage[data-p="1"]{text-align:center;font-family:KairosDidot,serif}
-#porte .pomot{margin:4vh 0 0;font:400 16px/1.1 KairosDidot,serif}
-#porte .polu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#porte .pocles{display:grid;grid-template-columns:repeat(6,min(54px,13.5vw));justify-content:center;font-size:min(51px,12.6vw)}
-#porte .pocles .g{color:#cfe9f1}#porte .pocles .t{justify-self:center;width:2px;height:.3em;margin:4px 0;background:#ff6a3d}
-#porte .posens{margin:26px 0 0;font-size:25px;line-height:1.5}#porte .posens span{display:block;color:#8fdcef}
+#porte .pomot,#ouv .pomot{margin:4vh 0 0;font:400 16px/1.1 KairosDidot,serif}
+#porte .polu,#ouv .polu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#porte .pocles,#ouv .pocles{display:grid;grid-template-columns:repeat(6,min(54px,13.5vw));justify-content:center;font-size:min(51px,12.6vw)}
+#porte .pocles .g,#ouv .pocles .g{color:#cfe9f1}#porte .pocles .t,#ouv .pocles .t{justify-self:center;width:2px;height:.3em;margin:4px 0;background:#ff6a3d}
+#porte .posens,#ouv .posens{margin:26px 0 0;font-size:25px;line-height:1.5}#porte .posens span,#ouv .posens span{display:block;color:#8fdcef}
 /* petit écran ou téléphone couché : tout se resserre */
 @media (max-height:700px){#porte.intro{--mer:104px}#porte .popage{padding-top:calc(env(safe-area-inset-top,0px) + 62px);padding-bottom:calc(var(--mer) + 84px)}
   #porte.intro h2{font-size:23px;margin-bottom:10px}#porte.intro ul{gap:7px}#porte.intro li{padding:6px 10px}#porte.intro li i{width:34px;height:34px;font-size:18px}#porte.intro li span{font-size:13px}
@@ -51,3 +51,19 @@
   /* couché : les boutons ont un fond, et le texte défile jusqu'au-dessus d'eux */
   #porte.intro .popage{padding-bottom:150px}#porte.intro>.pob{left:0;right:0;bottom:0;padding:6px 22px calc(env(safe-area-inset-bottom,0px) + 8px);background:#0a3b58;gap:2px}}
 #porte.intro:has(input:focus)>.pob{display:none}
+/* la page d'ouverture (#548) : la première page de l'intro, au même endroit, devant tout sauf « Urgences » */
+#ouv{--mer:150px;position:fixed;inset:0;z-index:65;background:#0a3b58;color:#fff;text-align:center;font-family:KairosDidot,serif;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 92px) 24px 0}
+/* « Urgences » passe devant la page, même quand la porte, dessous, le place plus bas */
+html.aouv #urgTop{display:block;z-index:66}
+#ouv .pocles [data-soleil]{position:relative}
+#ouv .pocles [data-soleil]::after{content:"";position:absolute;left:50%;top:58%;width:.52em;height:.52em;border-radius:50%;background:#ff6a3d;transform:translate(-50%,-50%)}
+#ouv .pobateau{transform:translateX(18px)}
+#ouv .poveille{margin-top:22px;font:400 15px/1.4 var(--fh);color:#d5e8ef}
+/* ça charge : une roue dans le bouton grisé, immobile si le téléphone réduit les animations */
+#ouv .btn[disabled]{opacity:.55}#ouv .btn[disabled]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;border-radius:50%;border:2px solid #0c2333;border-right-color:transparent;animation:pocharge .8s linear infinite}
+@keyframes pocharge{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#ouv .btn[disabled]::before{animation:none}}
+#ouv .pob{position:absolute;z-index:2;left:22px;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 58px)}
+#ouv .pob .btn{width:100%;min-height:52px;background:#ff6a3d;color:#0c2333;border:0;font-family:var(--fh)}
+@media (max-height:700px){#ouv{--mer:104px;padding-top:calc(env(safe-area-inset-top,0px) + 62px)}#ouv .posens{margin-top:12px;font-size:21px}#ouv .pobateau{width:62px;height:54px}}
+@media (max-height:460px){#ouv{--mer:0px}#ouv .pomer{display:none}#ouv .pob{bottom:10px}}

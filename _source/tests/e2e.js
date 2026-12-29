@@ -419,6 +419,28 @@ T('E5463', 'Intro (#546) : porte sans réponse, le bouton Google reste utilisabl
     const P = document.querySelectorAll('#porte .popage'); return /translateX\(0px\)/.test(P[1].style.transform) && ![...P].some(x => [...x.querySelectorAll('li,.popar')].some(e => e.style.transform)); }), 'quelque chose bouge encore');
   return p;
 });
+/* lancement neuf de l'appli : la marque « déjà ouverte » de l'onglet est effacée */
+async function lance(p, o = {}) { await porteOuvre(p, { ...o, wait: 100 }); await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(1500); }
+const ouv = p => has(p, '#ouv'), ouvB = p => p.$eval('#ouv .btn', b => (b.disabled ? '(grisé) ' : '') + b.textContent);
+T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hors ligne ; « Urgences » ; une fois par lancement', async () => {
+  const p = await page(); await lance(p, { porte: 'off', me: 'paul' });
+  ok(await ouv(p) && /Kairos/.test(await txt(p, '#ouv')) && await vis(p, '#urgTop'), 'pas de page d\'ouverture');
+  ok(await ouvB(p) === 'Entrer', 'bouton : ' + await ouvB(p)); await shot(p, 'E5481-ouverture');
+  await sleep(3000); ok(await ouv(p), 'partie sans qu\'on touche');
+  await p.$eval('#ouv .btn', e => e.click()); ok(!(await ouv(p)) && !(await poOuverte(p)), 'à bord : pas sur l\'accueil');
+  await p.reload({ waitUntil: 'load' }); await sleep(600); ok(!(await ouv(p)), 'revient après un rechargement');
+  /* réseau coupé : on entre quand même ; jamais entré sur ce téléphone : il faut du réseau */
+  await lance(p, { porte: 'off', me: 'paul' }); await p.setOfflineMode(true); await sleep(500);
+  ok(await ouvB(p) === 'Entrer hors ligne', 'hors ligne : ' + await ouvB(p)); await p.setOfflineMode(false); await sleep(500); ok(await ouvB(p) === 'Entrer', 'réseau revenu : ' + await ouvB(p));
+  await lance(p, { porte: 'on' }); await p.setOfflineMode(true); await sleep(500);
+  ok(/il faut un bon réseau/.test(await txt(p, '#ouv')) && /Voir la présentation/.test(await ouvB(p)), 'nouveau, hors ligne : ' + await txt(p, '#ouv')); await p.setOfflineMode(false);
+  /* « Urgences », puis pas encore inscrit : l'intro est dessous */
+  /* un vrai toucher, sur chaque état : un clic par script passerait à travers la page */
+  await lance(p, { porte: 'on', me: 'paul' }); await p.click('#urgTop'); await sleep(500); ok(!(await ouv(p)) && await cls(p, '#infoP', 'on'), '« Urgences » recouvert, porte dessous');
+  await lance(p, { porte: 'on' }); await p.click('#urgTop'); await sleep(500); ok(!(await ouv(p)) && await cls(p, '#infoP', 'on'), '« Urgences » sans effet');
+  await lance(p, { porte: 'on' }); await p.$eval('#ouv .btn', e => e.click()); ok(await poOuverte(p) && await poNum(p) === 'Page 1 sur 4', 'l\'intro ne suit pas');
+  return p;
+});
 T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité » ; à bord, tout revient', async () => {
   const p = await page(), montre = async () => { await p.$eval('#urgTop', e => e.click()); await sleep(700);
     return p.evaluate(() => [...document.querySelectorAll('#itabs [data-ig], #itabs [data-t]')].filter(b => !b.hidden && b.offsetParent).map(b => b.dataset.ig || b.dataset.t)); };
