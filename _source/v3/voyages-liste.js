@@ -246,7 +246,7 @@ function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   /* « retour » d'Android : un cran par écran ouvert, au-dessus de l'appli mais sous les photos, journaux et petites
      fenêtres, qui s'ouvrent par-dessus « Mes voyages » (« Mon profil » de la barre, « Une remarque », #538) */
   const ecrans=[];for(let k=1;k<=8;k++)ecrans.unshift([()=>vyProf()>=k,()=>vyRetour()]);
-  LAYERS.splice(LAYERS.indexOf(FONDCOUCHE)+2,0,...ecrans); /* +2 : sous la fenêtre du prénom aussi, qui suit */
+  LAYERS.splice(LAYERS.indexOf(FONDCOUCHE)+1,0,...ecrans);
   /* Échap : comme « retour » */
   addEventListener("keydown",e=>{if(e.key!=="Escape"||!vyProf())return;e.preventDefault();e.stopImmediatePropagation();history.back()},true);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)vyReveil()});addEventListener("online",async()=>{vyReveil();
