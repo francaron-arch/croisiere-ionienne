@@ -53,7 +53,7 @@ addEventListener("DOMContentLoaded",()=>{
   /* « Voir comme mes proches » et « Une remarque » ne mènent nulle part ici : retirés */
   st.textContent=CSS_VISITE+CSS_ENTREE+'[data-ret],[data-a2="ap"],[data-a="skshare"],[data-a="eqOn"],#goInst{display:none!important}details.qfam~details.qfam~details.qfam{display:none}.tg{display:none!important}.ipane [hidden]{display:none!important}'
     +(nap?'#demoV{left:112px}.urgb,#urgTop{display:none!important}' /* les numéros sont ceux de la Grèce */
-      +'#itabs [data-t]:not([data-t="carnet"]),#itabs [data-ig]:not([data-ig="abord"]){display:none!important}':"");
+      +'#itabs [data-t]:not([data-t="carnet"]),#itabs [data-ig]:not([data-ig="abord"]),#rubB [data-page]:not([data-page="carnet"],[data-page="programme"]),#rubB [data-rub]:not([data-rub="abord"]){display:none!important}':"");
   document.head.append(st);
   /* textes fixes de l'accueil et onglets qui ne concernent pas ce voyage */
   const semaine=/\d+ → \d+ \S+ \d{4}.*/;

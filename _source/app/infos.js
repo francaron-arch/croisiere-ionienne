@@ -4,7 +4,7 @@
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
 let FROMHOME=null,BARRE_DEPUIS=false; /* BARRE_DEPUIS : la barre vient de fermer un panneau lui-même ouvert depuis l'accueil */
 const deLAccueil=()=>!$("splash").classList.contains("off")||BARRE_DEPUIS;
-function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
+function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else navGarde(which==="crew"?closeCrew:closeInfo)}
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
 /* Pas encore entré (aucun voyage sur ce téléphone, ou entrée avec Google en attente sans prénom) : seule « Sécurité » se
@@ -13,7 +13,7 @@ let INFOFERME=false;
 const infoFerme=()=>document.documentElement.classList.contains("accR")||typeof PO!=="undefined"&&!!PO.vue&&!ME;
 function openInfo(tab){FROMHOME=null;const f=infoFerme();if(tab||!INFOVU||f||INFOFERME)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");metAgain();APRES_INFOS.forEach(f=>f());setTimeout(()=>$("inX").focus({preventScroll:true}),60)} /* metAgain : panneau rouvert sur la Météo, la mer a pu manquer entre-temps (#170) */
 function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
-function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");APRES_FERME_INFOS.forEach(f=>f())}
+function closeInfo(){if($("infoP").classList.contains("on"))navCede();if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");APRES_FERME_INFOS.forEach(f=>f())}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
 /* Deux lignes : trois groupes, puis les rubriques du groupe affiché. */
 function setTab(t){INFOFERME=infoFerme();if(INFOFERME&&!document.querySelector('#itabs [data-g="secu"][data-t="'+t+'"]'))t="urg";

@@ -121,7 +121,7 @@ if(CVOK&&!VIS&&!CV.hors){
   // eslint-disable-next-line no-func-assign
   openSkipper=function(x){CV.vue=null;CV.ed=null;cvOpenSkipper(x)};
   /* « retour » d'Android : un cran dans cet écran avant de fermer le panneau */
-  LAYERS.splice(LAYERS.length-2,0,[()=>on("crewP")&&CT==="skipper"&&ISSK&&!!CV.vue,()=>cvRecule()],
+  LAYERS.splice(LAYERS.length-3,0, /* avant le panneau Équipage, la liste des rubriques et la carte */[()=>on("crewP")&&CT==="skipper"&&ISSK&&!!CV.vue,()=>cvRecule()],
     [()=>on("crewP")&&CT==="skipper"&&ISSK&&!!CV.vue&&CV.vue!=="acc",()=>{}],[()=>on("crewP")&&CT==="skipper"&&ISSK&&!!CV.vue&&CV.vue.startsWith("c:"),()=>{}]);
 
   /* ---------- photo d'un lieu ---------- dans la fiche en cours de modification ; elle ne part qu'avec « Enregistrer » */

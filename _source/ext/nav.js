@@ -3,7 +3,12 @@
    L'arborescence vient d'arbre() (core.js). Les pages restent les panneaux Infos et Équipage : ici on choisit
    laquelle montrer. Au téléphone, une rubrique à plusieurs pages ouvre sa liste (#rubP), sous la page ;
    fermer la page la montre de nouveau. En écran large, #rubP reste à gauche et porte tout le menu (nav.css). */
-let NAVK=null,NAVP=""; /* rubrique dont la liste est ouverte ; dernière page ouverte */
+let NAVK=null; /* rubrique dont la liste est ouverte */
+/* var : closeInfo et closeCrew, lus avant ce fichier, s'en servent. Vrai : le panneau se ferme pour revenir à sa liste ou changer de page. */
+var NAVGARDE=false;
+/* L'appli ferme un panneau elle-même (vers la carte ou une fiche) : la liste restée dessous s'en va aussi. */
+function navCede(){if(!NAVGARDE&&!navLarge())navFerme()}
+function navGarde(f){const avant=NAVGARDE;NAVGARDE=true;try{return f()}finally{NAVGARDE=avant}}
 const navLarge=()=>matchMedia("(min-width:1000px) and (min-height:600px) and (orientation:landscape)").matches;
 const navArbre=()=>arbre({phase:PHASE(),joursAvant:joursAvant(departVoyage(),Date.now()),vis:VIS,ferme:infoFerme()});
 const navDe=p=>navArbre().find(e=>e.pages.some(x=>x.id===p));
@@ -19,38 +24,40 @@ function navPage(){
 /* La seule porte : une page fermée à cette personne ne s'ouvre pas, et une saisie en cours se confirme. */
 function ouvrePage(id){
   if(!navDe(id))return false;
-  if(!quitPanel($("crewP"))||!quitPanel($("infoP")))return false;
+  if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP")))return false;
+  NAVGARDE=true;
   if(S.placing)endPlacing();closeSheet();usFerme();
   if(NAVCREW[id]){closeInfo();if(!$("splash").classList.contains("off"))enter();openCrew(NAVCREW[id]);$("crewP").scrollTop=0}
   else{closeCrew();if(!$("splash").classList.contains("off"))enter();if(id==="carnet")CNVUE="";
     if(NAVSEC[id])SEC.tab=NAVSEC[id];openInfo(NAVSEC[id]?"sec":NAVINFOS.includes(id)?id:"urg")}
-  NAVP=id;
+  NAVGARDE=false;
   /* mesure d'usage : mêmes noms qu'avant (usage.js) */
   if(id==="meteo")usage("meteo");if(id==="resas")usage("resas");if(Object.prototype.hasOwnProperty.call(USRUB,id))USRUB[id]();
   navDessine();return true}
 /* Une rubrique touchée (accueil, menu) : sa page si elle n'en a qu'une, sinon sa liste. */
 function navOuvre(k){const e=navArbre().find(x=>x.k===k||k==="votes"&&x.k==="idees"||k==="idee"&&x.k==="idees");if(!e)return;
   const accueil=!$("splash").classList.contains("off"),seule=e.pages.length===1;
-  if(seule){if(ouvrePage(e.pages[0].id)&&accueil&&!navLarge())FROMHOME=NAVCREW[e.pages[0].id]?"crew":"info";NAVK=null;if(!navLarge())$("rubP").classList.remove("on");navDessine();return}
-  if(!quitPanel($("crewP"))||!quitPanel($("infoP")))return;
-  if(navLarge()){NAVK=k;ouvrePage(e.pages[0].id);return}
-  if(accueil)enter();closeSheet();closeCrew();closeInfo();usFerme();
+  if(seule){if(ouvrePage(e.pages[0].id)&&accueil)FROMHOME=NAVCREW[e.pages[0].id]?"crew":"info";NAVK=null;if(!navLarge())$("rubP").classList.remove("on");navDessine();return}
+  if(navLarge()){NAVK=e.k;if(ouvrePage(e.pages[0].id)&&accueil)FROMHOME=NAVCREW[e.pages[0].id]?"crew":"info";return}
+  if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP")))return;
+  if(accueil)enter();navGarde(()=>{closeSheet();closeCrew();closeInfo();usFerme()});
   NAVK=e.k;navDessine();$("rubP").classList.add("on");$("rubP").scrollTop=0}
 function navFerme(){NAVK=null;$("rubP").classList.remove("on")}
 /* Pastilles : ce qui attend un geste, sur son entrée. */
 function navCompte(id){const ids=crewSur();
-  if(id==="idees")return ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:0;
+  /* les votes à donner, et les idées des autres sans mon pouce : comme l'ancien onglet */
+  if(id==="idees")return ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length+DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&!(i.likes&&i.likes[ME])&&i.by!==ME).length:0;
   if(id==="apporte")return DATA.bring.filter(b=>!porteurPresent(b.who,ids)).length;
   if(id==="carnet")return ISSK?DATA.carnetp.length:0;
   return 0}
 const navPuce=n=>n?'<span class="cnt">'+n+'</span>':"";
 /* Le menu : au téléphone la liste d'une rubrique, en large toutes les rubriques, celle de la page dépliée. */
 function navDessine(){
-  const large=navLarge(),A=navArbre(),ici=navPage(),dIci=navDe(ici);
+  const large=navLarge(),A=navArbre(),ici=navPage(),dIci=navDe(ici),ouvert0=$("infoP").classList.contains("on")||$("crewP").classList.contains("on");
   let h="";
   if(large){
-    const prog=!ici;
-    h='<button data-page="programme"'+(prog?' class="on" aria-current="page"':"")+'><i>🗺️</i><b>Programme</b></button>'+A.map(e=>{
+    /* pas encore entré (#535) : la sécurité seule, pas de programme */
+    h=(infoFerme()?"":'<button data-page="programme"'+(ouvert0?"":' class="on" aria-current="page"')+'><i>🗺️</i><b>Programme</b></button>')+A.map(e=>{
       const seule=e.pages.length===1,ouvert=!seule&&(dIci&&dIci.k===e.k),n=ouvert?0:e.pages.reduce((s,p)=>s+navCompte(p.id),0),on=seule&&e.pages[0].id===ici;
       return'<button data-rub="'+e.k+'"'+(on?' class="on" aria-current="page"':"")+(seule?"":' aria-expanded="'+!!ouvert+'"')+'><i>'+e.i+'</i><b>'+esc(e.t)+'</b>'+navPuce(n)+(seule?"":'<em aria-hidden="true">'+(ouvert?"▾":"›")+'</em>')+'</button>'+
         (ouvert?'<div class="navs">'+e.pages.map(p=>'<button data-page="'+p.id+'"'+(p.id===ici?' class="on" aria-current="page"':"")+'><b>'+esc(p.t)+'</b>'+navPuce(navCompte(p.id))+'</button>').join("")+'</div>':"")}).join("")}
@@ -62,15 +69,18 @@ function navDessine(){
   if(document.documentElement.classList.contains("navG")!==dedans){document.documentElement.classList.toggle("navG",dedans);$("rubP").classList.toggle("on",dedans);setTimeout(()=>dispatchEvent(new Event("resize")))}
   else if(large)$("rubP").classList.toggle("on",dedans);
   navRetour()}
+const navPageCrew=()=>{const id=Object.keys(NAVCREW).find(k=>NAVCREW[k]===(CT==="polls"?"ideas":CT)),e=id&&navDe(id);return e?e.pages.find(x=>x.id===id).t:"L'équipage"};
 /* Le bouton de retour dit où il mène. Il reste le bouton de fermeture du panneau (#inX, #crX). */
 function navRetour(){
   const liste=!navLarge()&&$("rubP").classList.contains("on")&&navArbre().find(x=>x.k===NAVK);
   for(const [id,qui] of [["inX","info"],["crX","crew"]]){
-    const n=liste?liste.t:FROMHOME===qui?"Accueil":qui==="crew"&&CT==="skipper"&&SKRET?"L'équipage":"Programme",t="‹ "+n,b=$(id);
+    /* « Urgences » posé sur une page de l'équipage : on revient à elle */
+    const dessous=qui==="info"&&$("crewP").classList.contains("on")?(CT==="skipper"?"Menu skipper":navPageCrew()):"";
+    const n=dessous||(liste?liste.t:FROMHOME===qui?"Accueil":qui==="crew"&&CT==="skipper"&&SKRET?"L'équipage":"Programme"),t="‹ "+n,b=$(id);
     if(b.textContent!==t){b.textContent=t;b.setAttribute("aria-label","Revenir : "+n)}}}
 $("rubB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.rub)navOuvre(b.dataset.rub);
-  else if(b.dataset.page==="programme"){if(!quitPanel($("crewP"))||!quitPanel($("infoP")))return;navFerme();$("goProg").click();closeCrew();closeInfo();closeSheet();navDessine()}
+  else if(b.dataset.page==="programme"){if(infoFerme()||!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP")))return;navFerme();$("goProg").click();closeCrew();closeInfo();closeSheet();navDessine()}
   else ouvrePage(b.dataset.page)});
 $("rubX").onclick=()=>goHome();
 /* L'appli installée peut pivoter sur tablette (manifest sans « portrait », #545) ; un téléphone, lui, reste debout.
@@ -83,5 +93,8 @@ if(isStandalone()&&Math.min(screen.width,screen.height)<600&&screen.orientation&
   $("infoP").addEventListener("click",redit);APRES_CREW.push(redit);APRES_ONGLET.push(redit);
   setTimeout(redit);
   matchMedia("(min-width:1000px) and (min-height:600px) and (orientation:landscape)").addEventListener("change",()=>{
-    /* la liste du téléphone et le menu large sont le même panneau : on repart proprement en tournant */
-    if(!navLarge())navFerme();navDessine()})}
+    /* la liste du téléphone et le menu large sont le même panneau : la rubrique suit la rotation, dans les deux sens */
+    const p=navPage(),e=p&&navDe(p);
+    if(!navLarge()){if(p)NAVK=e&&e.pages.length>1&&FROMHOME===null?e.k:null;$("rubP").classList.toggle("on",!!NAVK&&$("splash").classList.contains("off"));document.documentElement.classList.remove("navG")}
+    else if(NAVK&&!p&&$("rubP").classList.contains("on")){const x=navArbre().find(y=>y.k===NAVK);if(x)ouvrePage(x.pages[0].id)}
+    navDessine()})}

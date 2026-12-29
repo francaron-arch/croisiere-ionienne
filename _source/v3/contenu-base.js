@@ -117,7 +117,7 @@ function cvVerifie(){if(document.querySelector("#cards .card")){CVMEM.set(CVK+":
 
 /* ---------- nouveautés ---------- un nouveau contenu ne s'affiche que par une ouverture : tout est alors redessiné
    (légende, bouton d'accueil, carte). On ne recharge seul que sur l'accueil, sans rien d'ouvert ni de saisi. */
-function cvOccupe(){return S.editing||CNP==="wait"||!!CNPUB||!!CNSERIE||!!S.placing||typing()||!!document.querySelector(".panel.on,.dlg.on,#vyP.on,#feuille")||!!VZ||!!CNV||
+function cvOccupe(){return S.editing||CNP==="wait"||!!CNPUB||!!CNSERIE||!!S.placing||typing()||!!document.querySelector(".panel.on:not(#rubP),.dlg.on,#vyP.on,#feuille")||!!VZ||!!CNV||
   !!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))}
 /* une fois par version et par fenêtre : si cette note ne peut pas s'écrire, on ne recharge pas (sinon, en boucle) */
 function cvRecharge(){const r=CV.attend;if(!r||SS.get("ion27:cvr")===r)return false;SS.set("ion27:cvr",r);if(SS.get("ion27:cvr")!==r)return false;location.reload();return true}

@@ -930,10 +930,11 @@ body:has(#placeB.on,#coA,#hiA){--tabH:0px}
 #voyT .vic{visibility:visible!important}
 /* la barre du programme ne passe pas par-dessus une page ouverte */
 .dansV:has(#infoP.on,#crewP.on,#usP.on,#rubP.on) #voyT{display:none}
-.dansV .panel{padding-top:0}
+/* la fiche, elle, garde sa place sous la barre du programme */
+.dansV :is(#infoP,#crewP,#rubP,#usP){padding-top:0}
 .dansV #infoP .px{top:0}
 /* le retour, en haut à gauche, dit où il mène */
-#infoP .px,#crewP .px,#rubP .px{left:0;right:auto;justify-content:flex-start;height:auto}
+#infoP .px,#crewP .px,#rubP .px{left:0;right:0;justify-content:flex-start;height:auto}
 #crewP .px,#infoP .px{position:fixed;top:0}
 #rubP .px{position:sticky;top:0}
 #inX,#crX,#rubX{display:block!important;width:auto!important;min-width:44px;padding:0 14px;font:800 14.5px var(--fh);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;height:44px;margin-top:max(9px,env(safe-area-inset-top));cursor:pointer;pointer-events:auto;backdrop-filter:none}
@@ -978,6 +979,9 @@ html.dansV:not(.hiF):has(#rubP.on,#crewP.on,#infoP.on):not(:has(#sheet.on,#usP.o
   html.navG :is(#infoP,#crewP,#usP):not(.on){visibility:hidden}
   html.navG :is(#infoP,#crewP) .ipane{padding-top:24px;max-width:780px}
   html.navG :is(#inX,#crX){display:none!important}
+  html.navG body:has(#crewP.on) #inX{display:block!important}
+  /* les boutons de retour restants : dans la page, pas sous le menu général */
+  html.navG :is(#infoP,#crewP) .px{left:calc(var(--rail) + var(--menu))}
   html.navG #crewP:has(#crT[hidden]) #crX{display:block!important}
   html.navG body:not(:has(#sheet.on)) .scrim{display:none}
   /* « Urgences » en bas du menu général, partout sauf sur la page des urgences */
