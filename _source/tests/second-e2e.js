@@ -129,7 +129,8 @@ T('E549', 'Voyage encore vide : le skipper voit par quoi commencer, l’équipag
   ok(await p.$eval('#spCred', e => e.getClientRects().length > 0 && /©/.test(e.textContent)), 'photos sans crédit');
   await p.$eval('[data-skmenu]', e => e.click()); await sleep(600); await p.$eval('[data-cv="va"][data-d="acc"]', e => e.click()); await sleep(500); await p.$eval('[data-cv="va"][data-d="p:accueil"]', e => e.click()).catch(() => {}); await sleep(500);
   await p.$eval('[data-cv="va"][data-d="c:voyage.nom"]', e => e.click()); await sleep(600); ok(await p.$('#cvF textarea'), 'un texte du voyage ne s’ouvre plus en modification');
-  const q = await tel(); await ouvre(q, lien, second({ 'ion27:visskip': '1', ['ion27:garde:' + K2]: '1' }), 4000);
+  const q = await tel({ width: 360, height: 640, isMobile: true, hasTouch: true }); await ouvre(q, lien, second({ 'ion27:visskip': '1', ['ion27:garde:' + K2]: '1' }), 4000);
+  ok(await q.$eval('#todoH .attente', e => e.getClientRects().length > 0), 'équipier, petit écran : message masqué');
   const eq = await txt(q, '#todoH'); ok(/Le skipper prépare le programme/.test(eq) && !/Ajouter des escales/.test(eq), 'équipier : ' + eq);
   ok(/Découvrir le programme/.test(await txt(q, '#goB')), 'équipier, bouton : ' + await txt(q, '#goB')); return p;
 });
