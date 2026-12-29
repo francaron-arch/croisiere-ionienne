@@ -708,7 +708,7 @@ const TESTS = [
       await p.evaluate(t => { const f = document.querySelector('#crB form[data-f="bring"]'); f.elements.t.value = t; f.requestSubmit(); }, t); await until(enFile, 'écriture rangée'); await until(notes, 'écriture notée');
       await p.goto('about:blank').catch(() => {}); await p.setOfflineMode(false); };
     await ecrit('Enceinte refusée'); await declarer('autrevoyagedeclare');
-    try { await p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' }); await until(async () => /Échec : un changement fait plus tôt n'a pas été enregistré .*Enceinte refusée/.test(await txt(p, '#toast')), 'échec dit', 45000); }
+    try { await p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' }); await until(async () => /Échec : un changement fait plus tôt n'a pas été enregistré .*Enceinte refusée/.test(await txt(p, '#toast')), 'échec dit', 45000).catch(async e => { console.log('DIAG bring=' + (await db.collection('trips/' + k + '/bring').get()).size + ' notes=' + JSON.stringify(await p.evaluate(() => new Promise(ok => { const o = indexedDB.open('ion27-attente', 1); o.onsuccess = () => { const r = o.result.transaction('a').objectStore('a').getAll(); r.onsuccess = () => { o.result.close(); ok(r.result.map(x => ({ q: x.quoi, su: x.su, r: x.refuse }))); }; }; }))) + '\n' + p.logs.filter(l => !/ERR_FAILED/.test(l)).join('\n')); throw e; }); }
     finally { await declarer(...CLES); }
     ok(!(await db.collection('trips/' + k + '/bring').get()).size, 'écriture acceptée : l’essai ne prouve rien'); await until(async () => !(await notes()), 'note oubliée');
     await p.reload({ waitUntil: 'load' }); await until(async () => /Paul/.test(await txt(p, '#splash')), 'rouverte'); await ecrit('Masque reçu');
