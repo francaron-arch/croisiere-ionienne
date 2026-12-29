@@ -656,6 +656,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5481 | Page d'ouverture : bouton grisé tant que ça charge ; hors ligne ou réseau qui traîne, on entre quand même (#548) | unit |
 | U5482 | La page d’ouverture est écrite en tête de la page, pas dans la démo ; la police ne change pas de forme (#548) | unit |
 | U5541 | Une seule connexion Google : reprise du compte de l'appli, fermée s'il change, jamais contre « Se déconnecter » ou un autre compte choisi (#554) | unit |
+| U5542 | Reprise fermée quand le compte de l’appli n’est plus là : session rendue, copies de l’ancien compte illisibles (#554) | unit |
 | U5461 | Intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546) | unit |
 | F27 | Vraies règles : porte allumée par le skipper, équipier arrêté puis entré avec Google, retiré en direct | auto (emu-e2e.js) |
 | F28 | Recette : entré par le lien d'un voyage d'essai, l'accueil ne redemande pas le lien (#535) | auto (emu-e2e.js) |

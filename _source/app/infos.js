@@ -66,7 +66,8 @@ $("dots").innerHTML=SLIDES.map((_,i)=>'<i'+(i?"":' class="on"')+'></i>').join(""
 function renderCount(){$("spCount").textContent=compteARebours(voyageLe(VOYAGE.depart),Date.now(),finVoyage())}
 renderCount();setInterval(renderCount,60e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderCount()});
 let si=0,sT=0;const setCred=()=>{const k=SLIDES[si];$("spCred").textContent=PH[k].c+" · © "+PH[k].a};setCred();
-function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
+/* pas de changement de photo derrière la page d'ouverture (#548) : on le verrait finir en arrivant */
+function slide(){if($("ouv"))return;const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
 function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:5200)}
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}

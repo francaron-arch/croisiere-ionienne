@@ -452,6 +452,8 @@ T('E5482', 'Page d\'ouverture (#548) : dessinée avant l\'accueil et avant l\'ap
   ok(await p.evaluate(() => document.querySelectorAll('#ouv').length === 1), 'page en double');
   const anim = () => p.$$eval('#ouv .pobateau, #ouv .povague', l => l.map(e => getComputedStyle(e).animationName).join());
   ok(await anim() === 'pohoule,pohoule,pohoule,pobob', 'mouvement : ' + await anim());
+  /* les photos attendent derrière la page */
+  await sleep(6000); ok(await p.$eval('#slides .sl', o => o.classList.contains('on')), 'une photo change derrière la page');
   /* le fondu ne retient pas le doigt : ce qui est dessous répond tout de suite */
   await p.$eval('#ouv .btn', e => e.click());
   ok(await p.evaluate(() => { const D = document.getElementById('ouv'); return !!D && D.inert && getComputedStyle(D).pointerEvents === 'none' && !document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#ouv'); }), 'pas de fondu, ou il bloque');
@@ -462,6 +464,10 @@ T('E5482', 'Page d\'ouverture (#548) : dessinée avant l\'accueil et avant l\'ap
   await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok(await anim() === 'none,none,none,none', 'bouge malgré « réduire les animations » : ' + await anim());
   await p.$eval('#ouv .btn', e => e.click()); ok(!(await ouv(p)), 'fondu malgré « réduire les animations »');
+  /* « Urgences » touché dès qu'il apparaît, avant que l'appli soit lue : il s'ouvre quand même */
+  await p.evaluateOnNewDocument(() => { new MutationObserver((_, o) => { const b = document.getElementById('urgTop'); if (!b) return; o.disconnect(); b.click(); }).observe(document, { childList: true, subtree: true }); });
+  await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(await cls(p, '#infoP', 'on') && !(await ouv(p)), '« Urgences » perdu pendant le chargement');
   return p;
 });
 T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité » ; à bord, tout revient', async () => {

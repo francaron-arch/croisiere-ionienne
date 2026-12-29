@@ -19,8 +19,8 @@ function poOuvre(){let D=$("ouv");const root=document.documentElement,retire=()=
   if(!D){D=document.createElement("div");D.id="ouv";D.innerHTML=poOuvHtml();document.body.appendChild(D)}
   D.setAttribute("role","dialog");D.setAttribute("aria-modal","true");D.setAttribute("aria-label","Ouverture de Kairos");root.classList.add("aouv");
   const debut=Date.now(),B=D.querySelector("button"),P=D.querySelector(".poveille");
-  /* « Entrer » : la page se fond vers ce qui est dessous (accueil ou intro), sans retenir le doigt. Les photos de
-     l'accueil repartent de zéro, sinon l'une pouvait changer juste après l'arrivée. */
+  /* « Entrer » : la page se fond vers ce qui est dessous (accueil ou intro), sans retenir le doigt. La minuterie des
+     photos repart de zéro (slide ne fait rien tant que la page est là) : aucune ne change juste après l'arrivée. */
   const ferme=vite=>{SS.set("ion27:ouvert","1");clearInterval(t);root.classList.remove("aouv");
     const S0=$("splash");if(S0&&!S0.classList.contains("off"))startSlides();
     if(vite||poCalme()){D.remove();return}
@@ -32,4 +32,5 @@ function poOuvre(){let D=$("ouv");const root=document.documentElement,retire=()=
   const t=setInterval(voit,200);voit();
   B.addEventListener("click",()=>ferme());
   /* « Urgences » est devant : la page s'efface et les numéros s'ouvrent */
-  $("urgTop").addEventListener("click",()=>{if(D.isConnected)ferme(true)},true)}
+  $("urgTop").addEventListener("click",()=>{if(D.isConnected)ferme(true)},true);
+  if(D.dataset.urg)$("urgTop").click()}

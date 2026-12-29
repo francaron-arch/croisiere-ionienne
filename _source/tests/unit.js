@@ -3154,6 +3154,15 @@ test('U538 rubriques de l’accueil selon la phase et la personne (#538)', () =>
   assert.equal(r({ phase: 'prep', nouv: 2 }).pop().t, '2 nouveautés');
   assert.ok(!k({ phase: 'trip', nouv: 2 }).includes('vu'), 'à bord, les nouveautés sont une pastille à part');
 });
+test('U5542 reprise fermée : la session des voyages est rendue et les copies de l\'ancien compte ne se lisent plus (#554)', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../v3/fb/entree.js'), 'utf8'), a = src.indexOf('function repriseSession'), code = src.slice(a, src.indexOf('export async function makeFire', a)).replace('export function', 'function');
+  const L = new Map([['appli-voyages:auto', 'ancien'], ['ion27:vyc', 'ancien']]), sorties = [];
+  const auth2 = { currentUser: { uid: 'ancien' }, authStateReady: async () => {} }, auth1 = { currentUser: { uid: 'x', providerData: [] }, authStateReady: async () => {} };
+  const M = { getApps: () => [{ name: '[DEFAULT]' }], initializeApp: () => ({ name: 'appli-voyages' }), initializeFirestore: () => ({}), getFirestore: () => ({}), getAuth: x => x.name === '[DEFAULT]' ? auth1 : auth2,
+    signOut: async x => { sorties.push(x === auth2); }, updateCurrentUser: async () => {}, accesVoyages: () => ({}), withTimeout: p => p, localStorage: { getItem: k => L.has(k) ? L.get(k) : null, setItem: (k, v) => L.set(k, v), removeItem: k => L.delete(k) } };
+  await new Function(...Object.keys(M), code + 'return ouvreVoyages')(...Object.values(M))({}, null);
+  assert.deepEqual(sorties, [true]); assert.equal(L.get('ion27:vyc'), '1'); assert.ok(!L.has('appli-voyages:auto'));
+});
 test('U5541 une seule connexion Google : reprise, fermeture quand le compte change, jamais contre un choix (#554)', () => {
   const src = fs.readFileSync(path.join(__dirname, '../v3/fb/entree.js'), 'utf8'), a = src.indexOf('function repriseSession'), b = src.indexOf('const note=', a);
   const f = new Function(src.slice(a, b).replace('export ', '') + 'return repriseSession')(), moi = { uid: 'a', google: true };

@@ -49,7 +49,8 @@ export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
       if(app&&lue){const a1=getAuth(app);await withTimeout(a1.authStateReady(),8000);const u=a1.currentUser;
         const r=repriseSession({voy:auth2.currentUser?auth2.currentUser.uid:"",auto:lu(AUTO),sorti:!!lu(SORTI),
           appli:u?{uid:u.uid,google:u.providerData.some(p=>p.providerId==="google.com")}:null});
-        if(r.fermer){await signOut(auth2);note(AUTO,null)}
+        /* les copies gardées de l'ancien compte redeviennent illisibles, comme après un changement de compte */
+        if(r.fermer){await signOut(auth2);note(AUTO,null);if(lu("ion27:vyc"))note("ion27:vyc","1")}
         if(r.copier){await updateCurrentUser(auth2,u);note(AUTO,u.uid)}}}
     catch(_){/* la reprise ratée : l'écran propose la connexion, comme avant */}
     const google=async()=>{
