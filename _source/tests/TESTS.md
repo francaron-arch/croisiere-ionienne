@@ -258,6 +258,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4708 | bateau (#488) resté en base sans sa marque (ancienne version, copie restaurée) : il se remplace au lieu de tourner en rond | unit |
 | U4709 | bateau (#488), envoi abandonné : ses images partent aussitôt, l’ancien bateau reste ; si la bascule était passée, rien n’est ôté | unit |
 | U4710 | bateau (#488), abandon coupé entre la note et les images : recommencé, il les retire quand même | unit |
+| U5701 | météo à emporter (#570) : lieux à télécharger (un par identifiant, jours couverts d'abord, pas de jour passé, 40 au plus) | unit |
+| U5702 | météo à emporter (#570) : tranches de 3 h, le plus fort de la tranche, direction du vent le plus fort, mer absente | unit |
+| U5703 | météo à emporter (#570) : tout ou rien, un lieu sans vent refuse la prévision | unit |
+| U5704 | météo à emporter (#570) : relecture filtrée et bornée, format inconnu refusé | unit |
+| U5705 | météo à emporter (#570) : une prévision par demi-journée, 5 au plus, jusqu'à quel jour, lieux sans mer | unit |
+| U5706 | météo à emporter (#570) : cet après-midi, cette nuit, demain au fuseau du voyage | unit |
+| U5707 | météo à emporter (#570) : demande au service et grille de la carte, 80 points au plus | unit |
+| U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
+| U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
@@ -357,6 +366,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
 | I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
 | I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
+| E5702 | Météo à emporter (#570) : coupé, rien n'a changé ; téléchargée, prêt, carte ; hors ligne après relance ; rien chez le visiteur | auto |
 
 ## Espace équipage
 
@@ -758,6 +768,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4044 | « Se déconnecter » chez une personne invitée : demande l'accord quand un voyage est gardé ; refusé, rien ne change ; accepté, copies effacées et compte fermé (#403) | auto (voyages-e2e.js) |
 | E4045 | Changer de compte pendant que la fenêtre Google attend, un voyage rouvert entre-temps : il quitte l'écran ; un voyage lu par un autre compte ne se garde pas (#403) | auto (voyages-e2e.js) |
 | E4046 | Effacer un voyage puis en ouvrir un autre avant la fin : l'autre reste à l'écran, même en chargement ; la liste ne propose plus l'effacé et reste utilisable (#400) | auto (voyages-e2e.js) |
+| E5701 | Météo d'un voyage rangé pas fini (#570) : garder d'abord, étapes à venir, coupure, hors ligne, effacée avec la copie | auto (voyages-e2e.js) |
 | E4047 | « Se déconnecter » quand le téléphone refuse d'effacer les copies : l'appli le dit, et la marque des copies reste (#403) | auto (voyages-e2e.js) |
 | E4048 | Changer de compte avec « Par personne » ouvert : les adresses de l'ancien compte quittent l'écran ; pendant qu'un voyage s'efface, la page d'un autre le dit ; un voyage effacé n'est plus à cocher et ne reçoit plus d'accès (#402) | auto (voyages-e2e.js) |
 | E4049 | Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n'est écrit (#404) | auto (voyages-e2e.js) |
@@ -1155,3 +1166,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |
 | 29/12/2026 | v3.5.2 | Premier affichage et « Urgences » (#548), connexion unique (#554), intro grand écran (#545) : U5482, U5541, U5542, E5482, E5451 ; F16 et flux Google de emu-e2e adaptés ; suite complète. |
 | 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |
+| 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |

@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.7.0 · 29/12
+- Météo à emporter : un bouton télécharge la météo de tout le voyage, lisible sans réseau, avec « cette nuit » et « demain » en tête et une carte du vent.
+- Les cinq dernières prévisions restent sur le téléphone, pour voir ce qui a changé.
+- Un voyage en cours rangé avec les voyages passés a la même chose dans son onglet Météo, une fois gardé sur le téléphone.
+
 ## 3.5.5 · 29/12
 - Plus d'onglets ni de rangées de boutons dans le voyage : on choisit une rubrique dans le sommaire, puis une page dans sa liste, et le retour dit où il mène.
 - Nouvelles rubriques « Trajet et résas », « À bord » (météo, mouillages, eau, carnet) et « Mon sac » ; les votes sont sur la page « Idées ».

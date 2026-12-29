@@ -27,7 +27,7 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v3.5)
+## Fonctions (v3.7)
 
 - **Première ouverture** (v3.5, #546, `v3/porte-intro.js`) : les pages de présentation avant l’entrée avec Google.
 - **Page d’ouverture** (v3.5.1, #548, `v3/porte-ouverture.js`) : Kairos et « Entrer » à chaque lancement ; l’état du bouton est `ouvertureEtat` (core.js). Depuis la 3.5.2, `build_repo.py` l’écrit en tête de `<body>` (premier affichage) avec `v3/tot/ouverture.js`, qui décide si elle reste : ses conditions sont celles de `poOuvre`, les changer ensemble.
@@ -68,6 +68,7 @@ paths:
 - **Copie hors ligne** (v2.6.5, `_source/sw.js`) : `build_repo.py` y met l'empreinte de chaque fichier publié ; un fichier changé sans reconstruire serait refusé par tous les téléphones (U161 et le contrôle GitHub le voient). À l'usage, rien n'est gardé sans ressembler au fichier attendu (`bonne`, #288) : garder la marque `<!-- appli complète -->` à la fin d'`app.html`. Un nouveau fichier à garder hors ligne s'ajoute à `files` dans `build_repo.py`.
 - **Réseau faible** (v2.2, `ext/socle.js`) : dernier programme confirmé gardé (`ion27:snap:<voyage>`) et affiché au démarrage ; `progReady()` / `progLock()` interdisent modifier et publier avant la synchro. Toute nouvelle action qui écrit le programme passe par `progLock()`.
 - **Météo datée** (`ext/meteo-visiteur.js`, `ext/carnet.js`) : prévision gardée par escale (`ion27:met:<id>`), 24 h au plus pour rassurer (`metAge`, `nightRisk.complete`).
+- **Météo à emporter** (#570, `ext/meteo-emport.js`, `ext/meteo-carte.js`, `v3/voyage-meteo.js`, `mt…` dans core.js) : cache à part `meteo-ion27` (`meteo-ion27rec`), hors des préfixes de `sw.js`, effacé par `emportOte`. La carte se retire d'une ligne (`ext.js`). Aucun `ion27:` nouveau.
 - **Position radio** (`ext/securite.js`) : en mémoire seulement, jamais enregistrée ni envoyée.
 - **Retours** (v2.1, `ext/retours.js`) : bouton « Une remarque sur l'appli ? » (« Une remarque ? » sur l'accueil) (accueil, Équipage ; absent pour le visiteur ; « Plutôt dans Idées » garde le texte) et envoi des erreurs de l'appli (`errUtile`, 5 par jour et par appareil). Dossier `retours`, ni clé ni chemin (`retourDoc`). Hors sauvegarde et données d'essai : l'appli ne les relit jamais, la collecte, toutes les deux heures, les copie. Un souci et une erreur emportent `journalRecent` (#507) : seules partent les lignes écrites par l'appli (`DBG.ev`, jamais `DBG.log`, qui reste sur le téléphone) ; un `ev` ne contient ni saisie, ni nom, ni identifiant.
 
