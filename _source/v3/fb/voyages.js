@@ -132,12 +132,6 @@ export function accesVoyages(o){
     /* Les personnes désignées d'un voyage : {id, a} (l'adresse, que seul le propriétaire relit, pour retirer). */
     async acces(v){if(!ici(v)||!u())return refus();
       return(await donnes()).filter(a=>a.v===v).map(a=>({id:a.id,a:a.a,s:a.s,n:a.n}))},
-    /* les croisières à venir où le skipper m'attend (#551), sans lien : ma propre adresse seulement. Une croisière passée
-       en historique ne s'ouvre plus : sa désignation n'est pas montrée. */
-    mesCroisieres:sur(async()=>{if(!mel())return[];
-      const s=await tard(getDocsFromServer(query(collection(db,"attendus"),where("a","==",mel())))),R=[];
-      for(const x of tout(s))if(typeof x.k==="string"&&x.k&&!await un("histoire/"+await empreinte(x.k)))R.push(x);
-      return R}),
     /* tous les accès donnés : {id, v, a}, en une demande (écran « Par personne ») */
     async tousAcces(){if(!u())return refus();return donnes()},
     /* Désigner : une fiche par voyage et par adresse, au nom imposé par les règles (voyage + empreinte de

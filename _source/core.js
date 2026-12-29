@@ -388,13 +388,6 @@ function voyConnus(v,acces,membres,titres,ecarter){const net=a=>String(a||"").tr
   for(const x of acces||[])ajoute(x.a,x.n,titres&&titres[x.v]);
   for(const m of membres||[])ajoute(m.a,m.n,"Croisière à venir");
   return[...par.values()].sort((x,y)=>(x.n||x.a).localeCompare(y.n||y.a,"fr"))}
-/* Entrer sans lien (#551). Les désignations lues en base (attendus/) → [{k, cle, t, v, p}], celles de ce côté seulement :
-   la recette n'a que les clés « rec_ », la vraie appli jamais. k : la clé de la base ; cle : celle du lien, sans « rec_ ». */
-function attendusMiens(L,rec){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.k==="string"&&/^(rec_)?[A-Za-z0-9-]{1,64}$/.test(x.k)&&/^rec_/.test(x.k)===!!rec&&(x.t==="k"||x.t==="w"))
-  .map(x=>({k:x.k,cle:x.k.replace(/^rec_/,""),t:x.t,v:typeof x.v==="string"?x.v.slice(0,80):"",p:String(x.p||"").slice(0,128)}))}
-/* Les désignations d'une croisière pour son skipper : [{a, n}], sans ceux qui sont déjà entrés (membres) ni les retirés. */
-function attendusRestants(L,k,membres,bannis){const dedans=new Set((membres||[]).concat(bannis||[]).map(x=>x.a));
-  return porteFiches((Array.isArray(L)?L:[]).filter(x=>x&&x.k===k&&!dedans.has(x.a))).sort((a,b)=>(a.n||a.a).localeCompare(b.n||b.a,"fr"))}
 /* Un mail tout prêt, les adresses en copie cachée : personne ne voit celles des autres. */
 function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */

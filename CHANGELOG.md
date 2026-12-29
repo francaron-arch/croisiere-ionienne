@@ -4,12 +4,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
-## 3.5.4 · 29/12
-- Croisière à venir sans lien : le skipper désigne une adresse Google, la personne se connecte et touche « Embarquer ».
-- « Donner un accès » est en haut de la page des voyages : un prénom, un statut, puis on coche les voyages, à venir et passés.
-- Invité ou équipier se change avec le bouton « Changer », sans retirer la personne.
-
-## 3.5.3 · 29/12
+## 3.5.5 · 29/12
 - Plus d'onglets ni de rangées de boutons dans le voyage : on choisit une rubrique dans le sommaire, puis une page dans sa liste, et le retour dit où il mène.
 - Nouvelles rubriques « Trajet et résas », « À bord » (météo, mouillages, eau, carnet) et « Mon sac » ; les votes sont sur la page « Idées ».
 - Sur tablette couchée et ordinateur, le menu est à gauche, la page à côté ; l'appli installée sur une tablette pivote avec elle.

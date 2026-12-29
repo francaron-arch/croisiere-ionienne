@@ -43,10 +43,10 @@ function vyPanneau(){let p=$("vyP");if(p)return p;
   p=document.createElement("aside");p.id="vyP";p.className="panel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","Mes voyages");
   p.innerHTML='<div class="px"><button data-vy="retour" aria-label="Revenir en arrière">‹</button><button data-vy="fermer" aria-label="Fermer mes voyages">✕</button></div><div id="vyB"></div><div id="vyA" hidden></div><div id="vyZ" hidden></div>';
   document.body.appendChild(p);
-  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);else if(d.pac)vyPaCocheConnu(t);else if(d.pak)vyPaAvenirCoche(t);
+  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);else if(d.pac)vyPaCocheConnu(t);
     else if(d.ch==="fichiers")vyChFichiers(t);else if(d.ch==="range")vyChRange(d.id,t.value);else if(t.id==="btFichier")btChoisi(t);else if(d.co)vyCoSaisie(t);else if(d.fo)vyFoSaisie(t);else if(d.aj)vyAjNomme(t)});
   p.addEventListener("input",neSaisie);p.addEventListener("change",neSaisie);
-  p.addEventListener("input",e=>{if(e.target.id==="vyPrenom"&&VYE.pa)VYE.pa.prenom=e.target.value;if(e.target.name==="vyst"&&VYE.pa)VYE.pa.statut=e.target.value;if(e.target.name==="vystc"&&VYE.pa)VYE.pa.statutC=e.target.value;if(e.target.name==="vystm"&&VYE.pa)VYE.pa.nouveau=e.target.value;if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
+  p.addEventListener("input",e=>{if(e.target.id==="vyPrenom"&&VYE.pa)VYE.pa.prenom=e.target.value;if(e.target.name==="vyst"&&VYE.pa)VYE.pa.statut=e.target.value;if(e.target.name==="vystc"&&VYE.pa)VYE.pa.statutC=e.target.value;if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
     /* le formulaire d'ajout retient la frappe sans se redessiner */
     if(e.target.dataset.co&&e.target.tagName!=="SELECT")vyCoSaisie(e.target);
     const c=e.target.dataset.fo;if((c==="texte"||c==="nom")&&VYE.fo)VYE.fo[c]=e.target.value});
@@ -124,28 +124,12 @@ function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)retur
   else if(a==="groupe"){VYE.groupe=+id;vyDessine()}
   else if(a==="relire")vyCharge()
   else if(a==="google")vyGoogle()
-  else if(a==="embarquer")vyEmbarquer(id)
   else if(a==="importer"){
     VYE.imp={etat:"choix"};vyVa({vue:"import"})}
   else vyClicVoyage(a,t)}
 async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* son propre verrou : une fenêtre Google restée ouverte ne bloque pas la lecture */
   try{await vyChange(B);await vyCompteVu(B.moi().uid)}catch(_){toast("La connexion Google n'a pas abouti.")}
   VYE.gg=false;vyCharge()}
-
-/* ---------- embarquer, sans lien (#551) ---------- */
-/* les croisières où le skipper m'attend et qui ne sont pas déjà sur ce téléphone */
-const vyAttendus=()=>VYE.etat==="anonyme"?[]:(VYE.att||[]).filter(x=>x.cle!==TK&&x.k!==TK&&x.cle!==coPrincipal().k&&!coListe().some(y=>y.k===x.cle||y.k===x.k));
-const vyAttendusHtml=()=>vyAttendus().map(x=>'<div class="vyatt"><p>Tu es attendu à bord</p><b>'+esc(x.v||"Une croisière")+'</b><button class="btn" data-vy="embarquer" data-id="'+esc(x.k)+'">Embarquer</button></div>').join("");
-async function vyEmbarquer(k){const x=vyAttendus().find(y=>y.k===k),B=vyBase();if(!x||!B||!B.embarquer||VYE.emb)return;
-  if(!navigator.onLine){toast("Il faut du réseau pour embarquer");return}
-  VYE.emb=true;
-  try{const r=await B.embarquer(skReel()&&!(ST&&ST.isGoogle&&ST.isGoogle()));
-    if(r.autre)toast("Ce téléphone est déjà à bord avec "+r.autre+" : embarque avec ce compte-là, ou sur un autre téléphone.",9000);
-    else if(r.garde)toast("Ce téléphone est skipper par code : connecte-le d'abord avec Google dans « Mode skipper ».",9000);
-    else{LS.set("ion27:i:"+x.cle,null);SS.set("ion27:porte-attente","1");SS.set("ion27:porte-entree","1");
-      rejoindre(x.t==="w"?coEcrit({q:"w",k:x.cle,s:""},vyRec()):"#k="+x.cle)}}
-  catch(e){console.warn("embarquer",e);toast("Rien n'a changé : réessaie avec du réseau",5000)}
-  VYE.emb=false}
 
 /* ---------- la liste ---------- */
 /* Lit mes voyages. Un équipier sans compte Google n'interroge rien : il n'a aucun voyage passé à voir, et la
@@ -173,8 +157,6 @@ async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=(
     const uid=B.moi().google?B.moi().uid:"";if(uid!==vyCompteCle())G=[]; /* les copies d'un autre compte ne se montrent pas */
     await vyCompteVu(uid);if(!la())return;
     if(!uid){VYE.etat="anonyme";VYE.liste=null;VYE.couv={};VYE.couvDe={};dessine();return}
-    /* les croisières où l'on m'attend (#551), à part : un refus (règles d'avant) ne prive pas des voyages passés */
-    VYE.att=[];if(B.mesCroisieres)B.mesCroisieres().then(l=>{if(la()){VYE.att=attendusMiens(l,vyRec());dessine()}},()=>{});
     let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"vide");return}
     if(!la())return;clearTimeout(mi);const change=!doux||JSON.stringify(L)!==JSON.stringify(VYE.liste);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;if(change){VYE.groupe=null;dessine()}
     await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la()){vyVerifie();vyBrVide()}}
@@ -217,9 +199,7 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
     h+='</div>'}
   if(L.length||V.length>1)h+='<div class="vyseg" role="group" aria-label="Façon de voir">'+bt("liste","Liste","☰")+bt("cartes","Carte","🗺️")+bt("annees","Années","📅")+'</div>';
   if(VYE.msg)h+='<p class="alr" role="status">'+esc(VYE.msg)+'</p>';
-  h+=vyBrHtml("")+vyAttendusHtml();
-  /* en haut : le geste du skipper qui donne un accès, sans ouvrir chaque voyage (#563) */
-  if((VYE.etat==="ok"||VYE.etat==="vide")&&(L.some(v=>v.mien)||typeof poPeutDesigner==="function"&&poPeutDesigner()))h+='<button class="btn skm vydonner" data-vy="personnes">Donner un accès</button>';
+  h+=vyBrHtml("");
   /* la croisière en cours, toujours en tête ; elle s'ouvre sans réseau */
   if(vue==="liste"||(vue==="annees"&&TK))h+=coListeHtml();else if(vue==="cartes"&&(V.length||L.length))h+=vyToutesHtml(V.concat(L));
   if(VYE.etat==="charge")h+='<p class="hint2" role="status">Je cherche tes voyages passés…</p>';
@@ -235,6 +215,7 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
     if(L.length){const t=vyTotal(L.filter(v=>v.etat==="complet"));h+='<p class="vytot">'+L.length+(L.length>1?" voyages":" voyage")+' · '+esc(voyMillesTexte(t))+(L.length>1?" en tout":"")+'</p>'}}
   /* seul le skipper importe */
   if(ISSK&&!CO&&B&&moi.google)h+='<button class="btn s skm vyimp" data-vy="importer">Importer un voyage</button>';
+  if(VYE.etat==="ok"&&L.some(v=>v.mien))h+='<button class="btn s vyimp" data-vy="personnes">Partager, par personne</button>';
   if(VYE.etat!=="charge")h+=vyCompteHtml();
   return h}
 /* carte de tous les voyages : un point par endroit ; deux voyages au même endroit se choisissent dans la liste dessous */
