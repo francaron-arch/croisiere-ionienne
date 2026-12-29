@@ -895,6 +895,14 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Le bateau s'appelle « nom du bateau » tant que le skipper n'a pas rempli sa fiche. Sur un petit écran, l'accueil donne les dates du voyage.
 - Base dans la zone de l'Ionienne : la carte détaillée reste proposée. Hors de cette zone, la carte montre des côtes simplifiées et le dit.
 
+**Importer un voyage à venir (#572)** 🧪 v3.8.0, 29/12/2026. Fichiers `v3/voyage-avenir.js`, `second-creer.js` ; plan : `_source/plans/2026-12-29-importer-un-voyage-a-venir.md`.
+- Quand le skipper choisit dans « Importer un voyage » un fichier qui finit aujourd'hui ou plus tard, il voit un aperçu « Voyage à venir » : départ, port, retour, heure sur place (modifiable), ce qui entre, ce qui n'entre pas, et les notes, qui seront lues par l'équipage et les visiteurs. Rien n'est créé avant « Créer le voyage ». Un fichier passé entre comme souvenir, comme avant.
+- Le voyage créé porte le programme : escales, nuits, visites, titres, horaires et notes. Les routes sont recalculées ; le dernier jour n'en trace pas. Photos, météo, vols, tracés et milles du fichier ne sont pas repris.
+- Refus sans rien créer : un seul jour, plus de 40 jours, plus de 80 escales ou 80 visites, plus de 12 escales un jour, aucun port ni mouillage.
+- Création coupée : « Reprendre » finit le même voyage, avec son programme. Une création déjà en cours bloque un nouvel import. Le même nom au même premier jour déjà dans la liste : l'appli demande avant d'en faire un second.
+- Équipier, visiteur ou second voyage ouvert : pas de création. Hors ligne : l'aperçu s'affiche et dit que la création attend le réseau.
+- Dans un second voyage, un trajet qui sort des côtes connues autour du port de départ n'est pas tracé : « trajet non calculé ».
+
 **Liens** : `#w=trips/<clé>` (équipage), `#x=pub/<clé>` (visiteurs). Une version sans la 3.0 ouvre l'Ionienne et n'écrit rien. Un voyage créé en recette ne s'ouvre pas dans la vraie appli.
 **Pas encore** : changer les dates ou supprimer un voyage créé ; carte détaillée hors de l'Ionienne ; import d'un voyage passé depuis un second voyage. Des textes généraux (sécurité, quiz) citent encore la Grèce.
 **Sauvegarde** : un seul voyage peut être restauré, par son repère ; les autres ne bougent pas.

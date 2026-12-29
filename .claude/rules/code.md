@@ -27,7 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v3.7)
+## Fonctions (v3.8)
+
+- **Importer un voyage à venir** (v3.8, #572, `v3/voyage-avenir.js`) : `vavPrepare` fait d’un fichier filtré le contenu d’un second voyage (`cvNeuf` le relit) ; brouillon à part `ion27:voyimp`, gardé avec ce contenu ; hors du cadre des côtes, `resegment` ne trace pas (`d.loin`, `coHorsGrille`). Détails dans SPECS.md.
 
 - **Lien des proches** (v3.6, `v3/proches.js`, `v3/fb/proches.js`) : lecture seule avec Google, données sous `vues/` ; `vueLien` et `prochesCourant` (core.js). Détails dans `firebase.md` et SPECS.md.
 - **Jeu « Arriver au quai »** (v3.6, #544, `ext/manoeuvre.js`).

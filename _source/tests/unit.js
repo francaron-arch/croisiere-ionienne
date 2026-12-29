@@ -3345,3 +3345,33 @@ test('U3542 désignations du skipper : cette croisière seulement, sans les entr
   const L = [{ k: 'a', a: 'z@x.com', n: 'Zoé' }, { k: 'a', a: 'dedans@x.com' }, { k: 'a', a: 'retire@x.com' }, { k: 'b', a: 'autre@x.com' }, { k: 'a', a: 'al@x.com', n: 'Al' }];
   assert.equal(JSON.stringify(C.attendusRestants(L, 'a', [{ a: 'dedans@x.com' }], [{ a: 'retire@x.com' }]).map(x => x.a)), JSON.stringify(['al@x.com', 'z@x.com']));
 });
+/* ---------- importer un voyage à venir (#572) ---------- fonctions pures de v3/voyage-avenir.js ; voyage inventé */
+const VAV = (() => { const lire = f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8'), choix = lire('tot/choix.js'), creer = lire('second-creer.js'), avenir = lire('voyage-avenir.js'), b = { Intl };
+  vm.createContext(b); vm.runInContext(lire('contenu-format.js') + lire('voyage-format.js') + choix.slice(choix.indexOf('\nfunction coResume'), choix.indexOf('/* le même résumé')) +
+    creer.slice(creer.indexOf('const CNZ='), creer.indexOf('\nfunction neBrouillon')).replace(/\nconst NE=[^\n]*/g, '') + avenir.slice(0, avenir.indexOf('/* ---------- aperçu')) + ';globalThis.R={vavPrepare,vavAVenir,vavTexte,vavLignes,cvNeuf,cvCtxLibre,voyFiltrer}', b); return b.R; })();
+const vaFichier = (o = {}) => VAV.voyFiltrer({ format: 1, voyage: { cle: 'essai', titre: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-02', ...o.voyage },
+  lieux: { port: { nom: 'Port Inventé, Pays', a: 41.9, o: 8.7, type: 'port' }, anse: { nom: 'Anse', a: 42.1, o: 8.6, type: 'mouillage' }, crique: { nom: 'Crique', a: 42.0, o: 8.65, type: 'mouillage' }, tour: { nom: 'Tour', a: 42.11, o: 8.61, type: 'site' }, seul: { a: 40, o: 8, type: 'port' }, ...o.lieux },
+  jours: { '2031-05-30': { note: 'Courses [[secrètes]].', etapes: [{ id: 'a', lieu: 'port', type: 'depart', h: '14:00' }, { id: 'b', lieu: 'anse', type: 'nuit', h: '18:00', note: 'x'.repeat(600) }] }, '2031-05-31': { titre: 'Vers la tour', etapes: [{ id: 'c', lieu: 'crique', type: 'bain' }, { id: 'd', lieu: 'tour', type: 'passage' }, { id: 'e', lieu: 'port', type: 'port' }] }, ...o.jours } }).v;
+test('U5721 fichier à venir : escales, nuits, visite, base, horaires, rien de perdu dans les longues notes (#572)', () => {
+  const r = VAV.vavPrepare(vaFichier(), { voy: 'vinvente' }); assert.ok(r.f, r.dit);
+  const c = plain(r.c), type = Object.fromEntries(c.stops.map(s => [s.id, s.type]));
+  assert.deepEqual(type, { port: 'base', anse: 'nuit', crique: 'bain' }); assert.deepEqual(c.pois.map(p => [p.id, p.type, p.near]), [['tour', 'visite', 'anse']]);
+  assert.equal(c.voyage.roles.base, 'port'); assert.equal(r.f.depart, '2031-05-30T14:00'); assert.equal(r.f.retour, '2031-06-02T18:00'); assert.equal(r.f.fuseau, 'Europe/Paris');
+  assert.deepEqual(c.jours.map(j => j.stops), [['port', 'anse'], ['crique', 'port'], [], ['port']]); assert.deepEqual(c.jours.map(j => j.night), ['anse', 'port', 'port', 'port'], 'la nuit que l’appli recalculera'); assert.equal(c.jours[1].t, 'Vers la tour');
+  assert.ok(c.jours[0].horaires.every(h => h.x.length <= 300)); assert.equal(c.jours[0].horaires.map(h => h.x).join('').split('x').length - 1, 600); assert.ok(!JSON.stringify(c).includes('[['));
+  assert.equal(r.infos.inutiles, 1); assert.equal(r.infos.visites, 1);
+  assert.ok(VAV.cvNeuf(r.c, VAV.cvCtxLibre({ voy: 'vinvente', c: r.c }), 1, 'revisiona1').doc);
+});
+test('U5722 fichier à venir : refus dits, et ce qui est « à venir » (#572)', () => {
+  const dit = o => VAV.vavPrepare(vaFichier(o), { voy: 'vinvente' }).dit;
+  assert.match(dit({ voyage: { fin: '2031-05-30' } }), /deux jours/); assert.match(dit({ voyage: { fin: '2031-07-15' } }), /40 au plus/);
+  assert.match(dit({ lieux: { port: { nom: 'P', a: 1, o: 1, type: 'site' }, anse: { nom: 'A', a: 1, o: 1, type: 'ville' }, crique: { nom: 'C', a: 1, o: 1, type: 'site' } } }), /Aucun port/);
+  const lieux = {}, etapes = []; for (let i = 0; i < 13; i++) { lieux['l' + i] = { a: 42, o: 8 + i / 100, type: 'mouillage' }; etapes.push({ id: 'z' + i, lieu: 'l' + i, type: 'bain' }); }
+  assert.match(dit({ lieux, jours: { '2031-06-01': { etapes } } }), /12 escales/);
+  const v = vaFichier(); assert.equal(VAV.vavAVenir(v, Date.parse('2031-06-02T12:00:00Z')), true); assert.equal(VAV.vavAVenir(v, Date.parse('2031-06-03T12:00:00Z')), false);
+  assert.equal(VAV.vavTexte('ab😀', 3), 'ab'); assert.deepEqual(plain(VAV.vavLignes('un deux trois', 8)), ['un deux', 'trois']);
+});
+test('U5723 loin des côtes connues : la position est dite hors du cadre (#572)', () => {
+  const G = { la0: 41, lo0: 7, dla: .01, dlo: .01, h: 200, w: 300 };
+  assert.equal(C.horsGrille(G, { la: 42, lo: 8 }), false); for (const o of [{ la: 43.1, lo: 8 }, { la: 40.9, lo: 8 }, { la: 42, lo: 10.1 }, { la: 42, lo: 6.9 }]) assert.equal(C.horsGrille(G, o), true);
+});

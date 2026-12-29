@@ -271,6 +271,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
 | U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
 | U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
+| U5721 | importer un voyage à venir : escales, nuits, visite, base, horaires, longues notes entières (#572) | unit |
+| U5722 | importer un voyage à venir : refus dits, et ce qui compte comme « à venir » (#572) | unit |
+| U5723 | position hors du cadre des côtes connues (#572) | unit |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
@@ -826,6 +829,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4428 | Second voyage : « Mes voyages » : deux voyages dans la liste et sur la carte ; retirer du téléphone ; petit écran (#441) | auto (second-e2e.js) |
 | E4429 | Second voyage : voyage retiré puis rejoint dans la même fenêtre : il se rouvre ; rien de lui ne restait sur le téléphone (#441) | auto (second-e2e.js) |
 | E4430 | Un vieux lien d'essai (« &v3=1 » ou « &v3=0 ») ouvre le bon voyage, comme un lien d'aujourd'hui (#461) | auto (second-e2e.js) |
+| E4432 | Importer un voyage à venir : aperçu, création coupée puis reprise, programme dans le voyage, trajet loin « non calculé » ; un fichier passé reste un souvenir (#572) | auto (second-e2e.js) |
 | E4611 | Mise à jour de la 2.27.15 à la 3.0 sur la page de l'équipage : badges, sac, votes et prénom restent à l'Ionienne, par son lien, par l'icône ou en ouvrant d'abord le lien d'un second voyage (#461) | auto (second-e2e.js) |
 | E4431 | Second voyage : base dans la zone de l'Ionienne : la carte détaillée reste proposée ; ailleurs non ; petit écran : l'accueil donne les dates (#441) | auto (second-e2e.js) |
 | E4071 | En historique : le skipper prépare, voit qui perd l'accès, confirme : l'accueil change, la croisière se relit, rien n'est modifié en base (#407) | auto (histoire-e2e.js) |
@@ -1188,3 +1192,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.6.0 | Relectures finales : E4024 à E4026, E5440, E5455, E5456 au vert ; lien des proches (B36, U3600, E3600, E3601), audit design (E5410, E5430), « retour » et carte (E5440, U2130), jeu et météo : essais touchés au vert ici, unitaires 304/304 ; toute la suite par GitHub avant la recette |
 | 29/12/2026 | outils (sans version) | Mises en recette : `recette.py` reprend sa propre recette sans attendre (4 essais neufs dans `agentique-test.py`) ; F8 retouche « Voir » tant que le voyage en base n'est pas relu (#566, 10 réussites sur 10) ; F25 dit ce qu'il voit s'il échoue. |
 | 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |
+| 29/12/2026 | v3.8.0 | Importer un voyage à venir (#572) : U5721 à U5723, E4432. |

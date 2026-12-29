@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.8.0 · 30/12
+- Importer un voyage à venir : un fichier qui finit aujourd'hui ou plus tard crée un voyage « À venir » avec ses escales et ses nuits, après un aperçu de ce qui entre.
+
 ## 3.7.0 · 29/12
 - Météo à emporter : un bouton télécharge la météo de tout le voyage, lisible sans réseau, avec « cette nuit » et « demain » en tête et une carte du vent.
 - Les cinq dernières prévisions restent sur le téléphone, pour voir ce qui a changé.
