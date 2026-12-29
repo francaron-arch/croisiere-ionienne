@@ -432,9 +432,11 @@ T('E3972', 'Personne désignée : lit le voyage, ne voit que les photos ouvertes
   ok(!(await has(p, '[data-vy="effacer"]')) && !/À vérifier|supposé/i.test(t), 'réservé au propriétaire visible : ' + t);
   const ids = await p.evaluate(() => VYT.E.v.photos.map(x => x.id)); ok(ids.join() === 'p001', 'photos vues : ' + ids);
   ok(!(await has(p, '#vyB .vyph small')), 'cadenas chez un désigné');
+  /* #541 : pas d'ancre du skipper, et « Gérer » porte un autre nom ; les onglets sont au-dessus des jours */
+  ok(!(await has(p, '#vyB .skm')) && (await p.$$eval('.vyong button', L => L.map(b => b.textContent))).join() === 'Jours,Carte,Météo,Ce voyage', 'désigné : ancre ou onglets');
   const r = await p.evaluate(async id => { const B = VYT.base(), o = {}; for (const [n, f] of [['grande', () => B.grande(id, 'p003')], ['photo', () => B.photo(id, 'p002')], ['prive', () => B.dossier(id, 'prive')], ['ecrit', () => B.lot(id, [['jours', '2031-05-10', { titre: 'x' }, 'fusion']])]]) try { const x = await f(); o[n] = x === null || (Array.isArray(x) && !x.length) ? 'rien' : 'obtenu'; } catch (e) { o[n] = 'refus'; } return o; }, id);
   ok(Object.values(r).every(x => x !== 'obtenu'), 'un désigné obtient : ' + JSON.stringify(r));
-  await clic(p, '#vyB [data-vy="jour"]', 500); await shot(p, 'E3972-designe'); return p;
+  await clic(p, '#vyB [data-vy="jour"]', 500); ok(await p.$eval('#vyB .vyong', o => !!(o.compareDocumentPosition(document.querySelector('#vyB .vyfr')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'les onglets ne sont pas au-dessus des jours'); ok(!(await has(p, '#vyB .skm')), 'ancre dans la journée'); await shot(p, 'E3972-designe'); return p;
 });
 T('E3973', 'Sans droit : désigné ailleurs, compte Google non désigné, équipier sans Google, voyage inachevé d\'un autre : aucun voyage, aucune fuite de titre', async () => {
   const { g, id } = await partage('ailleurs@example.com'); const p = await page();

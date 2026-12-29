@@ -990,3 +990,11 @@ html.dansV:not(.hiF):has(#rubP.on,#crewP.on,#infoP.on):not(:has(#sheet.on,#usP.o
   /* « Urgences » en bas du menu général, partout sauf sur la page des urgences */
   html.navG body:not(:has(#sheet.on,#infoP.on #urgP.on)) #urgTop,html.navG:has(body) #splash:not(.off)~#urgTop{display:block;left:8px;right:auto;top:auto;bottom:10px;width:88px;padding:9px 4px;font-size:12.5px;z-index:70!important}
 }
+
+/* audit design (#541) : la croix d'une fiche à droite, comme celle des photos */
+#shX{margin-left:auto}
+/* rien ne se lit sous la barre du bas : un fond plein derrière elle, quand une page est ouverte */
+body:has(.panel.on,#vyP.on)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--barH);background:var(--bg);z-index:60;pointer-events:none}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){body::after{display:none}}
+/* au doigt sur un téléphone, on zoome à deux doigts : les boutons « Zoom » et « Dézoom » restent aux écrans larges */
+@media(pointer:coarse) and (max-width:899px),(pointer:coarse) and (max-height:500px){#zIn,#zOut{display:none}}

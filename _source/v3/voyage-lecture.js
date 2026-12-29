@@ -61,7 +61,7 @@ const vyImg=(p,cls)=>'<img'+(cls?' class="'+cls+'"':"")+' src="'+esc(VYE.grandes
 /* ---------- couverture et jours ---------- */
 /* les onglets d'un voyage et d'une journée (#455) : en haut, la barre commune restant en bas. « Gérer » et « Météo »
    sont des parties de la page du voyage, montrées une à la fois ; la carte est son écran. */
-function vyOnglets(actif){return'<nav class="vyong" aria-label="Le voyage">'+[["jours","Jours"],["carte","Carte"],["meteo","Météo"],["gerer","Gérer"]].map(([k,n])=>
+function vyOnglets(actif){return'<nav class="vyong" aria-label="Le voyage">'+[["jours","Jours"],["carte","Carte"],["meteo","Météo"],["gerer",VYE.v&&!VYE.v.mien?"Ce voyage":"Gérer"]].map(([k,n])=>
   '<button data-vy="'+(k==="carte"?"carte":"ong")+'" data-id="'+k+'"'+(k===actif?' class="on" aria-current="true"':"")+'>'+n+'</button>').join("")+'</nav>'}
 /* une ligne par jour navigué : d'où à où, les milles, le temps qu'il a fait */
 function vyTrajetsHtml(v,dates){return dates.map(d=>{const j=v.jours[d],J=voyJournee(j,[],v.lieux),N=J.etapes.map(x=>x.nom);if(!N.length)return"";
@@ -80,7 +80,7 @@ function vyVoyageHtml(){const v=VYE.v;
   {const eau=voyEau(v.jours);if(eau!==null)h+='<p class="vyeau">💧 Eau de mer : <b>'+eau+' °C</b></p>'}
   if(f.resume)h+='<p class="vytxt">'+esc(f.resume)+'</p>';
   h+='<div id="vyAlb">'+vyAlbumHtml()+'</div>';
-  if(vyPeutAjouter())h+='<button class="btn skm vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
+  if(vyPeutAjouter())h+='<button class="btn vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
   h+=vyBrHtml(v.id);
   /* une demande de retrait à traiter se voit dès l'arrivée, pas seulement dans « Gérer » */
   const dem=v.mien&&!v.copie?vyDemandes(v):0;if(dem)h+=vyRetraitsBouton(v);
@@ -141,8 +141,7 @@ function vyMiniCarte(d,vent){const v=VYE.v,K=vyCarteModele(),R=d?K.reperes.filte
 function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
   /* la photo de tête en grand (la vignette d'une photo en hauteur, étirée, est floue) : demandée à chaque ouverture, la vignette reste sans réseau */
   {const t=vyPhotoJour(d);if(t)vyGrandeDe(t.id,VYE.tourV)}const f=v.fiche,dates=voyDates(f.debut,f.fin),j=v.jours[d],P=voyPhotosDuJour(v.photos,d),J=voyJournee(j,P,v.lieux),p=vyPhotoJour(d),mi=voyMillesJour(j);
-  let h='<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
-    vyOnglets("jours")+
+  let h=vyOnglets("jours")+'<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
     '<figure class="cnhero vyhero">'+(p?'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo du jour">'+vyImg(p)+'</button>':'<div class="vysans"></div>')+'<div><h2>'+esc(voyJourNom(d))+'</h2><span>'+esc(j&&j.titre||"")+'</span></div></figure>';
   /* ce qui manque est dit, sans trou ni erreur */
   {const m=j&&j.meteo,nv=voyNiveauJour(m),mil=j&&j.moyen==="voilier"?(mi.connu?String(mi.mn).replace(".",",")+" milles":"milles inconnus"):"";

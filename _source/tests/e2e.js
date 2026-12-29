@@ -3943,7 +3943,7 @@ T('E333', 'Placer un point : épingle visible, déplaçable, puis « Placer ici 
   const c = await pointe();
   await p.mouse.click(c.x, c.y - 28); await sleep(600);
   await p.mouse.click(60, 200, { count: 2 }); await sleep(600);
-  await p.click('#zIn'); await sleep(400);
+  await p.$eval('#zIn', b => b.click()); await sleep(400);
   await p.click('#placeOk'); await sleep(700);
   ok(/Position enregistrée/.test(await txt(p, '#ideaF')), 'le point a bougé tout seul');
   ok(await p.$eval('#ideaF [data-a="ideaPlace"]', e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }), 'ligne Position hors écran');
@@ -5660,6 +5660,13 @@ T('E3601', 'Skipper : créer le lien des proches, voir qui est entré, retirer, 
   await geste('fermer'); ok(/Plus personne ne peut entrer/.test(await bloc()), 'pas fermé'); await geste('ouvrir'); await geste('couper'); ok(/Créer le lien des proches/.test(await bloc()), 'pas coupé');
   const L = await p.evaluate(() => window.__L); ok(L.join(' ') === 'creer:at,days,ideas,prog retirer:true retirer:false etat:plein etat:on couper', L.join(' ')); return p;
 });
+T('E5410', 'Audit design (#541) : la croix d\'une fiche à droite ; « Zoom » et « Dézoom » retirés au doigt sur téléphone, gardés sur ordinateur', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { ...DBE(), crew: CREW } }); await enter(p);
+  ok(!(await vis(p, '#zIn')) && !(await vis(p, '#zOut')), 'zoom visible sur téléphone');
+  await p.$eval('#cards [data-id]', e => e.click()); await sleep(900);
+  ok(await p.$eval('#shX', e => e.getBoundingClientRect().left > innerWidth / 2), 'croix à gauche'); await shot(p, 'E5410-fiche');
+  const d = await page(DESK); await open(d, { me: 'paul', db: { ...DBE(), crew: CREW } }); await enter(d); ok(await vis(d, '#zIn') && await vis(d, '#zOut'), 'zoom absent sur ordinateur'); await d.ctx.close(); return p;
+});
 T('E3320', 'Liste : le skipper range les idées d\'un jour avec les flèches, l\'ordre reste ; un équipier n\'a pas de flèches (#332)', async () => {
   const db = () => ({ ...DBE(), crew: CREW, ideas: { i1: { t: 'Plage', cat: 'plage', day: 'mar', at: 1, likes: {} }, i2: { t: 'Taverne', cat: 'resto', day: 'mar', at: 2, likes: {} } } });
   const p = await page(); await open(p, { me: 'fran', sk: true, db: db() }); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);
@@ -6021,11 +6028,11 @@ T('E2422', 'carte détaillée : sans réseau et après une nouvelle version publ
   coupe = true; neuve = true; await p.reload({ waitUntil: 'load' }); await sleep(2000); if (!(await cls(p, '#splash', 'off'))) await enter(p); await sleep(800);
   let e = await carteEtat(p); ok(e.vrai && e.canvas && /↻ Hors ligne/.test(e.texte), 'ancienne copie abandonnée : ' + JSON.stringify(e));
   const echelle = () => txt(p, '#scaleT');
-  for (let i = 0; i < 4; i++) { await p.click('#zIn'); await sleep(150); }
+  for (let i = 0; i < 4; i++) { await p.$eval('#zIn', b => b.click()); await sleep(150); }
   const avant = await echelle(); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await sleep(1200);
   ok(await echelle() === avant && (await carteEtat(p)).vrai, 'thème : zoom perdu, ' + avant + ' puis ' + await echelle());
   ok(!demandes.some(u => /openfreemap/.test(u)), 'service en ligne appelé trop tôt');
-  await p.click('#zFit'); await sleep(900); for (let i = 0; i < 7; i++) { await p.click('#zOut'); await sleep(150); } await sleep(1500);
+  await p.click('#zFit'); await sleep(900); for (let i = 0; i < 7; i++) { await p.$eval('#zOut', b => b.click()); await sleep(150); } await sleep(1500);
   ok(demandes.some(u => /openfreemap/.test(u)), 'reste du monde non demandé au dézoom');
   e = await carteEtat(p); ok(e.vrai && !(await cls(p, '#mapbox', 'monde')), 'service en panne : la carte dessinée devait rester autour');
   await p.evaluate(() => caches.delete('cartes-ion27'));
@@ -6708,7 +6715,7 @@ T('E470', 'Carte : à 390, 360 et 320 points, aucun repère du jour sous un bout
 });
 T('E474', 'La loupe ouvre la recherche par nom, « autour d\'un point » dessous ; fermée, la carte est comme avant ; sans réseau, l\'écran le dit (#474)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
-  await p.click('#zIn'); await sleep(500); const vue = () => p.$eval('#map', e => e.getAttribute('viewBox')), avant = await vue();
+  await p.$eval('#zIn', b => b.click()); await sleep(500); const vue = () => p.$eval('#map', e => e.getAttribute('viewBox')), avant = await vue();
   await p.click('#pinB'); await sleep(600);
   ok(await vis(p, '#xpQ') && await vis(p, '#shB [data-xp]') && !(await vis(p, '#xpOff')), 'champ ou bouton absent');
   await p.click('#shX'); await sleep(600); ok(!(await cls(p, '#sheet', 'on')) && await vue() === avant && !(await has(p, '#ov .xppin')), 'carte changée');
