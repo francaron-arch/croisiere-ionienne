@@ -296,7 +296,7 @@ const poOuverte = p => cls(p, '#porte', 'on');
 T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de voyage ; trois pages, pourquoi Google, puis le prénom', async () => {
   const p = await page(); await porteOuvre(p, { porte: 'on', wait: 400 });
   ok(await poOuverte(p), 'pas de première page tout de suite');
-  const t1 = await txt(p, '#porte'); ok(/Kairos/.test(t1) && /Le bon moment, le bon endroit, les bonnes personnes\./.test(t1) && !/Ionienne|Lagoon|catamaran/i.test(t1), 'page 1 : ' + t1);
+  const t1 = await txt(p, '#porte'); ok(/Kairos/.test(t1) && !/Le bon moment/.test(t1) && !/Ionienne|Lagoon|catamaran/i.test(t1), 'page 1 : ' + t1);
   /* #537 : le mot dessiné est caché au lecteur d'écran, qui lit « Kairos » ; soleil à la place du « o » */
   ok(await p.$eval('#porte h2', h => h.querySelector('.polu').textContent === 'Kairos' && h.querySelector('.pocles').getAttribute('aria-hidden') === 'true' && !!h.querySelector('[data-soleil]')), 'mot dessiné');
   ok(await p.evaluate(async () => (await document.fonts.load('20px KairosDidot', 'κairos')).length > 0), 'police absente');
@@ -306,7 +306,11 @@ T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de 
   await po(p, 'p2'); await po(p, 'p3'); await sleep(1500);
   const t3 = await txt(p, '#porte'); ok(/Pourquoi Google/.test(t3) && /Continuer avec Google/.test(t3) && /Voir la démo/.test(t3), 'page 3 : ' + t3);
   ok(await vis(p, '#urgTop'), '« Urgences » caché'); await shot(p, 'E5351-page3');
-  await po(p, 'google'); await sleep(3500);
+  /* #535 : pendant les échanges avec la base, le bouton dit que ça travaille */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.lent = 1200; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await po(p, 'google'); await sleep(500);
+  ok(await p.$eval('#porte [data-po="google"]', b => b.disabled && /Connexion en cours/.test(b.textContent)), 'attente muette');
+  await sleep(4000);
   ok(!(await poOuverte(p)), 'la porte reste fermée après Google');
   ok(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).porte.membres).length === 1), 'pas inscrit');
   ok((await p.$eval('#whoF input', e => e.value).catch(() => null)) === 'Camille', 'prénom non prérempli');
@@ -347,6 +351,20 @@ T('E5355', 'Entrée par le lien (#535) : porte éteinte ou pas posée, la prése
     await p.$eval('#urgTop', e => e.click()); await sleep(5000);
     ok(!(await p.$eval('#whoM', e => e.classList.contains('on'))), porte + ' : ancienne présentation pendant « Urgences »');
   }
+  return p;
+});
+T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité » ; à bord, tout revient', async () => {
+  const p = await page(), montre = async () => { await p.$eval('#urgTop', e => e.click()); await sleep(700);
+    return p.evaluate(() => [...document.querySelectorAll('#itabs [data-ig], #itabs [data-t]')].filter(b => !b.hidden && b.offsetParent).map(b => b.dataset.ig || b.dataset.t)); };
+  /* un téléphone neuf, présentation en cours : « Urgences » n'ouvre pas le reste */
+  await porteOuvre(p, { porte: 'on' });
+  let v = await montre(); ok(v.join() === 'secu,urg,sec', 'présentation en cours : ' + v);
+  /* aucun voyage sur ce téléphone */
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  await p.$eval('#whoM', e => e.classList.remove('on')); v = await montre(); ok(v.join() === 'secu,urg,sec', 'sans voyage : ' + v);
+  /* à bord : tout est là */
+  await porteOuvre(p, { porte: 'off', me: 'paul' });
+  v = await montre(); ok(v.includes('depart') && v.includes('abord'), 'à bord : ' + v);
   return p;
 });
 T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {

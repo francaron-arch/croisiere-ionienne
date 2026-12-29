@@ -655,6 +655,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
 | E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
 | E5354 | Skipper : la porte s'allume seule ; « Qui a accès » retire et coupe le lien | auto |
+| E5356 | Pas encore entré : « Infos » ne montre que « Sécurité » ; à bord, tout revient (#535) | auto |
 | E5355 | Porte éteinte ou pas posée : la présentation reste, en deux pages, sans l'ancienne en quatre écrans (#535) | auto |
 | E4029 | Voyage passé : « Demander au skipper » ne donne aucun droit ; le skipper voit la demande, l'accepte, la personne ouvre | auto (voyages-e2e.js) |
 | B535 | Règles : portes, inscrits, retirés, demandes (a à f) | émulateur (portes-emu.mjs) |
@@ -1127,4 +1128,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.9 | Badge tu sans prénom choisi (#377) : E377 nouveau (échoue avec l'ancien code) ; unitaires, E181, E236, E285, E178, E134, I8 et Q rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.9 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |
 | 29/12/2026 | v3.4.0 | Entrée avec Google (#535, #534) et Kairos (#537) : E5351 à E5354, E4029, U5351 à U5354, B535 ; tests unitaires, essais sur faux Firebase et essais d'écran visés en local, toute la suite par GitHub. |
-| 29/12/2026 | v3.4.1 | Retours d'essai de la 3.4 (#535) : E5355, F28 (nouveaux) ; U142, E5353, E5354 complétés. |
+| 29/12/2026 | v3.4.1 | Retours d'essai de la 3.4 (#535) : E5355, E5356, F28 (nouveaux) ; U142, E5353, E5354 complétés. |

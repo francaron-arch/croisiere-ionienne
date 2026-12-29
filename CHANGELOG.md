@@ -7,6 +7,9 @@ Dans la vraie appli : 3.3.10
 ## 3.4.1 · 29/12
 - Au premier démarrage, les nouvelles pages restent à l'écran : elles ne disparaissent plus au profit de l'ancienne présentation.
 - En recette, entrer par le lien d'un voyage d'essai ouvre bien ce voyage sur l'accueil.
+- Après « Continuer avec Google », le bouton dit « Connexion en cours… », et l'attente est un peu plus courte.
+- Tant qu'on n'est pas entré dans un voyage, « Infos » ne montre que « Sécurité ».
+- La première page de présentation n'affiche plus la devise.
 - « Qui a accès » dit quand la base refuse la lecture, au lieu d'annoncer une panne de réseau.
 
 ## 3.4.0 · 29/12

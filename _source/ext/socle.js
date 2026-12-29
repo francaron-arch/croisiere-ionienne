@@ -191,7 +191,7 @@ function makeLocal(K){
     /* essais de l'entrée avec Google (#535) : la porte du faux Firebase, seulement si l'essai la demande */
     porte:LS.get("ion27:porte-essai")!=="1"?undefined:(()=>{const G=()=>LS.get("ion27:gg")==="1",MEL="camille@example.com",P=()=>(db.porte=db.porte||{etat:"absente",code:null,membres:{},bannis:{}});
       return{async proprio(){load();return!!db.meta&&!!db.meta.owner&&db.meta.owner.uid===uid},async etat(){load();return P().etat},google:G,prenomGoogle:()=>G()?"Camille":"",
-        async moi(){load();return{membre:!!P().membres[uid],banni:!!P().bannis[MEL]}},
+        async moi(){load();if(P().lent)await new Promise(r=>setTimeout(r,P().lent));return{membre:!!P().membres[uid],banni:!!P().bannis[MEL]}},
         async entrer(i){load();const p=P();if(p.bannis[MEL])throw{code:"banni"};if(p.code===null||String(i||"")!==p.code)throw{code:"lien"};p.membres[uid]={uid,a:MEL};save()},
         async nommer(n){load();if(P().membres[uid]){P().membres[uid].n=n;save()}},async noter(){},async codeLire(){return P().code},async changer(){LS.set("ion27:gg",null)},
         async ouvrir(){load();const p=P();if(p.etat!=="absente")return false;if(p.code===null)p.code="";p.etat="on";save();return true},

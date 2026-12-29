@@ -24,7 +24,7 @@ const poLibre=()=>PO.etat==="off"||PO.etat==="absente";
 const poPoints=n=>{const L=poLibre()?[1,2]:[1,2,3];return'<p class="popts" role="img" aria-label="Page '+n+' sur '+L.length+'">'+L.map(k=>'<span'+(k===n?' class="ici"':'')+'></span>').join("")+'</p>'};
 const poGoogle=()=>poBtn("google",PO.prete?"Continuer avec Google":"Un instant…","pog")+poBtn("demo","Voir la démo","s");
 const PO_VUES={
-  p1:()=>poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><div class="pob"><p class="podev">'+PO_APP.devise+'</p>'+poPoints(1)+poBtn("p2","Suivant")+(poLibre()?'':poBtn("p3","Déjà inscrit ? Se connecter","lnk"))+'</div>',
+  p1:()=>poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><div class="pob">'+poPoints(1)+poBtn("p2","Suivant")+(poLibre()?'':poBtn("p3","Déjà inscrit ? Se connecter","lnk"))+'</div>',
   p2:()=>'<h2>Ce que tu peux faire</h2><ul>'+poL("🗺️","Suivre la semaine, jour par jour","Mouillages, ports, randos")+poL("👍","Proposer des idées","Et donner ton avis")+poL("🎒","Préparer ton sac","Et dire qui apporte quoi")+poL("📶","Lire sans réseau","Une fois ouverte, elle se lit en mer")+'</ul><div class="pob">'+poPoints(2)+(poLibre()?poBtn("fin","Commencer"):poBtn("p3","Suivant"))+'</div>',
   p3:()=>'<h2>Pourquoi Google ?</h2><ul>'+poL("👥","Savoir qui monte à bord","Le skipper voit ton adresse")+poL("🔒","Garder les photos entre nous","")+poL("📱","Te reconnaître","Sur un autre téléphone aussi")+'</ul><p class="pon">Aucun mot de passe à créer. L\'appli ne lit ni tes mails ni tes contacts.</p><div class="pob">'+(ME?'':poPoints(3))+poGoogle()+'</div>',
   messagerie:()=>'<h2>Ouvre la page dans Safari ou Chrome</h2><p class="pon">Depuis cette messagerie, la connexion Google ne marche pas toujours. Touche ••• puis « Ouvrir dans le navigateur ».</p><div class="pob">'+poBtn("copier","Copier le lien")+poBtn("p3b","Essayer quand même","s")+poBtn("demo","Voir la démo","s")+'</div>',
@@ -38,6 +38,8 @@ function poGlissable(D){let x=null,y=0;
   D.addEventListener("pointerdown",e=>{x=e.clientX;y=e.clientY});D.addEventListener("pointercancel",()=>{x=null});
   D.addEventListener("pointerup",e=>{if(x===null||ME)return;const v=porteGlisse(PO.vue,e.clientX-x,e.clientY-y);x=null;
     if(v==="p3")poP3();else if(v)poMontre(v)})}
+/* après la fenêtre Google, plusieurs échanges avec la base : sans un mot, l'écran semblait figé */
+function poAttend(){const b=document.querySelector('#porte [data-po="google"]');if(b){b.textContent="Connexion en cours…";b.disabled=true}}
 function poFerme(){const D=$("porte");if(D)D.classList.remove("on");PO.vue="";document.documentElement.classList.remove("aporte")}
 /* « Urgences » reste ouvert à tous : l'écran s'efface le temps de les lire, puis revient. */
 document.addEventListener("click",e=>{if(!PO.vue||!e.target.closest("#urgTop"))return;const D=$("porte");D.classList.remove("on");
@@ -50,11 +52,13 @@ async function poCode(){const c=await ST.porte.codeLire();if(typeof c==="string"
 
 /* ---------- démarrage ---------- */
 async function porteDemarre(){if(PO.tourne||VIS||!TK||!ST||!ST.porte)return;PO.tourne=true;try{await porteVoit()}finally{PO.tourne=false}}
-async function porteVoit(){const etat=await ST.porte.etat();PO.etat=etat;
+/* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
+async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
+    Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);PO.etat=etat;
   if(etat==="inconnue"){if(LS.get(porteCle("refus")))poMontre("refus");return}
   /* croisière rangée : ses propres écrans suffisent, personne ne s'y inscrit plus */
-  try{if(ST.histoire&&await ST.histoire.etat()){poFerme();return}}catch(_){/* pas de réponse : on continue */}
-  let proprio=await ST.porte.proprio();
+  if(rangee){poFerme();return}
+  let proprio=pr;
   /* premier passage du skipper : son rôle se prend après la connexion, attendu dix secondes au plus */
   for(let n=0;n<50&&!proprio&&!SKSUR;n++)await new Promise(r=>setTimeout(r,200));
   proprio=!!proprio||OWNER===UID;
@@ -99,8 +103,10 @@ function poConnecte(){if(PO.occupe)return;if(!PO.prete||!ST){toast("Encore un in
   PO.occupe=true;
   /* la fenêtre Google s'ouvre dans le geste même : rien ne doit la précéder */
   ST.google().then(async r=>{if(!r.ok){if(window.DBG)DBG.ev(googleRate(r.code));toast(/popup-blocked|cancelled|closed/.test(r.code)?"Fenêtre Google fermée ou bloquée : réessaie":"La connexion Google n'a pas abouti",5000);return}
-      if(r.switched){location.reload();return}
-      await porteDemarre()})
+      poAttend();
+      /* compte déjà connu : l'appli se recharge, et reprend sur la même page */
+      if(r.switched){SS.set("ion27:porte-attente","1");location.reload();return}
+      await porteDemarre();if(PO.vue==="p3")poMontre("p3")})
     .catch(e=>{console.warn("porte",e);toast("La connexion Google n'a pas abouti")}).finally(()=>{PO.occupe=false})}
 
 /* ---------- skipper : qui a accès ---------- */
@@ -133,5 +139,5 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
 
 addEventListener("online",()=>{if(PO.prete)porteDemarre().catch(e=>console.warn("porte",e))});
 /* première ouverture tout de suite ; la suite dès que la base répond */
-if(porteNeuf())poMontre("p1");
+if(porteNeuf()){if(SS.get("ion27:porte-attente")){SS.set("ion27:porte-attente",null);poMontre("p3");poAttend()}else poMontre("p1")}
 {const t=setInterval(()=>{if(!ST)return;clearInterval(t);PO.prete=true;if(PO.vue==="p3")poMontre("p3");porteDemarre().catch(e=>console.warn("porte",e))},200)}

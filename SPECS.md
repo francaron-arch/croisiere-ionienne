@@ -287,7 +287,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 Demandé par François le 28/12. Un lien suffit pour une croisière à venir, à condition de se connecter avec Google ; un voyage passé demande son accord.
 
-- **Première ouverture** : pleine page, tout de suite, sans nom de voyage ni de bateau. 1. « Kairos », « Le bon moment, le bon endroit, les bonnes personnes. », avant, à bord, après ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». On passe d'une page à l'autre par « Suivant » ou en glissant du doigt, dans les deux sens. Ensuite le prénom, prérempli. « Urgences » reste touchable.
+- **Première ouverture** : pleine page, tout de suite, sans nom de voyage ni de bateau. 1. « Kairos » et ses deux sens (sans la devise depuis la 3.4.1, gardée dans l'aperçu du lien) ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». On passe d'une page à l'autre par « Suivant » ou en glissant du doigt, dans les deux sens. Ensuite le prénom, prérempli. « Urgences » reste touchable.
+- **Attente** (3.4.1) : après la fenêtre Google, le bouton dit « Connexion en cours… » jusqu'à l'entrée.
+- **Infos sans accès** (3.4.1) : tant qu'on n'est pas entré (aucun voyage, ou présentation en cours sans prénom), seul « Sécurité » se montre. Ce n'est pas un secret : ces textes sont dans l'appli publiée.
 - **Déjà à bord** : une seule connexion, demandée à l'ouverture ; le prénom est gardé.
 - **Porte éteinte ou pas encore posée** (3.4.1) : les deux premières pages restent, la seconde finit par « Commencer » ; ni Google, ni l'ancienne présentation en quatre pages.
 - **Porte** : elle s'allume seule à la première ouverture du skipper (`portes/<clé>`), sans bouton. `off` posé à la main dans la base : tout redevient comme avant.
