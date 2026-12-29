@@ -166,7 +166,7 @@ async function porteLire(){if(poLit)return;poLit=true;
   try{const[m,b]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
   catch(e){console.warn("porte",e);if(!Array.isArray(PO.membres)){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
   PO.lu=Date.now();poLit=false;if(CT==="skipper")renderCrew()}
-async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
+async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);if(CT==="skipper")renderCrew(); /* le mail préparé porte le lien */toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
 $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;
   const rate=x=>{console.warn("porte",x);toast("Rien n'a changé : réessaie avec du réseau",5000)},relis=()=>{PO.membres=null;renderCrew()};
   /* « Réessayer » allume aussi la porte, si les règles viennent d'être collées */

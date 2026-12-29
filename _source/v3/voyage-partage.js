@@ -1,5 +1,6 @@
 //~ Partager un voyage passé (3.0, ticket 402) : désigner des personnes, « Par personne », lien direct, écran de refus, compte.
-//~ Sommaire : état et gestes communs · écran « Partager » · par personne · envoyer le lien · ouvrir par un lien · compte.
+//~ Sommaire : état et gestes communs · déjà dans tes équipages (voyage passé, puis croisière à venir) · écran « Partager » ·
+//~ par personne · envoyer le lien · ouvrir par un lien · compte.
 /* Un voyage n'est lisible que des personnes désignées par leur adresse Google. « Partager » part du voyage, « Par
    personne » part de l'adresse : les deux lisent et écrivent les mêmes fiches (acces/). Chaque geste part seul, tout de
    suite ; raté, l'écran relit la base et montre ce qui est vrai. Sans réseau, rien n'est mis en attente.
@@ -20,9 +21,9 @@ async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charg
   try{if(!B)throw voyErreur("reseau");P.tous=await voyAppel(B.tousAcces());
     /* les demandes reçues par le lien ; illisibles (règles pas encore publiées) : l'écran reste utilisable */
     if((vyHaut()||{}).vue==="partage"&&VYE.v)try{P.dem=porteFiches(await voyAppel(B.demandes(VYE.v.id)))}catch(_){P.dem=[]}
-    /* les inscrits de la croisière ; illisibles (pas de réseau, pas propriétaire) : la liste se passe d'eux */
-    if((vyHaut()||{}).vue==="partage")try{P.membres=typeof ST==="object"&&ST&&ST.porte?porteFiches(await voyAppel(ST.porte.membres())):[]}catch(_){P.membres=[]}
-    P.etat="ok";if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
+    P.etat="ok";
+    /* les inscrits de la croisière arrivent ensuite, sans retenir l'écran ; illisibles : la liste se passe d'eux */
+    if((vyHaut()||{}).vue==="partage"&&typeof ST==="object"&&ST&&ST.porte)voyAppel(ST.porte.membres()).then(m=>{P.membres=porteFiches(m);if(VYE.pa===P)vyPaDessine()},()=>{});if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
   if(VYE.pa===P)vyPaDessine()}
 function vyPaOuvre(e){VYE.pa={tous:null,etat:"charge",msg:"",saisie:"",doute:"",demande:null,remis:null,occupe:false};vyVa(e);vyPaCharge()}
 /* f : le geste, qui rend la nouvelle liste ; vrai : ce qu'on voulait est-il vrai dans une liste relue ? */
@@ -61,7 +62,7 @@ async function vyPaVeut(v,a,prevenu,q){const P=VYE.pa;if(!P||P.occupe||!P.tous)r
 const vyPaRappel=P=>P.demande?'<div class="vyrt vyrap" role="alertdialog" aria-label="Avant de partager"><p><b>Avant de partager.</b> As-tu prévenu les personnes que l\'on voit sur les photos, enfants compris ? Chacune pourra faire retirer une photo d\'elle.</p><button class="btn skm sm" data-vy="pa-prev"'+(P.occupe?" disabled":"")+'>C\'est fait, donner l\'accès</button> <button class="btn s sm" data-vy="pa-plus">Pas encore</button></div>':"";
 /* ---------- déjà dans tes équipages ---------- */
 function vyPaConnus(P){const B=vyBase(),titres={};for(const v of VYE.liste||[])titres[v.id]=v.titre;
-  return voyConnus(VYE.v.id,P.tous,P.membres,titres,[B&&B.compte?B.compte():""].concat((P.dem||[]).map(d=>d.a)))}
+  return voyConnus(VYE.v.id,P.tous,P.membres,titres,[B&&B.compte?B.compte():""].concat((P.dem||[]).map(d=>d.a))).filter(x=>voyAdresse(x.a).a===x.a)}
 const vyPaCoches=P=>vyPaConnus(P).filter(x=>(P.choix||{})[x.a]);
 function vyPaConnusHtml(P){const L=vyPaConnus(P);if(!L.length)return"";const s=P.statutC||"invite",n=vyPaCoches(P).length;
   return'<h3>Déjà dans tes équipages</h3><ul class="vyacc vyco">'+L.map(x=>'<li><label><input type="checkbox" data-pac="'+esc(x.a)+'"'+((P.choix||{})[x.a]?" checked":"")+(P.occupe?" disabled":"")+'><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+(x.ou.length?'<small>'+esc(x.ou.join(", "))+'</small>':"")+'</span></label></li>').join("")+'</ul>'+
@@ -73,31 +74,36 @@ function vyPaCocheConnu(c){const P=VYE.pa;if(!P)return;(P.choix=P.choix||{})[c.d
 async function vyPaLot(v,lot,s,prevenu){const P=VYE.pa;if(!P||P.occupe||!P.tous||!lot.length)return;P.msg="";
   if(!prevenu&&!P.tous.some(x=>x.v===v)){P.demande={v,lot,s};vyPaDessine();return}
   P.demande=null;P.remis=null;
-  await vyPaFais(async(B,L)=>{const R=L.slice();
+  const ok=await vyPaFais(async(B,L)=>{const R=L.slice();
     for(const x of lot){const id=await B.designer(v,x.a,s,x.n);if(!R.some(y=>y.v===v&&y.a===x.a))R.push({id,v,a:x.a,s,n:x.n})}
-    await vyPaQui(v,R);for(const x of lot)await vyPaSert(B,v,x.a);return R},L=>lot.every(x=>L.some(y=>y.v===v&&y.a===x.a)))}
+    await vyPaQui(v,R);for(const x of lot)await vyPaSert(B,v,x.a);return R},L=>lot.every(x=>L.some(y=>y.v===v&&y.a===x.a)));
+  /* les personnes servies sont décochées : retirées ensuite, elles ne reviennent pas prêtes à repartir */
+  for(const x of lot)if((P.tous||[]).some(y=>y.v===v&&y.a===x.a))delete P.choix[x.a];
+  if(!ok)await vyPaQui(v,P.tous||[]); /* coupé en route : les prénoms des personnes servies suivent quand même */
+  if(VYE.pa===P)vyPaDessine()}
 
 /* ---------- la même liste pour la croisière à venir ----------
    Menu skipper › « Qui a accès » (porte.js) : on coche, l'appli prépare un mail avec le lien d'invitation, les adresses
    en copie cachée. Rien n'est écrit ni accordé : le lien fait entrer, comme partout. Les accès des voyages passés ne se
    lisent qu'au toucher (connexion à part), et la liste n'est gardée qu'en mémoire, pour le compte qui l'a lue. */
 const PI={liste:null,uid:"",lit:false,msg:"",choix:{}};
-function vyInvitBloc(){const B=vyBase(),dedans=(PO.membres||[]).map(m=>m.a);
+function vyInvitBloc(){const B=vyBase(),dedans=(PO.membres||[]).concat(PO.bannis||[]).map(m=>m.a); /* ni les inscrits, ni les retirés */
   if(PI.liste&&(!B||B.moi().uid!==PI.uid)){PI.liste=null;PI.choix={}}
   const h='<h3>Déjà dans tes équipages</h3>';
   if(!PI.liste)return h+(PI.msg?'<p class="alr" role="alert">'+esc(PI.msg)+'</p>':"")+'<p><button type="button" class="btn s skm" data-inv="voir"'+(PI.lit?" disabled":"")+'>'+(PI.lit?"Lecture…":"Choisir parmi mes anciens équipiers")+'</button></p>';
   const L=voyConnus("",PI.liste,[],PI.titres,[B.compte()].concat(dedans));
-  if(!L.length)return h+'<p class="hint2">Personne d\'autre à proposer.</p>';
+  if(!L.length)return h+'<p class="hint2">Personne d\'autre à proposer.</p>'+vyInvitRelit;
   const c=L.filter(x=>PI.choix[x.a]),n=c.length;
   return h+'<ul class="vyacc vyco">'+L.map(x=>'<li><label><input type="checkbox" data-inv-a="'+esc(x.a)+'"'+(PI.choix[x.a]?" checked":"")+'><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+(x.ou.length?'<small>'+esc(x.ou.join(", "))+'</small>':"")+'</span></label></li>').join("")+'</ul>'+
     (n?'<p><a class="btn skm" id="invMail" href="'+esc(voyMailto(c.map(x=>x.a),"Rejoins l'équipage : "+VOYAGE.nom,"Rejoins l'équipage : "+VOYAGE.nom+"\n"+crewLink()))+'">Préparer le mail ('+n+')</a></p>':'<p class="hint2">Coche les personnes à inviter.</p>')+
-    '<p class="hint2">C\'est toi qui envoies. En touchant le lien puis avec Google, elles entrent en équipiers.</p>'}
+    '<p class="hint2">C\'est toi qui envoies. En touchant le lien puis avec Google, elles entrent en équipiers.</p>'+vyInvitRelit}
+const vyInvitRelit='<p><button type="button" class="btn s sm" data-inv="voir">Actualiser cette liste</button></p>';
 async function vyInvitVoit(){if(PI.lit)return;PI.lit=true;PI.msg="";renderCrew();
   try{if(!await vyPrete())throw new Error("base");const B=vyBase();
     if(!B.moi().google)PI.msg="Connecte-toi d'abord avec Google dans « Passés », puis reviens ici.";
     else{const T=await voyAppel(B.tousAcces()),titres={};
       try{for(const v of await voyAppel(B.liste()))titres[v.id]=v.titre}catch(_){/* la liste se passe des titres */}
-      Object.assign(PI,{liste:T,titres,uid:B.moi().uid,choix:{}})}}
+      Object.assign(PI,{liste:T,titres,uid:B.moi().uid})}}
   catch(e){console.warn("invit",e);PI.msg="Il faut du réseau pour lire cette liste."}
   PI.lit=false;if(CT==="skipper")renderCrew()}
 $("crewP").addEventListener("click",e=>{if(e.target.closest('[data-inv="voir"]'))vyInvitVoit()});
@@ -234,7 +240,7 @@ async function vyCompteFais(f){if(VYE.gg)return;VYE.gg=true;const B=vyBase();
   if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
 /* prévenu par Firebase, y compris d'un autre onglet : le voyage d'un autre compte quitte l'écran et la mémoire */
 function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)return;VYE.qui=u;
-  if(VYG.run&&VYG.run.uid!==u)VYG.run.stop=true;VYE.annuls=[];VYE.br=[];VYE.monNom="";VYE.auteurs=null;VYE.pa=null;vyAnnulDessine();
+  if(VYG.run&&VYG.run.uid!==u)VYG.run.stop=true;VYE.annuls=[];VYE.br=[];VYE.monNom="";VYE.auteurs=null;VYE.pa=null;PI.liste=null;PI.choix={};vyAnnulDessine();
   const h=vyHaut();if(h&&h.vue==="lien"){vyCompteVu(u).then(()=>{if(!VYE.gg)vyLien()});return}
   vyCompteVu(u).then(()=>{if(VYE.gg)return; /* geste d'ici : il redessine lui-même */ if(vyHaut())vySortListe("")})}
 
