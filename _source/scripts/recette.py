@@ -8,7 +8,7 @@ Regroupement (demandé par François le 25/12) : les tickets finis pendant qu'un
 sous une seule version. Le dernier arrivé contient les autres : c'est lui qui lance ; les autres scripts attendent leur publication.
 À lancer en arrière-plan : elle attend son tour, puis les tests, jusqu'à 45 minutes chacun.
 La production n'est pas concernée : elle reste sur « OK prod » de François."""
-import argparse, datetime, json, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, datetime, fcntl, json, os, re, shutil, subprocess, sys, tempfile, time
 sys.dont_write_bytecode = True  # un __pycache__ rendrait le dépôt « non enregistré »
 import flux  # noqa: E402  déplace les tickets une fois la recette publiée
 
@@ -212,8 +212,20 @@ def controle_version(sha, dest, runs):
 
 
 def marque(cwd=R):
-    """Fichier de ce clone (jamais envoyé) qui retient le dernier commit qu'il a lui-même mis sur « recette »."""
-    return os.path.join(cwd, lire('git', 'rev-parse', '--git-common-dir', cwd=cwd), 'recette-lancee')
+    """Fichier de cette copie de travail (jamais envoyé) qui retient le dernier commit qu'elle a elle-même mis sur « recette »."""
+    return os.path.join(cwd, lire('git', 'rev-parse', '--git-dir', cwd=cwd), 'recette-lancee')
+
+
+def seul(cwd=R):
+    """Verrou rendu tout seul à la fin du script, même coupé : depuis qu'une relance n'attend plus, un second script lancé ici
+    pendant que le premier tourne publierait en même temps que lui."""
+    h = open(os.path.join(os.path.dirname(marque(cwd)), 'recette-verrou'), 'w')
+    try:
+        fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        h.close()
+        stop('un autre recette.py tourne déjà depuis cette copie : le laisser finir (ou l\'arrêter), puis relancer.')
+    return h
 
 
 def lancee(cwd=R):
@@ -246,6 +258,9 @@ def attendre_son_tour(sha, dest, repare=False):
         libre = None if prise else libre or time.time()
         pas = prochain_pas(sha, tete, bool(tete) and contient(tete, sha) or contient(en_test, sha),
                            bool(publiee) and contient(publiee, sha), prise, (time.time() - (libre or time.time())) / 60, en_test != publiee and etat_ci(runs or []) == 'rouge', repare, a_moi)
+        if a_moi and sha == en_test != publiee and not repare and etat_ci(runs or []) == 'rouge':
+            stop('les tests de ta recette sont au rouge sur ce commit : corriger (ou retirer le ticket fautif, « git revert », ligne '
+                 '« Retrait #N »), « git merge origin/attente » si d\'autres attendent, puis relancer avec --repare.')
         if pas == 'publiee':
             return None
         if pas == 'retire':
@@ -305,6 +320,7 @@ def main():
         stop(f'dépôt de recette introuvable : {dest}')
     propre(R, "le dépôt de l'appli")
     propre(dest, 'le dépôt de recette')
+    verrou = seul()  # noqa: F841  tenu jusqu'à la sortie
     sha = lire('git', 'rev-parse', 'HEAD')
     if lire('git', 'rev-parse', '--is-shallow-repository') == 'true':  # copie partielle (conteneur neuf) : la dernière mise en production n'y serait pas
         run('git', 'fetch', '-q', '--unshallow', 'origin')

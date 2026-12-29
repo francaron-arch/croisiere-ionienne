@@ -40,6 +40,19 @@ class Recette(unittest.TestCase):
                                  contient=lambda t, s, *a: True, lancee=lambda *a: moi), mock.patch.object(recette.time, 'sleep', side_effect=InterruptedError):
             with self.assertRaises(InterruptedError): recette.attendre_son_tour(autre, 'x')  # commit neuf, mes premiers tests tournent encore
 
+    def test_reprise_au_rouge_dite_tout_de_suite(self):
+        moi, rouge = 'a' * 40, [{'name': recette.JOB, 'status': 'completed', 'conclusion': 'failure', 'started_at': '1', 'completed_at': '1'}]
+        with mock.patch.multiple(recette, groupe=lambda *a: None, lire=lambda *a, **k: moi, derniere_publiee=lambda d: None, controles_ci=lambda s: rouge,
+                                 contient=lambda t, s, *a: True, lancee=lambda *a: moi), mock.patch.object(recette.time, 'sleep', side_effect=InterruptedError):
+            with self.assertRaisesRegex(SystemExit, 'au rouge'): recette.attendre_son_tour(moi, 'x')
+
+    def test_un_seul_script_a_la_fois(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['git', 'init', '-q', d], check=True)
+            premier = recette.seul(d)
+            with self.assertRaisesRegex(SystemExit, 'tourne déjà'): recette.seul(d)
+            premier.close(); recette.seul(d).close()
+
     def test_marque_de_lancement(self):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(['git', 'init', '-q', d], check=True)
@@ -95,7 +108,13 @@ class Recette(unittest.TestCase):
             version('2.2.3')
             self.assertIn('règles Firebase changées', essai())
             # sans numéro de ticket, le kanban ne saurait pas ce que contient la recette (#180)
-            git('push', '-q', 'origin', 'HEAD:recette'); publie = git('rev-parse', '--short', 'HEAD')
+            git('push', '-q', 'origin', 'HEAD:recette')
+            # ma recette interrompue, un autre ticket déjà en attente derrière : reprise, sans devoir le rejoindre
+            moi = git('rev-parse', 'HEAD'); git('commit', '-q', '--allow-empty', '-m', 'autre (#2)'); git('push', '-q', 'origin', 'HEAD:attente'); git('reset', '-q', '--hard', moi)
+            self.assertIn("d'autres tickets finis attendent", essai())
+            recette.noter_lancee(moi, app); self.assertIn('ARRET DU TEST', essai('--hors-ticket'))
+            os.remove(recette.marque(app)); git('push', '-q', 'origin', ':attente')
+            publie = git('rev-parse', '--short', 'HEAD')
             # tests au rouge après l'envoi : la branche a avancé, la recette en ligne non. Relancer retrouve ses tickets
             git('remote', 'add', 'origin', os.path.join(d, 'loin.git'), cwd=rec); git('init', '-q', '--bare', os.path.join(d, 'loin.git'), cwd=d)
             def en_ligne(sha): git('commit', '-q', '--allow-empty', '-m', f'Recette 2.2.0 ({sha}) : relectures OK', cwd=rec); git('push', '-q', 'origin', 'HEAD:main', cwd=rec)
