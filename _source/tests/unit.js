@@ -3010,7 +3010,7 @@ test('U473 où en est un voyage, et plus de « Bon vent ! » après le retour', 
   const d = new Date(2027, 7, 21, 14).getTime(), r = new Date(2027, 7, 28, 8).getTime(), a = j => C.compteARebours(d, new Date(2027, 7, j, 20).getTime(), r);
   assert.equal(a(28), 'Jour 8 sur 8'); assert.equal(a(22), 'Jour 2 sur 8'); assert.equal(a(29), 'Croisière terminée');
 });
-test('U5830 menu du skipper : six rubriques, leurs pages, rien de perdu, autre écran intact (#583)', () => {
+test('U476 menu du skipper : six rubriques, leurs pages, rien de perdu, autre écran intact (#583)', () => {
   const t = ['Annonce à l\'équipage', 'Carnet', 'Suivi', 'Qui a accès', 'Proches, lecture seule', 'Lien visiteur (lecture seule)', 'Mode skipper ✓', 'Le voyage', 'Historique', 'Voyages passés : qui peut lire', 'Mon compte', 'Bloc inconnu'];
   const M = C.skMenu('<h2>Skipper</h2><div>état</div>' + t.map((x, i) => '<h3>' + x + '</h3><p>b' + i + '.</p>').join(''));
   assert.deepEqual(plain(M.rubs.map(r => r.k + ':' + r.pages.map(p => p.id).join('+'))), ['annonce:annonce', 'acces:equipage+proches+visiteur', 'carnet:carnet', 'voyage:textes+histo+passes+autre', 'sert:sert', 'compte:compte']);

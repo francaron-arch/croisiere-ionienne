@@ -273,7 +273,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
 | U5820 | menu d’un voyage passé (#582) : pages permises selon le rôle, la copie et l’état du voyage | unit |
 | E5820 | voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés, grand écran avec menu à gauche | auto (voyages-e2e.js) |
-| U5830 | menu du skipper (#583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
+| U476 | menu du skipper (#476, #583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
 | E5830 | page Skipper (#583) : sommaire, pages, retours nommés et « retour » un cran à la fois, saisie gardée, menu à gauche en grand écran, rotation | auto |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
