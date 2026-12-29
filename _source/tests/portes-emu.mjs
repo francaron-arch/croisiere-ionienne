@@ -1,7 +1,7 @@
 /* Entrée avec Google (#535) : les règles portes/, comptes/ et demandes/, sur le faux Firebase. Aucune donnée réelle.
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/portes-emu.mjs"
    Sommaire : B535a sans porte rien ne change · B535b inscription · B535c porte « on » · B535d couper et retirer
-   · B535e désactiver · B535f comptes et demandes. */
+   · B535e désactiver · B535f comptes et demandes · la porte de la recette ne ferme pas la vraie croisière. */
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, collection, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
@@ -70,6 +70,14 @@ const nina = await device(); await google(nina, 'nina-' + K);
 await denied(lit(nina), 'Google sans inscription');
 await lit(camille); await ecrit(camille); await lit(sk); await ecrit(sk);
 const b = writeBatch(camille.db); for (let i = 0; i < 12; i++) b.set(camille.d(base + '/bring/l' + i), { t: 'x', at: i }); await b.commit();
+
+/* La recette a sa propre porte (clé « rec_ ») : allumée, elle ne ferme rien à la vraie croisière, et inversement. */
+{ const R = K + '-r', sr = await device(); await declarer(K, R);
+  const k2 = 'trips/' + R, kr = 'trips/rec_' + R;
+  await setDoc(sr.d(kr + '/meta/skkey'), { code: CODE }); await setDoc(sr.d(kr + '/skdev/' + sr.uid), { code: CODE }); await google(sr, 'g-recette-' + K);
+  await setDoc(sr.d(kr + '/meta/owner'), { uid: sr.uid }); await setDoc(sr.d('portes/rec_' + R), { etat: 'on' });
+  await denied(getDoc(vieux.d(kr + '/crew/a')), 'recette, porte on');
+  await getDoc(vieux.d(k2 + '/crew/a')); await setDoc(vieux.d(k2 + '/ideas/i-' + vieux.uid), { t: 'x', at: 1 }); }
 
 // B535d : couper le lien, puis retirer
 await setDoc(sk.d(porte + '/prive/code'), { code: 'neuf123' });
