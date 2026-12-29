@@ -42,7 +42,7 @@ const poNb=()=>ME?1:poLibre()?3:4;
 const poSection=(k,n,x)=>'<section class="popage'+(k===4?" poentree":"")+'" data-p="'+k+'" aria-label="Page '+k+' sur '+n+'">'+x+'</section>';
 function poScene(D){const L=ME?[4]:poLibre()?[1,2,3]:[1,2,3,4],V=[poP1,poP2,poP3,poEntree];
   D.innerHTML=poMer()+'<div class="popiste">'+L.map(k=>poSection(k,L.length,V[k-1]())).join("")+'</div><div class="posoleil" aria-hidden="true"></div>'+
-    '<div class="pohaut"><button type="button" data-po="retour" aria-label="Page précédente">←</button><div class="pobarres" role="img">'+(ME?'':L.map(()=>'<span><b></b></span>').join(""))+'</div></div><div class="pob"></div>';D.dataset.n=L.length}
+    '<div class="pohaut"><button type="button" data-po="retour" aria-label="Page précédente">←</button><div class="pobarres" role="img">'+(ME?'':L.map(()=>'<span><b></b></span>').join(""))+'</div></div><div class="pob"></div>';D.dataset.n=L.length;poLarge(D)}
 /* les boutons du bas et la dernière page changent quand la base répond ; jamais sous un champ où l'on écrit */
 function poMaj(){const D=$("porte");if(!D||!D.classList.contains("intro"))return;
   const k=ME?4:+PO.vue[1],B=D.querySelector(":scope>.pob"),h=poBas(k),E=D.querySelector(".poentree");
