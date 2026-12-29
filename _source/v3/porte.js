@@ -64,7 +64,7 @@ async function porteVoit(){const etat=await ST.porte.etat();PO.etat=etat;
   if(s==="refus"){LS.set(porteCle("refus"),"1");poMontre("refus")}
   else if(s==="connexion"){if(!PO.vue){if(ME)poP3();else poMontre("p1")}}
   else if(s==="inscrire")await poEntrer();
-  else{if(moi.membre){LS.set(porteCle("refus"),null);
+  else{if(moi.membre){LS.set(porteCle("refus"),null);LS.set("ion27:recu:"+TK,"1");
       if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(()=>{LS.set(porteCle("refus"),"1");poMontre("refus")})}
       const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(ok=>{if(ok!==false)LS.set(porteCle("nomme"),n)})}
     if(moi.membre||proprio)poCode().catch(()=>{});
@@ -76,7 +76,7 @@ async function porteVoit(){const etat=await ST.porte.etat();PO.etat=etat;
 /* inscription, puis on recharge : les dossiers refusés jusque-là se relisent tous */
 async function poEntrer(){try{await ST.porte.entrer(LS.get("ion27:i:"+TK)||"")}
   catch(e){if(e&&e.code==="banni"){LS.set(porteCle("refus"),"1");poMontre("refus")}else if(e&&e.code==="lien")poMontre("lien");else if(e&&e.code==="google")poMontre("adresse");else{console.warn("porte",e);toast("Entrée impossible pour l'instant : réessaie avec du réseau",5000)}return}
-  LS.set(porteCle("refus"),null);await ST.porte.noter();if(ME)await ST.porte.nommer(mName(ME)==="?"?"":mName(ME));
+  LS.set(porteCle("refus"),null);LS.set("ion27:recu:"+TK,"1");await ST.porte.noter();if(ME)await ST.porte.nommer(mName(ME)==="?"?"":mName(ME));
   poFini(PO.etat==="on")}
 function poFini(recharger){LS.set(presKey(),"1");if(!ME)LS.set(porteCle("prenom"),"1");poFerme();if(recharger)location.reload();else poPrenom()}
 /* le prénom, après la connexion : la fenêtre habituelle, préremplie avec celui du compte Google */
@@ -117,7 +117,7 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
 let poLit=false;
 async function porteLire(){if(poLit)return;poLit=true;
   try{const[m,b]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
-  catch(e){console.warn("porte",e);if(PO.membres===null){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
+  catch(e){console.warn("porte",e);if(!Array.isArray(PO.membres)){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
   PO.lu=Date.now();poLit=false;if(CT==="skipper")renderCrew()}
 async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
 $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;

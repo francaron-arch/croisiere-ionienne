@@ -974,6 +974,8 @@ test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai
   assert.ok(!C.pasRelie({ tk: 'essai-abc', recette: true, sk: true }));
   assert.ok(!C.pasRelie({ tk: 'essai-abc' }));
   assert.ok(!C.pasRelie({ tk: 'abc123', recette: true }));
+  /* #535 : entré par le lien du skipper d'un voyage d'essai, on est relié */
+  assert.ok(!C.pasRelie({ tk: 'essai-abc', recette: true, recu: true }));
 });
 
 /* une empreinte fausse ferait refuser la mise à jour à tous les téléphones : comparée aux vrais fichiers, appli et recette */

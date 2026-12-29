@@ -4,7 +4,7 @@
    "" : l'accueil habituel. "rien" : aucun voyage (ni lien, ni voyage passé, ni second voyage). "passes" : tous les
    voyages de ce téléphone sont finis. Ne lit que ce que le téléphone sait : rien n'est demandé à la base. */
 const accAuj=()=>jourLocal(new Date());
-function accMode(){const vu=!!LS.get("ion27:vyc"),seul=pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()});
+function accMode(){const vu=!!LS.get("ion27:vyc"),seul=pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel(),recu:!!LS.get("ion27:recu:"+TK)});
   return accueilMode({vis:VIS||typeof APERCU!=="undefined"&&!!APERCU,seul,garde:vu,seconds:coListe().length>0,
     /* en recette, le voyage d'essai créé tout seul compte comme « aucun voyage », sauf si on demande à y entrer */
     essai:SS.get("ion27:essai")==="1",historique:document.documentElement.classList.contains("hiM"),

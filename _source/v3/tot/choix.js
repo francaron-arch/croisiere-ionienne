@@ -110,7 +110,7 @@ function coFin(q,k,s){return CO?coEcrit({q,k,s},!!window.RECETTE):(q==="w"?"#k="
 function coAdresse(){const p=coPrincipal();return CO?coEcrit(CO,!!window.RECETTE):p.k?"#k="+p.k:p.v?"#v="+p.v:""}
 /* un lien collé dans « Rejoindre » : ouvre un second voyage, ou revient au principal ; faux si ce n'en est pas un */
 function coRejoint(v){const L=coLien(v,!!window.RECETTE),i=L?null:parseInvite(v);
-  if(L){const c=parseCodeLien(v);if(c)COL.pose("ion27:i:"+L.k,c);coVers(L)}else if(i&&CO){coNouveauLien(i.k,i.s);COL.pose("ion27:k",i.k);if(i.i)COL.pose("ion27:i:"+i.k,i.i);if(i.s)COL.pose("ion27:s:"+i.k,i.s);coVers(null)}else return false;return true}
+  if(L){const c=parseCodeLien(v);if(c)COL.pose("ion27:i:"+L.k,c);COL.pose("ion27:recu:"+L.k,"1");coVers(L)}else if(i&&CO){coNouveauLien(i.k,i.s);COL.pose("ion27:k",i.k);COL.pose("ion27:recu:"+i.k,"1");if(i.i)COL.pose("ion27:i:"+i.k,i.i);if(i.s)COL.pose("ion27:s:"+i.k,i.s);coVers(null)}else return false;return true}
 /* change de voyage : l'adresse est remise d'accord avant de recharger, sinon elle ramènerait au précédent */
 function coVers(o){if(o)coAjoute(o);COL.poseFen(coId(o));if(!o)COL.pose("ion27:ici",null);
   const p=coPrincipal(),a=o?coEcrit(o,!!window.RECETTE)+(o.ap?"&ap=1":""):p.k?"#k="+p.k:p.v?"#v="+p.v:"";

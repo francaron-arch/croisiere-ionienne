@@ -713,6 +713,21 @@ const TESTS = [
     await n.evaluate(l => { const f = document.querySelector('#lienF'); f.elements.l.value = l; f.requestSubmit(); }, 'https://exemple.test/#k=' + k); await until(async () => await ici(n) === k && !(await n.evaluate(() => localStorage.getItem('ion27:avant'))), 'bon lien rejoint', 30000);
     ok(!(await db.collection('trips/' + faux + '/crew').get()).size, 'écrit à l’adresse fausse'); return [p, n];
   }],
+  ['F28', 'Recette : entré par le lien d\'un voyage d\'essai, l\'accueil montre le voyage et ne redemande pas le lien (#535)', async k => {
+    const { declarer } = await import('./regles-emu.mjs'), e = 'essai-' + k, T = Date.now();
+    await declarer(...CLES, e);
+    try {
+      await db.doc('trips/rec_' + e + '/crew/paul').set({ name: 'Paul' });
+      await db.doc('portes/rec_' + e).set({ etat: 'on' }); await db.doc('portes/rec_' + e + '/prive/code').set({ code: '' });
+      const q = await phone(e, { rec: true, site: siteRecette() });
+      await q.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, JSON.stringify({ sub: 'p-essai-' + T, email: 'essai-' + T + '@example.com', email_verified: true }));
+      await q.reload({ waitUntil: 'load' });
+      await until(async () => (await db.collection('portes/rec_' + e + '/membres').get()).size === 1, 'inscrit', 30000);
+      await sleep(5000); await q.reload({ waitUntil: 'load' }); await sleep(5000);
+      ok(!/Aucun voyage|Coller mon lien/.test(await txt(q, '#splash')), 'accueil : ' + (await txt(q, '#splash')).slice(0, 200));
+      return [q];
+    } finally { await declarer(...CLES); }
+  }],
   ['F27', 'Entrée avec Google, vraies règles : la porte s’allume chez le skipper ; l’équipier sans Google est arrêté, connecté il entre ; retiré, l’écran se ferme (#535)', async k => {
     const T = Date.now(), mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'p-' + n + '-' + T, email: mel(n), email_verified: true });
     const rouvre = async x => { await x.reload({ waitUntil: 'load' }).catch(async () => { await sleep(1500); await x.reload({ waitUntil: 'load' }); }); };

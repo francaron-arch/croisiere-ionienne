@@ -341,6 +341,12 @@ T('E5355', 'Entrée par le lien (#535) : porte éteinte ou pas posée, la prése
     await po(p, 'fin'); await sleep(4000);
     ok(!(await poOuverte(p)) && !(await vis(p, '#presS')), porte + ' : on reste dehors, ou l\'ancienne présentation revient');
   }
+  /* « Urgences » pendant la présentation : l'ancienne fenêtre n'en profite pas pour s'ouvrir derrière */
+  for (const porte of ['off', 'on']) {
+    await porteOuvre(p, { porte, wait: 1500 }); await po(p, 'p2');
+    await p.$eval('#urgTop', e => e.click()); await sleep(5000);
+    ok(!(await p.$eval('#whoM', e => e.classList.contains('on'))), porte + ' : ancienne présentation pendant « Urgences »');
+  }
   return p;
 });
 T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {

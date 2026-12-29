@@ -362,8 +362,8 @@ function lienVide({sk,code,owner,n,dossiers}){return!sk&&!code&&owner===null&&do
 const eqActif=o=>!o.vis&&!!o.voyage&&o.repere===o.voyage&&o.sk==="1";
 
 /* Ce téléphone est-il hors de l'équipage (#272) ? Ni voyage connu, ni visiteur. En recette, le voyage
-   d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper. */
-const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk);
+   d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper ou l'a reçu par un lien (#535). */
+const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk&&!o.recu);
 
 /* Lien touché alors que l'appli est déjà ouverte (#149) : mène-t-il ailleurs que là où l'on est ?
    ici = {k,s,v} : voyage, code skipper et vitrine ouverts en ce moment. */

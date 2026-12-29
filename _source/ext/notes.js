@@ -39,7 +39,7 @@ function renderLien(){const B=$("lienH");if(!B)return;
   /* un nouveau lien attend la réponse du serveur, et le téléphone ouvrait déjà un voyage : ne pas l'y enfermer (#282) */
   const a=LIENV!==2&&!VIS&&lienAvant();
   if(a&&(a.k||a.v||a.ici)&&(LIENT||navigator.onLine===false)){if(!$("lienR"))B.innerHTML='<p><b>Nouveau lien, pas encore vérifié.</b> Il faut du réseau pour ouvrir son voyage. Le tien est toujours sur ce téléphone.</p><button id="lienR">Revenir à mon voyage</button>';return}
-  if(!pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()})){B.innerHTML="";return}
+  if(!pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel(),recu:!!LS.get("ion27:recu:"+TK)})){B.innerHTML="";return}
   /* aucun voyage sur ce téléphone : c'est tout l'accueil (voyages-mon-accueil.js pose « accR ») */
   /* « Nos voyages en mer » : rien à dire du « programme d'origine », qui n'y est pas montré */
   const rien=document.documentElement.classList.contains("accR"),passes=document.documentElement.classList.contains("accP");

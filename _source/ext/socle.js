@@ -95,7 +95,7 @@ let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:
    la connexion Google du skipper) sans avoir de lien à retrouver. */
 if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(window.DBG&&TK)DBG.voyage(tagVoyage(TK)); /* les lignes du journal sont rangées par voyage (#507) */
-if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"));if(QS.get("i"))LS.set("ion27:i:"+TK,QS.get("i"))}
+if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"));if(QS.get("i"))LS.set("ion27:i:"+TK,QS.get("i"));LS.set("ion27:recu:"+TK,"1")}
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
 const linkElsewhere=()=>coAilleurs(location.hash,{k:TK,s:SKC,v:VK,i:LS.get("ion27:i:"+TK)});
