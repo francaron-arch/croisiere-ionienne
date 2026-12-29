@@ -174,6 +174,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U2400 | À la manœuvre : sens des moteurs, arrivée, voisin touché, quai trop vite (#240) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
+| U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
 | U5110 | Anciens voyages : points douteux signalés ; un geste sur les points cochés ne touche pas les autres (#511) | unit |
 | U5111 | Anciens voyages : seules les alertes des points vraiment changés sont levées (#511) | unit |
 | U5120 | Album : lien Google Photos seul accepté, chiffré avec une clé par voyage (#512) | unit |

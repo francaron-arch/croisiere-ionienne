@@ -383,6 +383,12 @@ function voyCarte(jours,lieux,dates){const reperes=[],traits=[];let avant=null,t
     /* jour inconnu (aucune étape située) : le trait s'interrompt */
     if(!situe)trou=true}
   return{reperes,traits}}
+/* Les trajets de la carte « Météo » (#542) : chacun prend le niveau de vent de son jour (0 : inconnu, il reste neutre).
+   Une seule flèche par jour, sur son plus long trait : « cap » est le côté d'où vient le vent, en degrés, sinon null. */
+function voyTraitsVent(traits,jours){const long=t=>t.pts.reduce((n,p,i)=>i?n+Math.hypot(p[0]-t.pts[i-1][0],p[1]-t.pts[i-1][1]):0,0),fl={};
+  for(const t of traits){const a=fl[t.jour];if(!a||long(t)>long(a))fl[t.jour]=t}
+  return traits.map(t=>{const m=jours[t.jour]&&jours[t.jour].meteo,niv=voyNiveauJour(m);
+    return Object.assign({},t,{vent:true,niv,cap:niv&&fl[t.jour]===t?voyVentCap(m.ventDe):null})})}
 /* cadre [sud, ouest, nord, est] autour de points [[lat, lon]], avec une marge ; null sans point */
 /* « mini » : hauteur et largeur les plus petites du cadre, en degrés (sinon un seul endroit remplit la carte de 11 km) */
 function voyCadre(P,marge,mini){if(!P.length)return null;let s=90,w=180,n=-90,e=-180;for(const p of P){s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])}

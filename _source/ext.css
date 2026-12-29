@@ -692,6 +692,9 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cnleg i{display:inline-block;width:8px;height:8px;margin-right:3px;border-radius:2px}
 i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.cnv3{background:#c0392b}
 .cnmet{margin:0 0 8px;padding:8px 12px;border-left:4px solid;border-radius:0 12px 12px 0;background:var(--panel)}
+/* carte « Météo » d'un voyage passé (#542) : trajets et flèches à la couleur du vent, mêmes teintes que la semaine */
+.vyt.vytv0{stroke:#4f8a9c}.vyt.vytv1{stroke:#2f7d4f}.vyt.vytv2{stroke:#b56d00}.vyt.vytv3{stroke:#c0392b}.vyt.vytn{stroke:#8a9aa6}
+.vyfl{stroke:#fff;stroke-width:1.2;stroke-linejoin:round;pointer-events:none}.vyfl.vytv0{fill:#4f8a9c}.vyfl.vytv1{fill:#2f7d4f}.vyfl.vytv2{fill:#b56d00}.vyfl.vytv3{fill:#c0392b}
 .cnmet.cnv0{border-color:#4f8a9c}.cnmet.cnv1{border-color:#2f7d4f}.cnmet.cnv2{border-color:#b56d00}.cnmet.cnv3{border-color:#c0392b}
 .cnmet .cnwx{margin:2px 0}.cnmet small{color:var(--muted)}
 .cnparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:0 0 8px}

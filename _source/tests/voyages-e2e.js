@@ -402,6 +402,10 @@ T('E3977', 'Voyage : météo jour par jour en barres comme le carnet, carte du t
   ok(g.fleches >= 1, 'pas de flèche du vent'); ok(g.barres >= 1 && g.hautes === g.barres, 'barres : ' + g.barres + ' dont visibles ' + g.hautes);
   ok(/calme/.test(g.leg) && /tranquille/.test(g.leg) && /agité/.test(g.leg) && /musclé/.test(g.leg) && /rafales/.test(g.leg), 'légende : ' + g.leg.slice(-200));
   ok(/météo inconnue/.test(g.leg), 'un jour sans météo doit le dire : ' + g.leg); ok(g.mini, 'pas de carte dans la page'); ok(g.avant, 'l\'onglet Météo montre le graphe puis les trajets, sans les jours'); ok(g.jours.some(t => /nd max/.test(t)), 'bandeaux des jours : ' + g.jours.join('|'));
+  /* #542 : la carte « Météo » colore chaque trajet à son vent, avec des flèches ; le jour sans météo reste neutre */
+  const v = await p.evaluate(() => { const M = document.querySelector('#vyB .vyo-meteo .vymini'), T = [...M.querySelectorAll('polyline.vyt')];
+    return { colores: T.filter(t => /vytv[0-3]/.test(t.getAttribute('class'))).length, tous: T.every(t => /vyt(v[0-3]|n)/.test(t.getAttribute('class'))), fleches: M.querySelectorAll('path.vyfl').length, mot: document.querySelector('#vyB .vyvent') && document.querySelector('#vyB .vyvent').textContent }; });
+  ok(v.colores >= 1 && v.tous && v.fleches >= 1 && /couleur de son vent/.test(v.mot || ''), 'carte Météo : ' + JSON.stringify(v));
   await sansDebord(p, 'voyage avec météo'); await shot(p, 'E3977-voyage');
   await clic(p, '#vyB .vymini', 700); ok(await vue(p) === 'carte', 'toucher la carte de la page ouvre la grande carte : ' + await vue(p)); await retour(p);
   await clic(p, '#vyB .vygraf .cnbars button', 700); ok(await vue(p) === 'jour', 'toucher une colonne ouvre sa journée');
