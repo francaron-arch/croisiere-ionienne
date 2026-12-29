@@ -737,6 +737,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3541 | Sans lien : le skipper désigne une adresse, la voit « Attendu », la prévient puis la retire | auto (voyages-e2e.js) |
 | E3542 | Sans lien : la personne désignée voit « Tu es attendu à bord » et embarque | auto (voyages-e2e.js) |
 | E3631 | Donner un accès depuis la page des voyages : prénom et statut avant de cocher, croisière à venir en « Équipier » | auto (voyages-e2e.js) |
+| E3632 | Personne retirée redésignée depuis « Donner un accès » : confirmation demandée | auto (voyages-e2e.js) |
 | U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
 | U3541 | Entrer sans lien : désignations filtrées par côté (recette ou vraie appli), fiche mal formée écartée | unit |
 | U3542 | Désignations du skipper : cette croisière seulement, sans les entrés ni les retirés | unit |
