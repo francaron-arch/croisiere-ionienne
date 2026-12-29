@@ -296,6 +296,53 @@ service cloud.firestore {
       allow update: if isSk() && mine() && request.resource.data.kh == mykh() && pasEnHistoire();
       allow delete: if isSk() && mine();
     }
+    // ===== LIEN DES PROCHES, EN LECTURE SEULE (3.6) =====
+    // vues/<v> = {k: la clé du voyage, p: le skipper, etat: on | plein (plus d'entrée) | off (coupé, pour toujours),
+    // at, nb: le nombre d'entrés}. <v> : 24 caractères au hasard, « rec- » en tête en recette. Le lien ne porte que <v> :
+    // le proche ne lit jamais cette fiche, donc jamais la clé. Jamais listé, sauf par son skipper.
+    match /vues/{v} {
+      function vue() { return get(/databases/$(database)/documents/vues/$(v)).data; }
+      function ficheP() { return /databases/$(database)/documents/vues/$(v)/visiteurs/$(sha(mel())); }
+      function aMoi() { return google() && vue().p == request.auth.uid; }
+      function vif() { return vue().etat != 'off' && !exists(histP(vue().k)); }
+      // entré, pas retiré, et pas un équipier retiré de la croisière
+      function admis() { return g() && exists(ficheP()) && get(ficheP()).data.r == false && !banni(vue().k); }
+      function neuf() { return request.resource.data; }
+      allow get, list: if google() && resource.data.p == request.auth.uid;
+      allow create: if google() && v.matches('(rec-)?[a-z0-9]{24}')
+        && neuf().keys().hasOnly(['k', 'p', 'etat', 'at', 'nb']) && neuf().k is string && neuf().p == request.auth.uid
+        && neuf().etat == 'on' && neuf().at == request.time && neuf().nb == 0
+        && declare(neuf().k) && proprioK(neuf().k)
+        && neuf().k.matches('rec_.*') == v.matches('rec-.*')
+        && (!neuf().k.matches('rec_.*') || proprioK(neuf().k.replace('^rec_', '')))
+        && !exists(histP(neuf().k));
+      // le skipper change l'état, et ne rouvre jamais un lien coupé
+      allow update: if google() && resource.data.p == request.auth.uid && resource.data.etat != 'off'
+        && neuf().diff(resource.data).affectedKeys().hasOnly(['etat']) && neuf().etat in ['on', 'plein', 'off'];
+      // une entrée de plus, comptée dans le même envoi que la fiche : 60 au plus par lien
+      allow update: if g() && neuf().diff(resource.data).affectedKeys().hasOnly(['nb']) && neuf().nb == resource.data.nb + 1
+        && neuf().nb <= 60 && !exists(ficheP()) && existsAfter(ficheP());
+      match /visiteurs/{h} {
+        allow get: if (g() && h == sha(mel())) || aMoi();
+        allow list: if aMoi();
+        // on s'inscrit soi-même, sous sa propre adresse, tant que le lien laisse entrer
+        allow create: if g() && h == sha(mel()) && vif() && vue().etat == 'on' && !banni(vue().k)
+          && neuf().keys().hasOnly(['a', 'n', 'at', 'r']) && neuf().a == mel() && neuf().n is string && neuf().n.size() <= 40
+          && neuf().at == request.time && neuf().r == false
+          && getAfter(/databases/$(database)/documents/vues/$(v)).data.nb == vue().nb + 1;
+        // le skipper reporte sur un lien neuf les personnes déjà retirées : « retiré », et rien d'autre
+        allow create: if aMoi() && neuf().keys().hasOnly(['a', 'n', 'at', 'r']) && neuf().a is string && neuf().a.size() <= 254
+          && h == sha(neuf().a) && neuf().n is string && neuf().n.size() <= 40 && neuf().at == request.time && neuf().r == true;
+        allow update: if aMoi() && neuf().diff(resource.data).affectedKeys().hasOnly(['r']) && neuf().r is bool;
+        allow delete: if aMoi() && vue().etat == 'off';
+      }
+      // la copie montrée : les mêmes champs que la vitrine, sans empreinte
+      match /page/programme {
+        allow get: if aMoi() || (admis() && vif());
+        allow create, update: if aMoi() && vif() && neuf().keys().hasOnly(['prog', 'days', 'ideas', 'voyage', 'at']);
+        allow delete: if aMoi();
+      }
+    }
     // ===== 3.0 : HISTORIQUE, VOYAGES PASSÉS, ACCÈS PAR PERSONNE (#32, #395, #401, #406, #407) =====
     // Voyage à venir déclaré en base : declares/<empreinte de sa clé, sans « rec_ »> = {p, at}. Posé par le
     // chef d'un voyage écrit dans la liste des règles (ni sa recette, ni un voyage lui-même déclaré en base).
