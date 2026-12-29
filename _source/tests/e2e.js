@@ -422,6 +422,42 @@ T('E5463', 'Intro (#546) : porte sans réponse, le bouton Google reste utilisabl
 /* lancement neuf de l'appli : la marque « déjà ouverte » de l'onglet est effacée */
 async function lance(p, o = {}) { await porteOuvre(p, { ...o, wait: 100 }); await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(1500); }
 const ouv = p => has(p, '#ouv'), ouvB = p => p.$eval('#ouv .btn', b => (b.disabled ? '(grisé) ' : '') + b.textContent);
+T('E5451', 'Intro sur grand écran (#545) : l\'appli dans un cadre à côté du texte, sans le couvrir ; téléphone et tablette debout inchangés', async () => {
+  const p = await page(); const cadre = () => p.evaluate(() => { const c = document.querySelector('#porte .pocadre'), r = c.getBoundingClientRect(), s = getComputedStyle(c);
+    return { vu: s.display !== 'none' && +s.opacity > .9, g: r.left, d: r.right, b: r.bottom, texte: Math.max(...[...document.querySelectorAll('#porte .popage.ici h2, #porte .popage.ici li b')].map(e => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect().right; })), l: innerWidth, h: innerHeight }; });
+  const bouton = () => p.$eval('#porte > .pob .btn', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b && r.bottom <= innerHeight; });
+  for (const [width, height] of [[1180, 820], [1366, 768], [1024, 768]]) {
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' });
+    ok(await vis(p, '#ouv .btn'), width + ' : « Entrer » absent'); await p.$eval('#ouv .btn', e => e.click()); await sleep(300);
+    ok(await bouton(), width + ' : bouton de la page 1 couvert'); await po(p, 'suite'); await sleep(900);
+    const c = await cadre(); ok(c.vu && c.g > c.texte && c.d <= c.l && c.b < c.h, width + ' page 2 : ' + JSON.stringify(c)); ok(await bouton(), width + ' : bouton de la page 2 couvert');
+    await shot(p, 'E5451-' + width);
+    await po(p, 'suite'); await sleep(900); const d = await cadre(); ok(d.vu && d.g > d.texte, width + ' page 3 : ' + JSON.stringify(d));
+    await po(p, 'suite'); await sleep(900); ok(!(await cadre()).vu && await bouton() && await vis(p, '#urgTop'), width + ' page 4');
+  }
+  /* sans lien : les trois chemins à droite, aucun sous un autre */
+  await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sansLienOuvre(p); await p.$eval('#ouv .btn', e => e.click()).catch(() => {}); await po(p, 'passer'); await sleep(900);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#porte .popage.ici .pochoix')].every(b => { const r = b.getBoundingClientRect(); return r.left > innerWidth * .4 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })), 'trois chemins mal placés');
+  for (const [width, height] of [[390, 844], [820, 1180], [932, 430]]) {
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' }); await p.$eval('#ouv .btn', e => e.click()).catch(() => {});
+    ok(await p.$eval('#porte .pocadre', e => getComputedStyle(e).display === 'none'), width + 'x' + height + ' : le grand décor s\'affiche');
+  }
+  /* petit écran d'ordinateur : aucun texte sous le bouton (pages 2 et 3) ni le soleil devant le mot */
+  for (const [width, height] of [[1000, 600], [1280, 640]]) {
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' });
+    ok(await p.evaluate(() => [...document.querySelectorAll('#ouv .pocles span, #ouv .posens')].every(e => { const r = e.getBoundingClientRect(); return !r.width || e.closest('#ouv').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })
+      && getComputedStyle(document.querySelector('#ouv .pomot')).zIndex === '3'), width + ' : mot couvert');
+    await p.$eval('#ouv .btn', e => e.click()); await sleep(300);
+    for (const n of [2, 3]) { await po(p, 'suite'); await sleep(900);
+      const m = await p.evaluate(() => ({ texte: Math.max(...[...document.querySelectorAll('#porte .popage.ici li span, #porte .popage.ici .ponote')].map(e => e.getBoundingClientRect().bottom)), bouton: document.querySelector('#porte > .pob .btn').getBoundingClientRect().top }));
+      ok(m.texte <= m.bouton, width + 'x' + height + ' page ' + n + ' : texte sous le bouton ' + JSON.stringify(m)); }
+  }
+  /* tournée debout au milieu de l'intro : le bateau reprend sa taille */
+  await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' }); await p.$eval('#ouv .btn', e => e.click()); await sleep(300); await po(p, 'suite'); await sleep(900);
+  await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(600);
+  ok(await p.$eval('#porte .pobateau', b => !b.style.width && b.getBoundingClientRect().width < 110), 'bateau géant après rotation');
+  return p;
+});
 T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hors ligne ; « Urgences » ; une fois par lancement', async () => {
   const p = await page(); await lance(p, { porte: 'off', me: 'paul' });
   ok(await ouv(p) && /Kairos/.test(await txt(p, '#ouv')) && await vis(p, '#urgTop'), 'pas de page d\'ouverture');
