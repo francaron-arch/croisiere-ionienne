@@ -1,0 +1,87 @@
+//~ Navigation du voyage (#545) : la porte unique des pages, la liste des rubriques, le retour nommé.
+/* ---------- navigation ----------
+   L'arborescence vient d'arbre() (core.js). Les pages restent les panneaux Infos et Équipage : ici on choisit
+   laquelle montrer. Au téléphone, une rubrique à plusieurs pages ouvre sa liste (#rubP), sous la page ;
+   fermer la page la montre de nouveau. En écran large, #rubP reste à gauche et porte tout le menu (nav.css). */
+let NAVK=null,NAVP=""; /* rubrique dont la liste est ouverte ; dernière page ouverte */
+const navLarge=()=>matchMedia("(min-width:1000px) and (min-height:600px) and (orientation:landscape)").matches;
+const navArbre=()=>arbre({phase:PHASE(),joursAvant:joursAvant(departVoyage(),Date.now()),vis:VIS,ferme:infoFerme()});
+const navDe=p=>navArbre().find(e=>e.pages.some(x=>x.id===p));
+const NAVINFOS=["voyage","budget","bateau","sac","meteo","rythme","eau","carnet","urg"];
+const NAVCREW={resas:"docs",crew:"crew",idees:"ideas",apporte:"bring",jeux:"jeu"};
+const NAVSEC={reflex:"reflex",regles:"regles",vhf:"vhf",nbateau:"bateau"};
+/* La page affichée, lue à l'écran : d'autres chemins que ce menu ouvrent aussi les panneaux (lien, notification). */
+function navPage(){
+  if($("infoP").classList.contains("on")){const o=document.querySelector("#infoP .ipane.on"),t=o&&o.dataset.p;
+    if(t==="sec")return SEC.tab==="bateau"?"nbateau":SEC.tab;return t||""}
+  if($("crewP").classList.contains("on"))return Object.keys(NAVCREW).find(k=>NAVCREW[k]===(CT==="polls"?"ideas":CT))||"";
+  return""}
+/* La seule porte : une page fermée à cette personne ne s'ouvre pas, et une saisie en cours se confirme. */
+function ouvrePage(id){
+  if(!navDe(id))return false;
+  if(!quitPanel($("crewP"))||!quitPanel($("infoP")))return false;
+  if(S.placing)endPlacing();closeSheet();usFerme();
+  if(NAVCREW[id]){closeInfo();if(!$("splash").classList.contains("off"))enter();openCrew(NAVCREW[id]);$("crewP").scrollTop=0}
+  else{closeCrew();if(!$("splash").classList.contains("off"))enter();if(id==="carnet")CNVUE="";
+    if(NAVSEC[id])SEC.tab=NAVSEC[id];openInfo(NAVSEC[id]?"sec":NAVINFOS.includes(id)?id:"urg")}
+  NAVP=id;
+  /* mesure d'usage : mêmes noms qu'avant (usage.js) */
+  if(id==="meteo")usage("meteo");if(id==="resas")usage("resas");if(Object.prototype.hasOwnProperty.call(USRUB,id))USRUB[id]();
+  navDessine();return true}
+/* Une rubrique touchée (accueil, menu) : sa page si elle n'en a qu'une, sinon sa liste. */
+function navOuvre(k){const e=navArbre().find(x=>x.k===k||k==="votes"&&x.k==="idees"||k==="idee"&&x.k==="idees");if(!e)return;
+  const accueil=!$("splash").classList.contains("off"),seule=e.pages.length===1;
+  if(seule){if(ouvrePage(e.pages[0].id)&&accueil&&!navLarge())FROMHOME=NAVCREW[e.pages[0].id]?"crew":"info";NAVK=null;if(!navLarge())$("rubP").classList.remove("on");navDessine();return}
+  if(!quitPanel($("crewP"))||!quitPanel($("infoP")))return;
+  if(navLarge()){NAVK=k;ouvrePage(e.pages[0].id);return}
+  if(accueil)enter();closeSheet();closeCrew();closeInfo();usFerme();
+  NAVK=e.k;navDessine();$("rubP").classList.add("on");$("rubP").scrollTop=0}
+function navFerme(){NAVK=null;$("rubP").classList.remove("on")}
+/* Pastilles : ce qui attend un geste, sur son entrée. */
+function navCompte(id){const ids=crewSur();
+  if(id==="idees")return ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:0;
+  if(id==="apporte")return DATA.bring.filter(b=>!porteurPresent(b.who,ids)).length;
+  if(id==="carnet")return ISSK?DATA.carnetp.length:0;
+  return 0}
+const navPuce=n=>n?'<span class="cnt">'+n+'</span>':"";
+/* Le menu : au téléphone la liste d'une rubrique, en large toutes les rubriques, celle de la page dépliée. */
+function navDessine(){
+  const large=navLarge(),A=navArbre(),ici=navPage(),dIci=navDe(ici);
+  let h="";
+  if(large){
+    const prog=!ici;
+    h='<button data-page="programme"'+(prog?' class="on" aria-current="page"':"")+'><i>🗺️</i><b>Programme</b></button>'+A.map(e=>{
+      const seule=e.pages.length===1,ouvert=!seule&&(dIci&&dIci.k===e.k),n=ouvert?0:e.pages.reduce((s,p)=>s+navCompte(p.id),0),on=seule&&e.pages[0].id===ici;
+      return'<button data-rub="'+e.k+'"'+(on?' class="on" aria-current="page"':"")+(seule?"":' aria-expanded="'+!!ouvert+'"')+'><i>'+e.i+'</i><b>'+esc(e.t)+'</b>'+navPuce(n)+(seule?"":'<em aria-hidden="true">'+(ouvert?"▾":"›")+'</em>')+'</button>'+
+        (ouvert?'<div class="navs">'+e.pages.map(p=>'<button data-page="'+p.id+'"'+(p.id===ici?' class="on" aria-current="page"':"")+'><b>'+esc(p.t)+'</b>'+navPuce(navCompte(p.id))+'</button>').join("")+'</div>':"")}).join("")}
+  else{const e=A.find(x=>x.k===NAVK);
+    if(e)h='<h2>'+esc(e.t)+'</h2>'+e.pages.map(p=>'<button data-page="'+p.id+'"><b>'+esc(p.t)+'</b>'+navPuce(navCompte(p.id))+'<em aria-hidden="true">›</em></button>').join("")}
+  if($("rubB").innerHTML!==h)$("rubB").innerHTML=h;
+  /* en large, le menu est toujours là dans le voyage ; la place change : la carte se redessine */
+  const dedans=large&&$("splash").classList.contains("off")&&!document.documentElement.classList.contains("aporte")&&!($("vyP")&&$("vyP").classList.contains("on"));
+  if(document.documentElement.classList.contains("navG")!==dedans){document.documentElement.classList.toggle("navG",dedans);$("rubP").classList.toggle("on",dedans);setTimeout(()=>dispatchEvent(new Event("resize")))}
+  else if(large)$("rubP").classList.toggle("on",dedans);
+  navRetour()}
+/* Le bouton de retour dit où il mène. Il reste le bouton de fermeture du panneau (#inX, #crX). */
+function navRetour(){
+  const liste=!navLarge()&&$("rubP").classList.contains("on")&&navArbre().find(x=>x.k===NAVK);
+  for(const [id,qui] of [["inX","info"],["crX","crew"]]){
+    const n=liste?liste.t:FROMHOME===qui?"Accueil":qui==="crew"&&CT==="skipper"&&SKRET?"L'équipage":"Programme",t="‹ "+n,b=$(id);
+    if(b.textContent!==t){b.textContent=t;b.setAttribute("aria-label","Revenir : "+n)}}}
+$("rubB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rub)navOuvre(b.dataset.rub);
+  else if(b.dataset.page==="programme"){if(!quitPanel($("crewP"))||!quitPanel($("infoP")))return;navFerme();$("goProg").click();closeCrew();closeInfo();closeSheet();navDessine()}
+  else ouvrePage(b.dataset.page)});
+$("rubX").onclick=()=>goHome();
+/* L'appli installée peut pivoter sur tablette (manifest sans « portrait », #545) ; un téléphone, lui, reste debout.
+   Refusé par le navigateur hors appli installée : sans importance. */
+if(isStandalone()&&Math.min(screen.width,screen.height)<600&&screen.orientation&&screen.orientation.lock)screen.orientation.lock("portrait").catch(()=>{});
+/* le menu et les retours suivent ce qui est à l'écran et ce qui arrive */
+{let prevu=0;const redit=()=>{if(prevu)return;prevu=1;queueMicrotask(()=>{prevu=0;navDessine()})};
+  const mo=new MutationObserver(redit);for(const id of ["infoP","crewP","splash","rubP"])mo.observe($(id),{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(redit).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+  $("infoP").addEventListener("click",redit);APRES_CREW.push(redit);APRES_ONGLET.push(redit);
+  setTimeout(redit);
+  matchMedia("(min-width:1000px) and (min-height:600px) and (orientation:landscape)").addEventListener("change",()=>{
+    /* la liste du téléphone et le menu large sont le même panneau : on repart proprement en tournant */
+    if(!navLarge())navFerme();navDessine()})}

@@ -4,6 +4,18 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.5.3 · 29/12
+- Plus d'onglets ni de rangées de boutons dans le voyage : on choisit une rubrique dans le sommaire, puis une page dans sa liste, et le retour dit où il mène.
+- Nouvelles rubriques « Trajet et résas », « À bord » (météo, mouillages, eau, carnet) et « Mon sac » ; les votes sont sur la page « Idées ».
+- Sur tablette couchée et ordinateur, le menu est à gauche, la page à côté ; l'appli installée sur une tablette pivote avec elle.
+- À l'ouverture, une phrase d'Hippocrate sous « kairos ».
+
+## 3.5.2 · 29/12
+- Au lancement, la page Kairos arrive la première, le voilier et les vagues bougent, et « Entrer » fond vers l'accueil.
+- Une seule connexion Google : les voyages passés reprennent le compte de l'appli sans le redemander.
+- Sur tablette couchée et ordinateur, l'ouverture et la présentation deviennent une scène « depuis la mer » qui passe de l'aube au soir.
+- Partage : les personnes déjà passées dans tes équipages se cochent, sur un voyage passé comme pour la croisière à venir (mail avec le lien).
+
 ## 3.5.1 · 29/12
 - À chaque ouverture, la page Kairos attend que tu touches « Entrer », grisé tant que l'appli charge. Sans réseau, le bouton devient « Entrer hors ligne ».
 - Accueils sans voyage à venir et voyage vide revus, photos qui défilent, compteur « Jour N sur M » à bord.

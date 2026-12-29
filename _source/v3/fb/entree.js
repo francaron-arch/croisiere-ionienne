@@ -4,7 +4,7 @@
    fb.js, à la racine, est fabriqué depuis ce fichier (build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
 import {getApp,getApps,initializeApp} from "firebase/app";
 import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,getDocsFromServer,collection,runTransaction,waitForPendingWrites,writeBatch,onSnapshot,serverTimestamp,terminate,clearIndexedDbPersistence} from "firebase/firestore";
-import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
+import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential,updateCurrentUser,signOut} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {porteApi} from "./porte.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
@@ -12,12 +12,22 @@ export * from "../../fb-entry.js";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
 
+/* Une seule connexion Google (#554) : la connexion des voyages passés reprend le compte de l'appli, au lieu de le
+   redemander. Que faire d'elle ? voy : son compte ("" : aucun) ; appli : celui de la croisière (null : inconnu) ;
+   auto : le compte qu'elle tient d'une reprise ; sorti : « Se déconnecter » touché là, on ne reprend plus rien.
+   Une reprise suit l'appli : compte changé, elle se ferme ; un compte choisi à la main n'est jamais touché. */
+function repriseSession({voy,appli,auto,sorti}){if(!appli)return{};
+  const fermer=!!voy&&voy===auto&&(!appli.google||appli.uid!==voy);
+  return{fermer,copier:(!voy||fermer)&&!!appli.google&&!sorti}}
+const note=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){/* mémoire refusée */}},lu=k=>{try{return localStorage.getItem(k)||""}catch(_){return""}};
+
 /* Les voyages passés (#395) : une connexion Firebase À PART, sous un autre nom.
    - Elle ne garde rien sur le téléphone de ce qu'elle lit (base en mémoire seulement) : ni photo ni texte
      d'un voyage réservé ne reste après la fermeture. Seule la session Google reste (comme toute connexion),
      jusqu'à « Se déconnecter ».
    - Elle ne touche pas à l'identité de l'appareil dans la croisière : se connecter avec Google ici ne relie
-     rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
+     rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits. L'inverse est vrai
+     depuis #554 : déjà connecté avec Google dans la croisière, ce compte est repris ici (mêmes droits, aucun de plus).
    - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
      le même identifiant, donc ses droits de propriétaire.
    Ouverte seulement à la demande (« Mes voyages », le menu du skipper) : au lancement, rien de plus ne démarre.
@@ -34,11 +44,23 @@ export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
     if(emu){try{connectFirestoreEmulator(db2,emu.host,emu.fs);connectAuthEmulator(auth2,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}}
     /* session du téléphone : relue en huit secondes au plus ; au-delà on démarre sans la connaître (prete() le dit) */
     try{await withTimeout(auth2.authStateReady().then(()=>{lue=true}),8000)}catch(_){/* pas encore relue */}
+    const AUTO=nom+":auto",SORTI=nom+":sorti";
+    try{const app=getApps().find(a=>a.name===(name||"[DEFAULT]"));
+      if(app&&lue){const a1=getAuth(app);await withTimeout(a1.authStateReady(),8000);const u=a1.currentUser;
+        const r=repriseSession({voy:auth2.currentUser?auth2.currentUser.uid:"",auto:lu(AUTO),sorti:!!lu(SORTI),
+          appli:u?{uid:u.uid,google:u.providerData.some(p=>p.providerId==="google.com")}:null});
+        /* les copies gardées de l'ancien compte redeviennent illisibles, comme après un changement de compte */
+        if(r.fermer){await signOut(auth2);note(AUTO,null);if(lu("ion27:vyc"))note("ion27:vyc","1")}
+        if(r.copier){await updateCurrentUser(auth2,u);note(AUTO,u.uid)}}}
+    catch(_){/* la reprise ratée : l'écran propose la connexion, comme avant */}
     const google=async()=>{
       /* essais sur le faux Firebase seulement : pas de fenêtre Google, le compte inventé est donné par l'essai */
       if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
       const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
-    return accesVoyages({db:db2,auth:auth2,rec:name==="recette",google,prete:()=>lue||!!auth2.currentUser})})().catch(()=>{delete OUVERTS[nom];throw{code:"erreur"}}))}
+    const A=accesVoyages({db:db2,auth:auth2,rec:name==="recette",google,prete:()=>lue||!!auth2.currentUser}),co=A.connecter,deco=A.deconnecter;
+    /* un choix fait ici l'emporte : la reprise n'y revient pas */
+    A.connecter=async(...x)=>{const r=await co.apply(A,x);note(AUTO,null);note(SORTI,null);return r};
+    A.deconnecter=async(...x)=>{note(SORTI,"1");note(AUTO,null);return deco.apply(A,x)};return A})().catch(()=>{delete OUVERTS[nom];throw{code:"erreur"}}))}
 
 export async function makeFire(cfg,K,emu,name){
   const S=await makeFire2(cfg,K,emu,name),app=name?getApp(name):getApp(),auth=getAuth(app),db=getFirestore(app),uid=auth.currentUser.uid;

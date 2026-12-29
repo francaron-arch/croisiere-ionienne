@@ -103,6 +103,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U107 | Synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
 | U538 | Rubriques de l’accueil selon la phase et la personne (remplace U121, « à faire ») (#538) | unit |
+| U545 | Arborescence : tout s'atteint à chaque période ; visiteur et pas encore entré ne voient que ce qui leur est ouvert (#545) | unit |
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
 | U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
@@ -654,6 +655,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
 | U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un petit geste | unit |
 | U5481 | Page d'ouverture : bouton grisé tant que ça charge ; hors ligne ou réseau qui traîne, on entre quand même (#548) | unit |
+| U5482 | La page d’ouverture est écrite en tête de la page, pas dans la démo ; la police ne change pas de forme (#548) | unit |
+| U5541 | Une seule connexion Google : reprise du compte de l'appli, fermée s'il change, jamais contre « Se déconnecter » ou un autre compte choisi (#554) | unit |
+| U5542 | Reprise fermée quand le compte de l’appli n’est plus là : session rendue, copies de l’ancien compte illisibles (#554) | unit |
 | U5461 | Intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546) | unit |
 | F27 | Vraies règles : porte allumée par le skipper, équipier arrêté puis entré avec Google, retiré en direct | auto (emu-e2e.js) |
 | F28 | Recette : entré par le lien d'un voyage d'essai, l'accueil ne redemande pas le lien (#535) | auto (emu-e2e.js) |
@@ -664,7 +668,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5356 | Pas encore entré : « Infos » ne montre que « Sécurité » ; à bord, tout revient (#535) | auto |
 | E5355 | Porte éteinte ou pas posée : la présentation reste, en trois pages, sans Google ni l'ancienne en quatre écrans (#535, #546) | auto |
 | E5463 | Porte sans réponse : le bouton Google reste utilisable ; animations réduites : changement immédiat, rien d'autre ne bouge (#546) | auto |
+| E5451 | Intro sur tablette couchée et ordinateur : décor « depuis la mer », l'appli dans un cadre à côté du texte sans le couvrir, boutons touchables, les trois chemins sans lien ; téléphone et tablette debout inchangés (#545) | auto |
+| E5455 | Navigation au téléphone (#545) : depuis l'accueil, chaque page s'atteint en deux touchers, sans onglets ni pastilles ; entrées de 44 px à 360 x 640 sans débordement ; le retour dit où il mène, « retour » d'Android compris ; saisie confirmée ; programme avec retour et « Liste / Carte » ; visiteur : rien de fermé | auto |
+| E5456 | Navigation en grand écran (#545) : menu général, sous-menu et page côte à côte, sans fond ni croix ; la carte reste avec le programme ; « Urgences » dans le menu ; tablette tournée puis recouchée | auto |
 | E5481 | Page d'ouverture : « Entrer » quand tout est chargé, sans minuterie ; hors ligne et réseau muet ; « Urgences » ; une fois par lancement ; l'intro dessous pour un nouveau (#548) | auto |
+| E5482 | Page d’ouverture dessinée avant l’accueil et avant l’appli, voilier et vagues animés (arrêtés si animations réduites), fondu qui ne bloque pas (#548) | auto |
 | E5461 | Sans lien : intro avec trois chemins ; faux lien refusé ; « Plus tard » et « Revoir » ; elle ne revient pas (#546) | auto |
 | E5462 | Sans lien : un lien collé rouvre sur l'invitation ; pas d'intro pour un lien de voyage passé ni pour qui a un voyage (#546) | auto |
 | E4029 | Voyage passé : « Demander au skipper » ne donne aucun droit ; le skipper voit la demande, l'accepte, la personne ouvre | auto (voyages-e2e.js) |
@@ -1145,4 +1153,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.4.1 | Retours d'essai de la 3.4 (#535) : E5355, E5356, F28 (nouveaux) ; U142, E5353, E5354 complétés. |
 | 29/12/2026 | v3.5.0 | Nouvel accueil, barre et « Mon profil » (#538), intro (#546) : E538, U538 (remplace U121) ; essais de navigation adaptés à la nouvelle barre ; unitaires et toutes les séries en mode démo en local, faux Firebase par GitHub. |
 | 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |
+| 29/12/2026 | v3.5.2 | Premier affichage et « Urgences » (#548), connexion unique (#554), intro grand écran (#545) : U5482, U5541, U5542, E5482, E5451 ; F16 et flux Google de emu-e2e adaptés ; suite complète. |
 | 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |

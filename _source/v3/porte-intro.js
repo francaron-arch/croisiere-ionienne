@@ -53,7 +53,8 @@ function poDessine(){const D=$("porte");if(!D||!D.classList.contains("intro"))re
   s.style.width=s.style.height=d+"px";s.style.transform="translate("+(mix(a.x,b.x)-d/2)+"px,"+(mix(a.y,b.y)-Math.sin(Math.PI*t)*(calme?0:60)-d/2)+"px)";
   s.style.zIndex=p>2.3?0:2;
   D.querySelector(".pobateau").style.transform="translateX("+(18+(L-122)*p/3)+"px) rotate("+Math.sin(p*Math.PI*3)*5+"deg)";
-  D.querySelectorAll(".povague").forEach(v=>{v.style.transform="translateX("+-((p*PO_VAGUES[v.dataset.k][2])%(L*.75))+"px)"})}
+  D.querySelectorAll(".povague").forEach(v=>{v.style.transform="translateX("+-((p*PO_VAGUES[v.dataset.k][2])%(L*.75))+"px)"});
+  poLargeDessine(D,p,ici)}
 let poAnim=0;
 /* aller à la page k (0 à 3) ; sans animation si demandé ou si le téléphone les réduit */
 function poVa(k,net){cancelAnimationFrame(poAnim);const de=PO.pos,d=net||poCalme()?0:380;

@@ -2876,7 +2876,7 @@ const vraiAcces = async existe => {
   const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
     collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
     writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
-    getAuth: () => ({ currentUser: u, authStateReady: rien }), signOut: rien, signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
+    getAuth: () => ({ currentUser: u, authStateReady: rien }), signOut: rien, signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, updateCurrentUser: rien, unlink: rien, accesVoyages: () => ({}),
     GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} static credentialFromResult() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
   for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
   /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
@@ -3131,21 +3131,60 @@ test('U5481 page d\'ouverture : grisée tant que ça charge ; hors ligne ou rés
   assert.equal(f({ ms: 5000 }), 'hors'); assert.equal(f({ reseau: false }), 'hors'); assert.equal(f({ reseau: false, su: true }), 'hors');
   assert.equal(f({ reseau: false, deja: false }), 'premiere'); assert.equal(f({ ms: 5000, deja: false }), 'premiere');
 });
+test('U5482 page d\'ouverture écrite en tête de la page, avant l\'appli ; absente de la démo (#548)', () => {
+  const lis = f => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8'), page = lis('index.html'), i = page.indexOf('<div id="ouv">');
+  assert.ok(i > 0 && i < page.indexOf('<div id="app">') && i < page.indexOf('<div id="splash"') && i < page.indexOf('/*@appli*/'), 'pas en tête');
+  assert.ok(/^<div id="ouv"><div class="pomer"/.test(page.slice(i)) && page.slice(i, page.indexOf('<script>', i)).includes('Chargement…</button>'));
+  assert.ok(!lis('demo/index.html').includes('<div id="ouv">'), 'dans la démo');
+  assert.ok(!/font-display:swap/.test(lis('_source/v3/porte-police.css')), 'la lettre changerait de forme sous les yeux');
+});
 test('U5461 intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546)', () => {
   const f = o => C.introSansLien(Object.assign({ tk: null }, o));
   assert.ok(f({})); assert.ok(f({ tk: 'essai-abc', recette: true }));
   for (const o of [{ tk: 'abc123' }, { vis: true }, { me: 'lea' }, { vu: '1' }, { passes: true }, { voy: true }, { tk: 'essai-abc', recette: true, sk: true },
     { tk: 'essai-abc', recette: true, recu: true }, { tk: 'essai-abc' }]) assert.ok(!f(o), JSON.stringify(o));
 });
-test('U538 rubriques de l’accueil selon la phase et la personne (#538)', () => {
+test('U538 rubriques de l’accueil selon la phase et la personne (#538, #545)', () => {
   const r = o => plain(C.rubriques(o)), k = o => r(o).map(x => x.k);
-  assert.deepEqual(k({ phase: 'prep' }), ['vols', 'bateau', 'crew', 'idee', 'sac', 'secu', 'quiz']);
-  assert.deepEqual(k({ phase: 'trip' }), ['meteo', 'secu', 'carnet', 'crew', 'bateau', 'vols', 'idee', 'quiz']);
-  assert.deepEqual(k({ phase: 'after' }), ['carnet', 'crew', 'vols', 'bateau', 'idee', 'secu', 'quiz']);
-  assert.deepEqual(k({ phase: 'prep', vis: true }), ['vols', 'bateau', 'sac', 'secu']);
+  assert.deepEqual(k({ phase: 'prep', joursAvant: 90 }), ['vols', 'bateau', 'crew', 'idee', 'sac', 'abord', 'secu', 'quiz']);
+  assert.deepEqual(k({ phase: 'soon', joursAvant: 7 }), ['abord', 'vols', 'bateau', 'crew', 'idee', 'sac', 'secu', 'quiz']);
+  assert.deepEqual(k({ phase: 'trip' }), ['abord', 'secu', 'crew', 'bateau', 'vols', 'idee', 'quiz', 'sac']);
+  assert.deepEqual(k({ phase: 'after' }), ['abord', 'crew', 'vols', 'bateau', 'idee', 'secu', 'quiz', 'sac']);
+  assert.deepEqual(k({ phase: 'prep', joursAvant: 90, vis: true }), ['vols', 'bateau', 'sac', 'abord', 'secu']);
   assert.equal(k({ phase: 'prep', qui: true })[0], 'qui');
   assert.equal(r({ phase: 'prep', nouv: 2 }).pop().t, '2 nouveautés');
   assert.ok(!k({ phase: 'trip', nouv: 2 }).includes('vu'), 'à bord, les nouveautés sont une pastille à part');
+});
+test('U545 arborescence : deux niveaux, visiteur et pas encore entré (#545)', () => {
+  const a = o => plain(C.arbre(o)), pages = o => a(o).flatMap(e => e.pages.map(p => p.id));
+  const tout = ['voyage', 'resas', 'budget', 'bateau', 'crew', 'idees', 'sac', 'apporte', 'meteo', 'rythme', 'eau', 'carnet', 'urg', 'reflex', 'regles', 'vhf', 'nbateau', 'jeux'];
+  for (const [phase, joursAvant] of [['prep', 90], ['soon', 3], ['trip'], ['after']]) assert.deepEqual(pages({ phase, joursAvant }).sort(), tout.slice().sort(), phase + ' : tout s’atteint');
+  assert.deepEqual(pages({ phase: 'trip', vis: true }).sort(), ['voyage', 'bateau', 'sac', 'meteo', 'rythme', 'eau', 'urg', 'reflex', 'regles', 'vhf'].sort(), 'visiteur : rien de fermé');
+  assert.deepEqual(pages({ phase: 'prep', ferme: true }), ['urg', 'reflex', 'regles', 'vhf'], 'pas entré : la sécurité seule');
+  assert.equal(a({ phase: 'prep', vis: true })[0].t, 'Trajet');
+});
+test('U5542 reprise fermée : la session des voyages est rendue et les copies de l\'ancien compte ne se lisent plus (#554)', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../v3/fb/entree.js'), 'utf8'), a = src.indexOf('function repriseSession'), code = src.slice(a, src.indexOf('export async function makeFire', a)).replace('export function', 'function');
+  const L = new Map([['appli-voyages:auto', 'ancien'], ['ion27:vyc', 'ancien']]), sorties = [];
+  const auth2 = { currentUser: { uid: 'ancien' }, authStateReady: async () => {} }, auth1 = { currentUser: { uid: 'x', providerData: [] }, authStateReady: async () => {} };
+  const M = { getApps: () => [{ name: '[DEFAULT]' }], initializeApp: () => ({ name: 'appli-voyages' }), initializeFirestore: () => ({}), getFirestore: () => ({}), getAuth: x => x.name === '[DEFAULT]' ? auth1 : auth2,
+    signOut: async x => { sorties.push(x === auth2); }, updateCurrentUser: async () => {}, accesVoyages: () => ({}), withTimeout: p => p, localStorage: { getItem: k => L.has(k) ? L.get(k) : null, setItem: (k, v) => L.set(k, v), removeItem: k => L.delete(k) } };
+  await new Function(...Object.keys(M), code + 'return ouvreVoyages')(...Object.values(M))({}, null);
+  assert.deepEqual(sorties, [true]); assert.equal(L.get('ion27:vyc'), '1'); assert.ok(!L.has('appli-voyages:auto'));
+});
+test('U5541 une seule connexion Google : reprise, fermeture quand le compte change, jamais contre un choix (#554)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../v3/fb/entree.js'), 'utf8'), a = src.indexOf('function repriseSession'), b = src.indexOf('const note=', a);
+  const f = new Function(src.slice(a, b).replace('export ', '') + 'return repriseSession')(), moi = { uid: 'a', google: true };
+  const r = o => Object.assign({ fermer: false, copier: false }, f({ voy: '', auto: '', sorti: false, appli: moi, ...o }));
+  assert.deepEqual(r({}), { fermer: false, copier: true });
+  assert.deepEqual(r({ sorti: true }), { fermer: false, copier: false });
+  assert.deepEqual(r({ appli: { uid: 'a', google: false } }), { fermer: false, copier: false });
+  assert.deepEqual(r({ appli: null, voy: 'a', auto: 'a' }), { fermer: false, copier: false });
+  assert.deepEqual(r({ voy: 'a', auto: 'a' }), { fermer: false, copier: false });
+  assert.deepEqual(r({ voy: 'a', auto: 'a', appli: { uid: 'b', google: true } }), { fermer: true, copier: true });
+  assert.deepEqual(r({ voy: 'a', auto: 'a', appli: { uid: 'c', google: false } }), { fermer: true, copier: false });
+  /* un compte choisi à la main dans les voyages passés reste */
+  assert.deepEqual(r({ voy: 'z' }), { fermer: false, copier: false });
 });
 test('U534 connexion Google ratée : le code seul', () => {
   assert.equal(C.googleRate('auth/popup-closed-by-user'), 'connexion Google ratée popup-closed-by-user');
