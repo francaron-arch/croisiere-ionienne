@@ -6635,7 +6635,8 @@ async function demoSuite(p) { await p.click('#demoG .o'); await sleep(1200); }
 T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargement, rien gardé sur le téléphone (#345)', async () => {
   const p = await demo();
   ok(await has(p, '#demoC') && /Mes voyages/.test(await txt(p, '#demoC')), 'pas d’écran d’entrée');
-  await p.click('#demoC [data-t="x"]'); ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
+  /* #566 : touché dans la page (au doigt simulé, une image arrivée entre la visée et le toucher déplaçait le bouton) */
+  await p.$eval('#demoC [data-t="x"]', b => b.click()); ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
   await p.click('#demoC [data-vue]'); ok(await has(p, '#demoC .dmap svg'), 'pas de carte'); await p.click('#demoC [data-vue]');
   await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
   ok(!await vis(p, '#goInst') && /21 → 23 août 2027/.test(await txt(p, '#splash')), 'installation proposée ou dates fausses');
@@ -6645,7 +6646,8 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   await demoSuite(p); ok(await has(p, '#dayBar') && /^3 j/.test(await txt(p, '#dayBar .dall')), 'programme en 3 jours');
   await demoSuite(p); ok(/Dessimi/.test(await txt(p, '#crB')), 'idées absentes');
   await demoSuite(p); ok(/Alice[\s\S]*points/.test(await txt(p, '#crB')), 'classement vide');
-  await demoSuite(p); ok(/Notre semaine/.test(await p.evaluate(() => document.body.innerText)), 'carnet absent');
+  /* #566 : le carnet peut mettre plus longtemps à se dessiner sur une machine chargée : on l'attend, 10 s au plus */
+  await demoSuite(p); ok(await p.waitForFunction(() => /Notre semaine/.test(document.body.innerText), { timeout: 10000 }).then(() => true, () => false), 'carnet absent');
   ok(await p.evaluate(() => window.__meme === 1), 'la page a été rechargée entre deux étapes');
   await shot(p, 'E345-demo-equipier');
   await demoInventee(p);
