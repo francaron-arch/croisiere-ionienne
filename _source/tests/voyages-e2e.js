@@ -20,6 +20,7 @@ const SK = { uid: 'u-skipper', google: true, mel: 'skipper@example.com', chef: t
 const DESIGNE = { uid: 'u-designe', google: true, mel: 'designe@example.com', chef: false };
 let BASE = '', browser, DIR = '';
 function ok(c, msg) { if (!c) throw new Error(msg); }
+const assert = (vu, voulu) => ok(JSON.stringify(vu) === JSON.stringify(voulu), JSON.stringify(vu) + ' au lieu de ' + JSON.stringify(voulu));
 
 /* ---------- construction de la recette et serveur ---------- */
 function construit() {
@@ -67,7 +68,8 @@ const attend = async (p, f, msg, ms = 20000, ...a) => { const t = Date.now(); wh
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/' + n + '.png' }); };
 const sansDebord = async (p, ou) => { const o = await p.evaluate(() => { const b = document.getElementById('vyB'); return Math.max(document.documentElement.scrollWidth - innerWidth, b ? b.scrollWidth - b.clientWidth : 0); }); ok(o <= 1, ou + ' : déborde de ' + o + ' px'); };
 const retour = async p => { await p.evaluate(() => history.back()); await sleep(600); };
-const mesVoyages = async p => { await clic(p, '#goVoy', 700); };
+/* l'entrée des voyages : « Passés » dans la barre (#538) ; à défaut, le bouton de l'accueil */
+const mesVoyages = async p => { await clic(p, (await vis(p, '#goVoyB')) ? '#goVoyB' : '#goVoy', 700); };
 const etat = p => p.evaluate(() => JSON.parse(JSON.stringify(VYT.base()._etat())));
 const vue = p => p.evaluate(() => (VYT.haut() || {}).vue || '');
 
@@ -199,16 +201,17 @@ T('E4881', 'Bateau : envoi coupé puis abandonné sans réseau ; les images part
 });
 
 /* =================== LECTURE (ticket 397) =================== */
-T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; un onglet en sort vers la croisière (#510)', async () => {
+T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; « À venir » en sort vers la croisière (#510, #538)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('barre')); await fini(p);
   await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
-  ok(await vis(p, '#accB') && await vis(p, '#goInfo'), 'barre absente du voyage passé');
+  ok(await vis(p, '#accB') && await vis(p, '#goAcc'), 'barre absente du voyage passé');
+  ok(!(await vis(p, '#voyT')), 'onglets de la croisière à venir dans un voyage passé');
   ok(!(await vis(p, '#vyP [data-vy="fermer"]')), 'croix en double');
-  const dessus = await p.$eval('#goCrew', e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('#goCrew') === e; });
+  const dessus = await p.$eval('#goAcc', e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('#goAcc') === e; });
   ok(dessus, 'la barre est recouverte'); await sansDebord(p, 'voyage passé avec la barre');
-  await clic(p, '#goCrew', 900);
-  ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#crewP', e => e.classList.contains('on')), 'onglet Équipage sans effet');
-  await mesVoyages(p).catch(() => {}); await clic(p, '#goAcc', 900); await mesVoyages(p); await clic(p, '#goAcc', 900);
+  await clic(p, '#goAcc', 900);
+  ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))), '« À venir » sans effet');
+  await mesVoyages(p); await clic(p, '#goAcc', 900);
   ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#splash', e => !e.classList.contains('off')), '« Accueil » ne ramène pas');
   return p;
 });
@@ -231,7 +234,7 @@ T('E3971', 'Lecture par le skipper : liste, voyage, journée, photo en grand, pu
   await retour(p); ok(await vue(p) === 'voyage', 'retour 2 : ' + await vue(p));
   await retour(p); ok(await vue(p) === 'liste', 'retour 3 : ' + await vue(p));
   await retour(p); ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))), 'retour 4 : panneau encore ouvert');
-  ok(await vis(p, '#goVoy'), 'accueil non revenu'); return p;
+  ok(await vis(p, '#goB') && await vis(p, '#goVoyB'), 'accueil non revenu'); return p;
 });
 T('E3983', 'Carte : chaque numéro est au bout du trait de son lieu (dessin simple) ; sur le fond détaillé, une pastille est accrochée au coin de la carte, pas rangée dessous (#463)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('pastilles')); await fini(p);
@@ -443,10 +446,10 @@ T('E3973', 'Sans droit : désigné ailleurs, compte Google non désigné, équip
   return p;
 });
 T('E4003', 'L\'entrée « Mes voyages » : là pour le skipper et l\'équipage dès l\'ouverture, absente pour un visiteur et en aperçu ; plus d\'interrupteur ; la page de l\'équipage ne contient pas les outils d\'essai', async () => {
-  const p = await page(); await ouvre(p, { sk: false, me: 'paul' }); ok(await vis(p, '#goVoy'), 'bouton absent pour un équipier'); await mesVoyages(p); await listePrete(p); ok(!/3\.0|essai/i.test(await txt(p, '#vyB')), 'interrupteur encore là : ' + await txt(p, '#vyB'));
+  const p = await page(); await ouvre(p, { sk: false, me: 'paul' }); ok(await vis(p, '#goVoyB'), 'bouton absent pour un équipier'); await mesVoyages(p); await listePrete(p); ok(!/3\.0|essai/i.test(await txt(p, '#vyB')), 'interrupteur encore là : ' + await txt(p, '#vyB'));
   await ouvre(p, { sk: false, me: null, hash: 'v=vis123' }); ok(!(await has(p, '#goVoy')), 'bouton présent pour un visiteur');
   await ouvre(p, { sk: false, me: null, hash: 'v=vitrine-essai&ap=1' }); ok(!(await has(p, '#goVoy')), 'bouton présent en aperçu');
-  await ouvre(p); ok(await vis(p, '#goVoy'), 'bouton absent pour le skipper');
+  await ouvre(p); ok(await vis(p, '#goVoyB'), 'bouton absent pour le skipper');
   const prod = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); ok(/function vyDemarre/.test(prod) && /function voyImporter/.test(prod), '« Mes voyages » manque dans la page de l\'équipage'); ok(!/function vyMemoire|window\.VYT/.test(prod), 'outils d\'essai dans la page de l\'équipage');
   return p;
 });
@@ -637,7 +640,7 @@ const saisit = async (p, t) => { await p.$eval('#vyMel', (e, t) => { e.value = t
 const acces = p => etat(p).then(E => Object.values(E.acces).map(a => a.a + ' ' + a.v).sort());
 T('E4021', 'Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l\'envoi, doublon compté une fois, retirer puis remettre, lien sans titre', async () => {
   const { g, id } = await partage(null), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
-  let t = await txt(p, '#vyB'); ok(/Seules les personnes désignées peuvent ouvrir/.test(t) && /1 photo visible/.test(t) && /3 fermées/.test(t) && /1 retirée/.test(t) && /toi seul le vois/.test(t), 'écran : ' + t); ok(!(await has(p, '[data-vy="lien-env"]')), 'lien proposé sans personne'); await shot(p, 'E4021-partager');
+  let t = await txt(p, '#vyB'); ok(/Seules les personnes désignées peuvent ouvrir/.test(t) && /1 photo visible/.test(t) && /3 fermées/.test(t) && /1 retirée/.test(t) && /toi seul le vois/.test(t), 'écran : ' + t); ok(await has(p, '[data-vy="lien-env"]') && /peut alors te demander à le lire/.test(t), 'sans personne, le lien sert à demander (#535) : ' + t); await shot(p, 'E4021-partager');
   await saisit(p, 'pas une adresse'); await clic(p, '[data-vy="pa-add"]'); ok(/pas une adresse e-mail/.test(await txt(p, '#vyB')) && !(await acces(p)).length, 'adresse fausse');
   await saisit(p, ' Ami@GMIAL.com '); await clic(p, '[data-vy="pa-add"]'); ok(/ami@gmail\.com/.test(await txt(p, '#vyB')) && !(await acces(p)).length, 'faute de frappe non signalée'); await shot(p, 'E4021-doute');
   await clic(p, '[data-vy="pa-cor"]'); t = await txt(p, '#vyB'); ok(/enfants compris/.test(t) && !(await acces(p)).length, 'pas de rappel : ' + t); await shot(p, 'E4021-rappel');
@@ -647,6 +650,39 @@ T('E4021', 'Partager : nombre de photos vues, rappel avant le premier accès, ad
   await clic(p, '#vyB [data-vy="pa-ote"]', 500); ok((await acces(p)).length === 1 && /Accès retiré/.test(await txt(p, '#vyB')), 'retirer'); await clic(p, '[data-vy="pa-rem"]', 500); ok((await acces(p)).length === 2, 'remettre');
   await p.evaluate(() => { window.PARTI = null; Object.defineProperty(navigator, 'share', { configurable: true, value: async o => { window.PARTI = o; } }); }); await clic(p, '[data-vy="lien-env"]'); const m = await p.evaluate(() => window.PARTI.text);
   ok(m.includes('#voy?v=' + id.replace(/-/g, 'Z')) && !/Inventées|2031|Factice/.test(m), 'message : ' + m); await sansDebord(p, 'partager'); await shot(p, 'E4021-accès'); return p;
+});
+T('E3521', 'Partager : les personnes déjà désignées sur un autre voyage se cochent ; rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2)', async () => {
+  const { g, id } = await partage(null), autre = id + 'b';
+  g.voyages[autre] = JSON.parse(JSON.stringify(g.voyages[id])); g.voyages[autre].fiche.titre = 'Caps Inventés';
+  for (const [a, n] of [['camille@example.com', 'Camille'], ['sacha@example.com', 'Sacha']]) g.acces[autre + '_' + a] = { v: autre, a, p: SK.uid, n };
+  const p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
+  let t = await txt(p, '#vyB'); ok(/Déjà dans tes équipages/i.test(t) && /Camille/.test(t) && /Caps Inventés/.test(t) && /Coche une personne/.test(t), 'liste : ' + t); ok(await p.$eval('[data-vy="pa-lot"]', e => e.disabled), 'bouton actif sans choix');
+  await clic(p, '[data-pac="camille@example.com"]', 300); await clic(p, '[data-pac="sacha@example.com"]', 300); ok(/à 2 personnes/.test(await txt(p, '[data-vy="pa-lot"]')), 'compte');
+  await sansDebord(p, 'partager'); await shot(p, 'E3521-coches');
+  const la = () => etat(p).then(E => Object.values(E.acces).filter(x => x.v === id).map(x => x.a + ' ' + x.s).sort());
+  await clic(p, '[data-vy="pa-lot"]', 300); ok(/enfants compris/.test(await txt(p, '#vyB')) && !(await la()).length, 'rappel avant le premier accès');
+  await clic(p, '[data-vy="pa-prev"]', 900);
+  assert(await la(), ['camille@example.com invite', 'sacha@example.com invite']);
+  t = await txt(p, '#vyB'); ok(!/Déjà dans tes équipages/i.test(t) && /Peuvent ouvrir \(2\)/i.test(t), 'après : ' + t);
+  await clic(p, '[data-vy="pa-ote"][aria-label="Retirer camille@example.com"]', 900);
+  ok(!(await p.$eval('[data-pac="camille@example.com"]', e => e.checked)) && await p.$eval('[data-vy="pa-lot"]', e => e.disabled), 'revient cochée après le retrait'); return p;
+});
+T('E3522', 'Croisière à venir : dans « Qui a accès », cocher d\'anciens équipiers prépare un mail avec le lien en copie cachée ; ceux déjà entrés ne sont pas proposés ; rien n\'est écrit (3.5.2)', async () => {
+  const { g, id } = await partage(null), p = await page();
+  for (const [a, n] of [['camille@example.com', 'Camille'], ['sacha@example.com', 'Sacha'], ['dedans@example.com', 'Dedans'], ['retire@example.com', 'Retiré']]) g.acces[id + '_' + a] = { v: id, a, p: SK.uid, n };
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g);
+  await clic(p, '[data-skmenu]', 800);
+  await clic(p, '#crB [data-a="skGoogle"]', 2500); /* le skipper devient propriétaire : « Qui a accès » paraît */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = d.porte || { etat: 'on', code: '', membres: {}, bannis: {} }; d.porte.membres.x = { uid: 'x', a: 'dedans@example.com' }; d.porte.bannis['retire@example.com'] = { a: 'retire@example.com' }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await clic(p, '[data-skmenu]', 1200);
+  await attend(p, () => !!document.querySelector('#crewP [data-inv="voir"]'), 'bouton');
+  const avant = JSON.stringify((await etat(p)).acces);
+  await clic(p, '#crewP [data-inv="voir"]', 900); await clic(p, '[data-inv-a="camille@example.com"]', 300);
+  const h = await p.$eval('#invMail', e => e.getAttribute('href')); ok(/^mailto:\?bcc=camille@example\.com&subject=/.test(h) && /%23k%3Ddemo/.test(h) && !/sacha/.test(h), 'mail : ' + h);
+  await p.$eval('#invMail', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E3522-mail');
+  ok(!(await has(p, '[data-inv-a="dedans@example.com"]')) && !(await has(p, '[data-inv-a="retire@example.com"]')), 'inscrit ou retiré proposé');
+  await clic(p, '#crewP [data-po="couper"]', 900); ok((await p.$eval('#invMail', e => e.getAttribute('href'))) !== h, 'mail resté sur l\'ancien lien'); ok(JSON.stringify((await etat(p)).acces) === avant, 'écrit dans la base'); return p;
 });
 T('E4022', 'Partager sans réseau ou avec une réponse perdue : rien n\'est dit fait à tort, rien ne part en retard', async () => {
   const { g } = await partage(), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
@@ -760,6 +796,16 @@ T('E4028', 'Adresse retouchée après « Tu voulais dire » : elle n\'est pas pe
   await p.evaluate(() => { VYT.base().designer = () => new Promise((_, non) => setTimeout(() => non({ code: 'resource-exhausted' }), 900)); }); await clic(p, '[data-vy="pa-prev"]', 100); await retour(p); await attend(p, () => /juste avant/.test(document.getElementById('toast').innerText), 'échec dit', 3000); ok(!/limite/.test(await txt(p, '#vyB')), 'message collé au mauvais écran'); return p;
 });
 
+T('E4029', 'Lien direct sans droit : « Demander au skipper » ; lui voit la demande sur sa liste, l\'accepte, et la personne ouvre le voyage (#535)', async () => {
+  const { g, id } = await ouvert('quelquun@example.com'), p = await page(); await comme(p, DESIGNE, g, { hash: lienDe(id) }); await attend(p, () => VYT.E.lienE === 'refus', 'refus');
+  ok(!(await acces(p)).some(a => a.startsWith(DESIGNE.mel)), 'déjà désignée'); await clic(p, '[data-vy="lien-dem"]', 600); ok(/Demande envoyée/.test(await txt(p, '#vyB')) && !/Inventées/.test(await txt(p, '#vyB')), 'envoi : ' + await txt(p, '#vyB')); await shot(p, 'E4029-envoyée');
+  const demande = await etat(p); ok(!Object.values(demande.acces).some(a => a.a === DESIGNE.mel), 'la demande a donné un droit');
+  await comme(p, SK, demande); await mesVoyages(p); await listePrete(p); await attend(p, () => /1 demande de lecture/.test(document.getElementById('vyB').innerText), 'repère sur la liste');
+  await ouvreVoyage(p); ok(/Partager ce voyage · 1 demande/.test(await p.$eval('#vyB [data-vy="partage"]', e => e.textContent)), 'repère sur le bouton'); await clic(p, '[data-vy="partage"]', 700);
+  ok(/attendent ta réponse \(1\)/i.test(await txt(p, '#vyB')) && (await txt(p, '#vyB')).includes(DESIGNE.mel), 'demande : ' + await txt(p, '#vyB')); await shot(p, 'E4029-réponse');
+  await clic(p, '[data-vy="pa-acc"]', 700); ok((await acces(p)).includes(DESIGNE.mel + ' ' + id) && !/attendent ta réponse/i.test(await txt(p, '#vyB')), 'accepter');
+  const apres = await etat(p); await comme(p, DESIGNE, apres, { hash: lienDe(id) }); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!VYT.E.v, 'voyage ouvert'); return p;
+});
 /* =================== GARDER (ticket 403) =================== */
 const copie = p => p.evaluate(async () => { const n = (await indexedDB.databases()).map(d => d.name); if (!n.includes('voyages-gardes-rec')) return { n, v: [], i: [], t: '' };
   const d = await new Promise((o, x) => { const r = indexedDB.open('voyages-gardes-rec'); r.onsuccess = () => o(r.result); r.onerror = () => x(r.error); }), tout = (s, m) => new Promise(o => { const r = d.transaction(s).objectStore(s)[m](); r.onsuccess = () => o(r.result); });

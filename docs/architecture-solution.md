@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 28/12/2026. En service chez l'équipage : v3.3.10.
+État au 29/12/2026. En service chez l'équipage : v3.5.5.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -17,9 +17,9 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Recette | même appli à une autre adresse, données d'essai |
 | Démo (`demo/`) | la même appli avec des voyages inventés ; aucune base, rien n'est gardé ; vraie carte lue en ligne |
 | Vraie carte (`cartes/`) | fichier de la zone, bibliothèques et polices, téléchargés à la demande et gardés à part sur le téléphone |
-| Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google du skipper |
-| Base de données (Firestore) | données de l'équipage, vitrine visiteur et voyages passés, filtrées par des règles |
-| Connexion Google des voyages passés | à part de celle de la croisière ; ouverte seulement par « Mes voyages », le menu du skipper ou un ajout à envoyer |
+| Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google de chacun |
+| Base de données (Firestore) | données de l'équipage, liste des inscrits, vitrine visiteur et voyages passés, filtrées par des règles |
+| Connexion Google des voyages passés | à part de celle de la croisière, mais reprend son compte sans le redemander |
 | Voyage gardé sur le téléphone | copie d'un voyage passé, sur demande, pour le relire sans réseau |
 | Vitrine visiteur | copie en lecture seule, sans les noms d'auteurs ni les photos de l'équipage |
 | Services publics | météo, recherche de lieux, photos libres, police |
@@ -31,7 +31,8 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Qui appelle | Quoi | Quand | Sans réseau |
 |---|---|---|---|
 | Téléphone → hébergement | l'appli et ses mises à jour (seulement les fichiers changés) | à chaque ouverture | la copie locale sert : au bout d'une seconde si le réseau répond mal, ou si l'hébergeur répond par une erreur |
-| Appli → Connexion | connexion anonyme ; Google pour le skipper | à la première ouverture | les données déjà reçues restent lisibles |
+| Appli → Connexion | connexion anonyme, puis Google pour s'inscrire | à la première ouverture | les données déjà reçues restent lisibles |
+| Skipper → sa messagerie | un mail tout prêt avec le lien, pour d'anciens équipiers ; c'est lui qui envoie | « Préparer le mail » | |
 | Appli ↔ Base | lire et écrire les données | en direct tant que l'appli est ouverte | les ajouts et les suppressions attendent et partent au retour |
 | Appli du skipper → Vitrine | publie programme et idées, sans noms d'auteurs ni photos de l'équipage, une fois ceux-ci et le lien reçus de la base | après une modification, et avant « Voir comme mes proches » ; en recette, au toucher seulement | au retour du réseau (l'aperçu demande du réseau) |
 | Visiteur → Vitrine | lit | à chaque ouverture du lien | dernière copie reçue |
@@ -66,7 +67,7 @@ L'appli n'envoie pas à ces services les données de l'équipage (l'export pour 
 ![Connexion, hors ligne et synchronisation](archi/6-connexion-synchro.png)
 
 1. La page s'ouvre, depuis le réseau ou la copie.
-2. Le dernier programme confirmé s'affiche tout de suite.
+2. La page « Kairos » s'affiche ; dessous, le dernier programme confirmé se charge.
 3. L'appli se connecte, puis suit la base en direct.
 4. Sans réseau, un ajout s'affiche aussitôt et attend.
 5. Au retour, il part ; la base accepte ou refuse, et l'appli le dit.

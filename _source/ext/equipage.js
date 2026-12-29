@@ -38,9 +38,9 @@ document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.no
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
 /* La présentation, quatre pages : ce que fait l'appli, puis pourquoi l'installer et avoir un compte. */
 const PRESP=[["⛵","Le voyage à venir","La semaine, jour par jour, avec la carte. Propose une idée, donne ton avis, prépare ton sac et dis qui apporte quoi."],
-  ["🎓","Le quiz du mousse","Apprends les gestes du bord et le mouillage avant de partir, et vois ta place au classement."],
-  ["📸","Les voyages précédents","Les photos, les cartes et les étapes des croisières passées. Il faut installer l'appli et te connecter avec ton compte Google."],
-  ["📲","Installe l'appli, crée ton compte","C'est nécessaire pour accéder aux voyages précédents. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Voir tous les voyages » ou « Mes voyages »."]];
+  ["🎓","Les jeux de l'équipage","Apprends les gestes du bord et le mouillage avec le quiz, et vois ta place au classement. Entraîne-toi aussi à la manœuvre."],
+  ["📸","Les voyages passés","Les photos, les cartes et les étapes des croisières passées. Il faut te connecter avec ton compte Google."],
+  ["📲","Installe l'appli, crée ton compte","Installée, elle s'ouvre d'un toucher. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Passés », en bas, ou « Mes voyages »."]];
 function presPages(){return PRESP.map(([i,t,x],k)=>'<section><i aria-hidden="true">'+i+'</i><h3>'+t+'</h3><p>'+x+'</p>'+
     (k===PRESP.length-1&&!isStandalone()&&!window.DEMO?'<button type="button" class="btn" data-pres="inst">📲 Installer l\'appli</button>':'')+'</section>').join("")}
 /* Première ouverture et relecture (#514) : les pages sont empilées au même endroit et une seule est visible. Rien à faire glisser,
@@ -82,6 +82,8 @@ function openWho(mode){
   $("whoM").classList.add("on");if(!court)presMontre()}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
+  /* le prénom suit dans « Qui a accès » (#535) */
+  if(ST.porte&&ST.porte.google())ST.porte.nommer(ex&&ex.name||name);
   $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
 /* ---------- espace équipage ----------
@@ -90,13 +92,13 @@ function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à 
 let CT=null,CTAV=null; /* CTAV : la rubrique quittée pour le menu du skipper, rendue à « Espace équipage » (#363) */
 /* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
 const SEC={tab:"reflex",game:null,rub:"",fam:null}; /* fam : familles de séries ouvertes à l'écran (null : pas encore choisi) */
-const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["docs","crew"]],jeu:["Jeu",["jeu"]]};
+const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["docs","crew"]],jeu:["Jeux",["jeu"]]};
 const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
 function openCrew(t){IDF="";if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
-function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+function closeCrew(){if($("crewP").classList.contains("on"))navCede();PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
    relève donc tous les champs touchés, pas seulement celui sous le doigt. CTD : rubrique dessinée. */
@@ -116,7 +118,7 @@ function dessinCrew(){
   const P=$("crewP");if(!P)return;
   const ids=crewSur(),free=DATA.bring.filter(b=>!porteurPresent(b.who,ids)).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
-  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeu",0]};
+  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeux",0]};
   /* « skipper » : le menu du skipper (#363), une rubrique sans onglets ; rôle perdu, on revient à l'équipage */
   if(!CT)CT=rubriqueUtile();if(CT==="skipper"&&!ISSK)CT="crew";
   const sk=CT==="skipper",cg=groupOf(CT);if(cg)LASTSUB[cg]=CT;
@@ -132,7 +134,7 @@ function dessinCrew(){
   if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
   else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]();if(sk)h=menuGroupes(h)}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  else{try{h=({ideas:tIdeesVotes,bring:tBring,polls:tIdeesVotes,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]();if(sk)h=menuGroupes(h)}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   /* relire la présentation (#346) : dans Groupe, sur les deux rubriques */
   if(cg==="groupe"&&TK&&ST)h='<button class="btn s apropos" data-a="apropos">❓ À quoi sert l\'appli ?</button>'+h;
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
@@ -150,11 +152,13 @@ function rejoindre(v){SS.set("ion27:lienfaux",null);if(coRejoint(v))return;const
   if(vit){location.hash="v="+vit;location.reload();return}
   if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
   /* la clé est gardée au redémarrage, comme pour un lien touché : c'est là qu'on note le voyage d'avant (coNouveauLien) */
-  location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
+  location.hash="k="+i.k+(i.s?"&s="+i.s:"")+(i.i?"&i="+i.i:"");location.reload()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2>'+(lienDit()?'<p class="note" role="status">'+LIENDIT+'</p>':'')+'<p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
 function tBring(){const ids=crewSur(),L=DATA.bring.map(b=>({...b,who:porteurPresent(b.who,ids)})).sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
   (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
+/* « Idées » (#545) : une seule page, les votes en tête tant qu'un vote est ouvert. CT reste « ideas » ou « polls ». */
+function tIdeesVotes(){return DATA.polls.some(p=>!p.closed)?tPolls()+tIdeas():tIdeas()+tPolls()}
 function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b.at||0)-(a.at||0));
   let h='<h2>Les votes</h2><p class="hint2">Touche ton choix ; touche-le encore pour l\'annuler.</p>';
   const ids=crewSur();

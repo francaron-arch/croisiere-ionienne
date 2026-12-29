@@ -9,7 +9,7 @@
         réponse se perd), muet: ms avant « unavailable »}. */
 function vyMemoire(o){
   const db={voyages:{},acces:{}},moi=Object.assign({uid:"local",google:false,mel:"",chef:true},o.moi||{}),CONTENU=["jours","lieux","traces","equipage","cle","textes"],
-    PROPRIO=["prive","retraits","photos","grandes","ajouts","auteurs"],copie=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
+    PROPRIO=["prive","retraits","photos","grandes","ajouts","auteurs","demandes"],copie=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
   if(o.graine){const g=copie(o.graine);Object.assign(db.voyages,g.voyages||{});Object.assign(db.acces,g.acces||{})}
   let ecrits=0;const suivis=[];
   /* un compte a des majuscules, un ajout s'appelle <compte>_NN : ces deux dossiers acceptent plus */
@@ -57,7 +57,7 @@ function vyMemoire(o){
     async dossier(v,c){const r=reseau();if(r)return r;
       if(!ici(v)||!V(v))return refus();
       /* contenu : propriétaire et désignés ; le reste (sauf les images, jamais listées ici) : propriétaire seul */
-      if(CONTENU.indexOf(c)>=0?!(proprio(v)||designe(v)):!(["prive","retraits","ajouts","auteurs"].indexOf(c)>=0&&proprio(v)))return refus();
+      if(CONTENU.indexOf(c)>=0?!(proprio(v)||designe(v)):!(["prive","retraits","ajouts","auteurs","demandes"].indexOf(c)>=0&&proprio(v)))return refus();
       return liste(v,c)},
     /* une personne désignée ne peut lister qu'avec les deux filtres (ouverte, non cachée) : « mien » sans être
        propriétaire est refusé en bloc, comme par la base */
@@ -113,6 +113,10 @@ function vyMemoire(o){
           if(!ici(v)||!V(v)||!(mien?proprio(v):designe(v))){stop();f.erreur({code:"permission-denied"});return}
           const L=liste(v,"photos").filter(p=>mien||visible(p)),t=JSON.stringify(L);if(t!==avant){avant=t;f.photos(L)}};
       suivis.push(tour);setTimeout(tour,0);return stop},
+    async demander(v){const r=reseau()||panne();if(r)return r;if(!ici(v)||!adresse()||!V(v)||V(v).fiche.etat!=="complet")return refus();
+      col(v,"demandes")["d-"+moi.mel.replace(/[^a-z0-9]/g,"-")]={a:moi.mel};ecrits++;return fait()},
+    async demandes(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();return liste(v,"demandes").map(d=>({id:d.id,a:d.a,n:d.n||""}))},
+    async refuser(v,id){const r=reseau()||panne();if(r)return r;if(!ici(v)||!proprio(v))return refus();delete col(v,"demandes")[id];ecrits++;return fait()},
     async tousAcces(){const r=reseau();if(r)return r;return Object.keys(db.acces).filter(id=>db.acces[id].p===moi.uid&&ici(db.acces[id].v)).map(id=>({id,v:db.acces[id].v,a:db.acces[id].a,s:db.acces[id].s||"equipier",n:db.acces[id].n||""}))},
     async designer(v,m,s,n){const r=reseau()||panne();if(r)return r;const a=voyAdresse(m).a;if(!ici(v)||!proprio(v)||["retrait","retire"].indexOf(V(v).fiche.etat)>=0)return refus();if(!a)return refus("adresse");
       if(!db.acces[v+"_"+a])db.acces[v+"_"+a]=Object.assign({v,a,p:moi.uid,s:s==="invite"?"invite":"equipier"},n?{n}:{});ecrits++;const x=fait();return x===true?v+"_"+a:x},

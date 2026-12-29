@@ -157,8 +157,9 @@ function lots(ops, poids) {
    dossiers de VOY_CONTENU sont remis. Tout autre dossier est copié, compté, mais jamais remis (un nom nouveau ou
    changé reste donc fermé tant qu'on ne l'a pas ajouté ici). */
 const VOY_CONTENU = ['jours', 'lieux', 'traces', 'equipage', 'textes', 'photos', 'grandes', 'ajouts', 'retraits', 'prive'];
-/* La clé des albums (#512) ne sort jamais de la base : une copie ne doit pas ouvrir les liens qu'elle contient. */
-const voyACopier = v => Object.fromEntries(Object.entries(v).filter(([c]) => c !== 'cle'));
+/* La clé des albums (#512) ne sort jamais de la base : une copie ne doit pas ouvrir les liens qu'elle contient. Ni les
+   demandes de lecture (#535) : des adresses en attente d'une réponse. */
+const voyACopier = v => Object.fromEntries(Object.entries(v).filter(([c]) => c !== 'cle' && c !== 'demandes'));
 /* Petits dossiers à la racine : histoire (voyage fermé à son lien) et declares (voyages à venir acceptés par les règles), rangés par empreinte.
    Le dossier « acces » de la racine (qui voit quoi) n'est ni copié ni remis. */
 const RACINE = ['histoire', 'declares'];

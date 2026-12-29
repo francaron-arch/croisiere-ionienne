@@ -1,0 +1,86 @@
+/* Entrée avec Google (#535) : pleine page, sous le bouton « Urgences ». */
+#porte{position:fixed;inset:0;z-index:58;background:var(--bg);color:var(--ink);display:none;flex-direction:column;gap:14px;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 70px) 22px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#porte.on{display:flex}html.aporte #urgTop{display:block;z-index:59}html.aporte #accB{display:none!important}
+#porte h2{font-family:var(--fh);font-size:27px;line-height:1.15;margin:0}
+#porte ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}#porte li{display:flex;gap:14px;align-items:center}
+#porte li i{width:44px;height:44px;border-radius:14px;background:var(--panel);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;flex:none}
+#porte li span{display:block;color:var(--muted);font-size:15px}#porte .pon{color:var(--muted);margin:0}
+#porte .pob{margin-top:auto;display:flex;flex-direction:column;gap:10px}#porte .pob .btn{min-height:52px;width:100%}
+#porte .btn.lnk{background:none;color:var(--muted);text-decoration:underline;min-height:40px}
+#porte .btn.pog{background:var(--navy);color:#fff}
+/* les quatre pages de la première ouverture (#546), toujours bleu marine : la piste, le décor, les boutons */
+#porte.intro{--mer:150px;background:#0a3b58;color:#fff;padding:0;gap:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+#porte.intro *{touch-action:pan-y pinch-zoom}#porte.intro input{user-select:text;-webkit-user-select:text}
+#porte .popiste{position:absolute;inset:0;z-index:3;pointer-events:none}
+#porte .popage{position:absolute;inset:0;pointer-events:auto;overflow-x:hidden;overflow-y:auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 92px) 24px calc(env(safe-area-inset-bottom,0px) + var(--mer) + 100px)}
+#porte .popar{will-change:transform}
+#porte.intro h2{color:#fff;margin-bottom:20px}#porte.intro ul{gap:12px}#porte.intro li{background:#ffffff17;border-radius:18px;padding:12px 14px;line-height:1.3}
+#porte.intro li i{background:#fff}#porte.intro li span{color:#d5e8ef}
+#porte .ponote{font-size:15px;line-height:1.4;color:#d5e8ef;margin:14px 0}#porte .popetit{font-size:13px}
+#porte .pook{width:64px;height:64px;border-radius:32px;background:#2e9e6b;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;margin-bottom:18px}
+#porte .pochoix{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid #ffffff44;background:#ffffff17;color:#fff;border-radius:18px;padding:12px;margin-bottom:10px;font:400 14.5px/1.3 var(--fh);cursor:pointer}
+#porte .pochoix i{width:42px;height:42px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:21px;flex:none}
+#porte .pochoix span{flex:1}#porte .pochoix b{display:block;font-size:16px}#porte .pochoix small{color:#d5e8ef;font-size:14px}#porte .pochoix em{font-style:normal;font-size:24px}
+#porte .pocolle{display:flex;gap:8px;margin-bottom:10px}#porte .pocolle[hidden]{display:none}#porte .pocolle input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid var(--line);padding:0 14px;font-size:16px}
+#porte .pohaut{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:150px;display:flex;align-items:center;gap:12px;height:34px}
+#porte .pohaut button{width:34px;height:34px;flex:none;border-radius:17px;border:0;background:#ffffff22;color:#fff;font-size:19px}
+#porte .pobarres{flex:1;display:flex;gap:6px}#porte .pobarres span{flex:1;height:5px;border-radius:3px;background:#ffffff33;overflow:hidden}#porte .pobarres b{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+#porte.intro>.pob{position:absolute;z-index:5;left:22px;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);gap:8px}
+#porte.intro .pob .btn{background:#ff6a3d;color:#0c2333;border:0}#porte.intro .pob .btn[disabled]{opacity:.7}
+#porte.intro .pob .btn.lnk{background:none;color:#cfe9f1}
+#porte .posoleil{position:absolute;left:0;top:0;border-radius:50%;background:#ff6a3d;pointer-events:none}
+#porte .pomer,#ouv .pomer{position:absolute;left:0;right:0;bottom:0;height:calc(var(--mer) + 100px);z-index:1;pointer-events:none}
+#porte .pofond,#ouv .pofond{position:absolute;left:0;right:0;bottom:0}#porte .povague,#ouv .povague{position:absolute;left:0;width:300%;height:30px}
+#porte .pobateau,#ouv .pobateau{position:absolute;left:0;bottom:calc(var(--mer) + 26px);width:86px;height:74px;z-index:1}
+/* le geste de côté reste à l'appli (pages à glisser), le défilement vertical au navigateur */
+#porte{touch-action:pan-y pinch-zoom}
+/* première page (#537) : les lettres se resserrent sur un écran étroit ; le soleil dessiné prend la place du « o » */
+#porte .popage[data-p="1"]{text-align:center;font-family:KairosDidot,serif}
+#porte .pomot,#ouv .pomot{margin:4vh 0 0;font:400 16px/1.1 KairosDidot,serif}
+#porte .polu,#ouv .polu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#porte .pocles,#ouv .pocles{display:grid;grid-template-columns:repeat(6,min(54px,13.5vw));justify-content:center;font-size:min(51px,12.6vw)}
+#porte .pocles .g,#ouv .pocles .g{color:#cfe9f1}#porte .pocles .t,#ouv .pocles .t{justify-self:center;width:2px;height:.3em;margin:4px 0;background:#ff6a3d}
+#porte .posens,#ouv .posens{margin:26px 0 0;font-size:25px;line-height:1.5}#porte .posens span,#ouv .posens span{display:block;color:#8fdcef}
+/* petit écran ou téléphone couché : tout se resserre */
+@media (max-height:700px){#porte.intro{--mer:104px}#porte .popage{padding-top:calc(env(safe-area-inset-top,0px) + 62px);padding-bottom:calc(var(--mer) + 84px)}
+  #porte.intro h2{font-size:23px;margin-bottom:10px}#porte.intro ul{gap:7px}#porte.intro li{padding:6px 10px}#porte.intro li i{width:34px;height:34px;font-size:18px}#porte.intro li span{font-size:13px}
+  #porte .ponote{font-size:13px;margin:8px 0}#porte .pook{display:none}#porte .pochoix{padding:7px;margin-bottom:7px}#porte .pochoix i{width:34px;height:34px}#porte .pochoix b{font-size:14.5px}#porte .pochoix small{font-size:13px}
+  #porte .posens{margin-top:12px;font-size:21px}#porte .pobateau{width:62px;height:54px}#porte.intro .pob .btn{min-height:44px}}
+/* clavier ouvert ou téléphone couché : la mer s'efface, et les boutons du bas ne passent pas sur le champ du lien */
+@media (max-height:460px){#porte.intro{--mer:0px}#porte .pomer,#porte .posoleil{display:none}
+  /* couché : les boutons ont un fond, et le texte défile jusqu'au-dessus d'eux */
+  #porte.intro .popage{padding-bottom:150px}#porte.intro>.pob{left:0;right:0;bottom:0;padding:6px 22px calc(env(safe-area-inset-bottom,0px) + 8px);background:#0a3b58;gap:2px}}
+#porte.intro:has(input:focus)>.pob{display:none}
+/* la page d'ouverture (#548) : la première page de l'intro, au même endroit, devant tout sauf « Urgences » */
+#ouv{--mer:150px;position:fixed;inset:0;z-index:65;background:#0a3b58;color:#fff;text-align:center;font-family:KairosDidot,serif;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 92px) 24px 0}
+/* « Urgences » passe devant la page, même quand la porte, dessous, le place plus bas */
+html.aouv #urgTop{display:block;z-index:66}
+/* écrite dans la page avant l'appli : rien ne la montre tant que v3/tot/ouverture.js n'a pas dit oui */
+html:not(.aouv) #ouv:not(.part){display:none}
+#ouv.part{opacity:0;pointer-events:none;transition:opacity .45s ease}
+/* le voilier et la mer bougent doucement ; en transform seulement, pour ne pas se figer pendant le chargement. Un
+   motif de vague fait un douzième de la bande (100 sur 1200) : la boucle est invisible. */
+#ouv .pobateau{animation:pobob 4.2s ease-in-out infinite}
+#ouv .povague{animation:pohoule 5s linear infinite}#ouv .povague[data-k="1"]{animation-duration:3.6s}#ouv .povague[data-k="2"]{animation-duration:2.8s}
+@keyframes pobob{0%,100%{transform:translate(var(--pobx,18px),0) rotate(-1.5deg)}50%{transform:translate(var(--pobx,18px),-5px) rotate(1.5deg)}}
+@keyframes pohoule{to{transform:translateX(-8.3333%)}}
+@media (prefers-reduced-motion:reduce){#ouv .pobateau,#ouv .povague{animation:none}#ouv.part{transition:none}}
+#ouv .pocles [data-soleil]{position:relative}
+#ouv .pocles [data-soleil]::after{content:"";position:absolute;left:50%;top:58%;width:.52em;height:.52em;border-radius:50%;background:#ff6a3d;transform:translate(-50%,-50%)}
+#ouv .pobateau{transform:translateX(var(--pobx,18px))}
+#ouv .poveille{margin-top:22px;font:400 15px/1.4 var(--fh);color:#d5e8ef}
+/* ça charge : une roue dans le bouton grisé, immobile si le téléphone réduit les animations */
+#ouv .btn[disabled]{opacity:.55}#ouv .btn[disabled]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;border-radius:50%;border:2px solid #0c2333;border-right-color:transparent;animation:pocharge .8s linear infinite}
+@keyframes pocharge{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#ouv .btn[disabled]::before{animation:none}}
+#ouv .pob{position:absolute;z-index:2;left:22px;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 58px)}
+#ouv .pob .btn{width:100%;min-height:52px;background:#ff6a3d;color:#0c2333;border:0;font-family:var(--fh)}
+@media (max-height:700px){#ouv{--mer:104px;padding-top:calc(env(safe-area-inset-top,0px) + 62px)}#ouv .posens{margin-top:12px;font-size:21px}#ouv .pobateau{width:62px;height:54px}}
+@media (max-height:460px){#ouv{--mer:0px}#ouv .pomer{display:none}#ouv .pob{bottom:10px}}
+/* la citation sous les deux sens (#545, choix de François) : un Grec, deux temps */
+#ouv .pocit{margin:28px auto 0;max-width:430px;position:relative;z-index:3;color:#fff;text-shadow:0 1px 8px #04202f}
+#ouv .pocit p{margin:0;font:italic 400 19px/1.4 KairosDidot,serif;text-wrap:balance}
+#ouv .pocit cite{display:block;margin-top:6px;font:normal 400 12.5px var(--fh);color:#d5e8ef}
+@media (max-height:700px){#ouv .pocit{margin-top:12px}#ouv .pocit p{font-size:16px}#ouv .pocit cite{margin-top:3px}}
+@media (max-height:520px){#ouv .pocit{display:none}}
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape){#ouv .pocit{margin-top:8px}}

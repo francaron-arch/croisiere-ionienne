@@ -4,15 +4,21 @@
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
 let FROMHOME=null,BARRE_DEPUIS=false; /* BARRE_DEPUIS : la barre vient de fermer un panneau lui-même ouvert depuis l'accueil */
 const deLAccueil=()=>!$("splash").classList.contains("off")||BARRE_DEPUIS;
-function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
+function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else navGarde(which==="crew"?closeCrew:closeInfo)}
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
-function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");metAgain();APRES_INFOS.forEach(f=>f());setTimeout(()=>$("inX").focus({preventScroll:true}),60)} /* metAgain : panneau rouvert sur la Météo, la mer a pu manquer entre-temps (#170) */
+/* Pas encore entré (aucun voyage sur ce téléphone, ou entrée avec Google en attente sans prénom) : seule « Sécurité » se
+   montre (#535). Masquer n'est pas cacher : ces textes sont dans l'appli publiée. Déjà à bord, hors ligne compris : rien ne change. */
+let INFOFERME=false;
+const infoFerme=()=>document.documentElement.classList.contains("accR")||typeof PO!=="undefined"&&!!PO.vue&&!ME;
+function openInfo(tab){FROMHOME=null;const f=infoFerme();if(tab||!INFOVU||f||INFOFERME)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");metAgain();APRES_INFOS.forEach(f=>f());setTimeout(()=>$("inX").focus({preventScroll:true}),60)} /* metAgain : panneau rouvert sur la Météo, la mer a pu manquer entre-temps (#170) */
 function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
-function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");APRES_FERME_INFOS.forEach(f=>f())}
+function closeInfo(){if($("infoP").classList.contains("on"))navCede();if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");APRES_FERME_INFOS.forEach(f=>f())}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
 /* Deux lignes : trois groupes, puis les rubriques du groupe affiché. */
-function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g=cur&&cur.dataset.g;
+function setTab(t){INFOFERME=infoFerme();if(INFOFERME&&!document.querySelector('#itabs [data-g="secu"][data-t="'+t+'"]'))t="urg";
+  document.querySelectorAll("#itabs [data-ig]").forEach(b=>{b.hidden=INFOFERME&&b.dataset.ig!=="secu"});
+  const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g=cur&&cur.dataset.g;
   document.querySelectorAll("#itabs [data-t]").forEach(b=>{b.classList.toggle("on",b.dataset.t===t);b.hidden=b.dataset.g!==g});
   document.querySelectorAll("#itabs [data-ig]").forEach(b=>b.classList.toggle("on",b.dataset.ig===g));
   document.querySelectorAll("#infoP .ipane").forEach(p=>p.classList.toggle("on",p.dataset.p===t));$("infoP").scrollTop=0;APRES_ONGLET.forEach(f=>f(t))}
@@ -20,7 +26,7 @@ function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g
 $("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t)setTab(b.dataset.t);else if(b.dataset.ig)setTab(document.querySelector('#itabs [data-g="'+b.dataset.ig+'"]').dataset.t)});
 $("infoB").onclick=()=>openInfo();$("inX").onclick=()=>userClose("info");
 $("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;SKRET=false;/* le fond ferme tout : pas de retour à l'équipage (#363) */closeSheet();if(w)userClose(w);closeInfo();closeCrew();usFerme()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on")&&!$("instM").classList.contains("on")){if(!presBloque())$("whoM").classList.remove("on")}else if(S.placing){$("placeX").click()}else if($("plusM").classList.contains("on"))$("plusM").classList.remove("on");else if($("instM").classList.contains("on")){$("instM").classList.remove("on")}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if(!$("splash").classList.contains("off"))enter()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on")&&!$("instM").classList.contains("on")){if(!presBloque())$("whoM").classList.remove("on")}else if(S.placing){$("placeX").click()}else if($("plusM").classList.contains("on"))$("plusM").classList.remove("on");else if($("instM").classList.contains("on")){$("instM").classList.remove("on")}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if($("rubP").classList.contains("on")&&!navLarge())goHome();else if(!$("splash").classList.contains("off"))enter()}});
 { /* vol */
  const W=600,H=340,lo0=-6,lo1=26,la0=52,la1=35.5,kx=W/(lo1-lo0),ky=H/(la0-la1);
  const Q=(la,lo)=>[((lo-lo0)*kx).toFixed(1),((la0-la)*ky).toFixed(1)];
@@ -60,7 +66,8 @@ $("dots").innerHTML=SLIDES.map((_,i)=>'<i'+(i?"":' class="on"')+'></i>').join(""
 function renderCount(){$("spCount").textContent=compteARebours(voyageLe(VOYAGE.depart),Date.now(),finVoyage())}
 renderCount();setInterval(renderCount,60e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderCount()});
 let si=0,sT=0;const setCred=()=>{const k=SLIDES[si];$("spCred").textContent=PH[k].c+" · © "+PH[k].a};setCred();
-function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
+/* pas de changement de photo derrière la page d'ouverture (#548) : on le verrait finir en arrivant */
+function slide(){if($("ouv"))return;const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
 function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:5200)}
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}

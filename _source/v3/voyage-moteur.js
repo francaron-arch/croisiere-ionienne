@@ -172,7 +172,7 @@ async function voyImporter(VY,src,o){
    Dans l'ordre : marquer « retrait » (plus personne d'autre ne lit), retirer les accès, vider les dossiers par
    lots, puis vider la fiche et la marquer « retire » (une fiche ne se supprime pas). Rejouable après une coupure.
    Les marques de retrait restent : une photo retirée ne revient pas si le voyage est réimporté. */
-function voyDossiersAVider(){return["jours","lieux","traces","equipage","cle","textes","prive","ajouts","auteurs"]}
+function voyDossiersAVider(){return["jours","lieux","traces","equipage","cle","textes","prive","ajouts","auteurs","demandes"]}
 async function voyEffacer(VY,id,rec,suivi){suivi=suivi||(()=>{});
   if(!voyIciOk(id,rec))throw voyErreur("refus");
   const f=await voyAppel(VY.fiche(id));if(!f||f.proprio!==VY.moi().uid)throw voyErreur("refus");

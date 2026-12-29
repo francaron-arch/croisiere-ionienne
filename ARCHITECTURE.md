@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **28/12/2026**. Version de l'équipage : **v3.3.10** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **29/12/2026**. Version de l'équipage : **v3.5.5** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+Arrivé avec la 3.5.5 (depuis la 3.3.10) : le nom Kairos, l'entrée par lien et compte Google avec « Qui a accès », les demandes pour les voyages passés, la page d'ouverture, l'accueil en sommaire, la barre « À venir · Passés · Mon profil », la navigation sans onglets et le menu à gauche sur grand écran, le partage avec les anciens équipiers.
 
 Arrivé avec la 3.3.10 (depuis la 3.3.1) : des correctifs seulement (carte sur petit écran, feuille de route datée de la réception du programme, adresses saisies, ordre des résas, aperçu des photos du bateau, nouvelle photo d'une escale), sans règle ni donnée nouvelle.
 
@@ -23,6 +25,8 @@ Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 Huit planches. Toucher une image pour l'ouvrir en grand et zoomer ; chaque planche existe aussi en [SVG](docs/archi/), net à toutes les tailles.
 
 Couleurs : bleu = en service, orange = en recette, violet = en cours ou proposé, vert = arrivé récemment en service, brun = réservé au skipper ou à décider, gris = visiteur, service extérieur ou idée non décidée.
+
+**Entrée avec Google (#535, 3.4)** : `portes/<clé>` dit si l'inscription est exigée ; l'écran est choisi par `porteSuite` (core.js), la base est dans `v3/fb/porte.js`, les écrans dans `v3/porte.js`. Droits : `.claude/rules/firebase.md`.
 
 ## 1. Architecture fonctionnelle
 
@@ -84,7 +88,7 @@ Ce qui est arrivé en service, puis ce qui est envisageable. Rien d'envisageable
 |---|---|---|
 | Page web installable, sans magasin d'applis | un lien suffit, mise à jour sans rien faire | pas de notifications sur le téléphone pour l'instant |
 | Pas de serveur à nous | gratuit, rien à administrer | dépend de GitHub, de Firebase et de leurs quotas gratuits |
-| Un lien comme clé | aucun compte à créer | qui a le lien peut lire et écrire ; on ne retire pas l'accès à une seule personne |
+| Un lien, puis un compte Google (3.4) | on sait qui entre, et le skipper peut retirer une personne | un compte Google et du réseau la première fois ; ce qui est déjà sur un téléphone retiré y reste |
 | Hors ligne d'abord | utilisable en mer | les autres ne voient les ajouts qu'au retour du réseau |
 | Photos d'idées dans la base | pas de stockage en plus à gérer | photos réduites et de taille limitée |
 | Code public | hébergement gratuit | programme et photos de l'appli visibles par tous ; aucune donnée d'équipage dans le code |

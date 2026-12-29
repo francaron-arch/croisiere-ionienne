@@ -14,8 +14,8 @@ ETIQUETTES = ['1 · Idée', 'Origine · appli']  # le kanban montre d'où vient 
 
 def masque(s):
     """Ni clé de lien ni chemin de base, même encodés. Une clé recopiée seule n'est pas reconnaissable."""
-    s = re.sub(r'([#&?](?:k|s|v)(?:=|%3D))[\w-]+', r'\1•••', s, flags=re.I)
-    return re.sub(r'(trips|pub|voyages|acces|histoire|declares|skippers)(/|%2F)[\w-]+', r'\1\2•••', s, flags=re.I)
+    s = re.sub(r'([#&?](?:k|s|v|i|h)(?:=|%3D))[\w-]+', r'\1•••', s, flags=re.I)
+    return re.sub(r'(trips|pub|voyages|acces|histoire|declares|skippers|portes|comptes)(/|%2F)[\w-]+', r'\1\2•••', s, flags=re.I)
 
 
 def propre(s, n):
