@@ -24,9 +24,10 @@ async function procheLit(){const tour=++PR.tour;
     if(tour!==PR.tour)return;
     if(r&&r.etat==="ok"){procheOuvre(r.page);return}
     if(r&&r.etat==="connexion"){if(APERCU){apEtat("Aperçu pas à jour");return}if(!PO.vue)procheIntro();else poMaj();return}
+    if(PO.attente&&(!r||r.etat==="inconnu")){poAttend(false);toast("Connecté, mais la base ne répond pas : je réessaie",5000)}
     if(APERCU&&r&&(r.etat==="nouveau"||r.etat==="adresse")){apEtat("Aperçu pas à jour");return}
     /* jamais inscrit sans un geste : le prénom est proposé, la personne touche « Entrer » */
-    if(r&&r.etat==="nouveau"){PO.proche=true;PR.prenom=LS.get("ion27:visname")||api.compte().prenom;if(PO.vue!=="procheNom")poMontre("procheNom");return}
+    if(r&&r.etat==="nouveau"){PO.proche=true;PR.prenom=PR.prenom||LS.get("ion27:visname")||api.compte().prenom;if(PO.vue!=="procheNom")poMontre("procheNom");return}
     if(r&&r.etat==="adresse"){PO.proche=true;poMontre("adresse");return}
     if(r&&r.etat==="coupe"){procheFin();return}
     if(APERCU)apEtat("Aperçu pas à jour");
@@ -38,7 +39,7 @@ function procheOuvre(page){if(PO.proche)poFerme();PO.proche=false;LS.set("ion27:
 /* la base a refusé : la copie du téléphone s'efface. Jamais sur une panne de réseau. */
 function procheFin(){if(APERCU){apEtat("Aperçu pas à jour");return}LS.set("ion27:pub:"+VK,null);PR.apply({});PUBV=null;PO.proche=true;poMontre("procheFin")}
 async function procheEntre(n){if(!n||PR.occupe)return;if(!navigator.onLine){toast("Il faut du réseau pour entrer");return}
-  PR.occupe=true;LS.set("ion27:visname",n.slice(0,40));
+  PR.occupe=true;PR.prenom=n.slice(0,40);LS.set("ion27:visname",PR.prenom);
   try{const r=await PR.api.entrer(PR.v,n);
     if(r.etat==="inconnu"){toast("Pas de réponse : réessaie avec du réseau",5000);poMontre("procheNom")}
     else if(r.etat==="adresse")poMontre("adresse");
@@ -50,6 +51,9 @@ function procheConnecte(){if(PR.occupe||!PR.api){toast("Encore un instant : la c
   PR.occupe=true;LS.set("ion27:pres:proche","1");
   PR.api.connecter().then(()=>{PR.occupe=false;poAttend();return procheLit()})
     .catch(e=>{console.warn("proche",e);toast("La connexion Google n'a pas abouti",5000)}).finally(()=>{PR.occupe=false;if(PO.attente)poAttend(false)})}
+/* un téléphone d'équipage qui a touché le lien : de quoi revenir à son voyage */
+const procheRetour=()=>LS.get("ion27:k")?poBtn("revoyage","Revenir à mon voyage","lnk"):"";
+function procheRevient(){LS.set("ion27:v",null);history.replaceState({ion:0},"",location.pathname+location.search);location.reload()}
 function procheChange(){PR.api.changer().then(()=>{LS.set("ion27:pub:"+VK,null);LS.set("ion27:visname",null);location.reload()},()=>toast("Il faut du réseau"))}
 
 /* ---------- le skipper ---------- */
