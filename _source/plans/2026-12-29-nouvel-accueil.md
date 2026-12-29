@@ -6,7 +6,7 @@ Demandé par François les 28 et 29/12/2026 : « toujours pas fan des boutons su
 Un accueil qui nomme les rubriques du voyage sur la photo, et la même barre du bas sur tous les écrans.
 
 ## Départ
-Commit de la 3.4.1 publiée en recette. Pas de publication en recette tant que la 3.4 n'est pas en production.
+Commit de la 3.4.1 publiée en recette ; la 3.5 la contient toute. Elle peut aller en recette dès qu'elle est prête (accord du 29/12), essais et relectures au vert ; production seulement sur « OK prod » pour la version précise.
 
 ## Ce qui change
 - **Barre** (`app.html` `#accB`, `ext/accueil.js`, `v3/voyages-mon-accueil.js`, `ext.css`) : « À venir · Passés · Mon profil » partout. Dans le voyage, onglets en haut « Programme · Équipage · Infos », les moins hauts possible pour laisser la carte.
@@ -28,7 +28,7 @@ Commit de la 3.4.1 publiée en recette. Pas de publication en recette tant que l
 ## Ce qui pourrait casser
 - Retour Android et croix : les onglets du haut ne doivent pas perdre une saisie en cours (mêmes questions qu'aujourd'hui).
 - Hors ligne, démo, visiteur, texte agrandi, écran de 360 × 640, écran couché, ordinateur.
-- Périodes : avant, semaine d'avant, pendant, après. « Après » n'a pas de maquette : garder le contenu actuel, avec la nouvelle barre.
+- Périodes : avant, semaine d'avant, pendant, après. « Après » n'a pas de maquette : garder le contenu actuel, avec la nouvelle barre (accepté le 29/12).
 - Sans voyage à venir : aucune photo d'un voyage passé non autorisé.
 - #541 touche aussi la barre et les onglets des voyages : à faire avant ou avec.
 - Essais qui touchent `goCrew`, `goInfo`, `goPlus` : à adapter, sans les affaiblir.
