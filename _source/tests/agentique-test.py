@@ -2,6 +2,7 @@
   python3 _source/tests/agentique-test.py
 """
 import json, os, re, subprocess, sys, unittest, tempfile, textwrap
+from unittest import mock
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
@@ -22,6 +23,41 @@ class Recette(unittest.TestCase):
         chemin = os.path.join(os.path.dirname(os.path.abspath(recette.__file__)), 'recette.py')
         r = subprocess.run([sys.executable, chemin, '--testeur', 'non', '--securite', 'non'], capture_output=True, text=True)
         self.assertIn('avis testeur absent', r.stderr)
+
+    def test_relance_sa_propre_recette_sans_attendre(self):
+        """Relancé après un échec ou une coupure, le fil qui a lancé ne s'attend pas lui-même : ni dix minutes, ni le groupe formé depuis."""
+        moi, autre, vert = 'a' * 40, 'b' * 40, [{'name': recette.JOB, 'status': 'completed', 'conclusion': 'success', 'started_at': '2099-01-01T00:00:00Z', 'completed_at': '2099-01-01T00:00:00Z'}]
+        for marque, groupe, attend in ((moi, None, moi), (moi, autre, moi), ('', None, None)):
+            with mock.patch.multiple(recette, groupe=lambda *a: groupe, lire=lambda *a, **k: moi, derniere_publiee=lambda d: None, controles_ci=lambda s: vert,
+                                     contient=lambda t, s, *a: True, controle_version=lambda *a: None, lancee=lambda *a: marque), \
+                    mock.patch.object(recette.time, 'sleep', side_effect=InterruptedError):
+                if attend:
+                    self.assertEqual(recette.attendre_son_tour(moi, 'x'), attend)
+                else:  # la recette d'un autre fil : on lui laisse le temps de la publier
+                    with self.assertRaises(InterruptedError): recette.attendre_son_tour(moi, 'x')
+        en_cours = [{**vert[0], 'status': 'in_progress', 'conclusion': None, 'started_at': '2099-01-01T00:00:00Z'}]
+        with mock.patch.multiple(recette, groupe=lambda *a: autre, lire=lambda *a, **k: moi, derniere_publiee=lambda d: None, controles_ci=lambda s: en_cours,
+                                 contient=lambda t, s, *a: True, lancee=lambda *a: moi), mock.patch.object(recette.time, 'sleep', side_effect=InterruptedError):
+            with self.assertRaises(InterruptedError): recette.attendre_son_tour(autre, 'x')  # commit neuf, mes premiers tests tournent encore
+
+    def test_reprise_au_rouge_dite_tout_de_suite(self):
+        moi, rouge = 'a' * 40, [{'name': recette.JOB, 'status': 'completed', 'conclusion': 'failure', 'started_at': '1', 'completed_at': '1'}]
+        with mock.patch.multiple(recette, groupe=lambda *a: None, lire=lambda *a, **k: moi, derniere_publiee=lambda d: None, controles_ci=lambda s: rouge,
+                                 contient=lambda t, s, *a: True, lancee=lambda *a: moi), mock.patch.object(recette.time, 'sleep', side_effect=InterruptedError):
+            with self.assertRaisesRegex(SystemExit, 'au rouge'): recette.attendre_son_tour(moi, 'x')
+
+    def test_un_seul_script_a_la_fois(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['git', 'init', '-q', d], check=True)
+            premier = recette.seul(d)
+            with self.assertRaisesRegex(SystemExit, 'tourne déjà'): recette.seul(d)
+            premier.close(); recette.seul(d).close()
+
+    def test_marque_de_lancement(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['git', 'init', '-q', d], check=True)
+            self.assertEqual(recette.lancee(d), ''); recette.noter_lancee('abc', d); self.assertEqual(recette.lancee(d), 'abc')
+            self.assertEqual(subprocess.run(['git', 'status', '--porcelain'], cwd=d, capture_output=True, text=True).stdout, '')
 
     def test_avis(self):
         self.assertTrue(recette.avis_ok('OK : 6 critères vérifiés'))
@@ -72,7 +108,13 @@ class Recette(unittest.TestCase):
             version('2.2.3')
             self.assertIn('règles Firebase changées', essai())
             # sans numéro de ticket, le kanban ne saurait pas ce que contient la recette (#180)
-            git('push', '-q', 'origin', 'HEAD:recette'); publie = git('rev-parse', '--short', 'HEAD')
+            git('push', '-q', 'origin', 'HEAD:recette')
+            # ma recette interrompue, un autre ticket déjà en attente derrière : reprise, sans devoir le rejoindre
+            moi = git('rev-parse', 'HEAD'); git('commit', '-q', '--allow-empty', '-m', 'autre (#2)'); git('push', '-q', 'origin', 'HEAD:attente'); git('reset', '-q', '--hard', moi)
+            self.assertIn("d'autres tickets finis attendent", essai())
+            recette.noter_lancee(moi, app); self.assertIn('ARRET DU TEST', essai('--hors-ticket'))
+            os.remove(recette.marque(app)); git('push', '-q', 'origin', ':attente')
+            publie = git('rev-parse', '--short', 'HEAD')
             # tests au rouge après l'envoi : la branche a avancé, la recette en ligne non. Relancer retrouve ses tickets
             git('remote', 'add', 'origin', os.path.join(d, 'loin.git'), cwd=rec); git('init', '-q', '--bare', os.path.join(d, 'loin.git'), cwd=d)
             def en_ligne(sha): git('commit', '-q', '--allow-empty', '-m', f'Recette 2.2.0 ({sha}) : relectures OK', cwd=rec); git('push', '-q', 'origin', 'HEAD:main', cwd=rec)
