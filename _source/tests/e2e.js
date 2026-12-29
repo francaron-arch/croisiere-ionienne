@@ -5479,7 +5479,7 @@ T('E3162', 'Bas de journée : idées reçues sans saut, 3 puis « N autres », s
   await p.$eval('#ideaF [name="stop"][value="nuit"]', e => e.click()); await envoie(p);
   ok(/du dimanche au vendredi/.test(await txt(p, '#toast')) && await has(p, '#ideaF') && (await idees(p)).find(x => x.t === 'Café du départ').day === 's28', 'escale un samedi acceptée ou jour effacé');
   for (const [q, h] of [['?local&phase=after', 'k=demo'], ['?local', 'v=abcdefghij']]) {
-    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await enter(x);
+    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await x.$eval('#visX', e => e.click()).catch(() => {}); await sleep(300); await enter(x); /* le mot d'accueil du visiteur d'abord : « Liste » n'est qu'à l'écran dans le voyage (#538) */
     /* après la croisière, le bouton principal ouvre le carnet : la carte s'ouvre de là (#315) */
     if (await cls(x, '#infoP', 'on')) { await x.$eval('#cnB [data-cn="carte"]', e => e.click()); await sleep(900); }
     if (!(await cls(x, '#app', 'liste'))) await x.click('#vueB'); await sleep(500);
@@ -6563,6 +6563,19 @@ T('E471', 'Affichage : photos du bateau sans vide, bandeau derrière « Accueil 
   ok(l[0] !== 'none' && l[1] >= 300, 'bandeau du menu : ' + l);
   const colles = await p.evaluate(() => [...document.querySelectorAll('#crB .btn')].filter(b => { let n = b.nextElementSibling; return n && n.getBoundingClientRect().height && n.getBoundingClientRect().top - b.getBoundingClientRect().bottom < 6 && n.getBoundingClientRect().top >= b.getBoundingClientRect().bottom - 1; }).length);
   ok(!colles, colles + ' bouton(s) collé(s)'); await shot(p, 'E471-menu');
+  return p;
+});
+T('E538', 'Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en haut dans le voyage ; « retour » ferme « Mon profil » avant les voyages passés (#538)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+  const tient = await p.evaluate(() => { const bas = document.getElementById('accB').getBoundingClientRect().top; return [...document.querySelectorAll('#todoH .pas button, #duoH button:not([hidden]), #goB')].filter(e => { const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > bas + 1; }).map(e => e.id || e.textContent); });
+  ok(!tient.length, 'hors de l\'écran à 360×640 : ' + tient.join(', ')); await shot(p, 'E538-accueil');
+  ok(!(await vis(p, '#voyT')), 'onglets du voyage sur l\'accueil');
+  await p.click('#goB'); await sleep(900);
+  ok(await vis(p, '#goProg') && await vis(p, '#vueB') && await vis(p, '#cnB2'), 'programme : onglets, carnet ou « Liste » absents');
+  await p.click('#goCrew'); await sleep(700); ok(!(await vis(p, '#vueB')) && !(await vis(p, '#cnB2')), '« Liste » ou carnet hors du programme');
+  await p.click('#goVoyB'); await sleep(900); ok(await cls(p, '#vyP', 'on'), 'voyages passés pas ouverts');
+  await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on'), '« Mon profil » pas ouvert');
+  await p.evaluate(() => history.back()); await sleep(700); ok(!(await cls(p, '#plusM', 'on')) && await cls(p, '#vyP', 'on'), '« retour » a fermé les voyages avant « Mon profil »');
   return p;
 });
 T('E533', 'Un seul nom : pastille, onglet, retour de la manœuvre, première ouverture et texte partagé disent « Jeux » ; « quiz » reste aux questions (#533)', async () => {

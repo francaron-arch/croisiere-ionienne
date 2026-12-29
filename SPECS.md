@@ -105,6 +105,13 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Qui** : tout le monde.
 
+**Nouvel accueil et barre (#538, 3.5.0 🧪)**
+- En haut : « kairos », le compte à rebours, « Urgences », le bonjour et l'annonce, la date et les chiffres, la phrase du voyage.
+- Le sommaire : avant le départ, Vols, Le bateau, Qui vient, Idées, Mon sac, Sécurité, Jeux ; à bord, Météo, Sécurité, Carnet, Qui vient, Le bateau, Vols, Idées, Jeux (sans le sac, nouveautés en pastille). Le visiteur voit Vols, Le bateau, Mon sac, Sécurité. « Une remarque » et « Installer l'appli » restent sous le sommaire.
+- En bas, partout : « À venir », « Passés », « Mon profil » (prénom, compte Google, menu skipper, affichage, installation, remarque, journal).
+- Dans le voyage, en haut : « Programme », « Équipage », « Infos » ; sur le programme, le carnet et « Liste » au bout de la ligne.
+- « Passés » ouvre les voyages passés ; dans la démo, il dit qu'il n'y en a pas. Sous une annonce non lue en téléphone couché, le sommaire et les deux liens s'effacent jusqu'à « OK, vu ».
+
 **Règles**
 - Les photos défilent en continu, même avec l'option « réduire les animations » du téléphone (fondu sans zoom).
 - Badge « 👋 Bonjour » suivi du prénom, le même pour tous. Un skipper sans prénom lit « Bonjour capitaine ».
