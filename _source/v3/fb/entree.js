@@ -7,6 +7,8 @@ import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFrom
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential,updateCurrentUser,signOut} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {porteApi} from "./porte.js";
+import {prochesApi} from "./proches.js";
+export {ouvreProche} from "./proches.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
 export * from "../../fb-entry.js";
 
@@ -58,6 +60,17 @@ export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
       if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
       const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
     const A=accesVoyages({db:db2,auth:auth2,rec:name==="recette",google,prete:()=>lue||!!auth2.currentUser}),co=A.connecter,deco=A.deconnecter;
+    /* « Embarquer » (#551) : la connexion des voyages passe à la croisière, pour entrer avec la même adresse sans
+       redemander Google. Jamais par-dessus un autre compte Google, ni sur un skipper par code (garde) : son identité
+       changerait. Rend {ok:true}, {autre: son adresse} ou {garde:true}. */
+    A.embarquer=async garde=>{const u=auth2.currentUser;if(!u)throw{code:"erreur"};
+      const app=getApps().find(a=>a.name===(name||"[DEFAULT]"))||initializeApp(cfg,name),a1=getAuth(app);
+      if(emu)try{connectAuthEmulator(a1,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}
+      await withTimeout(a1.authStateReady(),8000);const c=a1.currentUser;
+      if(c&&c.uid===u.uid)return{ok:true};
+      if(c&&c.providerData.some(p=>p.providerId==="google.com"))return{autre:c.email||"un autre compte"};
+      if(c&&garde)return{garde:true};
+      await updateCurrentUser(a1,u);return{ok:true}};
     /* un choix fait ici l'emporte : la reprise n'y revient pas */
     A.connecter=async(...x)=>{const r=await co.apply(A,x);note(AUTO,null);note(SORTI,null);return r};
     A.deconnecter=async(...x)=>{note(SORTI,"1");note(AUTO,null);return deco.apply(A,x)};return A})().catch(()=>{delete OUVERTS[nom];throw{code:"erreur"}}))}
@@ -165,10 +178,14 @@ export async function makeFire(cfg,K,emu,name){
       async poser(){const r=await pret(),a=await lu(r);if(a){if(a.p!==uid)throw{code:"pris"};return true}
         try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
         await coupe();
+        /* les liens des proches aussi (3.6) ; refusé : des règles d'avant, qui n'en ont pas */
+        await S.proches.couperTout().catch(e=>{if(!non(e))throw e});
         try{await une(async t=>{t.set(r,{p:uid,at:serverTimestamp()})})}catch(e){const b=await lu(r);if(!b||b.p!==uid)throw e} /* réponse perdue : on regarde */
         return true},
       async oter(){const r=await pret(true),a=await lu(r);if(!a)return true;if(a.p!==uid)throw{code:"pris"};
         await coupe();
+        /* mise en historique par une version d'avant la 3.6 : elle n'a pas coupé les liens des proches */
+        await S.proches.couperTout().catch(e=>{if(!non(e))throw e});
         try{await une(async t=>{t.delete(r)})}catch(e){if(await lu(r))throw e}
         return true},
       /* Vider la copie Firebase de ce téléphone (équipier d'un voyage fermé). Ce qui attendait est d'abord parti ou refusé.
@@ -178,6 +195,7 @@ export async function makeFire(cfg,K,emu,name){
      Le démarrage de la croisière ne l'attend pas. */
   S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);
   S.porte=porteApi(db,auth,K);
+  S.proches=prochesApi(db,auth,K);
   /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
      « Se connecter avec Google » du mode skipper (pas de fenêtre Google dans un essai) */
   if(emu&&globalThis.V3_GOOGLE_LIE&&!S.isGoogle()){try{await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_LIE));await auth.currentUser.getIdToken(true)}catch(_){/* l'essai le verra */}}

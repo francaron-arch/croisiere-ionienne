@@ -90,7 +90,7 @@ function hiAttente(col,geste,v,d){const quoi=hiQuoi(col);if(!quoi)return null;co
   if(geste==="upd"&&v&&typeof v==="object")for(const k of Object.keys(v)){if(col==="bring"&&k==="who")return dit(v.who?"Je m'en occupe":"Je ne m'en occupe plus");
     if(/^votes\./.test(k)){const c=d&&Array.isArray(d.opts)&&d.opts[v[k]];return dit(v[k]===null?"Mon vote retiré":"Mon vote"+(typeof c==="string"?" « "+c.slice(0,120)+" »":""))}
     if(/^(likes|nons)\./.test(k)&&v[k])return dit(k[0]==="l"?"Ça me tente":"Ça ne me tente pas")}
-  const L=[];let img="";const va=(x,n)=>{if(typeof x==="string"){if(/^data:image\//.test(x))img=img||x;else if(x.trim()&&L.length<12)L.push(x.trim().slice(0,1200))}else if(x&&typeof x==="object"&&n<3)for(const k of Object.keys(x))if(!/^(by|id|who|day|near|cat|at|s|r|ex|likes|votes|spot|ph|maj|type|who|url)$/.test(k))va(x[k],n+1)};
+  const L=[];let img="";const va=(x,n)=>{if(typeof x==="string"){if(/^data:image\//.test(x))img=img||x;else if(x.trim()&&L.length<12)L.push(x.trim().slice(0,1200))}else if(x&&typeof x==="object"&&n<3)for(const k of Object.keys(x))if(!/^(by|id|who|day|near|cat|catAvant|at|s|r|ex|likes|votes|spot|ph|maj|type|who|url)$/.test(k))va(x[k],n+1)};
   va(v,0);if(!L.length&&!img&&col!=="polls"&&col!=="envies"&&col!=="ideas")return null;
   return{quoi,texte:L.join(" · ")||(img?"":dit("Un choix, sans texte").texte),img}}
 

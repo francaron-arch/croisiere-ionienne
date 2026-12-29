@@ -126,7 +126,9 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
+const GENRES_IDEE=["mouillage","plage","resto","bar","rando","visite","autre"]; /* les clés d'ICAT (ext/phases.js), vérifiées par U2240 */
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,catAvant,...i})=>({...i,
+  ...(STOP_T.includes(i.stop)&&GENRES_IDEE.includes(catAvant)?{catAvant}:{}), /* #224 : le genre d'avant l'escale */t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(sansDouble(i.url)),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
@@ -320,6 +322,8 @@ const porteurPresent=(who,ids)=>who&&(!ids||ids.includes(who))?who:null;
    Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision touche
    cette nuit ; complete = elle donne le vent à chacune de ses heures (sinon pas de « tout va bien »). */
 const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
+/* la nuit du « date » est finie à 8 h le lendemain, heure du voyage : la même borne que nightRisk (#213) */
+function nuitPassee(date,maintenant){return!!date&&maintenant>Date.parse(date+"T08:00:00"+VOYAGE.decalage)+864e5}
 function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
   let covered=false,worst=null,heures=0;
   ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;
@@ -388,10 +392,22 @@ function voyConnus(v,acces,membres,titres,ecarter){const net=a=>String(a||"").tr
   for(const x of acces||[])ajoute(x.a,x.n,titres&&titres[x.v]);
   for(const m of membres||[])ajoute(m.a,m.n,"Croisière à venir");
   return[...par.values()].sort((x,y)=>(x.n||x.a).localeCompare(y.n||y.a,"fr"))}
+/* Entrer sans lien (#551). Les désignations lues en base (attendus/) → [{k, cle, t, v, p}], celles de ce côté seulement :
+   la recette n'a que les clés « rec_ », la vraie appli jamais. k : la clé de la base ; cle : celle du lien, sans « rec_ ». */
+function attendusMiens(L,rec){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.k==="string"&&/^(rec_)?[A-Za-z0-9-]{1,64}$/.test(x.k)&&/^rec_/.test(x.k)===!!rec&&(x.t==="k"||x.t==="w"))
+  .map(x=>({k:x.k,cle:x.k.replace(/^rec_/,""),t:x.t,v:typeof x.v==="string"?x.v.slice(0,80):"",p:String(x.p||"").slice(0,128)}))}
+/* Les désignations d'une croisière pour son skipper : [{a, n}], sans ceux qui sont déjà entrés (membres) ni les retirés. */
+function attendusRestants(L,k,membres,bannis){const dedans=new Set((membres||[]).concat(bannis||[]).map(x=>x.a));
+  return porteFiches((Array.isArray(L)?L:[]).filter(x=>x&&x.k===k&&!dedans.has(x.a))).sort((a,b)=>(a.n||a.a).localeCompare(b.n||b.a,"fr"))}
 /* Un mail tout prêt, les adresses en copie cachée : personne ne voit celles des autres. */
 function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
+/* Lien des proches (3.6) : « #x=vues/<v> », ou « vues:<v> » tel que le téléphone le garde. Rend <v>, sinon "". Un lien
+   de recette (« rec- ») ne s'ouvre jamais dans la vraie appli. */
+function vueLien(t,rec){const m=/(?:[#&]x=vues(?:\/|%2F)|^vues:)((?:rec-)?[a-z0-9]{24})(?![a-z0-9-])/.exec(String(t||""));return m&&(rec||!/^rec-/.test(m[1]))?m[1]:""}
+/* Le lien des proches en service : le plus récent qui n'est pas coupé. L : [{v, etat, at}] */
+function prochesCourant(L){return(Array.isArray(L)?L:[]).filter(x=>x&&x.etat!=="off"&&x.etat!=="prep").sort((a,b)=>(b.at||0)-(a.at||0))[0]||null}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
    seulement si le serveur a répondu pour tous les dossiers attendus, tous vides, et qu'il n'y a pas de propriétaire.
    Jamais pour un skipper : il peut préparer un voyage neuf. n : fiches par dossier, absent tant que le serveur n'a
@@ -857,7 +873,7 @@ async function dropStale(store,prefix,file,hash,sha,get){
 /* ---------- retours (remarques sur l'appli et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
    la clé du voyage), longueurs bornées. */
-const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
+const masqueCles=s=>String(s==null?"":s).replace(/(vues:)[\w-]+/gi,"$1•••").replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|vues|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
 const masqueJournal=s=>masqueCles(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,"(e-mail)");
 /* Une marque courte du voyage pour ses lignes de journal : la clé elle-même n'y est jamais écrite. */
 const tagVoyage=k=>{let h=5381;for(const c of String(k))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
@@ -928,6 +944,14 @@ function familleIdee(i){const s=i&&i.stop,c=i&&i.cat;
   return g==="resto"||g==="bar"?"manger":g==="plage"?"baigner":g==="rando"||g==="visite"||g==="vue"||g==="terre"?"marcher":g==="mouillage"?"bateau":"autres"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
+/* Le genre d'avant l'escale (#224), à part de « cat » : une escale redevenue simple idée le retrouve.
+   stop et choisi : ce que dit le formulaire ; base : l'idée enregistrée, null pour une neuve. Rend la valeur à écrire
+   dans « catAvant », ou undefined pour ne rien écrire (la base refuse undefined : on n'envoie alors pas le champ).
+   Une idée qui devient escale le retient ; d'une escale à l'autre il ne bouge pas ; redevenue idée, il est vidé.
+   Une idée née escale ne le retient que si un genre a été choisi ou trouvé (« autre » est la case par défaut). */
+function genreGarde(stop,choisi,base){if(!stop)return base&&base.catAvant?"":undefined;
+  if(base)return base.stop?undefined:choisi||"autre";
+  return choisi&&choisi!=="autre"?choisi:undefined}
 
 /* ---------- lieu trouvé, saisie déjà commencée (#327) ---------- */
 /* b : l'idée mise de côté pendant la recherche ; lieu : ce que le résultat propose (note, lien, photo).
@@ -1106,20 +1130,20 @@ function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)
 /* ---------- à la manœuvre (#240) ----------
    Port vu du dessus, 100 sur 140, quai en bas. s : {x, y, h (cap en degrés, 0 = étrave vers le haut), v, w, l, r} ;
    l et r : moteurs gauche et droit (1 avant, 0 point mort, -1 arrière). Simplifié : ni vent ni courant. */
-const MAN_VOISINS=[[10,98,34,134],[66,98,90,134]];
+const MAN_VOISINS=[[6,98,30,134],[70,98,94,134]];
 function manDepart(){return{x:28,y:35,h:90,v:0,w:0,l:0,r:0}}
 /* un pas de dt secondes : la vitesse et la rotation rejoignent peu à peu ce que demandent les moteurs (inertie).
    Moteur gauche en avant seul : l'étrave part à droite. */
 function manPas(s,dt){const v=s.v+((s.l+s.r)*4-s.v)*dt*.8,w=s.w+((s.l-s.r)*18-s.w)*dt*1.5,h=(s.h+w*dt+360)%360,a=h*Math.PI/180;
   return{x:s.x+Math.sin(a)*v*dt,y:s.y-Math.cos(a)*v*dt,h,v,w,l:s.l,r:s.r}}
-/* les quatre coins de la coque (14 sur 23) */
+/* les quatre coins de la coque (20 sur 32), la taille dessinée à l'écran */
 function manCoins(s){const a=s.h*Math.PI/180,f=[Math.sin(a),-Math.cos(a)],d=[Math.cos(a),Math.sin(a)];
-  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*11.5*i+d[0]*7*j,s.y+f[1]*11.5*i+d[1]*7*j])}
+  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*16*i+d[0]*10*j,s.y+f[1]*16*i+d[1]*10*j])}
 /* "" en route ; "voisin", "quai" (arrivé trop vite), "large" (sorti) ; "ok" : arrière dans la place, droit, moteurs
    coupés et presque arrêté */
 function manFin(s){const C=manCoins(s);
   /* un coin de ma coque chez le voisin, ou un coin du voisin dans ma coque */
-  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<11.5&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<7};
+  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<16&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<10};
   if(MAN_VOISINS.some(([x1,y1,x2,y2])=>C.some(([x,y])=>x>x1&&x<x2&&y>y1&&y<y2)||[[x1,y1],[x2,y1],[x1,y2],[x2,y2]].some(([x,y])=>dedans(x,y))))return"voisin";
   const bas=Math.max(...C.map(c=>c[1]));
   if(bas>134&&Math.abs(s.v)>2||bas>137)return"quai";

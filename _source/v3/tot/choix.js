@@ -19,6 +19,8 @@ function coEcrit(o,rec){return o.q==="w"?"#w=trips/"+(rec?"rec_":"")+o.k+(o.s?"-
    L'adresse d'abord, puis la fenêtre (« - » : le principal), puis le téléphone. */
 function coChoisit({hash,fen,tel,liste,rec}){const L=coLien(hash,rec),m=/[#&]([kv])=([^&]+)/.exec(String(hash||""));
   if(L)return L;
+  /* un lien des proches (3.6) : lu à part (ext/socle.js) ; il n'ouvre aucun voyage gardé */
+  if(/[#&]x=vues(\/|%2F)/i.test(String(hash||"")))return null;
   /* la clé d'un second voyage écrite à l'ancienne : elle ne doit pas ouvrir l'Ionienne sur ses données */
   if(m){const d=m[1]==="k"&&liste.find(x=>x.q==="w"&&x.k===m[2]);return d?{q:"w",k:d.k,s:"",ap:false}:null}
   const id=fen||tel,d=id&&id!=="-"&&liste.find(x=>x.q+":"+x.k===id);return d?{q:d.q,k:d.k,s:"",ap:false}:null}
@@ -102,7 +104,8 @@ function coQS(q){if(!CO)return q;["k","s","v","w","x","ap"].forEach(c=>q.delete(
 /* une adresse touchée pendant que l'appli est ouverte mène-t-elle ailleurs ? */
 /* le code d'un lien d'équipage (&i=, #535) */
 function parseCodeLien(t){const m=/[#&]i=([a-z0-9]+)/i.exec(String(t||""));return m?m[1]:""}
-function coAilleurs(h,ici){const L=coLien(h,!!window.RECETTE);
+function coAilleurs(h,ici){const u=vueLien(h,!!window.RECETTE);if(u)return!!CO||ici.v!=="vues:"+u;
+  const L=coLien(h,!!window.RECETTE);
   if(L){const i=parseCodeLien(h);return!CO||L.q!==CO.q||L.k!==CO.k||!!(L.s&&L.s!==ici.s)||!!(i&&i!==ici.i)} /* #535 : lien coupé puis refait */
   return otherLink(h,CO?{k:null,s:null,v:null}:ici)}
 /* la fin des liens à partager, et l'adresse de la page. */

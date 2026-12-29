@@ -61,7 +61,7 @@ const vyImg=(p,cls)=>'<img'+(cls?' class="'+cls+'"':"")+' src="'+esc(VYE.grandes
 /* ---------- couverture et jours ---------- */
 /* les onglets d'un voyage et d'une journée (#455) : en haut, la barre commune restant en bas. « Gérer » et « Météo »
    sont des parties de la page du voyage, montrées une à la fois ; la carte est son écran. */
-function vyOnglets(actif){return'<nav class="vyong" aria-label="Le voyage">'+[["jours","Jours"],["carte","Carte"],["meteo","Météo"],["gerer","Gérer"]].map(([k,n])=>
+function vyOnglets(actif){return'<nav class="vyong" aria-label="Le voyage">'+[["jours","Jours"],["carte","Carte"],["meteo","Météo"],["gerer",VYE.v&&!VYE.v.mien?"Ce voyage":"Gérer"]].map(([k,n])=>
   '<button data-vy="'+(k==="carte"?"carte":"ong")+'" data-id="'+k+'"'+(k===actif?' class="on" aria-current="true"':"")+'>'+n+'</button>').join("")+'</nav>'}
 /* une ligne par jour navigué : d'où à où, les milles, le temps qu'il a fait */
 function vyTrajetsHtml(v,dates){return dates.map(d=>{const j=v.jours[d],J=voyJournee(j,[],v.lieux),N=J.etapes.map(x=>x.nom);if(!N.length)return"";
@@ -80,7 +80,7 @@ function vyVoyageHtml(){const v=VYE.v;
   {const eau=voyEau(v.jours);if(eau!==null)h+='<p class="vyeau">💧 Eau de mer : <b>'+eau+' °C</b></p>'}
   if(f.resume)h+='<p class="vytxt">'+esc(f.resume)+'</p>';
   h+='<div id="vyAlb">'+vyAlbumHtml()+'</div>';
-  if(vyPeutAjouter())h+='<button class="btn skm vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
+  if(vyPeutAjouter())h+='<button class="btn vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
   h+=vyBrHtml(v.id);
   /* une demande de retrait à traiter se voit dès l'arrivée, pas seulement dans « Gérer » */
   const dem=v.mien&&!v.copie?vyDemandes(v):0;if(dem)h+=vyRetraitsBouton(v);
@@ -93,7 +93,7 @@ function vyVoyageHtml(){const v=VYE.v;
       '<b>'+esc(voyJourNom(d))+'</b><span>'+esc(noms.join(" · ")||"Rien de connu ce jour-là")+(n?' · '+n+(n>1?" photos":" photo"):"")+'</span></button>'}).join("");
   h+=vyTextesHtml(voyTextesSansJour(v.textes,v.jours));
   /* « Météo » : le graphe de la semaine, puis un trajet par ligne */
-  const meteo=vyMtHtml(v)+(vyMeteoHtml(v.jours,dates)||'<div class="empty">Météo inconnue pour ce voyage.</div>')+vyMiniCarte(null)+vyTrajetsHtml(v,dates);
+  const meteo=vyMtHtml(v)+(vyMeteoHtml(v.jours,dates)||'<div class="empty">Météo inconnue pour ce voyage.</div>')+vyMiniCarte(null,true)+vyTrajetsHtml(v,dates);
   /* « Gérer » : les actions, regroupées */
   let g='';{let h='';
   if(!v.copie&&f.etat==="complet")h+='<button class="btn s vybc" data-vy="qui">👥 Qui a accès</button>';
@@ -131,17 +131,17 @@ function vyMeteoHtml(jours,dates){const T=voyMeteoTable(jours,dates);if(!T)retur
       :'<small class="cnsans">–</small>')+'</button>').join("")+'</div>'+(T.some(x=>!("haut"in x))?'<p class="cnleg cnsl">– : météo inconnue</p>':"")+
     '<p class="cnleg">'+[1,2,3,4].map(n=>'<span><i class="cnv'+(n-1)+'"></i>'+esc(voyNiveauNom(n).toLowerCase())+'</span>').join("")+'</p><p class="cnleg">jour · ciel · houle · vent d\'où il vient · <b>max en nœuds</b> · rafales</p></div>'}
 /* La carte dans la page (dessin simple, sans réseau) : tout le voyage, ou les étapes d'un jour. La toucher ouvre la grande carte. */
-function vyMiniCarte(d){const v=VYE.v,K=vyCarteModele(),R=d?K.reperes.filter(r=>r.jours.indexOf(d)>=0):K.reperes,T=d?K.traits.filter(t=>t.jour===d):K.traits;
+function vyMiniCarte(d,vent){const v=VYE.v,K=vyCarteModele(),R=d?K.reperes.filter(r=>r.jours.indexOf(d)>=0):K.reperes,B=d?K.traits.filter(t=>t.jour===d):K.traits,T=vent?voyTraitsVent(B,v.jours):B;
   if(!R.length)return"";const cadre=voyCadre(R.map(r=>[r.a,r.o]).concat(...T.map(t=>t.pts)),d?.35:.15);if(!cadre)return"";
   /* dans une journée, les numéros sont ceux des étapes du jour (1, 2, 3), pas ceux du voyage */
   /* un lieu où l'on passe deux fois dans la journée porte ses deux numéros (« 1·3 ») */
   const num=r=>{if(!d)return String(r.n);const E=v.jours[d]&&v.jours[d].etapes||[],N=[];for(let k=0;k<E.length;k++)if(r.etapes.indexOf(E[k].id)>=0)N.push(k+1);return N.length?N.join("·"):String(r.n)};
-  return'<div class="vycarte vymini" data-vy="carte" role="button" tabindex="0" aria-label="Ouvrir la grande carte">'+vySvg({cadre,h:d?170:300,points:R.map(r=>({a:r.a,o:r.o,n:num(r),i:K.reperes.indexOf(r),nom:num(r)+". "+r.nom})),traits:T,action:"carte",label:d?"Carte de la journée":"Carte du voyage"})+'</div>'}
+  return'<div class="vycarte vymini" data-vy="carte" role="button" tabindex="0" aria-label="Ouvrir la grande carte">'+vySvg({cadre,h:d?170:300,points:R.map(r=>({a:r.a,o:r.o,n:num(r),i:K.reperes.indexOf(r),nom:num(r)+". "+r.nom})),traits:T,action:"carte",label:d?"Carte de la journée":"Carte du voyage"})+'</div>'+
+    (T.some(t=>t.niv)?'<p class="hint2 vyvent">Chaque trajet a la couleur de son vent'+(T.some(t=>typeof t.cap==="number")?' ; la flèche part du côté d\'où il vient':"")+'.</p>':"")}
 function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
   /* la photo de tête en grand (la vignette d'une photo en hauteur, étirée, est floue) : demandée à chaque ouverture, la vignette reste sans réseau */
   {const t=vyPhotoJour(d);if(t)vyGrandeDe(t.id,VYE.tourV)}const f=v.fiche,dates=voyDates(f.debut,f.fin),j=v.jours[d],P=voyPhotosDuJour(v.photos,d),J=voyJournee(j,P,v.lieux),p=vyPhotoJour(d),mi=voyMillesJour(j);
-  let h='<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
-    vyOnglets("jours")+
+  let h=vyOnglets("jours")+'<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
     '<figure class="cnhero vyhero">'+(p?'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo du jour">'+vyImg(p)+'</button>':'<div class="vysans"></div>')+'<div><h2>'+esc(voyJourNom(d))+'</h2><span>'+esc(j&&j.titre||"")+'</span></div></figure>';
   /* ce qui manque est dit, sans trou ni erreur */
   {const m=j&&j.meteo,nv=voyNiveauJour(m),mil=j&&j.moyen==="voilier"?(mi.connu?String(mi.mn).replace(".",",")+" milles":"milles inconnus"):"";

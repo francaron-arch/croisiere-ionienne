@@ -13,7 +13,7 @@ function renderUrg(){const P=$("urgP");if(!P)return;const mine=VIS?[]:DATA.docs.
 /* ---------- ma position pour la radio (#146) ----------
    Lue à la demande, gardée en mémoire seulement (le panneau se redessine) : ni stockée ni envoyée. */
 let RADIO=null; /* {wait} | {err} | {la,lo,acc,t} */
-function radioBlock(){const r=RADIO||{};let h='<div class="radio" id="radioP"><button class="btn" data-radio'+(r.wait?" disabled":"")+'>📍 '+(r.wait?"Recherche de ta position…":"Ma position pour la radio")+'</button>';
+function radioBlock(){const r=RADIO||{};let h='<div class="radio" id="radioP"><button class="btn main" data-radio'+(r.wait?" disabled":"")+'>📍 '+(r.wait?"Recherche de ta position…":"Ma position pour la radio")+'</button>';
   if(r.err)h+='<p class="shw">'+esc(r.err)+(r.la!=null?" (ci-dessous, la position précédente)":"")+'</p>';
   if(r.la!=null){const d=new Date(r.t);h+='<p class="radiop"><b>'+esc(radioPos(r.la,r.lo))+'</b><br>relevée '+(d.toDateString()===new Date().toDateString()?"":d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+" ")+'à '+d.getHours()+' h '+String(d.getMinutes()).padStart(2,"0")+', précision ± '+Math.round(r.acc||0)+' m</p>'}
   return h+'</div>'}

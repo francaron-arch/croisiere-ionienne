@@ -175,6 +175,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U2400 | À la manœuvre : sens des moteurs, arrivée, voisin touché, quai trop vite (#240) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
+| U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
+| U2240 | Genre d'avant une escale : retenu, gardé, vidé, filtré ; même liste que les boutons (#224) | unit |
+| U3600 | Lien des proches : lecture du lien, lien de recette refusé, lien en service, masquage | unit |
 | U5110 | Anciens voyages : points douteux signalés ; un geste sur les points cochés ne touche pas les autres (#511) | unit |
 | U5111 | Anciens voyages : seules les alertes des points vraiment changés sont levées (#511) | unit |
 | U5120 | Album : lien Google Photos seul accepté, chiffré avec une clé par voyage (#512) | unit |
@@ -409,6 +412,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
 | E2400 | À la manœuvre : on pilote les deux moteurs, on touche, on recommence, on réussit ; petit écran (#240) | auto |
+| E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
+| E3600 | Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré ; sans réseau la copie reste | auto |
+| E3601 | Skipper : lien des proches créé, liste, retirer, remettre, fermer, couper | auto |
+| E5410 | Croix d'une fiche à droite ; « Zoom » et « Dézoom » retirés au doigt sur téléphone (#541) | auto |
+| E5430 | Point vert de connexion caché ; action principale en orange (#543) | auto |
+| E5440 | « Retour » et carte : zoom gardé, lien retouché, « Avancer », recherche autour d'un point, Échap, météo demandée une fois (#213) | auto |
 | E3320 | Liste : le skipper range les idées d’un jour avec les flèches, l’ordre reste, rien pour un équipier (#332) | auto |
 | E4950 | Grand écran (ordinateur, tablette) : accueil et barre centrés ; le téléphone ne change pas (#495) | auto |
 | E5100 | La même barre en bas partout : écran ouvert surligné, boutons en double partis, « Plus » par-dessus, saisie commencée protégée, libellés entiers à 320 (#510) | auto |
@@ -740,12 +749,19 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4018 | Retirée, ou accès retiré, pendant que le voyage finit de s'ouvrir : la photo n'apparaît pas, le voyage ne s'affiche pas ; voyage remplacé entre-temps : relu au retour (#401) | auto (voyages-e2e.js) |
 | E4019 | Retour sur l'appli : la liste reste à l'écran pendant la relecture et si le réseau rate ; une relecture ratée d'un voyage ouvert n'empêche pas une photo retirée de partir au retour suivant (#401) | auto (voyages-e2e.js) |
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
+| E4040 | Partager : un redessin pendant la frappe garde texte et curseur (adresse, prénom) | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
 | E3521 | Partager : les personnes déjà désignées ailleurs se cochent, rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2) | auto (voyages-e2e.js) |
 | U3521 | Déjà dans tes équipages : une personne par adresse, sans celles qui ont déjà accès, ni soi, ni les demandes en attente (3.5.2) | unit |
 | E3522 | Croisière à venir : dans « Qui a accès », cocher d'anciens équipiers prépare un mail avec le lien en copie cachée ; ceux déjà entrés ne sont pas proposés ; rien n'est écrit (3.5.2) | auto (voyages-e2e.js) |
+| E3541 | Sans lien : le skipper désigne une adresse, la voit « Attendu », la prévient puis la retire | auto (voyages-e2e.js) |
+| E3542 | Sans lien : la personne désignée voit « Tu es attendu à bord » et embarque | auto (voyages-e2e.js) |
+| E3631 | Donner un accès depuis la page des voyages : prénom et statut avant de cocher, croisière à venir en « Équipier » | auto (voyages-e2e.js) |
+| E3632 | Personne retirée redésignée depuis « Donner un accès » : confirmation demandée | auto (voyages-e2e.js) |
 | U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
+| U3541 | Entrer sans lien : désignations filtrées par côté (recette ou vraie appli), fiche mal formée écartée | unit |
+| U3542 | Désignations du skipper : cette croisière seulement, sans les entrés ni les retirés | unit |
 | E4830 | Statuts et « Qui a accès » : Invité proposé, aucune adresse montrée, invité sans ajout, passage en Équipier (#483) | auto (voyages-e2e.js) |
 | E5120 | Album Google Photos chiffré, ouvert par la personne désignée, hors ligne, ôté (#512) | auto (voyages-e2e.js) |
 | E4550 | Gabarit des voyages passés : retour nommé, Urgences, onglets Jours, Carte, Météo, Gérer (#455) | auto (voyages-e2e.js) |
@@ -922,6 +938,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U3932 | Fichier des groupes : ordre, titre, une à trois lignes, aucun groupe vide (#393) | unit |
 | U4490 | Famille d'une idée : le type d'escale passe avant le genre (#449) | unit |
 | U2384 | Exemple de recette : cinq semaines closes, gestes connus (#238) | unit |
+| U2130 | Nuit passée : finie à 8 h le lendemain, heure du voyage (#213) | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -1167,4 +1184,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |
 | 29/12/2026 | v3.5.2 | Premier affichage et « Urgences » (#548), connexion unique (#554), intro grand écran (#545) : U5482, U5541, U5542, E5482, E5451 ; F16 et flux Google de emu-e2e adaptés ; suite complète. |
 | 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |
+| 29/12/2026 | v3.5.4 | Accès sans lien, « Donner un accès », « Changer » (#551, #563, #564) : U3541, U3542, E3541, E3542, E3631, E3632, B551 ; E4830 adapté au bouton « Changer » |
+| 29/12/2026 | v3.6.0 | Relectures finales : E4024 à E4026, E5440, E5455, E5456 au vert ; lien des proches (B36, U3600, E3600, E3601), audit design (E5410, E5430), « retour » et carte (E5440, U2130), jeu et météo : essais touchés au vert ici, unitaires 304/304 ; toute la suite par GitHub avant la recette |
+| 29/12/2026 | outils (sans version) | Mises en recette : `recette.py` reprend sa propre recette sans attendre (4 essais neufs dans `agentique-test.py`) ; F8 retouche « Voir » tant que le voyage en base n'est pas relu (#566, 10 réussites sur 10) ; F25 dit ce qu'il voit s'il échoue. |
 | 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |

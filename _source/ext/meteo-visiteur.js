@@ -36,7 +36,10 @@ const metPos=o=>o.la.toFixed(3)+","+o.lo.toFixed(3);
 function metStored(o){try{const c=JSON.parse(LS.get("ion27:met:"+o.id));return c&&c.p===metPos(o)&&c.t>0&&metOk(c.a)?c:null}catch(_){return null}}
 /* Fraîche de moins de 30 min (2 min s'il y manque la mer) : telle quelle. Sinon on redemande (8 s au plus) ; sans réponse,
    la copie gardée, avec sa vraie date. maxAge sert au préchargement. */
-async function getMet(o,maxAge){const c=metStored(o);if(metFresh(c,Date.now(),maxAge||30*60e3))return c;
+/* une demande en route pour ce lieu sert aussi à ceux qui la redemandent (#213) */
+const METV=new Map();
+function getMet(o,maxAge){const k=o.id+"|"+metPos(o);if(!METV.has(k))METV.set(k,metAsk(o,maxAge).finally(()=>METV.delete(k)));return METV.get(k)}
+async function metAsk(o,maxAge){const c=metStored(o);if(metFresh(c,Date.now(),maxAge||30*60e3))return c;
   const q="latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone="+encodeURIComponent(VOYAGE.fuseau)+"&forecast_days=7";
   const ask=u=>{const a=new AbortController();setTimeout(()=>a.abort(),8000);return fetch(u,{signal:a.signal}).then(r=>r.ok?r.json():Promise.reject(new Error("météo "+r.status)))};
   try{const [a,m]=await Promise.all([
@@ -191,6 +194,8 @@ function visIdee(i){const p=photoVisiteur(i,EXEMPLES);
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
   const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(visIdee));PUBV=d;schedRefresh();if(S.vb)draw()};
   if(!APERCU)try{const c=LS.get("ion27:pub:"+VK);if(c){apply(JSON.parse(c));if(new URLSearchParams(location.search).has("local"))majRecu() /* démo : la copie fait foi */}}catch(_){}
+  /* lien des proches (3.6) : la suite est dans v3/proches.js, lu après ce passage */
+  if(vueLien(VK,true)){setTimeout(()=>{if(typeof procheVisite==="function")procheVisite(apply)},0);return}
   const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey||new URLSearchParams(location.search).has("local"))return; /* démo : aucun appel à la base (#130) */
   for(let n=0,w=2000,m=null;;n++,w=Math.min(60000,w*2)){
   try{await freshFb();m=m||await import("./fb.js"+(n?"?r="+n:""));const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
@@ -201,7 +206,7 @@ async function initVisitor(){document.documentElement.classList.add("isVis");SYN
     if(APERCU)apEtat(d.at>=+SS.get("ion27:apat")?"Aperçu":"Aperçu pas à jour");return}
   catch(e){console.warn("visiteur",e);if(APERCU)apEtat("Aperçu pas à jour");if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}
 function apEtat(t){const b=$("apB");if(b)b.firstElementChild.textContent=t}
-function visBadge(){const k=$("newsS");if(!k)return;const n=APERCU?"":LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 Aperçu en lecture seule</span> '}
+function visBadge(){const k=$("newsS");if(!k)return;const n=APERCU?"":LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 '+(vueLien(VK,true)&&!APERCU?"":"Aperçu en ")+(vueLien(VK,true)&&!APERCU?"L":"l")+'ecture seule</span> '}
 function openVisWho(){$("whoD").innerHTML='<h2>Bienvenue !</h2><p>Tu regardes l\'appli de notre croisière en lecture seule. Comment tu t\'appelles ?</p><form class="addf" id="visF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="visX" style="margin-top:6px">Passer</button>';
   $("whoM").classList.add("on");setTimeout(()=>{const i=$("whoD").querySelector("input");if(i)i.focus()},100)}
 if(VIS){document.documentElement.classList.add("isVis");visBadge();
@@ -210,7 +215,7 @@ if(VIS){document.documentElement.classList.add("isVis");visBadge();
   const ask=()=>reading()?setTimeout(ask,1500):openVisWho();
   if(APERCU){document.documentElement.classList.add("isAp");
     const b=document.createElement("button");b.id="apB";b.type="button";b.innerHTML="<span>Aperçu</span> · <b>Revenir</b>";b.onclick=apRevenir;document.body.appendChild(b)}
-  else if(!LS.get("ion27:visname")&&!LS.get("ion27:visskip"))setTimeout(ask,1500)}
+  else if(!vueLien(VK,true)&&!LS.get("ion27:visname")&&!LS.get("ion27:visskip"))setTimeout(ask,1500)}
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
@@ -233,6 +238,8 @@ function newsBlock(sk){const L=newsList().slice(0,5);let h='';
   return h}
 function visBlock(){if(!ISSK||window.DEMO)return""; /* la démo (#345) n'a pas de lien à partager */
   const c=pubConf(),on=c&&c.vk&&!c.off;
+  /* avec le lien des proches (3.6), l'ancien lien sans compte ne se crée plus : on le partage encore, ou on le coupe */
+  if(typeof prochesEnService==="function"&&prochesEnService())return on?'<h3>Ancien lien visiteur (sans compte)</h3><p class="hint2">Il marche encore : qui l\'a voit le voyage sans se connecter. Coupe-le quand tes proches ont le nouveau.</p><div class="pa"><button class="btn s skm" data-a2="vis">Partager l\'ancien lien</button><button class="btn d sm skm" data-a2="visOff">Couper le lien</button></div>':"";
   return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms ; vos photos y sont remplacées par des photos d\'exemple, les titres et les notes partent tels quels), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. Ce qu\'ils voient se met à jour tout seul quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button><button class="btn s skm" data-a2="ap"'+(APBUSY||navigator.onLine===false?" disabled":"")+'>'+apTexte()+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
 
 /* ---------- résas & infos pratiques ---------- */
@@ -257,7 +264,7 @@ function tDocs(){const ms=members(),L=triResas(DATA.docs);
     '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(sansDouble(d.url))+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
     (can?'<div class="pa"><button class="btn s sm" data-a2="docE" data-id="'+d.id+'">Modifier</button><button class="btn d sm" data-a2="docD" data-id="'+d.id+'">Suppr.</button></div>':'')+'</li>'}).join("")+'</ul>'}
   else liste='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
-  return h+(DOCE?form+liste:'<button class="btn" data-a2="docN">＋ Ajouter une info</button>'+liste)}
+  return h+(DOCE?form+liste:'<button class="btn main" data-a2="docN">＋ Ajouter une info</button>'+liste)}
 
 /* actions supplémentaires de l'espace équipage */
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;

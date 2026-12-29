@@ -8,7 +8,7 @@ Regroupement (demandé par François le 25/12) : les tickets finis pendant qu'un
 sous une seule version. Le dernier arrivé contient les autres : c'est lui qui lance ; les autres scripts attendent leur publication.
 À lancer en arrière-plan : elle attend son tour, puis les tests, jusqu'à 45 minutes chacun.
 La production n'est pas concernée : elle reste sur « OK prod » de François."""
-import argparse, datetime, json, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, datetime, fcntl, json, os, re, shutil, subprocess, sys, tempfile, time
 sys.dont_write_bytecode = True  # un __pycache__ rendrait le dépôt « non enregistré »
 import flux  # noqa: E402  déplace les tickets une fois la recette publiée
 
@@ -56,15 +56,16 @@ def vieux(date, minutes, maintenant):
     return bool(date) and maintenant - datetime.datetime.fromisoformat(date.replace('Z', '+00:00')) > datetime.timedelta(minutes=minutes)
 
 
-def prochain_pas(moi, tete, contient_moi, publie, prise, libre_depuis, rouge=False, repare=False):
+def prochain_pas(moi, tete, contient_moi, publie, prise, libre_depuis, rouge=False, repare=False, a_moi=False):
     """Ce que fait ce script pendant qu'il attend son tour. « contient_moi » : la tête du groupe contient mon commit.
     Le dernier arrivé lance pour tous. S'il a disparu, un autre prend le relais : un groupe prêt ne reste pas à quai.
-    Tests au rouge : seul le fil qui répare relance, les autres repartiraient avec le même défaut."""
+    Tests au rouge : seul le fil qui répare relance, les autres repartiraient avec le même défaut.
+    « a_moi » : la recette en test est celle que ce clone a lancée ; aucun autre fil à attendre, on reprend tout de suite."""
     if publie: return 'publiee'
     if not contient_moi: return 'retire'
     if prise: return 'attendre'
     if rouge and not repare: return 'bloque' if libre_depuis >= PATIENCE * (1 if tete == moi else 2) else 'attendre'  # réparateur disparu : la tête du groupe d'abord, pas tous ensemble
-    return 'partir' if tete == moi or libre_depuis >= RELAIS else 'attendre'
+    return 'partir' if a_moi or tete == moi or libre_depuis >= RELAIS else 'attendre'
 
 
 def version_prise(v, publiee, tete, tests_tete):
@@ -210,6 +211,36 @@ def controle_version(sha, dest, runs):
         stop(f'la version {v} est déjà prise ou dépassée par une recette partie avant : prendre la suivante, reconstruire, puis relancer.')
 
 
+def marque(cwd=R):
+    """Fichier de cette copie de travail (jamais envoyé) qui retient le dernier commit qu'elle a elle-même mis sur « recette »."""
+    return os.path.join(cwd, lire('git', 'rev-parse', '--git-dir', cwd=cwd), 'recette-lancee')
+
+
+def seul(cwd=R):
+    """Verrou rendu tout seul à la fin du script, même coupé : depuis qu'une relance n'attend plus, un second script lancé ici
+    pendant que le premier tourne publierait en même temps que lui."""
+    h = open(os.path.join(os.path.dirname(marque(cwd)), 'recette-verrou'), 'w')
+    try:
+        fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        h.close()
+        stop('un autre recette.py tourne déjà depuis cette copie : le laisser finir (ou l\'arrêter), puis relancer.')
+    return h
+
+
+def lancee(cwd=R):
+    try:
+        with open(marque(cwd), encoding='utf-8') as h:
+            return h.read().strip()
+    except OSError:
+        return ''
+
+
+def noter_lancee(sha, cwd=R):
+    with open(marque(cwd), 'w', encoding='utf-8') as h:
+        h.write(sha + '\n')
+
+
 def attendre_son_tour(sha, dest, repare=False):
     """Commit à lancer (le mien, ou la tête du groupe si son fil a disparu) ; None si le groupe est publié sans moi."""
     libre, dit, muets = None, '', 0
@@ -220,10 +251,16 @@ def attendre_son_tour(sha, dest, repare=False):
         runs = controles_ci(en_test)
         muets = 0 if runs is None or en_test == publiee or any(x.get('name', '').startswith((JOB, 'controles', 'ecrans')) for x in runs) else muets + 1
         # vingt minutes sans que GitHub crée les tests : ils ne viendront pas
-        prise = runs is None or muets < 40 and occupee(en_test, publiee, runs, datetime.datetime.now(datetime.timezone.utc))
+        # relance après un échec ou une coupure : c'est moi que j'attendrais. Un commit neuf, lui, laisse finir des tests en cours :
+        # mon premier script tourne peut-être encore
+        a_moi = lancee() == en_test and (sha == en_test or etat_ci(runs or []) != 'attente')
+        prise = runs is None or not a_moi and muets < 40 and occupee(en_test, publiee, runs, datetime.datetime.now(datetime.timezone.utc))
         libre = None if prise else libre or time.time()
         pas = prochain_pas(sha, tete, bool(tete) and contient(tete, sha) or contient(en_test, sha),
-                           bool(publiee) and contient(publiee, sha), prise, (time.time() - (libre or time.time())) / 60, en_test != publiee and etat_ci(runs or []) == 'rouge', repare)
+                           bool(publiee) and contient(publiee, sha), prise, (time.time() - (libre or time.time())) / 60, en_test != publiee and etat_ci(runs or []) == 'rouge', repare, a_moi)
+        if a_moi and sha == en_test != publiee and not repare and etat_ci(runs or []) == 'rouge':
+            stop('les tests de ta recette sont au rouge sur ce commit : corriger (ou retirer le ticket fautif, « git revert », ligne '
+                 '« Retrait #N »), « git merge origin/attente » si d\'autres attendent, puis relancer avec --repare.')
         if pas == 'publiee':
             return None
         if pas == 'retire':
@@ -231,6 +268,8 @@ def attendre_son_tour(sha, dest, repare=False):
         if pas == 'bloque':
             stop(f'tests au rouge depuis {PATIENCE} minutes et personne ne répare. Ce fil prend la suite : corriger (ou retirer le ticket fautif), puis relancer avec --repare.')
         if pas == 'partir':
+            if a_moi and sha == en_test:  # ma recette, déjà envoyée : la finir avant le groupe qui s'est formé depuis
+                return en_test
             if tete and not contient(tete, en_test):
                 stop("une autre recette est partie sans ce groupe : « git merge origin/recette », prendre la version suivante, puis relancer.")
             controle_version(tete or en_test, dest, runs)
@@ -281,6 +320,7 @@ def main():
         stop(f'dépôt de recette introuvable : {dest}')
     propre(R, "le dépôt de l'appli")
     propre(dest, 'le dépôt de recette')
+    verrou = seul()  # noqa: F841  tenu jusqu'à la sortie
     sha = lire('git', 'rev-parse', 'HEAD')
     if lire('git', 'rev-parse', '--is-shallow-repository') == 'true':  # copie partielle (conteneur neuf) : la dernière mise en production n'y serait pas
         run('git', 'fetch', '-q', '--unshallow', 'origin')
@@ -288,6 +328,10 @@ def main():
     if subprocess.run(['git', 'merge-base', '--is-ancestor', 'origin/recette', sha], cwd=R).returncode:
         stop("la recette en cours contient des changements absents d'ici : « git merge origin/recette » d'abord.")
     deja = groupe()
+    # ma propre recette interrompue (tests en cours ou publication ratée) : la finir, même si d'autres attendent déjà derrière
+    reprise = lancee() == sha == lire('git', 'rev-parse', 'origin/recette') != derniere_publiee(dest)
+    if reprise:
+        deja = None
     if deja and not contient(sha, deja):
         stop("d'autres tickets finis attendent la prochaine recette. Les rejoindre : « git merge origin/attente », garder une seule version "
              '(la plus haute) et une seule entrée au journal, reconstruire, rejouer les tests touchés, relancer. Un conflit dans le '
@@ -328,7 +372,7 @@ def main():
     if vieux_fichiers:
         stop(f"{', '.join(vieux_fichiers)} ne correspond pas aux sources (fusion sans reconstruction ?) : lancer build_repo.py (--fb pour fb.js), enregistrer, relancer.")
     controle_version(sha, dest, controles_ci(lire('git', 'rev-parse', 'origin/recette')))
-    if not envoyer(sha, GROUPE):
+    if not reprise and not envoyer(sha, GROUPE):
         entre = groupe()  # relit la branche : quelqu'un est entré, ou l'envoi lui-même a échoué
         if not entre or contient(sha, entre):
             stop("envoi refusé par GitHub (message ci-dessus) : relancer.")
@@ -347,6 +391,7 @@ def main():
             return
         deja_la = lire('git', 'rev-parse', 'origin/recette') == sha  # fil disparu pendant les tests : rien à renvoyer, on publie
         if envoyer(sha, 'recette', neuf=not deja_la):
+            noter_lancee(sha)
             break
         print('Un autre fil est parti au même moment : retour à l\'attente.', flush=True)
     else:

@@ -9,6 +9,16 @@ Dans la vraie appli : 3.3.10
 - Les cinq dernières prévisions restent sur le téléphone, pour voir ce qui a changé.
 - Un voyage en cours rangé avec les voyages passés a la même chose dans son onglet Météo, une fois gardé sur le téléphone.
 
+## 3.6.0 · 29/12
+- Un « lien des proches » pour suivre la croisière sans rien pouvoir changer, avec un compte Google ; le skipper voit qui est entré, peut retirer quelqu'un ou fermer le lien.
+- Nouveau jeu « Arriver au quai », météo en couleurs, et le genre d'une idée se choisit mieux.
+- Carte et « retour » sans surprise, et un bouton orange pour l'action principale de chaque écran.
+
+## 3.5.6 · 29/12
+- Croisière à venir sans lien : le skipper désigne une adresse Google, la personne se connecte et touche « Embarquer ».
+- « Donner un accès » est en haut de la page des voyages : un prénom, un statut, puis on coche les voyages, à venir et passés.
+- Invité ou équipier se change avec le bouton « Changer », sans retirer la personne.
+
 ## 3.5.5 · 29/12
 - Plus d'onglets ni de rangées de boutons dans le voyage : on choisit une rubrique dans le sommaire, puis une page dans sa liste, et le retour dit où il mène.
 - Nouvelles rubriques « Trajet et résas », « À bord » (météo, mouillages, eau, carnet) et « Mon sac » ; les votes sont sur la page « Idées ».

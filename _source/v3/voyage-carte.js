@@ -15,7 +15,11 @@ function vyProj(cadre,W,H){const[s,w,n,e]=cadre,k=Math.cos((s+n)/2*Math.PI/180),
 function vySvg(o){const W=360,H=o.h||300,P=vyProj(o.cadre,W,H),f=p=>P(p[0],p[1]).map(x=>x.toFixed(1)).join(",");
   let h='<svg class="vymap" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="'+esc(o.label)+'"><rect width="'+W+'" height="'+H+'" class="vymer"/>';
   for(const r of EUROPE)h+='<polygon class="vyterre" points="'+r.map(f).join(" ")+'"/>';
-  for(const t of o.traits)h+='<polyline class="vyt vyt-'+t.sorte+'" points="'+t.pts.map(f).join(" ")+'"/>';
+  for(const t of o.traits)h+='<polyline class="vyt vyt-'+t.sorte+(t.vent?t.niv?" vytv"+(t.niv-1):" vytn":"")+'" points="'+t.pts.map(f).join(" ")+'"/>';
+  /* les flèches du vent, à mi-chemin du trait : elles pointent où va le vent, la queue du côté d'où il vient */
+  for(const t of o.traits){if(typeof t.cap!=="number")continue;const Q=t.pts.map(p=>P(p[0],p[1])),L=Q.slice(1).map((q,i)=>Math.hypot(q[0]-Q[i][0],q[1]-Q[i][1]));
+    let r=L.reduce((a,b)=>a+b,0)/2,i=0;while(i<L.length-1&&r>L[i])r-=L[i++];const k=L[i]?r/L[i]:0,x=Q[i][0]+(Q[i+1][0]-Q[i][0])*k,y=Q[i][1]+(Q[i+1][1]-Q[i][1])*k;
+    h+='<path class="vyfl vytv'+(t.niv-1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+t.cap+')" d="M-2.5-10H2.5V1H8L0 11-8 1H-2.5Z"/>'}
   for(const p of o.points){const[x,y]=P(p.a,p.o);
     h+='<g class="vypt'+(p.on?" on":"")+'" data-vy="'+o.action+'" data-id="'+p.i+'" role="button" tabindex="0" aria-label="'+esc(p.nom)+'"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="20" class="vyzone"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(p.n?10:7)+'"/>'+
       (p.n?'<text x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle">'+esc(p.n)+'</text>':"")+'</g>'}
