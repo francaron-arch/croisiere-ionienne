@@ -274,6 +274,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5721 | importer un voyage à venir : escales, nuits, visite, base, horaires, longues notes entières (#572) | unit |
 | U5722 | importer un voyage à venir : refus dits, et ce qui compte comme « à venir » (#572) | unit |
 | U5723 | position hors du cadre des côtes connues (#572) | unit |
+| U5724 | import à venir : le lieu quitté ne compte pas pour la nuit, brouillon masqué dans les envois, détour absurde non calculé (#572) | unit |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
@@ -1192,4 +1193,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.6.0 | Relectures finales : E4024 à E4026, E5440, E5455, E5456 au vert ; lien des proches (B36, U3600, E3600, E3601), audit design (E5410, E5430), « retour » et carte (E5440, U2130), jeu et météo : essais touchés au vert ici, unitaires 304/304 ; toute la suite par GitHub avant la recette |
 | 29/12/2026 | outils (sans version) | Mises en recette : `recette.py` reprend sa propre recette sans attendre (4 essais neufs dans `agentique-test.py`) ; F8 retouche « Voir » tant que le voyage en base n'est pas relu (#566, 10 réussites sur 10) ; F25 dit ce qu'il voit s'il échoue. |
 | 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |
-| 29/12/2026 | v3.8.0 | Importer un voyage à venir (#572) : U5721 à U5723, E4432. |
+| 29/12/2026 | v3.8.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |

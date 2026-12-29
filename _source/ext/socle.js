@@ -55,6 +55,7 @@ function resegment(d,start,tag){
       if(CO&&(horsGrille(SEA,A)||horsGrille(SEA,B))){d.loin=1;prev=s;return}
       const key=[A.la,A.lo,B.la,B.lo].join(),memo=applyProg.memo||(applyProg.memo={});
       if(!memo[key])memo[key]=seaRoute(applyProg.grid||(applyProg.grid=seaGrid(LAND)),[A.la,A.lo],[B.la,B.lo]);
+      if(CO&&grandDetour(memo[key])){d.loin=1;prev=s;return}
       k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
     segs.push(k);prev=s});
   d.segs=segs;

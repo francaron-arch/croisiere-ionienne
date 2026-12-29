@@ -3357,7 +3357,7 @@ test('U5721 fichier à venir : escales, nuits, visite, base, horaires, rien de p
   const c = plain(r.c), type = Object.fromEntries(c.stops.map(s => [s.id, s.type]));
   assert.deepEqual(type, { port: 'base', anse: 'nuit', crique: 'bain' }); assert.deepEqual(c.pois.map(p => [p.id, p.type, p.near]), [['tour', 'visite', 'anse']]);
   assert.equal(c.voyage.roles.base, 'port'); assert.equal(r.f.depart, '2031-05-30T14:00'); assert.equal(r.f.retour, '2031-06-02T18:00'); assert.equal(r.f.fuseau, 'Europe/Paris');
-  assert.deepEqual(c.jours.map(j => j.stops), [['port', 'anse'], ['crique', 'port'], [], ['port']]); assert.deepEqual(c.jours.map(j => j.night), ['anse', 'port', 'port', 'port'], 'la nuit que l’appli recalculera'); assert.equal(c.jours[1].t, 'Vers la tour');
+  assert.deepEqual(c.jours.map(j => j.stops), [['port', 'anse'], ['crique', 'port'], [], ['port']]); assert.deepEqual(c.jours.map(j => j.night), ['anse', 'port', 'port', null], 'la nuit que l’appli recalculera ; dernier matin sans nuit'); assert.deepEqual(c.jours[1].seq, ['crique', 'tour', 'port'], 'la visite garde sa place'); assert.equal(c.jours[1].t, 'Vers la tour');
   assert.ok(c.jours[0].horaires.every(h => h.x.length <= 300)); assert.equal(c.jours[0].horaires.map(h => h.x).join('').split('x').length - 1, 600); assert.ok(!JSON.stringify(c).includes('[['));
   assert.equal(r.infos.inutiles, 1); assert.equal(r.infos.visites, 1);
   assert.ok(VAV.cvNeuf(r.c, VAV.cvCtxLibre({ voy: 'vinvente', c: r.c }), 1, 'revisiona1').doc);
@@ -3374,4 +3374,10 @@ test('U5722 fichier à venir : refus dits, et ce qui est « à venir » (#572)',
 test('U5723 loin des côtes connues : la position est dite hors du cadre (#572)', () => {
   const G = { la0: 41, lo0: 7, dla: .01, dlo: .01, h: 200, w: 300 };
   assert.equal(C.horsGrille(G, { la: 42, lo: 8 }), false); for (const o of [{ la: 43.1, lo: 8 }, { la: 40.9, lo: 8 }, { la: 42, lo: 10.1 }, { la: 42, lo: 6.9 }]) assert.equal(C.horsGrille(G, o), true);
+});
+test('U5724 le lieu quitté ne compte pas pour la nuit ; le brouillon d’un import est masqué (#572)', () => {
+  const v = vaFichier({ jours: { '2031-05-31': { etapes: [{ id: 'f', lieu: 'anse', type: 'depart' }, { id: 'g', lieu: 'port', type: 'nuit' }] } } }), c = plain(VAV.vavPrepare(v, { voy: 'vinvente' }).c);
+  assert.deepEqual(c.jours[1].stops, ['port']); assert.equal(c.jours[1].night, 'port');
+  for (const f of ['tot/choix.js', 'tot/secours.js']) assert.ok(fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8').includes('ion27:voyimp'), f);
+  const G = [[42.68, 9.3], [41.3, 9.2], [42.63, 8.94]]; assert.equal(C.grandDetour(G), true); assert.equal(C.grandDetour([[42.68, 9.3], [42.75, 9.1], [42.63, 8.94]]), false);
 });

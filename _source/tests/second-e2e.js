@@ -266,7 +266,7 @@ T('E4432', 'Importer un voyage à venir : aperçu, création coupée puis repris
   await p.evaluateOnNewDocument(() => { window.VY_MOI = { uid: 'u-skipper', google: true, mel: 'skipper@example.com', chef: true }; });
   await ouvre(p, '#k=demo&s=codeskipper123', {}, 3500); await mesVoyages(p); await clic(p, '[data-vy="importer"]', 700);
   await (await p.$('#vyFichier')).uploadFile(fichier); await sleep(1500);
-  const a = await txt(p, '#vyB'); ok(/Voyage à venir/.test(a) && /14:00, Port Inventé/.test(a) && /notes du fichier seront lues/.test(a), 'aperçu : ' + a); await p.screenshot({ path: SHOTS + '/E4432-apercu.png', fullPage: true });
+  const a = await txt(p, '#vyB'); ok(/Voyage à venir/.test(a) && /14:00, Port Inventé/.test(a) && /seront lus par ton équipage/.test(a), 'aperçu : ' + a); await p.screenshot({ path: SHOTS + '/E4432-apercu.png', fullPage: true });
   await p.evaluate(() => localStorage.setItem('ion27:deny', 'coupe')); await clic(p, '[data-vy="ne-imp"]', 1500);
   ok(await note(p, 'ion27:voyimp') && /Reprendre/.test(await txt(p, '#vyB')), 'brouillon : ' + await txt(p, '#vyB')); ok(!await note(p, 'ion27:voyneuf'), 'ancienne note utilisée');
   await p.evaluate(() => localStorage.removeItem('ion27:deny')); await clic(p, '[data-vy="ne-envoi"]', 1500);

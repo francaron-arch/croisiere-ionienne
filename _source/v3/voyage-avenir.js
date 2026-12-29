@@ -45,21 +45,25 @@ function vavPrepare(v,o){
   const proche=k=>{const a=v.lieux[k],d=e=>Math.pow(v.lieux[e].a-a.a,2)+Math.pow((v.lieux[e].o-a.o)*Math.cos(a.a*Math.PI/180),2);return escales.reduce((m,e)=>d(e)<d(m)?e:m,escales[0])};
   c.pois=visites.map(k=>fiche(k,{type:"visite",near:proche(k)}));
   const notes=[];let trop="",veille=base;
-  c.jours=c.jours.map((dj,i)=>{const j=v.jours[dates[i]]||{},stops=[],H=[];
+  c.jours=c.jours.map((dj,i)=>{const j=v.jours[dates[i]]||{},stops=[],seq=[],H=[];
     for(const t of vavLignes(j.note,300))H.push({h:"",x:t});
     for(const e of j.etapes||[]){
-      if(e.lieu&&estEscale(e.lieu)&&stops[stops.length-1]!==e.lieu)stops.push(e.lieu);
+      if(e.lieu&&seq[seq.length-1]!==e.lieu){seq.push(e.lieu);if(estEscale(e.lieu)&&stops[stops.length-1]!==e.lieu)stops.push(e.lieu)}
       const quoi=[e.nom||(e.lieu?nom(e.lieu):""),e.note].filter(Boolean).join(" · ");
       vavLignes(quoi,300).forEach((x,q)=>{if(e.h||e.note||!e.lieu||q)H.push({h:q?"":e.h||"",x})})}
     if(j.note)notes.push(vavTexte(j.note,600));(j.etapes||[]).forEach(e=>{if(e.note)notes.push(vavTexte(e.note,600))});
     if(stops.length>12)trop="Plus de 12 escales le "+dates[i]+" : l'appli n'en prend pas autant.";
+    if(seq.length>20)trop="Plus de 20 lieux le "+dates[i]+" : l'appli n'en prend pas autant.";
+    /* le lieu d'où l'on part (la nuit d'avant) n'est pas une escale du jour : sinon on croirait y dormir encore */
+    if(i)while(stops.length>1&&stops[0]===veille){if(seq[0]===stops[0])seq.shift();stops.shift()}
     if(H.length>40)trop="Trop d'étapes et de notes le "+dates[i]+".";
     const fin=stops.length?stops:!i||i===n-1?[base]:[],nuits=fin.filter(k=>["nuit","base"].includes(type(k))),bout=fin[fin.length-1];
     /* la même règle que resegment (socle.js) : sinon le lendemain dirait « horaires à revoir » */
     veille=nuits.length?nuits[nuits.length-1]:bout||veille;if(veille===base&&bout&&bout!==base)veille=bout;
     return Object.assign({},dj,{t:vavTexte(j.titre,120)||(!i?"Départ":i===n-1?"Retour":"Journée à écrire"),stops:fin,
-      night:veille,
-      horaires:H.length?H:dj.horaires})});
+      /* le dernier jour n'a pas de nuit : « Dernier matin » */
+      night:i===n-1?null:veille,
+      horaires:H.length?H:dj.horaires},seq.some(k=>!estEscale(k))?{seq}:{})});
   if(trop)return non(trop);
   const r=cvNeuf(c,cvCtxLibre({voy:o.voy,c}),1,"apercu1");
   if(!r.doc)return non("Ce fichier ne peut pas devenir un voyage à venir ("+(r.dit||r.erreur||"contenu refusé")+").");
@@ -81,7 +85,7 @@ function vavHtml(I){const v=I.p.v,fus=I.fuseau||vavFuseauDe(v),r=vavPrepare(v,{v
     '<h3>Ce qui entre</h3><ul class="vybil">'+pl(i.jours,"jour")+pl(i.ports,"port")+pl(i.nuits,"mouillage de nuit","mouillages de nuit")+pl(i.bains,"baignade")+pl(i.visites,"visite")+"</ul>"+
     '<p class="hint2">Les routes en mer sont recalculées entre les escales. Le dernier jour n\'en trace pas. Loin du port de départ, un trajet reste « non calculé ».'+(i.devines?" "+i.devines+" lieu(x) sans genre : escale ou visite d'après leurs étapes.":"")+"</p>"+
     '<h3>Ce qui n\'entre pas</h3><p class="hint2">'+[i.photos?i.photos+" photos":"","météo du fichier","vols","tracés et milles du fichier",i.inutiles?i.inutiles+" lieu(x) sans étape":""].filter(Boolean).join(", ")+".</p>"+
-    (i.notes.length?'<p class="alr">Les notes du fichier seront lues par ton équipage, et par les visiteurs si tu partages un lien.</p><details class="vysup"><summary>Lire les notes ('+i.notes.length+")</summary><ul>"+i.notes.map(t=>"<li>"+esc(t)+"</li>").join("")+"</ul></details>":"")+
+    (i.notes.length?'<p class="alr">Les titres, noms et notes du fichier seront lus par ton équipage, et par les visiteurs si tu partages un lien.</p><details class="vysup"><summary>Lire les notes ('+i.notes.length+")</summary><ul>"+i.notes.map(t=>"<li>"+esc(t)+"</li>").join("")+"</ul></details>":"")+
     (vavDeja(r.f)?'<p class="alr" role="alert">« '+esc(r.f.nom)+" » est déjà dans tes voyages à ces dates : créer en fera un second.</p>":"")+
     (bloque?'<p class="alr" role="alert">'+esc(bloque)+"</p>":navigator.onLine?"":'<p class="alr" role="alert">Pas de réseau : la création attendra d\'en avoir.</p>')+
     (I.msg?'<p class="alr" role="alert">'+esc(I.msg)+"</p>":"")+
