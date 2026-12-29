@@ -278,7 +278,12 @@ const TESTS = [
     /* le compte Google relié à l'appareil, comme par « Se connecter avec Google » du mode skipper (à l'essai : au rechargement) */
     await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.reload({ waitUntil: 'load' });
     await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
-    await menu(); await until(() => p.$('[data-va="co"]'), 'bouton de connexion aux voyages passés', 30000);
+    /* une seule connexion (#554) : le compte de l'appli sert aussi aux voyages passés */
+    await menu(); await vu(new RegExp('Connecté pour les voyages passés avec ' + mel('sk').replace(/\./g, '\\.')), 'connexion reprise de l’appli'); ok(!(await p.$('[data-va="co"]')), 'Google redemandé');
+    /* « Se déconnecter » est un choix : la reprise n'y revient pas, même après réouverture */
+    await click(p, '[data-va="de"]'); await until(() => p.$('[data-va="co"]'), 'bouton après la déconnexion', 30000);
+    await p.reload({ waitUntil: 'load' }); await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+    await menu(); await until(() => p.$('[data-va="co"]'), 'reconnecté malgré « Se déconnecter »', 30000);
     /* connexion ratée : un message, rien de changé */
     await compte('pas un compte'); await click(p, '[data-va="co"]'); await vu(/Ça n'a pas marché/, 'message après une connexion ratée');
     /* connexion avec le même compte : même identifiant que l'appareil, qui garde sa place dans la croisière */
@@ -365,8 +370,7 @@ const TESTS = [
     await db.doc('skippers/' + uid).set({ k: base });
     /* « Mes voyages » : rien n'est lu avant le toucher ; connexion à part, puis le bouton d'import */
     ok(!(await db.collection('voyages').where('proprio', '==', uid).get()).size, 'un voyage existe déjà');
-    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée au skipper relié à Google', 30000);
-    await p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred('sk')); await click(p, '[data-vy="google"]'); await until(() => p.$('[data-vy="importer"]'), 'bouton « Importer un voyage »', 30000);
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="importer"]'), 'une seule connexion (#554) : « Importer un voyage » sans second compte Google', 30000); ok(!(await p.$('[data-vy="google"]')), 'Google redemandé');
     /* le fichier : voyage inventé, cinq images dessinées par le navigateur et chargées d'une fausse position */
     const brut = await p.evaluate(async () => { const out = []; for (let n = 0; n < 5; n++) { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const g = c.getContext('2d'); g.fillStyle = ['#0a3b58', '#14a8bd', '#ff6a3d', '#2a9d8f', '#e9c46a'][n]; g.fillRect(0, 0, 800, 600); g.fillStyle = '#fff'; g.font = '900 120px sans-serif'; g.fillText('Essai ' + (n + 1), 60, 300);
       const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); out.push([...new Uint8Array(await b.arrayBuffer())]); } return out; });
@@ -455,8 +459,7 @@ const TESTS = [
     await db.doc('trips/' + base + '/meta/owner').set({ uid }); await db.doc('trips/' + base + '/skdev/' + uid).delete();
     await db.doc('declares/' + sha(vraie)).set({ p: uid, at: T }); await db.doc('trips/' + vraie + '/meta/owner').set({ uid }); await db.doc('trips/' + vraie + '/skdev/' + uid).set({ code: 'codeskipper123' });
     await db.doc('skippers/' + uid).set({ k: vraie });
-    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée', 30000);
-    await p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred); await click(p, '[data-vy="google"]'); await until(() => p.$('[data-vy="importer"]'), 'bouton « Importer un voyage »', 30000);
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="importer"]'), 'une seule connexion (#554) : « Importer un voyage » sans second compte Google', 30000); ok(!(await p.$('[data-vy="google"]')), 'Google redemandé');
     const brut = await p.evaluate(async () => { const out = []; for (let n = 0; n < 5; n++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#fff'; g.font = '900 60px sans-serif'; g.fillText('Essai ' + (n + 1), 30, 150);
       const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); out.push([...new Uint8Array(await b.arrayBuffer())]); } return out; });
     const images = {}; brut.forEach((o, n) => { images['p00' + (n + 1)] = Buffer.from(o); });
@@ -494,8 +497,7 @@ const TESTS = [
     await db.doc('skippers/' + uid).set({ k: base });
     await p.evaluate(v => { localStorage['ion27:k'] = v; }, vraie);
     ok(await p.evaluate(v => localStorage.getItem('ion27:k') !== v, vraie), 'la clé de la recette et celle de la vraie appli sont confondues dans l\'essai');
-    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée', 30000);
-    await p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred); await click(p, '[data-vy="google"]'); await until(() => p.$('[data-vy="importer"]'), 'bouton « Importer un voyage »', 30000);
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="importer"]'), 'une seule connexion (#554) : « Importer un voyage » sans second compte Google', 30000); ok(!(await p.$('[data-vy="google"]')), 'Google redemandé');
     const brut = await p.evaluate(async () => { const out = []; for (let n = 0; n < 2; n++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#fff'; g.font = '900 60px sans-serif'; g.fillText('Essai ' + (n + 1), 30, 150);
       const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); out.push([...new Uint8Array(await b.arrayBuffer())]); } return out; });
     const images = {}; for (let n = 0; n < 5; n++) images['p00' + (n + 1)] = Buffer.from(brut[n % 2]);
@@ -538,7 +540,7 @@ const TESTS = [
     /* deux voyages à lui, tous deux ouverts à la même personne : un vrai, et un importé depuis la recette */
     for (const [id, titre] of [[v, 'Vrai Inventé'], ['rec-' + v, 'Recette Inventée']]) { await db.doc('voyages/' + id).set({ proprio: uid, etat: 'complet', format: 1, titre, debut: '2031-05-10', fin: '2031-05-11', vedettes: [], mn: 12, mnSur: true }); await db.doc('voyages/' + id + '/jours/2031-05-10').set({ note: 'Jour inventé' }); await db.doc('acces/' + id + '_' + sha(mel('ami'))).set({ v: id, a: mel('ami'), p: uid }); }
     const avant = await croisiere();
-    await connecte(p, 'sk'); await vu(p, /Vrai Inventé/, 'voyage du skipper'); ok(!/Recette Inventée/.test(await texte(p, '#vyB')) && await p.$('[data-vy="importer"]'), 'liste du skipper : ' + await texte(p, '#vyB'));
+    await click(p, '#goVoy'); await vu(p, /Vrai Inventé/, 'voyage du skipper, sans second compte Google (#554)', 40000); ok(!/Recette Inventée/.test(await texte(p, '#vyB')) && await p.$('[data-vy="importer"]'), 'liste du skipper : ' + await texte(p, '#vyB'));
     await click(p, '#vyP [data-vy="fermer"]'); await click(p, '[data-skmenu]'); await click(p, '[data-cpt]'); const L = await until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.cptl li')].map(e => e.textContent); return l.length && l; }), 'réponses', 30000);
     ok(L.length === 4 && L.every(l => /: oui/.test(l)) && !/ecette|inventé \(essai\)|Passer en historique/.test(await texte(p, '#crewP')), 'menu du skipper : ' + L.join(' | '));
     /* un équipier sans Google, puis un compte sans accès, puis la personne désignée */
@@ -591,7 +593,7 @@ const TESTS = [
     const q = await phone(k, { rec: true, site }); await q.evaluate(k => localStorage.setItem('ion27:me:' + k, 'paul'), k); await rouvre(q); await vu(q, '#splash', /Paul/, 'équipier reconnu');
     const avant = await tout(R), vraie = await tout('trips/' + k);
     /* copie, une personne désignée */
-    await click(p, '[data-skmenu]'); await until(() => p.$('#crB [data-histo]'), 'bouton du menu', 30000); await click(p, '[data-histo]'); await vu(p, '#vyB', /Connecte-toi avec le compte Google du skipper/, 'connexion demandée'); await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('sk')); await click(p, '[data-vy="hi-google"]'); await until(() => p.$('[data-vy="hi-copie"]'), 'écran', 30000); await click(p, '[data-vy="hi-copie"]'); await vu(p, '#vyB', /Prête : 1 photo/, 'copie prête', 60000); ok(!await marque(), 'marque posée par la copie');
+    await click(p, '[data-skmenu]'); await until(() => p.$('#crB [data-histo]'), 'bouton du menu', 30000); await click(p, '[data-histo]'); await until(() => p.$('[data-vy="hi-copie"]'), 'écran', 30000); await click(p, '[data-vy="hi-copie"]'); await vu(p, '#vyB', /Prête : 1 photo/, 'copie prête', 60000); ok(!await marque(), 'marque posée par la copie');
     await click(p, '[data-vy="hi-qui"]'); await until(() => p.$('#vyMel'), 'accès'); await p.type('#vyMel', mel('ami')); await click(p, '[data-vy="pa-add"]'); await click(p, '[data-vy="pa-prev"]'); await until(async () => (await db.collection('acces').where('a', '==', mel('ami')).get()).size === 1, 'accès dans la base');
     const ami = await phone(k, { rec: true, site }), copie = async () => (await db.collection('voyages').where('proprio', '==', uid).get()).docs[0].data().etat; ok(await copie() === 'import', 'copie ouverte avant le passage');
     /* l'équipier écrit pendant que la base ne lui répond plus ; le passage se fait ; il ferme et rouvre l'appli */

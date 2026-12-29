@@ -654,6 +654,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
 | U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un petit geste | unit |
 | U5481 | Page d'ouverture : bouton grisé tant que ça charge ; hors ligne ou réseau qui traîne, on entre quand même (#548) | unit |
+| U5482 | La page d’ouverture est écrite en tête de la page, pas dans la démo ; la police ne change pas de forme (#548) | unit |
+| U5541 | Une seule connexion Google : reprise du compte de l'appli, fermée s'il change, jamais contre « Se déconnecter » ou un autre compte choisi (#554) | unit |
 | U5461 | Intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546) | unit |
 | F27 | Vraies règles : porte allumée par le skipper, équipier arrêté puis entré avec Google, retiré en direct | auto (emu-e2e.js) |
 | F28 | Recette : entré par le lien d'un voyage d'essai, l'accueil ne redemande pas le lien (#535) | auto (emu-e2e.js) |
@@ -665,6 +667,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5355 | Porte éteinte ou pas posée : la présentation reste, en trois pages, sans Google ni l'ancienne en quatre écrans (#535, #546) | auto |
 | E5463 | Porte sans réponse : le bouton Google reste utilisable ; animations réduites : changement immédiat, rien d'autre ne bouge (#546) | auto |
 | E5481 | Page d'ouverture : « Entrer » quand tout est chargé, sans minuterie ; hors ligne et réseau muet ; « Urgences » ; une fois par lancement ; l'intro dessous pour un nouveau (#548) | auto |
+| E5482 | Page d’ouverture dessinée avant l’accueil et avant l’appli, voilier et vagues animés (arrêtés si animations réduites), fondu qui ne bloque pas (#548) | auto |
 | E5461 | Sans lien : intro avec trois chemins ; faux lien refusé ; « Plus tard » et « Revoir » ; elle ne revient pas (#546) | auto |
 | E5462 | Sans lien : un lien collé rouvre sur l'invitation ; pas d'intro pour un lien de voyage passé ni pour qui a un voyage (#546) | auto |
 | E4029 | Voyage passé : « Demander au skipper » ne donne aucun droit ; le skipper voit la demande, l'accepte, la personne ouvre | auto (voyages-e2e.js) |

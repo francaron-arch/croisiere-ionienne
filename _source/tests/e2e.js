@@ -427,7 +427,7 @@ T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hor
   ok(await ouv(p) && /Kairos/.test(await txt(p, '#ouv')) && await vis(p, '#urgTop'), 'pas de page d\'ouverture');
   ok(await ouvB(p) === 'Entrer', 'bouton : ' + await ouvB(p)); await shot(p, 'E5481-ouverture');
   await sleep(3000); ok(await ouv(p), 'partie sans qu\'on touche');
-  await p.$eval('#ouv .btn', e => e.click()); ok(!(await ouv(p)) && !(await poOuverte(p)), 'à bord : pas sur l\'accueil');
+  await p.$eval('#ouv .btn', e => e.click()); await sleep(600); ok(!(await ouv(p)) && !(await poOuverte(p)), 'à bord : pas sur l\'accueil');
   await p.reload({ waitUntil: 'load' }); await sleep(600); ok(!(await ouv(p)), 'revient après un rechargement');
   /* réseau coupé : on entre quand même ; jamais entré sur ce téléphone : il faut du réseau */
   await lance(p, { porte: 'off', me: 'paul' }); await p.setOfflineMode(true); await sleep(500);
@@ -439,6 +439,29 @@ T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hor
   await lance(p, { porte: 'on', me: 'paul' }); await p.click('#urgTop'); await sleep(500); ok(!(await ouv(p)) && await cls(p, '#infoP', 'on'), '« Urgences » recouvert, porte dessous');
   await lance(p, { porte: 'on' }); await p.click('#urgTop'); await sleep(500); ok(!(await ouv(p)) && await cls(p, '#infoP', 'on'), '« Urgences » sans effet');
   await lance(p, { porte: 'on' }); await p.$eval('#ouv .btn', e => e.click()); ok(await poOuverte(p) && await poNum(p) === 'Page 1 sur 4', 'l\'intro ne suit pas');
+  return p;
+});
+T('E5482', 'Page d\'ouverture (#548) : dessinée avant l\'accueil et avant l\'appli ; voilier et vagues animés ; fondu vers l\'accueil', async () => {
+  const p = await page(); await porteOuvre(p, { porte: 'off', me: 'paul', wait: 100 });
+  /* au moment où l'accueil de départ entre dans la page, que voit-on ? Rien de l'appli n'a encore tourné (APPV). */
+  await p.evaluateOnNewDocument(() => { new MutationObserver((_, o) => { if (!document.getElementById('splash')) return; o.disconnect();
+    const D = document.getElementById('ouv'); window.PREMIER = { la: !!D && getComputedStyle(D).display !== 'none', appli: !!window.APPV, mot: !!D && /Kairos/.test(D.textContent) && !!D.querySelector('.pobateau') }; }).observe(document, { childList: true, subtree: true }); });
+  await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  const v = await p.evaluate(() => window.PREMIER);
+  ok(v && v.la && v.mot && !v.appli, 'premier affichage : ' + JSON.stringify(v));
+  ok(await p.evaluate(() => document.querySelectorAll('#ouv').length === 1), 'page en double');
+  const anim = () => p.$$eval('#ouv .pobateau, #ouv .povague', l => l.map(e => getComputedStyle(e).animationName).join());
+  ok(await anim() === 'pohoule,pohoule,pohoule,pobob', 'mouvement : ' + await anim());
+  /* le fondu ne retient pas le doigt : ce qui est dessous répond tout de suite */
+  await p.$eval('#ouv .btn', e => e.click());
+  ok(await p.evaluate(() => { const D = document.getElementById('ouv'); return !!D && D.inert && getComputedStyle(D).pointerEvents === 'none' && !document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#ouv'); }), 'pas de fondu, ou il bloque');
+  await sleep(700); ok(!(await ouv(p)), 'la page reste');
+  /* pas de page quand elle n'a rien à faire là : déjà ouverte, ou visiteur */
+  await p.reload({ waitUntil: 'load' }); await sleep(600); ok(!(await ouv(p)), 'revient au rechargement');
+  await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(await anim() === 'none,none,none,none', 'bouge malgré « réduire les animations » : ' + await anim());
+  await p.$eval('#ouv .btn', e => e.click()); ok(!(await ouv(p)), 'fondu malgré « réduire les animations »');
   return p;
 });
 T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité » ; à bord, tout revient', async () => {
