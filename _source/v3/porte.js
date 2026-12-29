@@ -1,7 +1,7 @@
 //~ L'entrée avec Google (#535) : première ouverture en pleine page, inscription, refus, « Qui a accès » du skipper.
 //~ Sommaire : écrans · démarrage · connexion · skipper. Côté base : fb/porte.js ; choix de l'écran : porteSuite (core.js).
 
-const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,refusee:false,lu:0,tourne:false,suit:false};
+const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,refusee:false,attente:false,lu:0,tourne:false,suit:false};
 /* le nom de l'appli, ses deux sens et sa devise (choix de François, 28 et 29/12) : écrits ici seulement ; l'aperçu du
    lien (app.html, icons/partage.png) les reprend, U537 vérifie l'accord */
 const PO_APP={nom:"Kairos",grec:"καιρός",sens:["le moment opportun","le temps qu’il fait"],devise:"Le bon moment, le bon endroit, les bonnes personnes."};
@@ -22,7 +22,7 @@ const poBtn=(a,t,c)=>'<button type="button" class="btn'+(c?" "+c:"")+'" data-po=
 /* Porte éteinte ou pas encore posée : rien à demander à Google. La présentation reste, en deux pages (#535, retour de recette). */
 const poLibre=()=>PO.etat==="off"||PO.etat==="absente";
 const poPoints=n=>{const L=poLibre()?[1,2]:[1,2,3];return'<p class="popts" role="img" aria-label="Page '+n+' sur '+L.length+'">'+L.map(k=>'<span'+(k===n?' class="ici"':'')+'></span>').join("")+'</p>'};
-const poGoogle=()=>poBtn("google",PO.prete?"Continuer avec Google":"Un instant…","pog")+poBtn("demo","Voir la démo","s");
+const poGoogle=()=>(PO.attente?'<button type="button" class="btn pog" data-po="google" disabled>Connexion en cours…</button>':poBtn("google",PO.prete?"Continuer avec Google":"Un instant…","pog"))+poBtn("demo","Voir la démo","s");
 const PO_VUES={
   p1:()=>poMot()+'<p class="posens">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p><div class="pob">'+poPoints(1)+poBtn("p2","Suivant")+(poLibre()?'':poBtn("p3","Déjà inscrit ? Se connecter","lnk"))+'</div>',
   p2:()=>'<h2>Ce que tu peux faire</h2><ul>'+poL("🗺️","Suivre la semaine, jour par jour","Mouillages, ports, randos")+poL("👍","Proposer des idées","Et donner ton avis")+poL("🎒","Préparer ton sac","Et dire qui apporte quoi")+poL("📶","Lire sans réseau","Une fois ouverte, elle se lit en mer")+'</ul><div class="pob">'+poPoints(2)+(poLibre()?poBtn("fin","Commencer"):poBtn("p3","Suivant"))+'</div>',
@@ -38,8 +38,9 @@ function poGlissable(D){let x=null,y=0;
   D.addEventListener("pointerdown",e=>{x=e.clientX;y=e.clientY});D.addEventListener("pointercancel",()=>{x=null});
   D.addEventListener("pointerup",e=>{if(x===null||ME)return;const v=porteGlisse(PO.vue,e.clientX-x,e.clientY-y);x=null;
     if(v==="p3")poP3();else if(v)poMontre(v)})}
-/* après la fenêtre Google, plusieurs échanges avec la base : sans un mot, l'écran semblait figé */
-function poAttend(){const b=document.querySelector('#porte [data-po="google"]');if(b){b.textContent="Connexion en cours…";b.disabled=true}}
+/* après la fenêtre Google, plusieurs échanges avec la base : sans un mot, l'écran semblait figé.
+   PO.attente : la page peut être redessinée entre-temps, l'attente doit y rester. */
+function poAttend(oui=true){PO.attente=oui;if(PO.vue==="p3")poMontre("p3")}
 function poFerme(){const D=$("porte");if(D)D.classList.remove("on");PO.vue="";document.documentElement.classList.remove("aporte")}
 /* « Urgences » reste ouvert à tous : l'écran s'efface le temps de les lire, puis revient. */
 document.addEventListener("click",e=>{if(!PO.vue||!e.target.closest("#urgTop"))return;const D=$("porte");D.classList.remove("on");
@@ -51,7 +52,10 @@ const poP3=()=>poLibre()?poFini(false):poMontre(dansMessagerie(navigator.userAge
 async function poCode(){const c=await ST.porte.codeLire();if(typeof c==="string")LS.set("ion27:i:"+TK,c||null)}
 
 /* ---------- démarrage ---------- */
-async function porteDemarre(){if(PO.tourne||VIS||!TK||!ST||!ST.porte)return;PO.tourne=true;try{await porteVoit()}finally{PO.tourne=false}}
+/* un seul passage à la fois ; appelé pendant qu'un autre tourne, il repasse après lui (la connexion a pu changer) */
+async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte)return;
+  if(PO.tourne){await PO.tourne.catch(()=>{});return porteDemarre()}
+  PO.tourne=porteVoit().finally(()=>{PO.tourne=false});return PO.tourne}
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
     Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);PO.etat=etat;
@@ -106,8 +110,8 @@ function poConnecte(){if(PO.occupe)return;if(!PO.prete||!ST){toast("Encore un in
       poAttend();
       /* compte déjà connu : l'appli se recharge, et reprend sur la même page */
       if(r.switched){SS.set("ion27:porte-attente","1");location.reload();return}
-      await porteDemarre();if(PO.vue==="p3")poMontre("p3")})
-    .catch(e=>{console.warn("porte",e);toast("La connexion Google n'a pas abouti")}).finally(()=>{PO.occupe=false})}
+      await porteDemarre()})
+    .catch(e=>{console.warn("porte",e);toast("La connexion Google n'a pas abouti")}).finally(()=>{PO.occupe=false;if(PO.attente)poAttend(false)})}
 
 /* ---------- skipper : qui a accès ---------- */
 function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
@@ -140,4 +144,4 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
 addEventListener("online",()=>{if(PO.prete)porteDemarre().catch(e=>console.warn("porte",e))});
 /* première ouverture tout de suite ; la suite dès que la base répond */
 if(porteNeuf()){if(SS.get("ion27:porte-attente")){SS.set("ion27:porte-attente",null);poMontre("p3");poAttend()}else poMontre("p1")}
-{const t=setInterval(()=>{if(!ST)return;clearInterval(t);PO.prete=true;if(PO.vue==="p3")poMontre("p3");porteDemarre().catch(e=>console.warn("porte",e))},200)}
+{const t=setInterval(()=>{if(!ST)return;clearInterval(t);PO.prete=true;if(PO.vue==="p3")poMontre("p3");porteDemarre().catch(e=>console.warn("porte",e)).finally(()=>{if(PO.attente)poAttend(false)})},200)}
