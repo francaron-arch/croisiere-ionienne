@@ -43,10 +43,10 @@ function vyPanneau(){let p=$("vyP");if(p)return p;
   p=document.createElement("aside");p.id="vyP";p.className="panel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","Mes voyages");
   p.innerHTML='<div class="px"><button data-vy="retour" aria-label="Revenir en arrière">‹</button><button data-vy="fermer" aria-label="Fermer mes voyages">✕</button></div><div id="vyB"></div><div id="vyA" hidden></div><div id="vyZ" hidden></div>';
   document.body.appendChild(p);
-  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);
+  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);else if(d.pac)vyPaCocheConnu(t);
     else if(d.ch==="fichiers")vyChFichiers(t);else if(d.ch==="range")vyChRange(d.id,t.value);else if(t.id==="btFichier")btChoisi(t);else if(d.co)vyCoSaisie(t);else if(d.fo)vyFoSaisie(t);else if(d.aj)vyAjNomme(t)});
   p.addEventListener("input",neSaisie);p.addEventListener("change",neSaisie);
-  p.addEventListener("input",e=>{if(e.target.id==="vyPrenom"&&VYE.pa)VYE.pa.prenom=e.target.value;if(e.target.name==="vyst"&&VYE.pa)VYE.pa.statut=e.target.value;if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
+  p.addEventListener("input",e=>{if(e.target.id==="vyPrenom"&&VYE.pa)VYE.pa.prenom=e.target.value;if(e.target.name==="vyst"&&VYE.pa)VYE.pa.statut=e.target.value;if(e.target.name==="vystc"&&VYE.pa)VYE.pa.statutC=e.target.value;if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
     /* le formulaire d'ajout retient la frappe sans se redessiner */
     if(e.target.dataset.co&&e.target.tagName!=="SELECT")vyCoSaisie(e.target);
     const c=e.target.dataset.fo;if((c==="texte"||c==="nom")&&VYE.fo)VYE.fo[c]=e.target.value});

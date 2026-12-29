@@ -3198,3 +3198,15 @@ test('U537 l’appli s’appelle Kairos partout où le téléphone la nomme (#53
   assert.ok(fs.existsSync(path.join(racine, 'icons/partage.png')));
   assert.ok(/font-family:KairosDidot[^}]*data:font\/woff2/.test(lis('_source/v3/porte-police.css')));
 });
+
+test('U3521 déjà dans tes équipages : une personne par adresse, sans celles qui ont déjà accès', () => {
+  const acces = [{ v: 'a', a: 'paul@example.com', n: 'Paul' }, { v: 'b', a: 'zoe@example.com', n: '' }, { v: 'b', a: 'Zoe@example.com', n: 'Zoé' }, { v: 'b', a: 'paul@example.com', n: 'Paul' }, { v: 'c', a: 'ali@example.com', n: 'Ali' }];
+  const membres = [{ a: 'ali@example.com', n: 'Alain' }, { a: 'skipper@example.com', n: 'Moi' }, { a: 'dem@example.com', n: 'Dem' }, { a: '', n: 'Vide' }];
+  const L = C.voyConnus('a', acces, membres, { b: 'Caps', c: 'Îles' }, ['Skipper@example.com', 'dem@example.com']);
+  assert.deepEqual(JSON.parse(JSON.stringify(L)), [{ a: 'ali@example.com', n: 'Ali', ou: ['Îles', 'Croisière à venir'] }, { a: 'zoe@example.com', n: 'Zoé', ou: ['Caps'] }]);
+  assert.equal(C.voyConnus('a', undefined, undefined).length, 0);
+});
+test('U3522 mail d’invitation : adresses en copie cachée, rien ne s’échappe du lien', () => {
+  const u = C.voyMailto(['a@example.com', 'b+x@example.com'], 'Rejoins & viens', 'ligne\nhttps://x/#k=1&i=2');
+  assert.equal(u, 'mailto:?bcc=a@example.com,b%2Bx@example.com&subject=Rejoins%20%26%20viens&body=ligne%0Ahttps%3A%2F%2Fx%2F%23k%3D1%26i%3D2');
+});

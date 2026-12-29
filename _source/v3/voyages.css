@@ -170,6 +170,8 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
 /* statuts (#483) et album (#512) */
 .vyst{border:0;padding:0;margin:8px 0}.vyst label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:44px}.vyst small{display:block;color:var(--mut,#5c6b73)}
 .vyacc li em{font-style:normal;white-space:nowrap}
+/* « Déjà dans tes équipages » : toute la ligne coche, une longue adresse passe à la ligne */
+.vyco label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px;cursor:pointer;overflow-wrap:anywhere}.vyco input{width:24px;height:24px;flex:none}.vyco small{display:block;color:var(--muted)}
 .vyalbf input{width:100%;box-sizing:border-box;min-height:44px}
 a.btn.vybc{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;box-sizing:border-box}
 
@@ -180,3 +182,4 @@ a.btn.vybc{display:flex;align-items:center;justify-content:center;min-height:44p
 #vyB.vyo-jours .vyo-meteo,#vyB.vyo-jours .vyo-gerer,#vyB.vyo-meteo .vyo-jours,#vyB.vyo-meteo .vyo-gerer,#vyB.vyo-gerer .vyo-jours,#vyB.vyo-gerer .vyo-meteo{display:none}
 .vytraj{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:10px 12px;margin:0 0 8px}.vytraj span{display:block;font-size:13px;color:var(--muted)}
 .vytraj.cnv0{border-left-color:#4d8799}.vytraj.cnv1{border-left-color:#2f7d46}.vytraj.cnv2{border-left-color:#b26a00}.vytraj.cnv3{border-left-color:#b3261e}
+#invMail{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}

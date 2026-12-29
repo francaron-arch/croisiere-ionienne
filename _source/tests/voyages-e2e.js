@@ -20,6 +20,7 @@ const SK = { uid: 'u-skipper', google: true, mel: 'skipper@example.com', chef: t
 const DESIGNE = { uid: 'u-designe', google: true, mel: 'designe@example.com', chef: false };
 let BASE = '', browser, DIR = '';
 function ok(c, msg) { if (!c) throw new Error(msg); }
+const assert = (vu, voulu) => ok(JSON.stringify(vu) === JSON.stringify(voulu), JSON.stringify(vu) + ' au lieu de ' + JSON.stringify(voulu));
 
 /* ---------- construction de la recette et serveur ---------- */
 function construit() {
@@ -649,6 +650,39 @@ T('E4021', 'Partager : nombre de photos vues, rappel avant le premier accès, ad
   await clic(p, '#vyB [data-vy="pa-ote"]', 500); ok((await acces(p)).length === 1 && /Accès retiré/.test(await txt(p, '#vyB')), 'retirer'); await clic(p, '[data-vy="pa-rem"]', 500); ok((await acces(p)).length === 2, 'remettre');
   await p.evaluate(() => { window.PARTI = null; Object.defineProperty(navigator, 'share', { configurable: true, value: async o => { window.PARTI = o; } }); }); await clic(p, '[data-vy="lien-env"]'); const m = await p.evaluate(() => window.PARTI.text);
   ok(m.includes('#voy?v=' + id.replace(/-/g, 'Z')) && !/Inventées|2031|Factice/.test(m), 'message : ' + m); await sansDebord(p, 'partager'); await shot(p, 'E4021-accès'); return p;
+});
+T('E3521', 'Partager : les personnes déjà désignées sur un autre voyage se cochent ; rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2)', async () => {
+  const { g, id } = await partage(null), autre = id + 'b';
+  g.voyages[autre] = JSON.parse(JSON.stringify(g.voyages[id])); g.voyages[autre].fiche.titre = 'Caps Inventés';
+  for (const [a, n] of [['camille@example.com', 'Camille'], ['sacha@example.com', 'Sacha']]) g.acces[autre + '_' + a] = { v: autre, a, p: SK.uid, n };
+  const p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
+  let t = await txt(p, '#vyB'); ok(/Déjà dans tes équipages/i.test(t) && /Camille/.test(t) && /Caps Inventés/.test(t) && /Coche une personne/.test(t), 'liste : ' + t); ok(await p.$eval('[data-vy="pa-lot"]', e => e.disabled), 'bouton actif sans choix');
+  await clic(p, '[data-pac="camille@example.com"]', 300); await clic(p, '[data-pac="sacha@example.com"]', 300); ok(/à 2 personnes/.test(await txt(p, '[data-vy="pa-lot"]')), 'compte');
+  await sansDebord(p, 'partager'); await shot(p, 'E3521-coches');
+  const la = () => etat(p).then(E => Object.values(E.acces).filter(x => x.v === id).map(x => x.a + ' ' + x.s).sort());
+  await clic(p, '[data-vy="pa-lot"]', 300); ok(/enfants compris/.test(await txt(p, '#vyB')) && !(await la()).length, 'rappel avant le premier accès');
+  await clic(p, '[data-vy="pa-prev"]', 900);
+  assert(await la(), ['camille@example.com invite', 'sacha@example.com invite']);
+  t = await txt(p, '#vyB'); ok(!/Déjà dans tes équipages/i.test(t) && /Peuvent ouvrir \(2\)/i.test(t), 'après : ' + t);
+  await clic(p, '[data-vy="pa-ote"][aria-label="Retirer camille@example.com"]', 900);
+  ok(!(await p.$eval('[data-pac="camille@example.com"]', e => e.checked)) && await p.$eval('[data-vy="pa-lot"]', e => e.disabled), 'revient cochée après le retrait'); return p;
+});
+T('E3522', 'Croisière à venir : dans « Qui a accès », cocher d\'anciens équipiers prépare un mail avec le lien en copie cachée ; ceux déjà entrés ne sont pas proposés ; rien n\'est écrit (3.5.2)', async () => {
+  const { g, id } = await partage(null), p = await page();
+  for (const [a, n] of [['camille@example.com', 'Camille'], ['sacha@example.com', 'Sacha'], ['dedans@example.com', 'Dedans'], ['retire@example.com', 'Retiré']]) g.acces[id + '_' + a] = { v: id, a, p: SK.uid, n };
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g);
+  await clic(p, '[data-skmenu]', 800);
+  await clic(p, '#crB [data-a="skGoogle"]', 2500); /* le skipper devient propriétaire : « Qui a accès » paraît */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = d.porte || { etat: 'on', code: '', membres: {}, bannis: {} }; d.porte.membres.x = { uid: 'x', a: 'dedans@example.com' }; d.porte.bannis['retire@example.com'] = { a: 'retire@example.com' }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await clic(p, '[data-skmenu]', 1200);
+  await attend(p, () => !!document.querySelector('#crewP [data-inv="voir"]'), 'bouton');
+  const avant = JSON.stringify((await etat(p)).acces);
+  await clic(p, '#crewP [data-inv="voir"]', 900); await clic(p, '[data-inv-a="camille@example.com"]', 300);
+  const h = await p.$eval('#invMail', e => e.getAttribute('href')); ok(/^mailto:\?bcc=camille@example\.com&subject=/.test(h) && /%23k%3Ddemo/.test(h) && !/sacha/.test(h), 'mail : ' + h);
+  await p.$eval('#invMail', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E3522-mail');
+  ok(!(await has(p, '[data-inv-a="dedans@example.com"]')) && !(await has(p, '[data-inv-a="retire@example.com"]')), 'inscrit ou retiré proposé');
+  await clic(p, '#crewP [data-po="couper"]', 900); ok((await p.$eval('#invMail', e => e.getAttribute('href'))) !== h, 'mail resté sur l\'ancien lien'); ok(JSON.stringify((await etat(p)).acces) === avant, 'écrit dans la base'); return p;
 });
 T('E4022', 'Partager sans réseau ou avec une réponse perdue : rien n\'est dit fait à tort, rien ne part en retard', async () => {
   const { g } = await partage(), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
