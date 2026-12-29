@@ -2,7 +2,7 @@
 //~ Sommaire : écrans · démarrage · connexion · skipper. Côté base : fb/porte.js ; choix de l'écran : porteSuite (core.js).
 
 const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,refusee:false,attente:false,lu:0,tourne:false,suit:false,
-  pos:0,geste:false,sansLien:false,quandMeme:false};
+  pos:0,geste:false,sansLien:false,quandMeme:false,su:false};
 /* le nom de l'appli, ses deux sens et sa devise (choix de François, 28 et 29/12) : écrits ici seulement ; l'aperçu du
    lien (app.html, icons/partage.png) les reprend, U537 vérifie l'accord */
 const PO_APP={nom:"Kairos",grec:"καιρός",sens:["le moment opportun","le temps qu’il fait"],devise:"Le bon moment, le bon endroit, les bonnes personnes."};
@@ -81,6 +81,8 @@ async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
     Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);PO.etat=etat;
   poMaj(); /* le bouton Google n'attend pas la suite (dix secondes au plus), ni une réponse qui ne vient pas */
+  /* page d'ouverture : déjà connecté, ou rien à demander à Google, inutile d'attendre la suite */
+  if(etat==="inconnue"||rangee||poLibre()||ST.porte.google())PO.su=true;
   if(etat==="inconnue"){if(LS.get(porteCle("refus")))poMontre("refus");return}
   /* croisière rangée : ses propres écrans suffisent, personne ne s'y inscrit plus */
   if(rangee){poFerme();return}
@@ -91,6 +93,7 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
   if(proprio&&etat==="absente"){try{if(await ST.porte.ouvrir())PO.etat="on"}catch(e){console.warn("porte",e)}}
   const google=ST.porte.google(),moi=google?await ST.porte.moi():{membre:false,banni:false};
   const s=porteSuite({porte:PO.etat,google,membre:moi.membre,banni:moi.banni,proprio});
+  PO.su=true; /* l'écran qui suit se dessine dans la foulée */
   if(s==="refus"){LS.set(porteCle("refus"),"1");poMontre("refus")}
   else if(s==="connexion"){if(!PO.vue)poMontre(ME?"p4":"p1");else poMaj()}
   else if(s==="inscrire")await poEntrer();
@@ -180,6 +183,7 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
 
 addEventListener("online",()=>{if(PO.prete)porteDemarre().catch(e=>console.warn("porte",e))});
 /* première ouverture tout de suite ; la suite dès que la base répond */
+poOuvre();
 {const entree=SS.get("ion27:porte-entree");SS.set("ion27:porte-entree",null);
   if(porteSansLien()){PO.sansLien=true;poMontre(lienDit()?"p4":"p1")}
   else if(porteNeuf()){if(SS.get("ion27:porte-attente")){SS.set("ion27:porte-attente",null);poMontre("p4");poAttend()}else poMontre(entree?"p4":"p1")}}

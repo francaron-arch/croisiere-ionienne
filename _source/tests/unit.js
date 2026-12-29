@@ -3131,6 +3131,12 @@ test('U5354 première ouverture : glisser du doigt change de page dans les deux 
   /* les deux bouts ; trois pages quand la porte est éteinte */
   assert.equal(g(0, 200, 100, 360, 4), 0); assert.equal(g(3, -200, 100, 360, 4), 3); assert.equal(g(2, -200, 100, 360, 3), 2);
 });
+test('U5481 page d\'ouverture : grisée tant que ça charge ; hors ligne ou réseau qui traîne, on entre quand même (#548)', () => {
+  const f = o => C.ouvertureEtat({ ms: 0, su: false, reseau: true, deja: true, ...o });
+  assert.equal(f({}), 'charge'); assert.equal(f({ ms: 4999 }), 'charge'); assert.equal(f({ su: true }), 'entrer'); assert.equal(f({ ms: 60000, su: true }), 'entrer');
+  assert.equal(f({ ms: 5000 }), 'hors'); assert.equal(f({ reseau: false }), 'hors'); assert.equal(f({ reseau: false, su: true }), 'hors');
+  assert.equal(f({ reseau: false, deja: false }), 'premiere'); assert.equal(f({ ms: 5000, deja: false }), 'premiere');
+});
 test('U5461 intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546)', () => {
   const f = o => C.introSansLien(Object.assign({ tk: null }, o));
   assert.ok(f({})); assert.ok(f({ tk: 'essai-abc', recette: true }));
