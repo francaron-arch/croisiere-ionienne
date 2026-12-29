@@ -729,6 +729,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4018 | Retirée, ou accès retiré, pendant que le voyage finit de s'ouvrir : la photo n'apparaît pas, le voyage ne s'affiche pas ; voyage remplacé entre-temps : relu au retour (#401) | auto (voyages-e2e.js) |
 | E4019 | Retour sur l'appli : la liste reste à l'écran pendant la relecture et si le réseau rate ; une relecture ratée d'un voyage ouvert n'empêche pas une photo retirée de partir au retour suivant (#401) | auto (voyages-e2e.js) |
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
+| E4040 | Partager : un redessin pendant la frappe garde texte et curseur (adresse, prénom) | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
 | E3521 | Partager : les personnes déjà désignées ailleurs se cochent, rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2) | auto (voyages-e2e.js) |

@@ -735,6 +735,13 @@ T('E3632', 'Une personne retirée, cochée depuis « Donner un accès » sans av
   p.on('dialog', d => dits.push(d.message())); await clic(p, '[data-pak]', 1500);
   ok(dits.some(m => /Tu avais retiré lou@example\.com/.test(m)), 'pas de confirmation : ' + JSON.stringify(dits)); return p;
 });
+T('E4040', 'Partager : un redessin pendant la frappe garde le texte et le curseur dans l\'adresse et le prénom', async () => {
+  const { g } = await partage(null), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
+  for (const [s, a, b] of [['#vyMel', 'ami@exam', 'ple.com'], ['#vyPrenom', 'Cami', 'lle']]) {
+    await p.click(s); await p.type(s, a); await p.evaluate(() => VYT.redessine()); await p.keyboard.type(b);
+    const v = await p.$eval(s, e => e.value); ok(v === a + b, s + ' : ' + v);
+  } return p;
+});
 T('E4022', 'Partager sans réseau ou avec une réponse perdue : rien n\'est dit fait à tort, rien ne part en retard', async () => {
   const { g } = await partage(), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
   await p.setOfflineMode(true); await saisit(p, 'tard@example.com'); await clic(p, '[data-vy="pa-add"]', 400); ok(/Il faut du réseau : rien n'est partagé/.test(await txt(p, '#vyB')), 'hors ligne : ' + await txt(p, '#vyB')); await p.setOfflineMode(false); await sleep(1200); ok((await acces(p)).length === 1, 'parti en retard');

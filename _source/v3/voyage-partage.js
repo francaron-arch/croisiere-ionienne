@@ -16,7 +16,11 @@
    l'abandonne. Sinon l'accord donné sous le nom d'une personne servirait à une autre. */
 function vyPaRange(){const P=VYE.pa;if(P)Object.assign(P,{demande:null,doute:"",remis:null,lien:"",msg:"",change:"",prenom:"",statut:""})}
 const vyPaVue=()=>["partage","personnes","personne"].indexOf((vyHaut()||{}).vue)>=0;
-function vyPaDessine(){if(!vyPaVue())return;const c=document.activeElement,f=c&&c.id==="vyMel";vyDessine();if(f&&$("vyMel"))$("vyMel").focus()}
+/* la frappe en cours survit à un redessin (les inscrits arrivent après coup) : champ, texte et curseur sont repris */
+function vyPaDessine(){if(!vyPaVue())return;const c=document.activeElement,id=c&&(c.id==="vyMel"||c.id==="vyPrenom")?c.id:"",v=id&&c.value,d=id&&c.selectionStart,a=id&&c.selectionEnd;
+  vyDessine();const n=id&&$(id);if(!n)return;n.focus();
+  /* un champ « email » ne dit pas où est le curseur : réécrire le texte le met à la fin */
+  n.value="";n.value=v;if(typeof d==="number"&&n.type!=="email")n.setSelectionRange(d,a)}
 async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charge";P.msg="";vyPaDessine();
   try{if(!B)throw voyErreur("reseau");P.tous=await voyAppel(B.tousAcces());
     /* les demandes reçues par le lien ; illisibles (règles pas encore publiées) : l'écran reste utilisable */
