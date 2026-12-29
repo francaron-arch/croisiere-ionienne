@@ -174,7 +174,9 @@ async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=(
     await vyCompteVu(uid);if(!la())return;
     if(!uid){VYE.etat="anonyme";VYE.liste=null;VYE.couv={};VYE.couvDe={};dessine();return}
     /* les croisières où l'on m'attend (#551), à part : un refus (règles d'avant) ne prive pas des voyages passés */
-    VYE.att=[];if(B.mesCroisieres)B.mesCroisieres().then(l=>{if(la()){VYE.att=attendusMiens(l,vyRec());dessine()}},()=>{});
+    /* redessiné seulement si la réponse change quelque chose ; les cartes d'un autre compte partent tout de suite */
+    if(VYE.attDe!==uid){VYE.att=[];VYE.attDe=uid}
+    if(B.mesCroisieres)B.mesCroisieres().then(l=>{if(!la())return;const n=attendusMiens(l,vyRec()),neuf=JSON.stringify(n)!==JSON.stringify(VYE.att||[]);VYE.att=n;if(neuf)dessine()},()=>{});
     let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"vide");return}
     if(!la())return;clearTimeout(mi);const change=!doux||JSON.stringify(L)!==JSON.stringify(VYE.liste);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;if(change){VYE.groupe=null;dessine()}
     await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la()){vyVerifie();vyBrVide()}}
