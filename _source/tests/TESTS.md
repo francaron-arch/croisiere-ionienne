@@ -267,6 +267,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5707 | météo à emporter (#570) : demande au service et grille de la carte, 80 points au plus | unit |
 | U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
 | U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
+| U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |

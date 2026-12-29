@@ -1219,3 +1219,7 @@ function mtEtapesAVenir(jours,lieux,auj,toutes){const L=[],vus=new Set();
     if(!l||typeof l.a!=="number"||typeof l.o!=="number"||!isFinite(l.a)||!isFinite(l.o)||(!toutes&&vus.has(e.lieu)))continue;vus.add(e.lieu);
     L.push({id:String(e.lieu),nom:String(l.nom||e.lieu).slice(0,120),la:Math.round(l.a*100)/100,lo:Math.round(l.o*100)/100,jour:d})}
   return L}
+/* la mer demandée n'est pas venue alors que la dernière prévision gardée l'avait : on ne l'écrase pas */
+const mtMerPerdue=(m,L)=>!m&&!!(L&&L[0]&&mtJusqua(L[0],3));
+/* le premier jour du voyage (à partir d'aujourd'hui) que la prévision ne couvre pas, ou "" */
+const mtPasPrevu=(p,dates,auj)=>dates.filter(d=>d&&d>=auj&&d>mtJusqua(p,0)).sort()[0]||"";

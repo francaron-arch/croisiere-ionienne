@@ -6861,17 +6861,20 @@ const meteoJouee = p => p.evaluate(() => { const vrai = window.fetch; window.fet
   return Promise.resolve(new Response(JSON.stringify(n === 1 ? un() : Array.from({ length: n }, un)))); }; });
 const pageMeteo = async p => { await p.evaluate(() => { document.querySelectorAll('.dlg.on').forEach(e => e.classList.remove('on')); }); await p.$eval('#goInfo', e => e.click()); await sleep(700); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(900); };
 const meteoRangee = p => p.evaluate(async () => (await (await caches.open('meteo-ion27')).keys()).length);
-T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; téléchargée, « prêt », carte, nuits notées ; lisible hors ligne après relance ; ni bouton chez le visiteur', async () => {
+T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; téléchargée, carte, mer jamais écrasée ; lisible hors ligne après relance ; ni bouton chez le visiteur', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p);
   ok(/Rien d'emporté/.test(await txt(p, '#mtZ')), 'départ : ' + await txt(p, '#mtZ'));
   await p.evaluate(() => { window.MT_COUPE = /\/v1\/forecast/; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(900);
   ok(/rien n'a changé/.test(await txt(p, '#mtZ')) && !(await meteoRangee(p)), 'coupé : ' + await txt(p, '#mtZ'));
   await p.evaluate(() => { window.MT_COUPE = null; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1500);
-  const t = await txt(p, '#mtZ'); ok(/Prêt pour la mer/.test(t) && /13 nds/.test(t) && /Jour par jour/i.test(t) && /Pas encore prévu|13 nds/.test(t), 'prêt : ' + t);
+  const t = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(t) && !/✅/.test(t) && /13 nds/.test(t) && /Jour par jour/i.test(t) && /Pas encore prévu|13 nds/.test(t), 'prêt : ' + t);
   ok(await meteoRangee(p) === 2 && await has(p, '#mtZ .mtcarte svg'), 'rangé ou carte absents'); await shot(p, 'E5702-meteo');
   ok(await p.$eval('#meteoP', e => e.scrollWidth - e.clientWidth <= 1), 'déborde');
+  /* la mer qui ne vient pas n'écrase pas celle qu'on a */
+  await p.evaluate(() => { window.MT_COUPE = /marine-api/; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1200);
+  ok(/rien n'a changé/.test(await txt(p, '#mtZ')) && !/mer absente/.test(await txt(p, '#mtZ')), 'mer écrasée : ' + await txt(p, '#mtZ'));
   await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
-  const h = await txt(p, '#mtZ'); ok(/Prêt pour la mer/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
+  const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
 });

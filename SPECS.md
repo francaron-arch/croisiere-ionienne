@@ -1021,11 +1021,11 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ### Météo à emporter en mer (#570)
 🧪 3.7.0, 29/12. Plan : `_source/plans/2026-12-29-meteo.md`. Code : `ext/meteo-emport.js`, `v3/voyage-meteo.js`, carte du vent `ext/meteo-carte.js`, calculs `mt…` dans `core.js`.
 
-- Sur la page Météo, « Télécharger la météo du voyage » enregistre les prévisions de tous les lieux du programme (40 au plus, les autres sont nommés). Tout ou rien : une coupure ne change rien. La mer peut manquer seule, les lieux sont nommés.
-- En tête : cet après-midi, cette nuit, demain (vent, direction, mot, rafales, mer), heure de réception, avertissement après 24 h. Puis « Prêt pour la mer », jour par jour au mouillage de la nuit, et « à regarder dès le » au-delà de 7 jours.
+- Sur la page Météo, « Télécharger la météo du voyage » enregistre les prévisions de tous les lieux du programme (40 au plus, les autres sont nommés). Tout ou rien : une coupure ne change rien. La mer peut manquer seule pour un lieu, qui est nommé ; si la mer ne vient pas du tout alors qu'on l'avait, rien n'est écrasé.
+- En tête : cet après-midi, cette nuit, demain (vent, direction, mot, rafales, mer), heure de réception, avertissement après 24 h. Puis « Prêt pour la mer » (seulement si tous les jours à venir, la mer et l'alerte de vent des nuits sont là ; sinon « Presque prêt » ou « Emportée, mais pas pour tous les jours »), jour par jour au mouillage de la nuit, et « à regarder dès le » au-delà de 7 jours.
 - Cinq prévisions gardées au plus, une par demi-journée ; chaque valeur est comparée à la précédente.
 - Carte du vent : flèches chiffrées sur les côtes, par pas de 3 h, 80 points au plus. Hors d'Europe, pas de dessin des côtes. Si elle rate, les lieux restent.
 - Voyage rangé avec une étape aujourd'hui ou à venir : même chose dans son onglet Météo, après « Garder sur ce téléphone ». Positions arrondies à 2 décimales, et l'écran dit qu'elles partent chez Open-Meteo. La météo s'efface avec la copie.
 - Skipper et équipier : pareil, chacun sur son téléphone. Visiteur et démo : ni bouton ni nouvelle donnée.
 - Source : Open-Meteo (gratuit non commercial, CC BY 4.0). Ne remplace pas le bulletin officiel.
-- Retour arrière : la version d'avant lit toujours la copie par lieu (`ion27:met:`) et ignore le reste.
+- Retour arrière : la version d'avant lit toujours la copie par lieu (`ion27:met:`) du voyage principal et ignore le reste. Un second voyage a ses propres copies (suffixe), qu'elle redemande.

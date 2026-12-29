@@ -73,11 +73,12 @@ function coVa(id){const v=coAVenir().find(x=>x.id===id);if(!v)return;if(v.ici){i
 function coRetire(o){const x=coListe().find(y=>y.q===o.q&&y.k===o.k);if(!x)return;
   if(!confirm("Retirer « "+(x.f?x.f.nom:"ce voyage")+" » de ce téléphone ? Rien n'est effacé en base, mais tes badges et tes coches du sac de ce voyage, gardés ici seulement, partent aussi. Il faudra son lien pour le rouvrir"+(LS.get("ion27:sk:"+x.k)==="1"?" : partage-le d'abord avec toi-même.":".")))return;
   coRange(coListe().filter(y=>coId(y)!==coId(x)));
-  emportOte(x.k); /* la météo emportée de ce voyage (#570), qui n'est pas une note */
+  const meteo=emportOte(x.k); /* la météo emportée de ce voyage (#570), qui n'est pas une note */
   ["ion27:cv:"+tripPath(x.k,!!window.RECETTE),"ion27:cvp:"+x.k].forEach(c=>["",":av",":es",":ko",":non"].forEach(s=>LS.set(c+s,null)));
   /* tout ce que ce téléphone gardait de lui porte sa clé à la fin du nom : code, prénom, dernier programme, vitrine, badges,
      sac. En recette, les noms commencent par « rec: », ajouté tout seul par la page. Restent : une remarque ou une correction de souvenir pas
      encore partie, et la coupure de vitrine pas confirmée, qui empêche de la republier. */
   try{Object.keys(localStorage).forEach(n=>{const k=window.RECETTE?/^rec:/.test(n)?n.slice(4):"":n;if(/^ion27:(?!(ret[bl]|cnp|pubcut):)/.test(k)&&[":",":rec_",":pub-"].some(d=>k.endsWith(d+x.k)))COL.pose(k,null)})}catch(_){/* stockage refusé : rien n'y est */}
   if(COL.lit("ion27:ici")===coId(x))COL.pose("ion27:ici",null);
-  if(CO&&coId(CO)===coId(x))coVers(null);else vyDessine()}
+  /* la page se recharge : on laisse à l'effacement le temps de finir (1 s au plus) */
+  if(CO&&coId(CO)===coId(x))Promise.race([meteo,new Promise(r=>setTimeout(r,1000))]).then(()=>coVers(null));else vyDessine()}
