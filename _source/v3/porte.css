@@ -53,7 +53,8 @@
 #porte.intro:has(input:focus)>.pob{display:none}
 /* la page d'ouverture (#548) : la première page de l'intro, au même endroit, devant tout sauf « Urgences » */
 #ouv{--mer:150px;position:fixed;inset:0;z-index:65;background:#0a3b58;color:#fff;text-align:center;font-family:KairosDidot,serif;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 92px) 24px 0}
-html.aouv #urgTop{display:block}
+/* « Urgences » passe devant la page, même quand la porte, dessous, le place plus bas */
+html.aouv #urgTop{display:block;z-index:66}
 #ouv .pocles [data-soleil]{position:relative}
 #ouv .pocles [data-soleil]::after{content:"";position:absolute;left:50%;top:58%;width:.52em;height:.52em;border-radius:50%;background:#ff6a3d;transform:translate(-50%,-50%)}
 #ouv .pobateau{transform:translateX(18px)}

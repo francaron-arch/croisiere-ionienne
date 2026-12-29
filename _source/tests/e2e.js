@@ -433,9 +433,11 @@ T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hor
   await lance(p, { porte: 'off', me: 'paul' }); await p.setOfflineMode(true); await sleep(500);
   ok(await ouvB(p) === 'Entrer hors ligne', 'hors ligne : ' + await ouvB(p)); await p.setOfflineMode(false); await sleep(500); ok(await ouvB(p) === 'Entrer', 'réseau revenu : ' + await ouvB(p));
   await lance(p, { porte: 'on' }); await p.setOfflineMode(true); await sleep(500);
-  ok(/il faut du réseau/.test(await txt(p, '#ouv')) && /Voir la présentation/.test(await ouvB(p)), 'nouveau, hors ligne : ' + await txt(p, '#ouv')); await p.setOfflineMode(false);
+  ok(/il faut un bon réseau/.test(await txt(p, '#ouv')) && /Voir la présentation/.test(await ouvB(p)), 'nouveau, hors ligne : ' + await txt(p, '#ouv')); await p.setOfflineMode(false);
   /* « Urgences », puis pas encore inscrit : l'intro est dessous */
-  await lance(p, { porte: 'on' }); await p.$eval('#urgTop', e => e.click()); await sleep(500); ok(!(await ouv(p)) && await cls(p, '#infoP', 'on'), '« Urgences » sans effet');
+  /* un vrai toucher, sur chaque état : un clic par script passerait à travers la page */
+  await lance(p, { porte: 'on', me: 'paul' }); await p.click('#urgTop'); await sleep(500); ok(!(await ouv(p)) && await cls(p, '#infoP', 'on'), '« Urgences » recouvert, porte dessous');
+  await lance(p, { porte: 'on' }); await p.click('#urgTop'); await sleep(500); ok(!(await ouv(p)) && await cls(p, '#infoP', 'on'), '« Urgences » sans effet');
   await lance(p, { porte: 'on' }); await p.$eval('#ouv .btn', e => e.click()); ok(await poOuverte(p) && await poNum(p) === 'Page 1 sur 4', 'l\'intro ne suit pas');
   return p;
 });
