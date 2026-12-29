@@ -217,13 +217,15 @@ function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
 
 /* Annonces vues sur cet appareil : ancien format (une date, ion27:news:<k>) et nouveau (liste de dates, ion27:news2:<k>). Voir unreadNews dans core.js. */
 function newsSeen(){const old=+(LS.get("ion27:news:"+TK)||0);let L=[];try{L=JSON.parse(LS.get("ion27:news2:"+TK)||"[]")}catch(_){}return{old,L:Array.isArray(L)?L:[]}}
-function newsUnread(){return unreadNews(newsList(),newsSeen(),Date.now())}
+/* « OK, vu » tient jusqu'à la fermeture de l'appli, même quand la mémoire du téléphone refuse d'enregistrer (#416) */
+const NEWSVU=new Set();
+function newsUnread(){return unreadNews(newsList().filter(n=>!NEWSVU.has(n.at)),newsSeen(),Date.now())}
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
   const me=ME&&DATA.crew.find(m=>m.id===ME),hi=(me||ISSK)?'<span class="kick visb hello">👋 '+esc(me?hello(me.name).replace(/ !$/,""):"Bonjour capitaine")+'</span>':'';
   const hb=ISSK?'<div class="skh">'+hi+skBouton()+'</div>':hi;
   if(!U.length){el.innerHTML=hb;return}
   el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);NEWSVU.add(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 /* sk : dans le menu du skipper, avec de quoi publier et retirer ; dans Équipage, chacun ne fait que lire (#363) */
 function newsBlock(sk){const L=newsList().slice(0,5);let h='';
   if(sk)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Rendez-vous à 14 h à la marina"></textarea><div class="acts"><button class="btn s skm">📣 Publier l\'annonce</button></div></form>';
@@ -240,7 +242,7 @@ const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Lo
 let DOCE=null;
 /* rubrique quittée ou rouverte : on revient à la liste, sauf si une saisie s'y trouve encore */
 function docRange(){if(DOCE&&!DOCE.garde&&!dirtyForms($("crB")).some(f=>f.dataset.f==="doc"))DOCE=null}
-function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.when||"~").localeCompare(String(b.when||"~"))||(a.at||0)-(b.at||0));
+function tDocs(){const ms=members(),L=triResas(DATA.docs);
   let h='<h2>Résas & infos pratiques</h2><p class="hint2">Vols, taxis, location, hébergement : les infos utiles au même endroit, visibles par tout l\'équipage et gardées hors ligne.</p><div class="note">Pas de numéro de passeport, de carte bancaire ni de mot de passe ici : tout l\'équipage voit cette liste.</div>';
   /* la liste d'abord (#150) ; le formulaire ne vient qu'à la demande, devant elle (#472) */
   const e=DOCE||{};let form='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"autre")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
@@ -252,7 +254,7 @@ function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.whe
   let liste="";
   if(L.length){liste='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
     return'<li><span class="ib2">'+c[0]+'</span><div class="tx"><b>'+esc(d.t)+'</b><span>'+esc([w&&!isNaN(w)?w.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"",d.who?"pour "+mName(d.who):"tout le monde",d.ref?"réf. "+d.ref:""].filter(Boolean).join(" · "))+'</span>'+(d.note?'<span>'+esc(d.note)+'</span>':'')+
-    '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
+    '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(sansDouble(d.url))+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
     (can?'<div class="pa"><button class="btn s sm" data-a2="docE" data-id="'+d.id+'">Modifier</button><button class="btn d sm" data-a2="docD" data-id="'+d.id+'">Suppr.</button></div>':'')+'</li>'}).join("")+'</ul>'}
   else liste='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
   return h+(DOCE?form+liste:'<button class="btn" data-a2="docN">＋ Ajouter une info</button>'+liste)}
@@ -270,7 +272,7 @@ $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if
   else if(a==="explore")openExplore(t.dataset.near||"")},true);
 $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="news"&&k!=="doc")return;e.preventDefault();e.stopImmediatePropagation();const fd=new FormData(f);
   if(k==="news"){const t=String(fd.get("t")||"").trim();if(!t)return;ST.add("news",{t,by:ME||"skipper",at:now()});f.reset();toast("Annonce publiée");return}
-  needMe(()=>{const g=n=>String(fd.get(n)||"").trim();let url=g("url");if(url&&!/^https:\/\//.test(url))url="https://"+url.replace(/^https?:\/\//,"");
+  needMe(()=>{const g=n=>String(fd.get(n)||"").trim();const url=avecHttps(g("url"));
     const d={cat:g("cat")||"autre",who:g("who"),t:g("t"),when:g("when"),ref:g("ref"),tel:g("tel"),url,note:g("note")};if(!d.t){toast("Donne un titre");return}
     /* supprimée par quelqu'un d'autre pendant que je l'écrivais : elle ne renaît pas toute seule, ma saisie
        reste dans le formulaire, qui propose de l'ajouter (#159) */

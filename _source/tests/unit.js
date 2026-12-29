@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -664,6 +664,16 @@ test('U66 retours : ni clé ni chemin, longueurs bornées, message vide refusé'
   assert.equal(C.retourDoc('idee', '   ', '', '', '', 1), null);
   assert.equal(C.retourDoc('idee', 'oui', undefined, undefined, undefined, 1).by, '');
 });
+test('U507 journal joint à un souci : 10 minutes, ce voyage, texte écrit par l’appli seulement, masqué, borné', () => {
+  const t = 1e9, v = C.tagVoyage('clef'), l = (age, sur, voy = v) => [t - age * 1000, 'i', 'DÉTAIL LOCAL Paul', sur, voy];
+  const j = C.journalRecent([l(601, 'trop ancien'), l(599, 'touche button #goCrew'), l(30, ''), l(20, 'autre voyage', C.tagVoyage('rec_clef')), l(10, 'trips/secret_9 voyages/corse2014 a@b.fr #k=ab-CD')], t, v);
+  assert.equal(j, '-09:59 touche button #goCrew\n-00:10 trips/••• voyages/••• (e-mail) #k=•••');
+  const gros = C.journalRecent(Array.from({ length: 300 }, (_, i) => l(1, 'ligne ' + i + ' ' + 'x'.repeat(100))), t, v);
+  assert.ok(gros.length <= 4000 && gros.includes('ligne 299 ') && !gros.includes('ligne 0 '));
+  assert.equal(C.journalRecent(null, t, v), '');
+  assert.equal(C.retourDoc('souci', 'a', '', '', '', 1, j).log, j);
+  assert.ok(!('log' in C.retourDoc('idee', 'a', '', '', '', 1, j)) && !('log' in C.retourDoc('souci', 'a', '', '', '', 1)));
+});
 test('U67 erreurs signalées : pas le réseau, une fois chacune, 5 par jour', () => {
   for (const m of ['TypeError: Failed to fetch', 'Load failed', 'Missing or insufficient permissions.', 'Script error.', '', 'The network connection was lost.', 'Could not connect to the server.', 'auth/network-request-failed', 'error loading dynamically imported module', 'The user aborted a request.', 'Share canceled']) assert.equal(C.errUtile(m), false, m);
   assert.equal(C.errUtile("Cannot read properties of undefined (reading 'a')"), true);
@@ -928,7 +938,7 @@ test('U140 genre d’une idée : « mouillage » seulement pour qui l’a déjà
   assert.deepEqual(plain(C.genresIdee(K, 'mouillage')), K);
   assert.equal(C.genreCoche(['plage', 'resto'], 'mouillage'), 'plage');
   assert.equal(C.genreCoche(K, 'mouillage'), 'mouillage');
-  assert.equal(C.genreCoche(['plage', 'resto'], undefined), 'resto');
+  assert.equal(C.genreCoche(['plage', 'resto', 'autre'], undefined), 'autre'); // sans choix : « Autre » (#449)
   assert.equal(C.genreEnregistre('', 'mouillage'), 'mouillage');
   assert.equal(C.genreEnregistre('', undefined), 'autre');
   assert.equal(C.genreEnregistre('nuit', 'resto'), 'mouillage');
@@ -946,6 +956,16 @@ test('U141 feuille de route : une ligne par jour, aucune nuit inventée (#90)', 
   assert.deepEqual(l.map(x => [x.escales, x.nuit, x.longue]), [['A (port) → B (bain) → C', 'C', true], ['D (port)', '—', false], ['E', 'E', false], ['—', '—', false]]);
 });
 
+test('U4090 feuille de route : la date de la dernière réponse du serveur, jamais « à jour » (#228)', () => {
+  const at = new Date(2027, 7, 21, 9, 5).getTime(), ok = { pret: true, copie: false, horsLigne: false, erreur: false, enAttente: false };
+  const t = (a, e) => C.feuilleDate(a, e).replace(/\s+/g, ' ');
+  assert.equal(t(at, ok), 'Programme reçu le 21/08/2027 09:05');
+  /* un seul signe suffit : pas prêt, copie locale, hors ligne, erreur de synchro, modification pas encore partie */
+  for (const [k, v] of [['pret', false], ['copie', true], ['horsLigne', true], ['erreur', true], ['enAttente', true]])
+    assert.equal(t(at, { ...ok, [k]: v }), 'Programme reçu le 21/08/2027 09:05 (non synchronisé)', k);
+  for (const jamais of [0, undefined, null]) assert.equal(t(jamais, ok), "Programme d'origine (non synchronisé)");
+});
+
 test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai de la recette ; jamais un visiteur (#272)', () => {
   assert.ok(C.pasRelie({ tk: null }));
   assert.ok(!C.pasRelie({ tk: 'abc123' }));
@@ -954,6 +974,8 @@ test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai
   assert.ok(!C.pasRelie({ tk: 'essai-abc', recette: true, sk: true }));
   assert.ok(!C.pasRelie({ tk: 'essai-abc' }));
   assert.ok(!C.pasRelie({ tk: 'abc123', recette: true }));
+  /* #535 : entré par le lien du skipper d'un voyage d'essai, on est relié */
+  assert.ok(!C.pasRelie({ tk: 'essai-abc', recette: true, recu: true }));
 });
 
 /* une empreinte fausse ferait refuser la mise à jour à tous les téléphones : comparée aux vrais fichiers, appli et recette */
@@ -1197,6 +1219,9 @@ test('U370 équipier retiré : ni ses votes ni ses pouces ne comptent, son objet
   assert.deepEqual(plain(C.envyWho([{ id: 'p', s: ['k'], r: [] }], 'k', null)), ['p']);
   const L = [{ id: 'x', day: 'mar', at: 1, likes: { a: true } }, { id: 'y', day: 'mar', at: 2, likes: { p: true, q: true } }];
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}).map(i => i.id)), ['y', 'x']);
+  /* U3320 (#332) : l'ordre du skipper passe devant ; les flèches s'arrêtent aux bouts */
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}, ['a'], ['x']).map(i => i.id)), ['x', 'y']);
+  assert.deepEqual(plain([C.deplaceId(['a', 'b', 'c'], 'b', -1), C.deplaceId(['a', 'b'], 'a', -1), C.deplaceId(['a', 'b'], 'b', 1), C.deplaceId(['a'], 'z', 1)]), [['b', 'a', 'c'], ['a', 'b'], ['a', 'b'], ['a']]);
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}, ['a']).map(i => i.id)), ['x', 'y']);
 });
 test('U3161 bas de journée : les 8 jours ont leur place dans la semaine, même sans fiche (#316)', () => {
@@ -1853,6 +1878,25 @@ test('U380 lien d\'idée avec une apostrophe : gardé en %27 ; le reste toujours
   assert.equal(C.morceauxLiens('Lien : ' + url("https://x.fr/l'eau")).filter(m => m[1])[0][0], 'https://x.fr/l%27eau');
 });
 
+test('U385 adresse saisie à la main : « Https:// » reconnu, ce qui serait jeté à la lecture est signalé (#385)', () => {
+  for (const [s, attendu] of [['Https://x.fr/a', 'https://x.fr/a'], ['HTTP://x.fr', 'https://x.fr'], ['http://x.fr', 'https://x.fr'], ['x.fr/a', 'https://x.fr/a'],
+    ['  https://x.fr  ', 'https://x.fr'], ['https://Https://x.fr', 'https://x.fr'], ["Https://navily.com/l'anse", 'https://navily.com/l%27anse'], ['', ''], ['   ', ''], [undefined, '']])
+    assert.equal(C.lienSaisi(s), attendu, String(s));
+  for (const s of ['x.fr/a b', 'https://x.fr/"a"', 'x.fr/<b>', 'x.fr/`', 'x.fr/a\\b', 'https://']) assert.equal(C.lienSaisi(s), null, s);
+  /* les réservations gardent tout ce qui est tapé, seul le début est remis d'aplomb */
+  assert.equal(C.avecHttps('Https://x.fr/a b'), 'https://x.fr/a b');
+  assert.equal(C.avecHttps(''), '');
+  const nav = u => C.cleanProg({ a: { navily: u } }).a.navily;
+  assert.equal(nav("https://www.navily.com/fr/mouillage/l'anse"), 'https://www.navily.com/fr/mouillage/l%27anse');
+  assert.equal(nav('http://x.fr'), '');
+  /* déjà enregistré par l'ancien code : réparé à la lecture, et « http:// » seul reste écarté */
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'https://Https://x.fr/a' }])[0].url, 'https://x.fr/a');
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'http://x.fr' }])[0].url, '');
+  assert.equal(nav('https://Https://x.fr'), 'https://x.fr');
+  assert.equal(C.premierSite(' http://a.fr ; http://b.fr'), 'http://a.fr');
+  assert.equal(C.premierSite(undefined), '');
+});
+
 /* ---------- journal regroupé (#393) et « Nouveau dans l'appli » (#392) ---------- */
 const JG = [{ de: '2.10.0', titre: 'B', lignes: ['b1', 'b2', 'b3', 'b4'] }, { de: '2.3.0', titre: 'A', lignes: ['a'] }, { de: '1.0', titre: 'Z', lignes: ['z'] }];
 const JC = '## 2.10.1 · x\n- neuf\n## 2.10.0 · x\n## 2.9.5 · x\n- vieux\n## 2.3.0 · x\n## 1.15 · x\n## 1.0 · x\n- début';
@@ -1890,9 +1934,9 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
-const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
+const VF = (() => { const b = { TextEncoder, TextDecoder, Uint8Array, atob, btoa, crypto: require('node:crypto').webcrypto, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js', 'voyage-bateau-regles.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
+    ';Object.assign(globalThis,{voyQui,voyQuiNet,voyStatut,voyPrenom,albumOk,albumFerme,albumOuvre,voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyDouteux,voyLot,voyAlertesLevees,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2054,6 +2098,10 @@ test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent �
   assert.deepEqual(K.reperes.map(r => [r.n, r.nom, r.jours.length, r.etapes.length]), [[1, 'Port Factice', 2, 2], [2, 'Anse du Leurre', 2, 3], [3, 'Île Chimère', 1, 1], [4, 'Cap Mirage', 1, 1], [5, 'Village Perché', 1, 1]],
     'un lieu où l\'on repasse : un seul repère, qui retient ses jours');
   assert.deepEqual(plain(VF.voyCarte({}, {}, ['2031-05-10'])), { reperes: [], traits: [] });
+  /* U5220 (#522) : un seul endroit sur la carte de tous les voyages : sa région, pas 11 km ; un grand cadre ne change pas */
+  const seul = VF.voyCadre([[40, 14]], .25, 8);
+  assert.ok(Math.abs(seul[2] - seul[0] - 8) < 1e-9 && Math.abs(seul[3] - seul[1] - 8) < 1e-9 && seul[0] === 36, 'cadre mini : ' + seul);
+  eqv(VF.voyCadre([[36, -1], [50, 26]], .25, 8), VF.voyCadre([[36, -1], [50, 26]], .25), 'un cadre assez grand ne bouge pas');
   const c = VF.voyCadre(K.reperes.map(r => [r.a, r.o])); assert.ok(c[0] < 39.5 && c[1] < 12 && c[2] > 39.82 && c[3] > 12.52); assert.equal(VF.voyCadre([]), null);
   assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] > 0.09, 'un seul point : cadre jamais nul');
 });
@@ -2249,6 +2297,9 @@ test('U3975 filtres durcis : identifiant « constructor », texte énorme, valeu
   const c = { voyage: v.voyage, lieux: { a: { nom: 'A', a: 40, o: 12 }, b: { nom: 'B', a: 40.2, o: 12.2 }, c: { nom: 'C', a: 40.4, o: 12.4 } },
     jours: { '2031-05-10': { moyen: 'voilier', etapes: [{ id: 'e1', lieu: 'a', type: 'depart', preuve: 'position' }, { id: 'e2', lieu: 'b', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry' } }, { id: 'e3', lieu: 'c', type: 'nuit', preuve: 'position', trajet: { moyen: 'voilier' } }] } } };
   eqv(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).traits.map(t => t.sorte), ['autre', 'estime'], 'un ferry sans tracé reste un ferry');
+  /* U4310 (#431) : deux lieux aux mêmes coordonnées : un seul repère, les deux noms */
+  c.lieux.b = { nom: 'B', a: 40, o: 12 };
+  assert.equal(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).reperes[0].nom, 'A · B');
   assert.match(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /rafales jusqu'à 30 nd/); assert.doesNotMatch(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /vent jusqu'à 0/);
   /* l'échelle des fichiers préparés : 1 calme à 4 musclé ; un simple « non » n'est pas une valeur mal écrite */
   const w = INV.voyage(); w.jours['2031-05-11'].meteo.niveau = 4; w.photos.p001.vedette = false; w.photos.p001.choisie = false; const fw = filtre(w);
@@ -2703,7 +2754,7 @@ const neForm = o => ({ nom: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-
 test('U4421 liens d\'un second voyage : écrits puis relus ; un lien de recette refusé par la vraie appli ; aucun masque d\'avant ne laisse voir la clé', () => {
   for (const rec of [true, false]) for (const o of [{ q: 'w', k: SK1, s: '' }, { q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1, s: '' }]) for (const fin of ['', '&v3=1', '&ap=0']) assert.deepEqual(plain(SEC.coLien('https://exemple.test/' + SEC.coEcrit(o, rec) + fin, rec)), { ...o, ap: false });
   /* le journal technique (app.html) masque aussi une barre encodée */
-  const acc = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8').match(/\.replace\(\/\\b\(trips\|pub\)[^\n]*?•••"\)/)[0], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
+  const acc = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8').match(/\.replace\(\/\\b\(trips\|pub[^)\n]*\)[^\n]*?•••"\)/)[0], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
   assert.equal(SEC.coLien(SEC.coEcrit({ q: 'w', k: SK1 }, true), false), null, 'un voyage de recette ouvert dans la vraie appli');
   assert.equal(SEC.coLien('#x=pub/' + SK1 + '&v3=1&ap=1', true).ap, true); assert.equal(SEC.coLien('#w=trips%2Frec_' + SK1, true).k, SK1);
   for (const h of ['', '#k=' + SK1, '#v=' + SK1, '#w=pub/' + SK1, '#x=trips/' + SK1, '#w=trips/court', '#w=trips/../' + SK1, '#w=trips/' + SK1 + '/x', '#x=pub/' + SK1 + '-' + SCODE]) assert.equal(SEC.coLien(h, true), null, h);
@@ -2831,12 +2882,12 @@ const vraiAcces = async existe => {
   const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
     collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
     writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
-    getAuth: () => ({ currentUser: u, authStateReady: rien }), signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
-    GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
-  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
+    getAuth: () => ({ currentUser: u, authStateReady: rien }), signOut: rien, signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
+    GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} static credentialFromResult() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
+  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
   /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
-  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
-  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
+  for (const f of ['fb-entry.js', 'v3/fb/porte.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
+  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/porte.js') + '\n' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
   return { S: await f(...Object.values(M)), W };
 };
 /* des arguments qui font vraiment écrire chaque méthode ; une nouvelle prend ceux du cas général */
@@ -2858,13 +2909,18 @@ test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la 
     assert.deepEqual(r.ecrits, [], m + ' écrit dans une croisière rangée'); assert.ok(r.refus > 0, m + ' ne dit pas son refus');
     assert.ok((await essaieAcces(false, m)).ecrits.length, m + ' n\'écrit rien quand la croisière est ouverte : l\'essai ne prouve rien, compléter ARGS'); }
   /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
-  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets, ['histoire'], 'objet qui échappe à la lecture seule');
+  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets.sort(), ['histoire', 'porte'], 'objet qui échappe à la lecture seule');
+  /* la porte (#535) dit qui entre, elle n'écrit jamais dans la croisière : hors de la lecture seule, mais tenue à ses chemins */
+  assert.deepEqual(Object.keys(S.porte).sort(), ['bannis', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
+  for (const existe of [() => true, () => false]) { const { S, W } = await vraiAcces(existe); W.length = 0;
+    for (const [m, a] of [['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['remettre', ['x']], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
+    for (const p of W) assert.match(p, /^(portes\/croisiereessaicle1|comptes\/moi\/voyages\/croisiereessaicle1)(\/|$)/, 'la porte écrit hors de son dossier : ' + p); }
   assert.deepEqual(Object.getOwnPropertyNames(S.histoire).sort(), ['enlever', 'etat', 'etatDe', 'lire', 'oter', 'poser', 'rev', 'suivre', 'vider'], 'S.histoire ne passe pas par la lecture seule : elle ne sert qu\'au passage');
   /* enlever : seulement des photos du carnet, juste avant de rouvrir (H10) ; etatDe ne fait que lire */
   { const { S, W } = await vraiAcces(() => true); W.length = 0; await S.histoire.etatDe('autrecroisiere1'); await assert.rejects(S.histoire.enlever([['prog', 'a']])); assert.deepEqual(W, []); await S.histoire.enlever([['carnet', 'a'], ['carnetp', 'b']]); assert.deepEqual(W, ['trips/croisiereessaicle1/carnet/a', 'trips/croisiereessaicle1/carnetp/b']); }
-  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']], ['v3/fb/porte.js', ['porteApi']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.deepEqual([...t.matchAll(/^export (?!\*)(?:async )?(?:function|const|let|class)? ?(\w+)/gm)].map(x => x[1]).sort(), attendu, f); assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|\bS\s*\[|Object\.(assign|defineProperty)\(S\b/, f);
-    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
+    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages', 'porte'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
   /* une remarque reste permise */
   { const { S, W } = await vraiAcces(() => true); VF.hiEnveloppe(S, () => true, () => {}, () => {}); await S.confirme('retours', { t: 1 }); assert.equal(W.length, 1); }
   /* une méthode posée après coup par un écran échapperait à l'enveloppe : elle doit déjà être connue. Et aucun écran n'écrit sans passer par ST. */
@@ -2950,4 +3006,146 @@ test('U476 menu du skipper : trois groupes, rien de perdu, autre écran intact',
   t.forEach((_, i) => assert.ok(h.includes('<p>b' + i + '</p>')));
   assert.ok(h.indexOf('b3<') < h.indexOf('b5<') && h.indexOf('b5<') < h.indexOf('b4<'), 'lien visiteur avec l\'équipage, compte à la fin');
   assert.equal(C.menuGroupes('<h2>Le voyage</h2><h3>Carnet</h3>'), '<h2>Le voyage</h2><h3>Carnet</h3>');
+});
+
+test('U4490 famille d’une idée : le type d’escale passe avant le genre (#449)', () => {
+  assert.deepEqual([{ cat: 'resto' }, { cat: 'bar' }, { cat: 'plage' }, { cat: 'rando' }, { cat: 'visite' }, { cat: 'mouillage' }, {}].map(C.familleIdee), ['manger', 'manger', 'baigner', 'marcher', 'marcher', 'bateau', 'autres']);
+  assert.deepEqual([{ stop: 'bain', cat: 'autre' }, { stop: 'nuit' }, { stop: 'port', cat: 'resto' }, { stop: 'rando' }, { stop: 'resto' }].map(C.familleIdee), ['baigner', 'bateau', 'bateau', 'marcher', 'manger']);
+});
+
+test('U3910 (#391) un voyage exporté pour une IA se relit à l\'identique, sous une clé neuve ; le bavardage est ignoré', () => {
+  const v = filtre(INV.voyage()).v, t = VF.voyExportTexte(VF.voyExport({ fiche: v.voyage, jours: v.jours, lieux: v.lieux }));
+  const r = VF.voyTexteLu('Voici ta réponse :\n```json\n' + t.slice(t.indexOf('{')) + '\n```\nBonne mer !');
+  assert.equal(r.ok, true); assert.match(r.v.voyage.cle, /^ia-/); assert.notEqual(r.v.voyage.cle, v.voyage.cle);
+  eqv(r.v.lieux, v.lieux); eqv(r.v.jours, v.jours); eqv(r.v.photos, {});
+  assert.equal(VF.voyTexteLu(t).v.voyage.cle, r.v.voyage.cle, 'même texte, même clé');
+  assert.ok(VF.voyTexteLu('pas de bloc').erreur); assert.ok(VF.voyTexteLu('{ "format": 1, "voyage": ').erreur);
+});
+
+test('U2400 (#240) à la manœuvre : le moteur gauche fait tourner à droite ; arrivée, voisin, quai trop vite', () => {
+  assert.equal(C.manFin(Object.assign(C.manDepart(), { x: 31, y: 95, h: 135 })), 'voisin', 'coin du voisin dans la coque');
+  let s = C.manDepart(); s.l = 1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.h > 90 && s.v > 0);
+  s = C.manDepart(); s.l = s.r = -1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.v < 0 && s.x < 28, 'marche arrière');
+  const f = o => C.manFin(Object.assign(C.manDepart(), { x: 50, h: 0, y: 118 }, o));
+  assert.deepEqual([f({}), f({ l: 1 }), f({ y: 70 }), f({ x: 34 }), f({ y: 124, v: -5 }), f({ y: 5 })], ['ok', '', '', 'voisin', 'quai', 'large']);
+});
+
+test('U4830 (#483) qui a accès : prénoms et statuts, jamais d\'adresse ; sans statut, équipier', () => {
+  const L = [{ v: 'a', a: 'z@e.fr', n: 'Zoé', s: 'invite' }, { v: 'a', a: 'b@e.fr' }, { v: 'b', a: 'c@e.fr', n: 'Autre' }, { v: 'a', a: 'd@e.fr', n: 'Ali x@y.fr', s: 'skipper' }, null];
+  assert.deepEqual(plain(VF.voyQui(L, 'a')), [{ n: '', s: 'equipier' }, { n: 'Ali', s: 'equipier' }, { n: 'Zoé', s: 'invite' }]);
+  assert.equal(VF.voyQuiNet(undefined, true), null); assert.deepEqual(plain(VF.voyQuiNet({ l: 'x' })), []);
+});
+test('U5120 (#512) album : seul un lien Google Photos ; chiffré, illisible sans la clé du voyage', async () => {
+  for (const u of ['https://photos.app.goo.gl/Ab12', 'https://photos.google.com/share/AF1?key=x']) assert.ok(VF.albumOk(u), u);
+  for (const u of ['http://photos.app.goo.gl/a', 'https://photos.app.goo.gl.evil.fr/a', 'javascript:alert(1)', 'https://photos.google.com/a"x', '']) assert.ok(!VF.albumOk(u), u);
+  const u = 'https://photos.app.goo.gl/Ab12', a = await VF.albumFerme(u), b = await VF.albumFerme(u);
+  assert.ok(!JSON.stringify(a.lien).includes('goo.gl') && a.cle.k !== b.cle.k && a.lien.c !== b.lien.c);
+  assert.equal(await VF.albumOuvre(a.lien, a.cle), u); assert.equal(await VF.albumOuvre(a.lien, b.cle), null); assert.equal(await VF.albumOuvre(a.lien, undefined), null);
+});
+test('U5121 (#512) sauvegarde des voyages passés : la clé des albums (dossier cle) n’est jamais copiée, le lien chiffré oui', () => {
+  const { voyACopier } = require('../backup/lib.js'), v = { equipage: { album: { c: 'x' } }, cle: { album: { k: 'SECRET' } }, demandes: { d: { a: 'camille@example.com' } }, fiche: {} };
+  assert.deepEqual(Object.keys(voyACopier(v)), ['equipage', 'fiche']);
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'backup', 'voyages.mjs'), 'utf8').includes('Object.entries(voyACopier(voyage))'), 'la copie ne passe plus par le filtre');
+});
+
+test('U5110 (#511) points douteux signalés ; un geste sur les points cochés ne touche pas les autres', () => {
+  const E = [{ id: 'a', lieu: 'l1', preuve: 'photo', type: 'bain', trajet: { moyen: 'voilier', points: [[1, 2]], mn: 4 } },
+    { id: 'b', lieu: 'l2', preuve: 'aucune', type: 'inconnu' }, { id: 'c', preuve: 'saisi' }, { id: 'd', lieu: 'l4', preuve: 'position', type: 'port' }];
+  const S = [{ ou: 'lieux/l4', quoi: 'Port supposé' }], L = { a: 1, o: 2 };
+  assert.equal(VF.voyDouteux(E[0], L, S, '2031-05-10'), '');
+  assert.equal(VF.voyDouteux(E[1], L, S, '2031-05-10'), 'étape inconnue');
+  assert.equal(VF.voyDouteux(E[2], undefined, S, '2031-05-10'), 'pas de position');
+  assert.equal(VF.voyDouteux(E[3], L, S, '2031-05-10'), 'Port supposé');
+  assert.equal(VF.voyDouteux(E[3], L, S, '2031-05-10', { d: 1 }), '', 'dit vérifié');
+  const t = plain(VF.voyLot(E, { b: 1, d: 1 }, 'type', 'nuit', true));
+  assert.deepEqual([t[0].type, t[1].type, t[1].preuve, t[3].type], ['bain', 'nuit', 'saisi', 'nuit']);
+  const m = plain(VF.voyLot(E, { a: 1, b: 1 }, 'moyen', 'moteur', false));
+  assert.deepEqual(m[0], plain(E[0]), 'le premier point sans veille n’a pas de trajet'); assert.deepEqual(m[1].trajet, { moyen: 'moteur' });
+  assert.equal(plain(VF.voyLot(E, { a: 1 }, 'moyen', 'moteur', true))[0].trajet.points, undefined, 'un autre transport : l’ancien tracé part');
+  const s = plain(VF.voyLot(E, { b: 1 }, 'sur', '', true)); assert.deepEqual([s[1].preuve, s[1].type, s[0].preuve], ['saisi', 'passage', 'photo']);
+});
+
+test('U5111 (#511) seules les alertes des points vraiment changés sont levées', () => {
+  const E = [{ id: 'a', lieu: 'l1', type: 'depart' }, { id: 'b', lieu: 'l2', type: 'nuit', preuve: 'photo', trajet: { moyen: 'voilier', mn: 4 } }], p = 'jours/2031-05-10/etapes/';
+  const lev = (apres, sur, cites) => plain(VF.voyAlertesLevees('2031-05-10', E, apres, sur || {}, cites || { l1: 1, l2: 1 }));
+  assert.deepEqual(lev(E), []);
+  assert.deepEqual(lev([{ id: 'b', lieu: 'l2', type: 'nuit', preuve: 'photo', trajet: { moyen: 'voilier' } }], null, { l2: 1 }), [p + 'a', 'lieux/l1'], 'le voisin qui perd son trajet garde son alerte');
+  assert.deepEqual(lev([E[1]], null, { l1: 1, l2: 1 }), [p + 'a'], 'lieu encore cité ailleurs');
+  assert.deepEqual(lev([E[0], Object.assign({}, E[1], { type: 'bain' })]), [p + 'b'], 'changer le type ne vérifie pas le lieu');
+  assert.deepEqual(lev([E[0], Object.assign({}, E[1], { trajet: { moyen: 'voilier', mn: 7 } })]), [p + 'b/trajet']);
+  assert.deepEqual(lev(E, { b: 1 }), [p + 'b', 'lieux/l2']);
+  assert.equal(plain(VF.voyLot(E, { b: 1 }, 'type', 'nuit', true))[1].preuve, 'photo', 'même type : rien ne change');
+});
+
+test('U3840 (#384) un resto ne montre rien d\'une rando, sans rien effacer', () => {
+  const o = { type: 'resto', name: 'Taverne', dur: '45 min', dist: '1,5 km', dplus: '+120 m', lvl: 'Facile', need: 'eau', path: [[1, 2], [3, 4]], from: 'au port', near: 'kioni' };
+  assert.deepEqual(plain(C.sansRando(o)), { type: 'resto', name: 'Taverne', from: 'au port', near: 'kioni' });
+  assert.equal(o.lvl, 'Facile', 'la fiche enregistrée garde ses valeurs');
+  const r = Object.assign({}, o, { type: 'rando' });
+  assert.equal(C.sansRando(r), r); assert.equal(C.sansRando(undefined), undefined);
+});
+
+/* U5221 (#522) : la carte dessinée couvre le monde. Avec l'ancienne découpe (52° nord, 29° est), les terres finissaient en ligne droite au milieu de la carte */
+test('U5221 côtes : de la terre loin de l\'Europe, aucune découpe en ligne droite', () => {
+  const T = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'geo', 'europe.json')));
+  const dans = (a, o) => T.some(r => { let d = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][0] > a) !== (r[j][0] > a) && o < (r[j][1] - r[i][1]) * (a - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]) d = !d; return d; });
+  for (const [a, o, ou] of [[55.7, 37.6, 'Russie'], [23, 10, 'Sahara'], [32, 40, 'Proche-Orient'], [65, 17, 'Suède'], [18.9, -72, 'Antilles'], [-18, 46, 'Madagascar']]) assert.ok(dans(a, o), 'pas de terre : ' + ou);
+  assert.ok(!dans(38, 18) && !dans(45, -20), 'de la terre en pleine mer');
+  /* un long trait plein nord-sud ou est-ouest est un bord de découpe, pas une côte (le 180e méridien mis à part) */
+  for (const r of T) for (let i = 1; i < r.length; i++) { const [a1, o1] = r[i - 1], [a2, o2] = r[i];
+    assert.ok(Math.abs(o1) > 179.9 || !((a1 === a2 && Math.abs(o2 - o1) > 3) || (o1 === o2 && Math.abs(a2 - a1) > 3)), 'bord droit vers ' + a1 + ', ' + o1); }
+});
+
+test('U526 résas : les lignes datées d\'abord par heure, les sans date ensuite dans l\'ordre d\'ajout', () => {
+  const l = [{ id: 'base', at: 1 }, { id: 'taxi', when: '2027-08-21T14:00', at: 2 }, { id: 'note', when: '', at: 4 }, { id: 'vol', when: '2027-08-21T06:30', at: 3 }, { id: 'loc', when: 'demain', at: 3 }];
+  const avant = l.map(d => d.id);
+  assert.deepEqual(plain(C.triResas(l)).map(d => d.id), ['vol', 'taxi', 'base', 'loc', 'note']);
+  assert.deepEqual(l.map(d => d.id), avant, 'la liste reçue n\'est pas modifiée');
+});
+/* U534 (#534) : d'une connexion Google ratée, le journal ne garde que le code */
+test('U5351 entrée avec Google (#535) : on ne ferme que sur une réponse de la base ; retiré, connexion, inscription', () => {
+  const f = o => C.porteSuite({ porte: 'on', google: true, membre: true, banni: false, proprio: false, ...o });
+  for (const porte of ['off', 'absente', 'inconnue']) assert.equal(f({ porte, google: false, membre: false }), 'rien', porte);
+  assert.equal(f({ proprio: true, google: false, membre: false }), 'rien', 'le skipper n\'est jamais enfermé dehors');
+  assert.equal(f({ banni: true }), 'refus'); assert.equal(f({ google: false }), 'connexion'); assert.equal(f({ porte: 'prepare', google: false }), 'rien');
+  assert.equal(f({ membre: false }), 'inscrire'); assert.equal(f({ porte: 'prepare', membre: false }), 'inscrire');
+  assert.equal(f({ membre: null }), 'rien', 'sans réponse, on ne réinscrit pas'); assert.equal(f({}), 'rien');
+});
+test('U5352 messageries qui gênent la connexion Google ; le lien porte son code (#535)', () => {
+  for (const ua of ['Mozilla/5.0 [FBAN/FBIOS]', 'x FBAV/400', 'x Instagram 300', 'x Line/12.1']) assert.ok(C.dansMessagerie(ua), ua);
+  for (const ua of ['Mozilla/5.0 (iPhone) Version/18 Safari/604.1', 'Chrome/130 Mobile', 'WhatsApp/2', undefined]) assert.ok(!C.dansMessagerie(ua), String(ua));
+  assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&s=code12&i=neuf23')), { k: 'abc', s: 'code12', i: 'neuf23' });
+  assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&i=neuf23.')), { k: 'abc', s: '', i: 'neuf23' });
+});
+test('U5353 le code du lien refait se prend appli ouverte ; les fiches de l\'entrée sont bornées (#535)', () => {
+  const ici = { k: 'abc', s: '', v: null, i: 'ancien' };
+  assert.equal(C.otherLink('#k=abc&i=neuf', ici), true); assert.equal(C.otherLink('#k=abc&i=ancien', ici), false); assert.equal(C.otherLink('#k=abc', ici), false);
+  assert.deepEqual(plain(C.porteFiches([{ uid: 'u1', a: 'camille@example.com', n: 'x'.repeat(99), trop: 1 }, { a: 5 }, null, { n: 'sans adresse' }])), [{ id: 'u1', a: 'camille@example.com', n: 'x'.repeat(40) }]);
+  assert.deepEqual(plain(C.porteFiches(undefined)), []);
+});
+test('U5354 première ouverture : glisser du doigt change de page dans les deux sens, pas sur un défilement (#535)', () => {
+  const g = C.porteGlisse;
+  assert.equal(g('p1', -80, 5), 'p2'); assert.equal(g('p2', -80, 5), 'p3'); assert.equal(g('p2', 80, 0), 'p1'); assert.equal(g('p3', 80, 0), 'p2'); assert.equal(g('messagerie', 80, 0), 'p2');
+  for (const [v, dx, dy] of [['p1', 80, 0], ['p3', -80, 0], ['p1', -30, 0], ['p1', -80, 90], ['refus', 80, 0], ['lien', -80, 0]]) assert.equal(g(v, dx, dy), '', v + ' ' + dx + ' ' + dy);
+});
+test('U534 connexion Google ratée : le code seul', () => {
+  assert.equal(C.googleRate('auth/popup-closed-by-user'), 'connexion Google ratée popup-closed-by-user');
+  assert.equal(C.googleRate('timeout'), 'connexion Google ratée timeout');
+  for (const v of ['camille@exemple.fr', 'Firebase: Error (camille@exemple.fr)', undefined, null, {}]) assert.equal(C.googleRate(v), 'connexion Google ratée inconnue');
+});
+
+/* le nom de l'appli est écrit dans des fichiers fixes (manifeste, page) : ils doivent rester d'accord (#537) */
+test('U537 l’appli s’appelle Kairos partout où le téléphone la nomme (#537)', () => {
+  const racine = path.join(__dirname, '..', '..'), lis = f => fs.readFileSync(path.join(racine, f), 'utf8');
+  const m = JSON.parse(lis('manifest.webmanifest')), page = lis('_source/app.html');
+  assert.equal(m.name, 'Kairos'); assert.equal(m.short_name, 'Kairos');
+  assert.ok(page.includes('<title>Kairos</title>') && page.includes('name="apple-mobile-web-app-title" content="Kairos"'));
+  assert.ok(lis('_source/ext/phases.js').includes('« Installer Kairos »'));
+  assert.ok(lis('_source/scripts/build_repo.py').includes("name='Recette · Kairos'"));
+  /* la première page et l'aperçu du lien disent les mêmes deux sens ; la police est dans la page, pour le hors ligne */
+  const porte = lis('_source/v3/porte.js');
+  assert.ok(porte.includes('sens:["le moment opportun","le temps qu’il fait"]'));
+  assert.ok(page.includes('property="og:description" content="Le moment opportun · le temps qu’il fait"'));
+  assert.ok(fs.existsSync(path.join(racine, 'icons/partage.png')));
+  assert.ok(/font-family:KairosDidot[^}]*data:font\/woff2/.test(lis('_source/v3/porte-police.css')));
 });

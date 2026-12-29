@@ -47,9 +47,17 @@ service cloud.firestore {
     // « rec_ » compris : l'historique de la recette ne ferme pas le vrai voyage>. Tant qu'il existe, le lien
     // d'équipage ne lit et n'écrit plus rien : seul le propriétaire Google garde la main. Le supprimer rouvre.
     function histP(k) { return /databases/$(database)/documents/histoire/$(sha(k)); }
-    function vivant(k) {
-      return !exists(histP(k)) || (signed() && exists(ownerP(k)) && get(ownerP(k)).data.uid == request.auth.uid);
-    }
+    function proprioK(k) { return signed() && exists(ownerP(k)) && get(ownerP(k)).data.uid == request.auth.uid; }
+    // ENTRÉE AVEC GOOGLE (#535). Par voyage : portes/<clé> = {etat}. Absente, « off » ou « prepare » (on peut
+    // s'inscrire, rien n'est exigé) : comme avant. « on » : sous trips/<clé>, seuls le propriétaire et les inscrits
+    // passent. Rangé à la racine exprès : les règles d'avant n'y ouvrent rien.
+    function porteP(k) { return /databases/$(database)/documents/portes/$(k); }
+    function membreP(k) { return /databases/$(database)/documents/portes/$(k)/membres/$(request.auth.uid); }
+    function banni(k) { return exists(/databases/$(database)/documents/portes/$(k)/bannis/$(sha(mel()))); }
+    // Inscrit : sa fiche porte l'adresse Google d'aujourd'hui (un autre compte relié ensuite ne compte pas).
+    function inscrit(k) { return g() && exists(membreP(k)) && get(membreP(k)).data.a == mel() && !banni(k); }
+    function entre(k) { return !exists(porteP(k)) || get(porteP(k)).data.etat != 'on' || proprioK(k) || inscrit(k); }
+    function vivant(k) { return (!exists(histP(k)) || proprioK(k)) && entre(k); }
     // Le chef d'un voyage : son propriétaire Google, qui a aussi donné le code skipper. Un voyage d'essai
     // sans code peut avoir un propriétaire sans code : il n'est pas chef, et ne peut plus poser de code après
     // coup (meta/skkey). Pour la recette d'un voyage (rec_), il faut aussi être le chef du vrai voyage :
@@ -187,6 +195,49 @@ service cloud.firestore {
         allow write: if ouvert() && declare(k) && vivant(k);
       }
     }
+    // ===== ENTRÉE AVEC GOOGLE (#535) =====
+    match /portes/{k} {
+      function chefPorte() { return google() && declare(k) && proprioK(k); }
+      // l'état se lit avec la clé seule : l'appli sait ainsi qu'il faut se connecter. Jamais listé.
+      allow get: if signed();
+      allow create, update: if chefPorte() && request.resource.data.keys().hasOnly(['etat'])
+        && request.resource.data.etat in ['off', 'prepare', 'on'];
+      allow list, delete: if false;
+      // Le code du lien, à part : lu du propriétaire et des inscrits (pour repartager), jamais avec la clé seule.
+      // Couper le lien = le changer. Sans ce document, personne ne s'inscrit ; '' laisse entrer les liens sans code.
+      match /prive/code {
+        allow read: if proprioK(k) || inscrit(k);
+        allow write: if chefPorte() && request.resource.data.keys().hasOnly(['code'])
+          && request.resource.data.code is string && request.resource.data.code.size() <= 64;
+      }
+      // Les inscrits. On s'inscrit soi-même, avec son adresse Google et le code du lien.
+      match /membres/{uid} {
+        allow get: if signed() && (request.auth.uid == uid || proprioK(k));
+        allow list: if proprioK(k);
+        allow create: if request.auth.uid == uid && g() && declare(k) && !exists(histP(k)) && !banni(k)
+          && exists(porteP(k)) && get(porteP(k)).data.etat in ['prepare', 'on']
+          && request.resource.data.keys().hasOnly(['a', 'at', 'i', 'n']) && request.resource.data.a == mel()
+          && request.resource.data.at == request.time
+          && request.resource.data.i == get(/databases/$(database)/documents/portes/$(k)/prive/code).data.code
+          && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40;
+        // ensuite, seul le prénom se change
+        allow update: if request.auth.uid == uid && g() && resource.data.a == mel()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+          && request.resource.data.n is string && request.resource.data.n.size() <= 40;
+        allow delete: if signed() && (proprioK(k) || request.auth.uid == uid);
+      }
+      // Les retirés, par empreinte d'adresse. Chacun peut lire la sienne.
+      match /bannis/{h} {
+        allow get: if proprioK(k) || (g() && h == sha(mel()));
+        allow list, write: if proprioK(k);
+      }
+    }
+    // « Mes croisières » d'un compte, pour les retrouver sur un autre téléphone. Lu et écrit par soi seul.
+    match /comptes/{uid}/voyages/{k} {
+      allow read, delete: if signed() && request.auth.uid == uid;
+      allow create, update: if signed() && request.auth.uid == uid && g() && declare(k) && (proprioK(k) || inscrit(k))
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+    }
     // Fiche « je publie la vitrine » : un skipper y note son voyage.
     match /skippers/{uid} {
       allow read: if signed() && request.auth.uid == uid;
@@ -250,11 +301,13 @@ service cloud.firestore {
     }
     // Qui a accès à quel voyage passé : une seule source. acces/<voyage>_<empreinte de l'adresse en minuscules>
     // = {v: le voyage, a: l'adresse en minuscules, p: le propriétaire}. Le propriétaire du voyage crée et
-    // retire ; rien ne se modifie. Lu par le propriétaire (les siens) et par la personne (les siens, avec
+    // retire ; seuls le statut et le prénom se changent (#483). Lu par le propriétaire (les siens) et par la personne (les siens, avec
     // Google) : personne ne voit l'adresse d'un autre.
     match /acces/{id} {
       allow get, list: if signed() && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()));
-      allow create: if signed() && request.resource.data.keys().hasOnly(['v', 'a', 'p']) && request.resource.data.keys().hasAll(['v', 'a', 'p'])
+      allow create: if signed() && request.resource.data.keys().hasOnly(['v', 'a', 'p', 's', 'n']) && request.resource.data.keys().hasAll(['v', 'a', 'p'])
+        && request.resource.data.get('s', 'equipier') in ['equipier', 'invite']
+        && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40
         && request.resource.data.p == request.auth.uid
         && request.resource.data.v is string && request.resource.data.a is string
         && request.resource.data.a.size() <= 254 && request.resource.data.a == request.resource.data.a.lower()
@@ -263,7 +316,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.proprio == request.auth.uid
         // ni pendant ni après un effacement : cet accès revivrait si le voyage était importé de nouveau
         && !(get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.get('etat', '') in ['retrait', 'retire']);
-      allow update: if false;
+      // Le propriétaire change le statut ou le prénom, rien d'autre (#483) : l'accès n'est jamais retiré pour cela.
+      allow update: if signed() && resource.data.p == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s', 'n'])
+        && request.resource.data.diff(resource.data).affectedKeys().size() > 0
+        // « s » toujours là : une application d'avant la 3.2, qui renvoie la fiche sans statut, ne change rien
+        && 's' in request.resource.data
+        && request.resource.data.get('s', 'equipier') in ['equipier', 'invite']
+        && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40;
       allow delete: if signed() && resource.data.p == request.auth.uid;
     }
     // UN VOYAGE PASSÉ (ou un voyage passé en historique, recopié ici par l'appli du propriétaire).
@@ -282,6 +342,8 @@ service cloud.firestore {
       function designe() { return g() && exists(ficheP()) && get(ficheP()).data.get('etat', '') == 'complet' && designePar(get(ficheP()).data.proprio); }
       // Pour écrire ou cacher, une personne désignée a d'abord laissé son adresse au propriétaire (auteurs/).
       function connu() { return designe() && exists(/databases/$(database)/documents/voyages/$(v)/auteurs/$(request.auth.uid)); }
+      // Un invité (#483) lit et peut cacher une photo de lui, mais n'ajoute rien. Sans statut : équipier.
+      function equipier() { return connu() && get(accesP()).data.get('s', 'equipier') != 'invite'; }
       function monK() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
       function peutCreer(k) { return declare(k) && chef(k); }
       // Un identifiant à soi : <son identifiant>_00 à _99 (100 ajouts au plus par personne).
@@ -316,7 +378,21 @@ service cloud.firestore {
         allow read: if contenu() && (proprio() || designe());
         allow write: if contenu() && proprio();
       }
-      // Réservé au propriétaire : brouillons d'import, notes, lien d'album.
+      // La clé qui ouvre le lien d'album chiffré (#512), propre au voyage. Jamais sauvegardée.
+      match /cle/{id} {
+        allow read: if proprio() || designe();
+        allow write: if proprio();
+      }
+      // Demande d'accès à un voyage passé (#535) : la personne la dépose, le propriétaire seul l'accepte ou la
+      // refuse. Une seule par adresse, jamais réécrite par son auteur.
+      match /demandes/{h} {
+        allow get: if proprio() || (g() && h == sha(mel()));
+        allow list, update, delete: if proprio();
+        allow create: if g() && h == sha(mel()) && exists(ficheP()) && get(ficheP()).data.get('etat', '') == 'complet'
+          && request.resource.data.keys().hasOnly(['a', 'n']) && request.resource.data.a == mel()
+          && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 40;
+      }
+      // Réservé au propriétaire : brouillons d'import, notes.
       match /prive/{id} { allow read, write: if proprio(); }
       // Photos (#401) : la vignette, la légende et les droits. « ouverte » et « cachee » sont toujours là,
       // en oui ou non. Un désigné ne lit qu'une photo ouverte et non cachée (ses listes portent ces deux
@@ -354,10 +430,10 @@ service cloud.firestore {
         // son ajout caché, qui reste refusé comme à tout désigné.
         allow get: if signed() && aMoi(id) && resource == null;
         // Jamais sur un numéro marqué retiré : une restauration ferait disparaître ce nouvel ajout.
-        allow create: if connu() && aMoi(id) && bon(request.resource.data) && request.resource.data.cachee == false
+        allow create: if equipier() && aMoi(id) && bon(request.resource.data) && request.resource.data.cachee == false
           && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data)
           && !exists(/databases/$(database)/documents/voyages/$(v)/retraits/$(id));
-        allow update: if connu() && aMoi(id) && resource.data.par == request.auth.uid && resource.data.cachee == false && bon(request.resource.data)
+        allow update: if equipier() && aMoi(id) && resource.data.par == request.auth.uid && resource.data.cachee == false && bon(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cachee', 'cacheePar', 'cacheeAt']);
         allow update: if cacheOuRemet();
         allow update: if proprio() && touche() && request.resource.data.cachee is bool && sansTrace(request.resource.data)

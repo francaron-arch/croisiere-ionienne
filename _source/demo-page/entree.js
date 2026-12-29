@@ -17,6 +17,8 @@ function entreeDemo(C,pref,vueC,ouvrir,garder){
       +'<h4>Souvenirs</h4><div class="dg">'+T.souvenirs.map(v=>'<button class="dm" data-t="'+v.id+'"><span>'+fond(v,110,80)+'</span><b>'+v.nom+'</b><small>'+v.sous+'</small></button>').join("")+'</div>';
     const cartes=()=>'<div class="dmap">'+carte(T.cadre,354,290,T.points)+'</div>'+T.annees.map(([an,l])=>'<h4>'+an+'</h4>'+l.map(([id,avenir,t,sub])=>'<button class="dr" data-t="'+id+'"><s style="background:'+(avenir?"#ff6b3d":"#1673b1")+'"></s><span><b>'+t+'</b><small>'+sub+'</small></span><em>'+(avenir?"Préparer ›":"Revivre ›")+'</em></button>').join("")).join("");
     c.innerHTML='<div class="dt"><h1>'+T.titres[vue==="liste"?0:1]+'</h1><button class="di" data-vue aria-label="'+(vue==="liste"?"Voir en carte":"Voir en liste")+'">'+(vue==="liste"?"🗺️":"☰")+'</button></div>'
+      /* venu de l'appli (entrée avec Google, #535) : de quoi y revenir */
+      +(document.referrer&&!/\/demo\//.test(document.referrer)&&document.referrer.startsWith(location.origin)?'<p><a href="../" style="display:block;background:#0a3b58;color:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:800;text-decoration:none">Me connecter</a></p>':'')
       +'<p class="dn">'+T.note+'</p><div class="ds">'+C.roles.map(([r,t])=>'<button data-r="'+r+'" aria-pressed="'+(r===role)+'">'+t+'</button>').join("")+'</div>'
       +(vue==="liste"?liste():cartes())+'<p class="dx" role="status"></p>'};
   c.addEventListener("click",e=>{const r=e.target.closest("[data-r]"),v=e.target.closest("[data-vue]"),t=e.target.closest("[data-t]");

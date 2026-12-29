@@ -161,6 +161,28 @@ function voyFiltrer(o){const M=voyMax(),ctx={ignores:[],nIgnores:0,ecarts:[],nEc
   for(const n of ctx.ecarts)non(n,"valeur mal écrite, écartée (le reste est gardé)");
   return{ok:true,v:{voyage,jours,lieux,photos,suppose},refus,ignores:ctx.ignores,nIgnores:ctx.nIgnores,notes:ctx.notes}}
 
+/* ---------- avec une IA (#391) ----------
+   L'export est un texte : la demande à donner à l'IA, puis le voyage au format 1, sans photos. Au retour, seul le
+   bloc JSON est lu (le bavardage autour est ignoré) et repasse par voyFiltrer, la même porte que le fichier. */
+function voyExport(v){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx),voyage=voyChamps(v.fiche,Mo.voyage,ctx,"voyage");delete voyage.vedettes;
+  const jours={},lieux={};
+  for(const d of voyCles(v.jours)){const j=voyChamps(v.jours[d],Mo.jour,ctx,"jour");if(j.etapes)j.etapes=j.etapes.map(e=>voyChamps(e,Mo.etape,ctx,"etape"));jours[d]=j}
+  for(const id of voyCles(v.lieux))lieux[id]=voyChamps(v.lieux[id],Mo.lieu,ctx,"lieu");
+  return{format:1,voyage,jours,lieux}}
+function voyExportTexte(o){return["VOYAGE EN BATEAU, format 1. Modifie ce voyage, ou prépares-en un autre au même format.",
+  "Règles : réponds par UN SEUL bloc JSON complet. Dates AAAA-MM-JJ, deux mois au plus. Identifiants en minuscules, chiffres et tirets.",
+  "lieux : nom, a (latitude), o (longitude), type (mouillage, port, ville, site). jours : une entrée par date, avec titre, moyen (voilier, ferry, avion, voiture, pied…), note et etapes.",
+  "etapes : id (unique dans tout le voyage), lieu (un identifiant de lieux), type (depart, passage, bain, port, nuit), h (HH:MM), note.",
+  "N'invente rien : sans position sûre, ne crée pas le lieu. Ni adresse web ni adresse e-mail.","",JSON.stringify(o,null,1)].join("\n")}
+/* le texte rendu par l'IA → {o} ou {erreur}. cle : toujours neuve, tirée du texte, pour ne jamais écraser un
+   voyage existant et ses photos ; le même texte redonne la même clé. */
+function voyTexteObjet(t){const a=String(t||"").indexOf("{"),b=String(t||"").lastIndexOf("}");
+  return a<0||b<a?{erreur:"Je ne trouve pas de bloc JSON complet dans ce texte : copie toute la réponse."}:voyJson(String(t).slice(a,b+1))}
+function voyTexteCle(t){let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return"ia-"+(h>>>0).toString(36)}
+function voyTexteLu(t){const j=voyTexteObjet(t);if(j.erreur)return j;const o=j.o;
+  o.voyage=Object.assign({},o.voyage,{cle:voyTexteCle(JSON.stringify(o))});delete o.voyage.vedettes;o.photos={};delete o.paquet;
+  return voyFiltrer(o)}
+
 /* ---------- milles, résumé, météo ----------
    Milles : la voile seulement. Un jour en voilier compte ses milles saisis (jours.mn), sinon la somme de ses
    trajets en voilier ; un jour en voilier sans aucun nombre rend le total « au moins ». */
@@ -353,15 +375,18 @@ function voyCarte(jours,lieux,dates){const reperes=[],traits=[];let avant=null,t
         traits.push({jour:d,moyen,sorte:moyen==="voilier"?(pts?"voile":"estime"):moyen||pts?"autre":"estime",pts:pts?[avant].concat(pts,[ici]):[avant,ici]})}
       /* le même lieu revient (nuit puis départ) : un seul repère, qui retient ses jours */
       const deja=reperes.find(r=>r.a===ici[0]&&r.o===ici[1]);
-      if(deja){if(deja.jours.indexOf(d)<0)deja.jours.push(d);deja.etapes.push(e.id)}
-      else reperes.push({n:++n,a:ici[0],o:ici[1],nom:voyEtapeNom(e,lieux),jours:[d],etapes:[e.id]});
+      if(deja){if(deja.jours.indexOf(d)<0)deja.jours.push(d);deja.etapes.push(e.id);
+        /* deux lieux différents sur le même point : les deux noms restent lisibles (#431) */
+        const nom=voyEtapeNom(e,lieux);if(deja.noms.indexOf(nom)<0){deja.noms.push(nom);deja.nom=deja.noms.join(" · ")}}
+      else reperes.push({n:++n,a:ici[0],o:ici[1],nom:voyEtapeNom(e,lieux),noms:[voyEtapeNom(e,lieux)],jours:[d],etapes:[e.id]});
       avant=ici;trou=false}
     /* jour inconnu (aucune étape située) : le trait s'interrompt */
     if(!situe)trou=true}
   return{reperes,traits}}
 /* cadre [sud, ouest, nord, est] autour de points [[lat, lon]], avec une marge ; null sans point */
-function voyCadre(P,marge){if(!P.length)return null;let s=90,w=180,n=-90,e=-180;for(const p of P){s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])}
-  const m=Math.max((n-s)*(marge||.2),(e-w)*(marge||.2),.05);return[s-m,w-m,n+m,e+m]}
+/* « mini » : hauteur et largeur les plus petites du cadre, en degrés (sinon un seul endroit remplit la carte de 11 km) */
+function voyCadre(P,marge,mini){if(!P.length)return null;let s=90,w=180,n=-90,e=-180;for(const p of P){s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);e=Math.max(e,p[1])}
+  const m=Math.max((n-s)*(marge||.2),(e-w)*(marge||.2),.05),h=Math.max(0,((mini||0)-(n-s))/2-m),l=Math.max(0,((mini||0)-(e-w))/2-m);return[s-m-h,w-m-l,n+m+h,e+m+l]}
 /* voyages de la liste rangés pour la carte : ceux dont les centres sont à moins de « pas » degrés forment un groupe */
 function voyGroupes(L,pas){const G=[];
   for(const v of L){if(!v.centre)continue;const g=G.find(g=>Math.abs(g.a-v.centre.a)<pas&&Math.abs(g.o-v.centre.o)<pas);if(g)g.voyages.push(v);else G.push({a:v.centre.a,o:v.centre.o,voyages:[v]})}

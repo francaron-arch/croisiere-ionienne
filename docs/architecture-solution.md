@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 27/12/2026. En service chez l'équipage : v2.27.15.
+État au 28/12/2026. En service chez l'équipage : v3.3.10.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -18,7 +18,9 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Démo (`demo/`) | la même appli avec des voyages inventés ; aucune base, rien n'est gardé ; vraie carte lue en ligne |
 | Vraie carte (`cartes/`) | fichier de la zone, bibliothèques et polices, téléchargés à la demande et gardés à part sur le téléphone |
 | Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google du skipper |
-| Base de données (Firestore) | données de l'équipage et vitrine visiteur, filtrées par des règles |
+| Base de données (Firestore) | données de l'équipage, vitrine visiteur et voyages passés, filtrées par des règles |
+| Connexion Google des voyages passés | à part de celle de la croisière ; ouverte seulement par « Mes voyages », le menu du skipper ou un ajout à envoyer |
+| Voyage gardé sur le téléphone | copie d'un voyage passé, sur demande, pour le relire sans réseau |
 | Vitrine visiteur | copie en lecture seule, sans les noms d'auteurs ni les photos de l'équipage |
 | Services publics | météo, recherche de lieux, photos libres, police |
 | Robots | contrôler, publier, sauvegarder, relever les retours, compter |
@@ -38,9 +40,11 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Appli → hébergement, vraie carte | le fichier de la zone (environ 10 Mo en tout) | quand on touche « ⬇ Carte » puis télécharger | une fois reçue, la carte marche sans réseau ; sinon la carte dessinée |
 | Démo → hébergement, vraie carte | les seuls morceaux affichés du fichier de la zone ; rien n'est gardé, pas d'appel à OpenFreeMap | à l'ouverture de la démo | la carte dessinée |
 | Appli → OpenFreeMap | la carte du reste du monde | en ligne, carte téléchargée, en dézoomant hors de la zone | rien au-delà de la zone |
+| Téléphone → Google Photos | ouvrir l'album d'un voyage passé (un lien, hors de l'appli) | quand on le touche | message « il demande du réseau » |
+| Personne → une IA de son choix | un fichier texte du voyage ou du bateau, sans photos, qu'elle transmet elle-même ; la réponse se colle dans l'appli | « Exporter pour une IA » | |
 | Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
 
-L'appli n'envoie pas à ces services les données de l'équipage. OpenFreeMap voit toutefois l'adresse internet du téléphone et la région regardée ; rien ne lui est demandé sur la vue d'ensemble. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
+L'appli n'envoie pas à ces services les données de l'équipage (l'export pour une IA part à la main, après un avertissement). OpenFreeMap voit toutefois l'adresse internet du téléphone et la région regardée ; rien ne lui est demandé sur la vue d'ensemble. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
 
 ## Les robots et leurs rendez-vous
 
@@ -50,7 +54,7 @@ L'appli n'envoie pas à ces services les données de l'équipage. OpenFreeMap vo
 | Mise en production | lancé à la main, après l'accord du skipper | refait les tests, publie, compare chaque fichier publié |
 | Suivi des tickets | à chaque mise en production | avance les tickets |
 | Sauvegarde | lundi 3 h UTC ; programmée aussi chaque nuit du 21 au 29 août à 2 h UTC | copie la base dans le dépôt privé ; les voyages passés, quand il y en aura, vont dans un second fichier |
-| Retours | toutes les 2 heures | transforme les remarques sur l'appli et les erreurs en tickets |
+| Retours | toutes les 2 heures | transforme les remarques sur l'appli et les erreurs en tickets privés, avec le journal joint quand il y en a un |
 | Usage | jeudi | relève des totaux sans nom, puis signale que la page privée « Ce qui sert » est à refaire (un fil la republie ; mise en route à vérifier) |
 | Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
 | Restauration | à la demande | remet les données d'une copie, sans rouvrir ni changer le lien visiteur |

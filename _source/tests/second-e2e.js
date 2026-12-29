@@ -73,6 +73,22 @@ const TESTS = [];
 const T = (id, nom, f) => TESTS.push([id, nom, f]);
 
 /* ---------- badges et sac par voyage (ticket 351) ---------- */
+T('E4910', 'Bateau d’un second voyage : importé par le skipper après aperçu, vu par l’équipier, retiré ; rien pour le visiteur (#491)', async () => {
+  const bat = JSON.stringify({ format: 1, nom: 'La Bernache', modele: 'Voilier inventé', blocs: [{ b: 'h2', x: 'La Bernache' }, { b: 'p', x: 'Un bateau qui n’existe pas.' }], annonce: '', photos: [] });
+  const f = path.join(os.tmpdir(), 'e4910.txt'); fs.writeFileSync(f, 'Voici :\n' + bat);
+  const p = await tel(); await ouvre(p, lien, ion('sk', second({ ['ion27:sk:' + K2]: '1' })), 4000);
+  const page = async () => { await clic(p, '#goInfo', 800); await p.evaluate(() => document.querySelector('#itabs [data-t="bateau"]').click()); await sleep(600); };
+  const vu = () => txt(p, '#infoP .ipane[data-p="bateau"]');
+  await page(); ok(/Importer le fichier du bateau/.test(await vu()), 'pas de bouton : ' + await vu());
+  await (await p.$('#baFichier')).uploadFile(f); await sleep(800); ok(/Aperçu/.test(await vu()) && /La Bernache/.test(await vu()), 'aperçu : ' + await vu());
+  ok(!(await note(p, 'ion27db:' + K2)).includes('Bernache'), 'écrit avant « Ajouter »');
+  await clic(p, '#baP [data-ba="non"]'); ok(!/Bernache/.test(await vu()) && /À écrire/.test(await vu()), 'annulé : la page d’avant ne revient pas');
+  await (await p.$('#baFichier')).uploadFile(f); await sleep(800); await clic(p, '#baP [data-ba="oui"]', 800);
+  ok(/Un bateau qui n’existe pas/.test(await vu()) && !/À écrire/.test(await vu()) && /Remplacer/.test(await vu()), 'page après ajout : ' + await vu());
+  await p.evaluate((k) => localStorage.setItem('rec:ion27:me:' + k, 'paul'), K2); await p.evaluate(() => sessionStorage.clear());
+  await clic(p, '#baP [data-ba="ote"]', 800); ok(/À écrire/.test(await vu()) && !(await note(p, 'ion27db:' + K2)).includes('Bernache'), 'retrait : ' + await vu());
+  return p;
+});
 T('E3511', 'Badges, sac et propositions : à part dans l’autre voyage, retrouvés en revenant, les anciennes notes intactes', async () => {
   const p = await tel(), notes = { 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul', 'ion27:sac': '["frontale"]', 'ion27:props': '0' };
   await ouvre(p, '#k=' + K1, ion('eq', second(notes))); await sac(p);

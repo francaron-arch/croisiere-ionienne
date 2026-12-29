@@ -29,10 +29,12 @@ function boatChoisir(slot){BPHS=slot;
   if(!BPHF){BPHF=document.createElement("input");BPHF.type="file";BPHF.accept="image/*";BPHF.id="bphF";BPHF.hidden=true;document.body.appendChild(BPHF);BPHF.onchange=boatChoisie}
   BPHF.value="";BPHF.click()}
 function boatChoisie(){const file=BPHF.files[0],slot=BPHS,n=++BPHN;if(!file||!VZ)return;
-  toast("Préparation de la photo…",2500);
+  const attente="Préparation de la photo…";toast(attente,2500);
   shrink(file,1600,340000).then(img=>{const im=new Image();im.onload=()=>{if(n!==BPHN||!VZ||VZ.l[VZ.i].slot!==slot)return;
       const b=BPH.find(x=>x.slot===slot),p=DATA.boatPh[slot];
-      VZ.pre={slot,img,mot:p?p.mot:b.mot};vzView()};im.src=img})
+      /* le message d'attente couvrirait les boutons de l'aperçu sur un petit téléphone (#383) */
+      const t=$("toast");if(t.textContent===attente)t.classList.remove("on");
+      VZ.pre={slot,img,mot:p?p.mot:b.mot};vzView();vzFocus("non")};im.src=img})
     .catch(err=>{console.warn(err);if(n===BPHN)toast(PHERR,6000)})}
 /* img vide : remettre la photo d'origine. Sans réseau, la base garde l'envoi pour plus tard ; un refus
    passe par ST.onError, et la photo d'avant revient d'elle-même. */

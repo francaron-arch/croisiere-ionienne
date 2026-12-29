@@ -86,7 +86,11 @@ export async function makeFire(cfg,K,emu,name){
     email(){const u=auth.currentUser,p=u&&u.providerData.find(p=>p.providerId==="google.com");return p&&p.email||""},
     async unlink(){await unlink(auth.currentUser,"google.com");await auth.currentUser.getIdToken(true)},
     async google(){const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
-      try{await linkWithPopup(auth.currentUser,p);await auth.currentUser.getIdToken(true);return{ok:true}}
+      try{const r=await linkWithPopup(auth.currentUser,p),t=await auth.currentUser.getIdTokenResult(true);
+        /* rattaché à un appareil anonyme, le jeton peut venir sans adresse vérifiée, que les règles exigent (#535) :
+           on se reconnecte alors avec ce même compte Google, sans redemander de fenêtre */
+        if(!t.claims||!t.claims.email||t.claims.email_verified!==true){const c=GoogleAuthProvider.credentialFromResult(r);if(c){await signInWithCredential(auth,c);return{ok:true,switched:true}}}
+        return{ok:true}}
       catch(e){if(e&&e.code==="auth/credential-already-in-use"){const c=GoogleAuthProvider.credentialFromError(e);if(c){await signInWithCredential(auth,c);return{ok:true,switched:true}}}
         if(e&&e.code==="auth/provider-already-linked")return{ok:true};return{ok:false,code:e&&e.code||String(e)}}},
     /* propriétaire du voyage : uid, null s'il n'y en a pas, undefined si illisible (hors ligne sans copie) */

@@ -17,6 +17,21 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 /* Lien collé par quelqu'un (idée) : une apostrophe droite est courante (« l'île ») et désigne la même page une fois
    écrite %27. La convertir plutôt que de jeter le lien (#380) ; le reste passe par okUrl, et aucune apostrophe ne sort d'ici. */
 const okLien=x=>{const u=typeof x==="string"?x.replace(/'/g,"%27"):"";return okUrl(u)?u:""};
+/* Adresse tapée à la main (#385). Le clavier met parfois une majuscule (« Https:// ») : le début, quel qu'il soit, devient
+   « https:// » une seule fois (ce qui répare aussi un « https://Https://… » déjà enregistré). */
+function avecHttps(x){const t=String(x==null?"":x).trim();if(!t)return"";
+  const u="https://"+t.replace(/^https?:\/\/(https?:\/\/)*/i,"");return u}
+/* Un lieu d'OpenStreetMap liste parfois plusieurs sites (« a ; b ») : seul le premier fait un lien. */
+function premierSite(x){return String(x||"").trim().split(/[;\s]+/)[0]}
+/* Ancienne saisie de « Https:// » enregistrée en « https://Https://… » : réparée à la lecture, sans rien réécrire. */
+function sansDouble(x){return typeof x==="string"&&/^https:\/\/https?:\/\//i.test(x)?avecHttps(x):x}
+/* Ce qu'un formulaire doit enregistrer : "" (case vide), l'adresse gardée, ou null si les filtres la jetteraient
+   à la lecture : le formulaire doit alors le dire et garder la saisie, jamais enregistrer sans elle. */
+function lienSaisi(x){const u=avecHttps(x);return u?okLien(u)||null:""}
+/* Une rando devenue « Resto & bar » garde en base sa durée, sa distance, son dénivelé, son niveau, « À prévoir »
+   et son tracé : rien de cela ne s'affiche sur un resto, et tout revient si la fiche redevient une rando (#384).
+   Pour l'affichage seulement : ne jamais enregistrer ce que cette fonction rend. */
+function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","dist","dplus","lvl","need","path"].forEach(k=>delete r[k]);return r}
 /* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
    (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
    une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
@@ -81,7 +96,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="maj"){if(numOf(v)>0)q[k]=v} /* date du dernier changement du skipper (#275) */
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
     if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
-    if(q.navily&&!okUrl(q.navily))q.navily="";
+    if(q.navily)q.navily=okLien(sansDouble(q.navily)); /* apostrophe gardée, comme pour une idée (#385) */
     if(q.near&&!okId(q.near))q.near="";
     if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
     out[id]=q}
@@ -107,11 +122,12 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     const s=v=>String(v==null?"":v),h=Array.isArray(d.horaires)?d.horaires:d.tl; /* tl : ancienne forme du mode démo */
     if(Array.isArray(h))q.tl=h.filter(r=>r&&typeof r==="object").map(r=>Array.isArray(r)?[s(r[0]),s(r[1])]:[s(r.h),s(r.x)]);
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
+    if(Array.isArray(d.ordre))q.ordre=d.ordre.filter(okId);
     if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
-  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(i.url),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
+  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(sansDouble(i.url)),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
@@ -148,6 +164,10 @@ function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.
 /* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
 function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
 function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
+/* Ordre de « Résas & infos » (#526) : les lignes datées d'abord, par date et heure ; les autres ensuite, dans l'ordre
+   d'ajout. Pas de caractère bouche-trou : localeCompare range « ~ » avant les chiffres. */
+function triResas(l){const q=x=>/^\d{4,}-\d\d-\d\d/.test(x.when||"")?x.when:"";
+  return l.slice().sort((a,b)=>!q(a)-!q(b)||q(a).localeCompare(q(b))||(a.at||0)-(b.at||0))}
 function cleanNews(l){return okDocs(l).map(n=>({...n,t:txtOf(n.t),at:numOf(n.at)})).filter(n=>n.t)}
 function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off:!!c.off}))}
 /* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car
@@ -199,6 +219,10 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
    owner : uid du propriétaire, null s'il n'y en a pas, undefined si on n'a pas pu le lire
    (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
+
+/* Ce que le journal garde d'une connexion Google ratée (#534) : le code seul, jamais le message (il peut citer
+   une adresse). Tout ce qui ne ressemble pas à un code est remplacé par « inconnue ». */
+function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]{0,48}$/.test(code)?code.replace("auth/",""):"inconnue";return"connexion Google ratée "+c}
 
 /* ---------- prénom (#346) ---------- */
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
@@ -305,7 +329,25 @@ function choixVote(t){const vus=new Set();return String(t||"").split("\n").map(x
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
    voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
-  const k=get("k");return k?{k,s:get("s")}:null}
+  const k=get("k"),i=get("i");return k?{k,s:get("s"),...(i?{i}:{})}:null}
+/* ---------- entrée avec Google (#535) ----------
+   Que faire à l'ouverture ? porte : « off », « prepare », « on », « absente » ou « inconnue » (hors ligne). membre :
+   true, false ou null (pas de réponse). On ne ferme que sur une réponse : hors ligne, la copie du téléphone reste lisible.
+   « refus » : retiré. « connexion » : il faut Google. « inscrire » : connecté, pas encore inscrit. « rien ». */
+function porteSuite({porte,google,membre,banni,proprio}){
+  if(proprio||porte==="off"||porte==="absente"||porte==="inconnue")return"rien";
+  if(banni)return"refus";
+  if(!google)return porte==="on"?"connexion":"rien";
+  return membre===false?"inscrire":"rien"}
+/* Les messageries qui ouvrent les liens dans leur propre navigateur, où Google refuse souvent de se connecter.
+   WhatsApp ne se reconnaît pas. */
+function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua||""))}
+/* Glisser du doigt entre les trois pages de la première ouverture : vers la gauche, la suivante ; vers la droite,
+   la précédente. Rien sur un petit geste, un geste surtout vertical (on fait défiler) ou un autre écran. */
+function porteGlisse(vue,dx,dy){if(Math.abs(dx)<50||Math.abs(dx)<1.5*Math.abs(dy))return"";
+  return(dx<0?{p1:"p2",p2:"p3"}:{p2:"p1",p3:"p2",messagerie:"p2"})[vue]||""}
+/* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
+function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
@@ -320,13 +362,13 @@ function lienVide({sk,code,owner,n,dossiers}){return!sk&&!code&&owner===null&&do
 const eqActif=o=>!o.vis&&!!o.voyage&&o.repere===o.voyage&&o.sk==="1";
 
 /* Ce téléphone est-il hors de l'équipage (#272) ? Ni voyage connu, ni visiteur. En recette, le voyage
-   d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper. */
-const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk);
+   d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper ou l'a reçu par un lien (#535). */
+const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk&&!o.recu);
 
 /* Lien touché alors que l'appli est déjà ouverte (#149) : mène-t-il ailleurs que là où l'on est ?
    ici = {k,s,v} : voyage, code skipper et vitrine ouverts en ce moment. */
-function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v");
-  return k?k!==ici.k||!!(s&&s!==ici.s):!!v&&v!==ici.v}
+function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v"),i=q.get("i");
+  return k?k!==ici.k||!!(s&&s!==ici.s)||!!(i&&i!==ici.i):!!v&&v!==ici.v}
 /* Vitrine à ouvrir : celle du lien, sinon la dernière gardée si ce téléphone n'est d'aucun équipage. */
 const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
 /* Aperçu « comme mes proches » (#31) : un lien visiteur marqué ap=1 n'est un aperçu que sur un
@@ -622,9 +664,13 @@ function dayAlerts(d){const a=[],r=VOYAGE.roles,R=VOYAGE.regles||{};if(d.id===r.
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
 const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
 /* Les propositions d'un jour, sous la journée en liste (#316) : pas encore au programme, les plus soutenues
-   d'abord, puis les plus anciennes. */
-function ideesDuJour(ideas,day,prog,ids){const n=i=>Object.values(voixPresentes(i.likes,ids)).filter(Boolean).length;
-  return ideas.filter(i=>i.day===day&&!ideaInProg(i,prog)).sort((a,b)=>n(b)-n(a)||(a.at||0)-(b.at||0))}
+   d'abord, puis les plus anciennes. ordre : le rang choisi par le skipper (#332) passe devant ; une idée arrivée
+   depuis se range à la suite, selon les voix. */
+function ideesDuJour(ideas,day,prog,ids,ordre){const n=i=>Object.values(voixPresentes(i.likes,ids)).filter(Boolean).length,
+  r=i=>{const k=(ordre||[]).indexOf(i.id);return k<0?1e9:k};
+  return ideas.filter(i=>i.day===day&&!ideaInProg(i,prog)).sort((a,b)=>r(a)-r(b)||n(b)-n(a)||(a.at||0)-(b.at||0))}
+/* Monter (-1) ou descendre (+1) une idée d'un rang ; aux deux bouts, rien ne bouge. */
+function deplaceId(ids,id,pas){const L=ids.slice(),k=L.indexOf(id),n=k+pas;if(k<0||n<0||n>=L.length)return L;L[k]=L[n];L[n]=id;return L}
 /* Où clore chaque journée dans la liste de la semaine (#316). cartes : le jour de chaque carte, dans l'ordre
    affiché ("" pour le résumé) ; jours : les jours du voyage. Rend, dans l'ordre des jours, la carte après
    laquelle poser la journée, et si elle n'a aucune carte (il lui faut alors son titre). */
@@ -769,10 +815,24 @@ async function dropStale(store,prefix,file,hash,sha,get){
 /* ---------- retours (remarques sur l'appli et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
    la clé du voyage), longueurs bornées. */
-const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
-function retourDoc(kind,t,page,v,by,at){
+const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
+const masqueJournal=s=>masqueCles(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,"(e-mail)");
+/* Une marque courte du voyage pour ses lignes de journal : la clé elle-même n'y est jamais écrite. */
+const tagVoyage=k=>{let h=5381;for(const c of String(k))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+/* Ce qui accompagne un souci (#507) : les lignes des 10 dernières minutes de ce voyage qui ont un texte à
+   joindre (4e case), chacune précédée de son ancienneté ; 80 lignes et 4000 caractères au plus, les plus récentes. */
+function journalRecent(lignes,maintenant,voy){
+  const deux=n=>String(n).padStart(2,"0"),age=ms=>{const s=Math.max(0,Math.round(ms/1000));return"-"+deux(Math.floor(s/60))+":"+deux(s%60)};
+  const l=(Array.isArray(lignes)?lignes:[]).filter(e=>Array.isArray(e)&&typeof e[3]==="string"&&e[3]&&e[4]===voy&&e[0]>=maintenant-6e5&&e[0]<=maintenant+5000)
+    .map(e=>age(maintenant-e[0])+" "+masqueJournal(e[3]).replace(/\s+/g," ").slice(0,200)).slice(-80);
+  while(l.join("\n").length>4000)l.shift();
+  return l.join("\n")}
+function retourDoc(kind,t,page,v,by,at,log){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
-  return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+  const d={kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at};
+  /* une idée n'est pas un bug : pas de journal */
+  if(log&&d.kind!=="idee")d.log=masqueJournal(log).slice(-4000);
+  return d}
 /* Les remarques que la base n'a pas encore acceptées (#348) : une liste, la plus ancienne d'abord,
    car plusieurs peuvent être refusées avant qu'on rouvre la fenêtre. Une entrée = {id,k,t,a},
    a = 1 : à renvoyer. brut = la liste rangée sur le téléphone ; ancien = le message seul des
@@ -816,7 +876,14 @@ function ligneChiffres(milles,nuits){const n=Math.round(milles);
 function genresIdee(cles,actuel){return cles.filter(k=>k!=="mouillage"||actuel==="mouillage")}
 /* Le genre coché : celui de l'idée s'il est proposé ; une baie trouvée par la recherche, ou une nuit
    repassée en simple idée, arrive en « mouillage » : on coche alors la plage. */
-function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"resto"}
+function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"autre"}
+/* Filtre de la page des idées (#449) : la famille d'une idée. Une escale se range par son type, sinon le genre. */
+function familleIdee(i){const s=i&&i.stop,c=i&&i.cat;
+  if(s==="bain")return"baigner";
+  if(s==="nuit"||s==="port"||s==="base")return"bateau";
+  /* un lieu à terre supprimé n'a que son type (rando, visite…) : il se range comme un genre */
+  const g=s||c;
+  return g==="resto"||g==="bar"?"manger":g==="plage"?"baigner":g==="rando"||g==="visite"||g==="vue"||g==="terre"?"marcher":g==="mouillage"?"bateau":"autres"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
 
@@ -837,6 +904,12 @@ function lieuDansSaisie(b,lieu){const a=b.auto||{},tape=k=>!!b[k]&&b[k]!==a[k],
 function lignesFeuille(jours){const m={port:" (port)",bain:" (bain)"};
   return jours.map(j=>({jour:j.jour,escales:j.escales.map(e=>e.nom+(m[e.type]||"")).join(" → ")||"—",
     nuit:j.nuit&&(j.nuit.type==="nuit"||j.nuit.type==="base")?j.nuit.nom:"—",mn:j.mn,longue:!!j.longue}))}
+/* La date écrite sur la feuille (#228) : celle de la dernière réponse du serveur (`at`, 0 si jamais reçu),
+   jamais celle de l'impression. Un Wi-Fi sans Internet ne se remarque pas toujours : `synchro` vrai ne
+   prouve pas que le programme est à jour, on n'écrit donc jamais « à jour ». e : ce que l'appli sait, comme pour
+   sa ligne de synchro (etatSync) : {pret, copie, horsLigne, erreur, enAttente} ; au moindre signe, « non synchronisé ». */
+function feuilleDate(at,e){const synchro=e.pret&&!e.copie&&!e.horsLigne&&!e.erreur&&!e.enAttente;if(!(at>0))return"Programme d'origine (non synchronisé)";
+  return"Programme reçu le "+new Date(at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+(synchro?"":" (non synchronisé)")}
 /* Chiffres de la semaine à partir des journées affichées : nuits au mouillage (le type de la
    dernière nuit de chaque jour), et milles : total, plus petite et plus grande journée.
    jours : [{nuit:"nuit"|"port"|"base"|…, mn}] ; les journées sans navigation ne comptent pas dans min. */
@@ -987,3 +1060,27 @@ function menuGroupes(h){if(h.indexOf("<h2>Skipper</h2>")<0)return h;const[tete,.
 /* Ponctuation gardée avec son mot (#471) : le mot et son « ? » ou « : » ne se séparent pas en fin de ligne.
    Reçoit un texte DÉJÀ échappé ; le texte lu à l'écran reste le même, au caractère près. */
 function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)/g,'<span class="nw">$1</span>')}
+
+/* ---------- à la manœuvre (#240) ----------
+   Port vu du dessus, 100 sur 140, quai en bas. s : {x, y, h (cap en degrés, 0 = étrave vers le haut), v, w, l, r} ;
+   l et r : moteurs gauche et droit (1 avant, 0 point mort, -1 arrière). Simplifié : ni vent ni courant. */
+const MAN_VOISINS=[[10,98,34,134],[66,98,90,134]];
+function manDepart(){return{x:28,y:35,h:90,v:0,w:0,l:0,r:0}}
+/* un pas de dt secondes : la vitesse et la rotation rejoignent peu à peu ce que demandent les moteurs (inertie).
+   Moteur gauche en avant seul : l'étrave part à droite. */
+function manPas(s,dt){const v=s.v+((s.l+s.r)*4-s.v)*dt*.8,w=s.w+((s.l-s.r)*18-s.w)*dt*1.5,h=(s.h+w*dt+360)%360,a=h*Math.PI/180;
+  return{x:s.x+Math.sin(a)*v*dt,y:s.y-Math.cos(a)*v*dt,h,v,w,l:s.l,r:s.r}}
+/* les quatre coins de la coque (14 sur 23) */
+function manCoins(s){const a=s.h*Math.PI/180,f=[Math.sin(a),-Math.cos(a)],d=[Math.cos(a),Math.sin(a)];
+  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*11.5*i+d[0]*7*j,s.y+f[1]*11.5*i+d[1]*7*j])}
+/* "" en route ; "voisin", "quai" (arrivé trop vite), "large" (sorti) ; "ok" : arrière dans la place, droit, moteurs
+   coupés et presque arrêté */
+function manFin(s){const C=manCoins(s);
+  /* un coin de ma coque chez le voisin, ou un coin du voisin dans ma coque */
+  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<11.5&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<7};
+  if(MAN_VOISINS.some(([x1,y1,x2,y2])=>C.some(([x,y])=>x>x1&&x<x2&&y>y1&&y<y2)||[[x1,y1],[x2,y1],[x1,y2],[x2,y2]].some(([x,y])=>dedans(x,y))))return"voisin";
+  const bas=Math.max(...C.map(c=>c[1]));
+  if(bas>134&&Math.abs(s.v)>2||bas>137)return"quai";
+  if(C.some(([x,y])=>x<0||x>100||y<0))return"large";
+  const droit=Math.min(s.h,360-s.h)<12;
+  return droit&&Math.abs(s.x-50)<6&&bas>=124&&!s.l&&!s.r&&Math.abs(s.v)<1.5?"ok":""}

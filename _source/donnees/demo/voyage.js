@@ -9,6 +9,8 @@ const roles=Object.assign(VOYAGE.roles,{premier:"sam",dernier:"aucun",finNav:"au
 if(window.DEMO_VOYAGE!=="nap"){
   garder(STOPS0,["ligia","skorpios","abelike","kalamos"]);STOPS0[1].star=1;STOPS0[0].when="Sa 21 · soir";garder(POIS0,["katomeri","kalVillage"]);
   DAYS0.splice(3);
+  /* la photo de la base montre le vrai bateau : la démo en prend une autre (#478) */
+  STOPS0[0].ph=DAYS0[0].ph="fiskardo";
   Object.assign(DAYS0[1],{t:"Skorpios et Meganisi",stops:["skorpios","abelike"],seq:["skorpios","abelike","katomeri"],segs:[],tl:[["09:00","Départ"],["10:00","Bain à Skorpios"],["15:00","Nuit à l'ancre à Abelike"]]});
   Object.assign(DAYS0[2],{t:"Kalamos et retour",stops:["kalamos","abelike"],seq:["kalamos","kalVillage","abelike"],segs:[],night:"abelike",ph:"portLeone",tl:[["09:30","Départ d'Abelike"],["11:30","Kalamos : eau et courses"],["16:00","Retour à l'ancre à Abelike"]]});
   DAYS0[0].tl=[["14:00","Arrivée à bord"],["17:00","Courses"],["20:00","Dîner au port, nuit au ponton"]];
@@ -35,6 +37,7 @@ if(window.DEMO_VOYAGE!=="nap"){
   window.CADRE_CARTE=[40.88,13.80,40.62,14.30];window.CADRE_MER={la0:40.6,lo0:13.75,dla:0.0015,dlo:0.0019,h:220,w:360};
 }
 for(const k in LONGD)delete LONGD[k];
+delete PH.ligia; /* son crédit cite l'annonce du vrai bateau : absent des deux démos (#478) */
 /* les routes en mer se calculent dès le premier applyProg(), avant que core.js n'ait posé son cadre */
 SEA=window.CADRE_MER||{la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
 }

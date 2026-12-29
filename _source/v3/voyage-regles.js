@@ -57,3 +57,29 @@ function voyCopieSort(o){if(!o.meme)return"garder";
   if(o.mien)return o.etat==="lue"&&o.fiche==="retire"?"effacer":"garder";
   if(o.etat!=="refusee")return"garder";
   return o.acces===false?"effacer":o.acces===true?"ferme":"garder"}
+
+/* ---------- qui a accès (#483) ----------
+   La liste montrée aux personnes désignées : des prénoms et des statuts, jamais d'adresse. Sans statut (accès
+   donné avant les statuts) : équipier. */
+const voyStatut=s=>s==="invite"?"invite":"equipier";
+const voyPrenom=n=>String(typeof n==="string"?n:"").replace(/[<>\n\r]/g," ").replace(/\S+@\S+/g,"").trim().slice(0,40).trim();
+function voyQui(L,v){return voyQuiNet({l:(Array.isArray(L)?L:[]).filter(x=>x&&x.v===v)})}
+/* garde : rend null quand il n'y a rien de lisible (et non une liste vide) */
+function voyQuiNet(d,garde){if(!d||!Array.isArray(d.l))return garde?null:[];
+  return d.l.filter(x=>x&&typeof x==="object").slice(0,200).map(x=>({n:voyPrenom(x.n),s:voyStatut(x.s)}))
+    .sort((a,b)=>a.s!==b.s?(a.s<b.s?-1:1):a.n<b.n?-1:a.n>b.n?1:0)}
+
+/* ---------- album chiffré (#512) ---------- */
+/* seul un lien Google Photos est accepté, à l'écriture comme à la lecture : il finit dans un lien à toucher */
+const albumOk=u=>typeof u==="string"&&u.length<=400&&/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/[A-Za-z0-9_\-\/?=&%.]+$/.test(u);
+const b64=o=>{let s="";for(const c of new Uint8Array(o))s+=String.fromCharCode(c);return btoa(s)};
+const d64=t=>Uint8Array.from(atob(String(t)),c=>c.charCodeAt(0));
+/* une clé et un vecteur neufs à chaque enregistrement */
+async function albumFerme(url){const k=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12)),
+  cle=await crypto.subtle.importKey("raw",k,"AES-GCM",false,["encrypt"]);
+  return{lien:{c:b64(await crypto.subtle.encrypt({name:"AES-GCM",iv},cle,new TextEncoder().encode(url))),iv:b64(iv)},cle:{k:b64(k)}}}
+/* null : clé absente ou autre, texte abîmé, ou lien qui n'est pas un album */
+async function albumOuvre(lien,k){try{if(!lien||!k)return null;
+    const cle=await crypto.subtle.importKey("raw",d64(k.k),"AES-GCM",false,["decrypt"]),
+      u=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:d64(lien.iv)},cle,d64(lien.c)));
+    return albumOk(u)?u:null}catch(_){return null}}

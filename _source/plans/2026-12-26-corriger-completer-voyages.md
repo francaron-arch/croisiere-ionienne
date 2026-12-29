@@ -101,3 +101,5 @@ Champs facultatifs, aucun numéro de format changé :
 - Essayé : 212 unitaires, les essais d'écran des voyages, les essais avec les vraies règles (émulateur). La suite de la croisière n'a pas été passée en entier ici (65 essais sur 244, sans échec, puis arrêtée) : aucun fichier de la vraie appli ne change.
 - Deux tours de relecture (testeur, sécurité). Ils ont trouvé des pertes de données que les essais écrits d'abord ne voyaient pas : saisie au doigt, ajout jeté, journée effacée, milles perdus. À retenir : essayer une saisie par de vrais touchers et de vraies frappes, pas en posant les valeurs.
 - Les derniers correctifs du second tour n'ont pas eu de troisième relecture.
+
+En production le 27/12 avec la 3.0.8 (étiquette `prod/20261227-173605-v3.0.8`).

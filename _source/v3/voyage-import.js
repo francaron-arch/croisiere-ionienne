@@ -7,7 +7,13 @@
 
 /* ---------- lire le paquet ---------- */
 const vyOctets=async b=>new Uint8Array(await b.arrayBuffer());
-async function vyPaquet(file){const n0=voyEnteteLong(),e=voyEntete(await vyOctets(file.slice(0,n0)));if(e.erreur)return e;
+/* un texte collé ou un fichier .txt rendu par une IA (#391) : ni photos, ni octets à lire */
+function vyPaquetTexte(t){const f=voyTexteLu(t);
+  return f.erreur||!f.ok?{erreur:f.erreur}:{v:f.v,refus:f.refus,nIgnores:f.nIgnores,notes:f.notes,images:{},ids:{},nImages:0,taille:t.length}}
+async function vyPaquet(file){const n0=voyEnteteLong(),debut=await vyOctets(file.slice(0,n0)),e=voyEntete(debut);
+  if(e.erreur){const s=new TextDecoder("utf-8").decode(debut);
+    if(file.size<=voyMax().json&&!/-PAQUET /.test(s)){const t=new TextDecoder("utf-8").decode(await vyOctets(file));if(t.indexOf("{")>=0)return vyPaquetTexte(t)}
+    return e}
   const j=voyJson(new TextDecoder("utf-8").decode(await vyOctets(file.slice(n0,n0+e.n))));if(j.erreur)return j;
   const t=voyTable(j.o.paquet,n0+e.n,file.size);if(t.erreur)return t;
   const f=voyFiltrer(j.o);if(!f.ok)return{erreur:f.erreur};
@@ -51,7 +57,9 @@ async function vyEncoder(oct){const M=voyMax(),blob=new Blob([oct],{type:"image/
 function vyImportHtml(){const I=VYE.imp||{etat:"choix"},champ='<input type="file" id="vyFichier" class="vyfile" aria-label="Choisir le fichier du voyage">';
   let h='<h1>Importer un voyage</h1>';
   if(I.etat==="choix"||I.etat==="erreur")return h+'<p class="vytxt">Choisis le fichier du voyage, préparé à part (un seul fichier par voyage). Rien n\'est envoyé avant que tu aies vu ce qui va entrer.</p>'+
-    (I.erreur?'<p class="alr" role="alert">'+esc(I.erreur)+'</p>':"")+'<label class="btn skm vylab">Choisir le fichier'+champ+'</label>';
+    (I.erreur?'<p class="alr" role="alert">'+esc(I.erreur)+'</p>':"")+'<label class="btn skm vylab">Choisir le fichier'+champ+'</label>'+
+    '<h3>Avec une IA</h3><p class="hint2">Ce que tu donnes à ton IA part chez son éditeur. Elle ne rend pas de photos.</p><button type="button" class="btn s" data-vy="ia-mode">Télécharger la demande à lui donner</button>'+
+    '<label class="vyia">Ou colle ici sa réponse<textarea id="vyColle" rows="4"></textarea></label><button type="button" class="btn s" data-vy="imp-colle">Lire ce texte</button>';
   if(I.etat==="lecture")return h+'<p class="hint2" role="status">⏳ Je lis le fichier…</p>';
   const P=I.p,v=P.v,nb=x=>voyCles(x).length,pl=(n,mot)=>'<li><b>'+n+'</b> '+mot+(n>1?"s":"")+'</li>',R=I.bilan?I.bilan.refus:P.refus,et=voyResume(v).nbEtapes;
   const refus=R.length?'<details class="vysup"'+(R.length<6?" open":"")+'><summary>Refusé ou corrigé ('+R.length+')</summary><ul>'+R.map(r=>'<li><b>'+esc(r.ou)+'</b> : '+esc(r.pourquoi)+'</li>').join("")+'</ul></details>':"";
@@ -89,7 +97,19 @@ async function vyChoisi(input){const f=input.files&&input.files[0];input.value="
   VYE.imp=p.erreur?{etat:"erreur",erreur:p.erreur}:{etat:"apercu",p};vyDessine();
   /* fichier rechoisi après une pause : on reprend aussitôt, sans repasser par l'aperçu */
   if(cle&&!p.erreur&&p.v.voyage.cle===cle)vyImporte()}
-function vyClicImport(a){const I=VYE.imp;if(!I)return;
+/* le texte donné à l'IA : le voyage ouvert, ou un exemple vide pour en préparer un neuf */
+function vyTelecharge(nom,t){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain;charset=utf-8"}));a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
+/* dates d'exemple calculées (dans un an) : aucune date de voyage n'est écrite dans le code */
+function vyModele(){const[a,b]=[365,366].map(n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10));
+  return{format:1,voyage:{titre:"Titre du voyage",debut:a,fin:b},lieux:{"port-exemple":{nom:"Port",a:38.5,o:20.7,type:"port"}},jours:{[a]:{moyen:"voilier",etapes:[{id:"e1",lieu:"port-exemple",type:"depart",h:"10:00"}]}}}}
+function vyExporte(){const v=VYE.v;if(!v||!v.mien)return;
+  if(confirm("Ce fichier contient les lieux et les notes du voyage. Ce que tu donnes à ton IA part chez son éditeur. Continuer ?"))vyTelecharge("voyage-pour-ia.txt",voyExportTexte(voyExport(v)))}
+function vyClicImport(a){
+  if(a==="exporter"){vyExporte();return}
+  if(a==="ia-mode"){vyTelecharge("voyage-pour-ia.txt",voyExportTexte(vyModele()));return}
+  const I=VYE.imp;if(!I)return;
+  if(a==="imp-colle"){const t=($("vyColle")||{}).value||"",p=vyPaquetTexte(t);
+    VYE.imp=p.erreur?{etat:"erreur",erreur:p.erreur}:{etat:"apercu",p};vyDessine();return}
   if(a==="imp-go")vyImporte();
   else if(a==="imp-oui"||a==="imp-non"){const r=I.repond;I.repond=null;if(r)r(a==="imp-oui")}}
 /* l'envoi : un seul à la fois (double toucher sans effet), avancement à l'écran, pause dès que la base ne répond plus */

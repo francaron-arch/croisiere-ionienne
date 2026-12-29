@@ -21,7 +21,7 @@ land=json.load(open(S+'/geo/landS.json'));routes=json.load(open(S+'/geo/routes3.
 r4=lambda x:round(x,4)
 land=[[[r4(a),r4(b)] for a,b in poly['pts']] for poly in land]
 routes={k:[[r4(a),r4(b)] for a,b in (v['pts'] if isinstance(v,dict) else v)] for k,v in routes.items()}
-eu=[[[round(a,2),round(b,2)] for a,b in poly] for poly in eu]
+eu=[[[round(a,3),round(b,3)] for a,b in poly] for poly in eu]
 ph={os.path.basename(f)[:-4]:'photos/'+os.path.basename(f) for f in sorted(glob.glob(R+'/photos/*.jpg'))}
 # Journal des versions : CHANGELOG.md est la source unique. La ligne « Dans la vraie appli » ne sert
 # qu'à la recette (pour signaler ce qui n'y est pas encore) : la production ne la contient pas.
@@ -79,9 +79,12 @@ if REC:
     import shutil
     shutil.copy(R+'/fb.js',D+'/fb.js');shutil.copy(R+'/config.js',D+'/config.js')
     for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
+    # l'aperçu d'un lien de la recette montre son image à elle, pas celle de la vraie appli
+    pg=open(D+'/index.html',encoding='utf-8').read().replace('github.io/croisiere-ionienne/icons/partage.png','github.io/croisiere-ionienne-recette/icons/partage.png')
+    open(D+'/index.html','w',encoding='utf-8').write(pg)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
-    m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
+    m.update(name='Recette · Kairos',short_name='Recette',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
     json.dump(m,open(D+'/manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 # Copie hors ligne : l'empreinte de chaque fichier publié, calculée en dernier (la recette vient de poser ses icônes et
 # son manifeste). Le téléphone ne retélécharge que ce qui a changé (#161). « ./ » n'y est pas : c'est index.html.

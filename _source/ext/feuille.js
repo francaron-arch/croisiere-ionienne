@@ -3,8 +3,7 @@
    Ni photo, ni note, ni horaire, ni prénom, ni contact privé, ni position, ni indicatif, ni prix :
    elle peut traîner sur la table à cartes ou partir chez un proche. Équipage seulement. */
 let FRADR=""; /* l'adresse complète, retirée tant que la feuille est ouverte */
-const frQuand=t=>new Date(t).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
-const frProg=()=>progReady()&&!SYNC.cache&&navigator.onLine?"Programme à jour au "+frQuand(now()):SNAP.at?"Programme reçu le "+frQuand(SNAP.at)+" (non synchronisé)":"Programme d'origine (non synchronisé)";
+const frProg=()=>feuilleDate(SNAP.at,{pret:progReady(),copie:SYNC.cache,horsLigne:!navigator.onLine,erreur:!!SYNC.err,enAttente:enAttente()});
 const frVerif=x=>x.sur?"":" <b>(à vérifier)</b>";
 function frHtml(){
   const L=lignesFeuille(DAYS.map(eff).map(d=>({jour:d.D,escales:d.stops.filter(x=>BY[x]).map(x=>({nom:BY[x].short,type:BY[x].type})),

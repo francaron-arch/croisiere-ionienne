@@ -3,7 +3,7 @@ const FL="https://www.flickr.com/photos/";
 /* lien visiteur (#256) : photos d'exemple à la place de celles de l'équipage, de Wikimedia Commons seulement (libres de droits) */
 const EXEMPLES=["arkoudi","kioniMills","vassiliki"];
 const PH={
- ligia:{a:"Alexis Bazeos",u:FL+"alexring/37045771316/",c:"Lever du jour sur la lagune, à 1 km de Ligia"},
+ ligia:{a:"Annonce du bateau (SamBoat)",u:"https://www.samboat.fr/location-bateau/ligia/catamaran/226556",c:"Le catamaran au ponton de Ligia"},
  skorpios:{a:"ForceMajeureMontenegro",u:FL+"montenegrina/53659097281/",c:"Un catamaran au mouillage devant Skorpios"},
  grotte:{a:"Fil Fil",u:FL+"132940593@N08/20003523434/",c:"Dans la grotte de Papanikolis"},
  abelike:{a:"Petr Horák",u:FL+"petrhorak/43580547095/",c:"La baie de Vathy et Abelike, Meganisi"},

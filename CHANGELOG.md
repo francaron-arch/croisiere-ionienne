@@ -2,7 +2,79 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.27.15
+Dans la vraie appli : 3.3.10
+
+## 3.4.1 · 29/12
+- Au premier démarrage, les nouvelles pages restent à l'écran : elles ne disparaissent plus au profit de l'ancienne présentation.
+- En recette, entrer par le lien d'un voyage d'essai ouvre bien ce voyage sur l'accueil.
+- Après « Continuer avec Google », le bouton dit « Connexion en cours… », et l'attente est un peu plus courte.
+- Tant qu'on n'est pas entré dans un voyage, « Infos » ne montre que « Sécurité ».
+- La première page de présentation n'affiche plus la devise.
+- « Qui a accès » dit quand la base refuse la lecture, au lieu d'annoncer une panne de réseau.
+
+## 3.4.0 · 29/12
+- Entrer à bord : on touche le lien envoyé par le skipper, puis « Continuer avec Google ». Sans connexion, la démo reste ouverte à tous.
+- Première ouverture en pleine page, tout de suite : « Kairos », ce qu'on peut faire, et pourquoi Google.
+- Pour le skipper, « Qui a accès » : la liste des entrées, « Retirer », « Envoyer le lien » et « Couper ce lien ».
+- Voyages passés : avec le lien d'un voyage, « Demander au skipper » ; il accepte ou refuse dans « Partager ».
+- L'appli s'appelle Kairos, avec une nouvelle icône ; un lien envoyé affiche un aperçu à son nom.
+
+## 3.3.10 · 28/12
+- Feuille de route : elle donne la date à laquelle le programme a été reçu, et ne dit plus « à jour » quand le Wi-Fi n'a peut-être plus Internet.
+
+## 3.3.9 · 28/12
+- Ligia : nouvelle photo, le catamaran au ponton.
+- Liens saisis : « Https:// » avec une majuscule est reconnu, un lien Navily avec une apostrophe reste, et une adresse impossible à garder est signalée au lieu de disparaître.
+- Jeu : sans prénom choisi, la fin d'une épreuve dit « Épreuve réussie » et n'annonce plus un badge peut-être déjà gagné ailleurs.
+
+## 3.3.8 · 28/12
+- Carte, téléphone couché ou très petit : « autour d'un point » et « Ma position » ne couvrent plus de bouton, et leur texte se lit en entier.
+
+## 3.3.7 · 28/12
+- Résas & infos : les lignes sans date viennent après les lignes datées, et non plus en tête.
+
+## 3.3.6 · 28/12
+- Sans réseau, « Chercher un lieu » depuis une idée neuve laisse sur l’idée : ce qui est tapé n’est plus perdu.
+
+## 3.3.5 · 28/12
+- « À quoi sert l’appli ? » se relit comme à la première ouverture : « Suivant », puis la croix à la quatrième page.
+- Carnet, pour le skipper : si la proposition qu'il corrige est publiée depuis un autre appareil, le bouton « Enregistrer » le signale aussitôt par son contour doré.
+- Voyages passés : sur la carte sans réseau, les terres vont jusqu'aux bords, sans coupure en ligne droite. Avec un seul endroit, la carte montre toute sa région.
+- Changer le « Type » d'une fiche : les cases suivent aussitôt, et un resto n'affiche plus la durée ni le niveau d'une ancienne rando.
+- Photos du bateau, pour le skipper : pendant l'aperçu, ouvrir un autre lien demande d'abord, le clavier reste sur un bouton et le message d'attente s'efface.
+
+## 3.3.1 · 28/12
+- Chercher un lieu depuis une idée sans jour ne reprend plus le jour ni le texte d'une autre idée commencée : on demande d'abord avant de l'abandonner.
+
+## 3.3.0 · 28/12
+- À la première ouverture, les quatre pages de présentation se passent une à une avec « Suivant » ; à la quatrième, une croix ferme la fenêtre.
+
+## 3.2.0 · 28/12
+- Voyages passés, partage : un prénom et un statut par personne (« Invité » en lecture seule, proposé d'office ; « Équipier » peut ajouter). Chacun voit « Qui a accès », sans adresse.
+- Voyages passés : un lien vers un album Google Photos, chiffré, visible des seules personnes désignées.
+- Voyages passés : nouveaux écrans, onglets Jours, Carte, Météo, Gérer en haut et un trajet par ligne dans Météo.
+- Sans lien : « Retrouver mes voyages avec Google », à côté de la démonstration.
+- « Plus » a maintenant « Mes réglages » : ton prénom et le choix clair ou sombre (qui quitte Équipage).
+- Voyages passés : « Exporter pour une IA », puis sa réponse se colle dans « Importer un voyage » (sans photos).
+- Un nouveau voyage : le skipper importe le fichier du bateau, l'équipage voit sa page.
+- Jeu : « Arriver au quai », le bateau à piloter avec ses deux moteurs.
+- Liste du programme : le skipper range les idées de chaque jour avec deux flèches.
+- Voyages passés : en corrigeant une journée, plusieurs points se cochent et se retirent ou se changent d’un coup ; les points douteux sont signalés.
+- Voyages passés : la carte sans réseau a des côtes plus fines.
+- Sur ordinateur et tablette, l'accueil et la barre du bas sont centrés et les boutons se mettent côte à côte.
+- La même barre en bas sur tous les écrans, voyages passés compris : Accueil, Programme, Équipage, Infos, Plus. Les boutons du haut qui faisaient double emploi sont partis.
+- Les messages de l'accueil se ferment mieux : un double toucher ne part plus sur l'écran derrière.
+- Équipage : sous chaque prénom, cinq ronds montrent les super badges gagnés et ceux à gagner.
+- Idées : à partir de dix, un menu « Voir » n'en montre qu'une famille (manger, se baigner, marcher, en bateau).
+
+## 3.1.0 · 27/12
+- « Une remarque » : un souci emporte le journal des 10 dernières minutes (ce que tu as touché et les erreurs, rien de ce que tu écris). « Voir le journal joint » le montre avant l'envoi.
+- Accueil : un grand bouton « Installer l'appli » tant qu'elle n'est pas installée.
+- Première ouverture : quatre pages à faire glisser (voyage à venir, quiz, voyages précédents, installation et compte).
+- Voyages précédents : la connexion Google obligatoire est annoncée en grand, en haut.
+
+## 3.0.9 · 27/12
+- Voyages passés : « Montrer plusieurs photos » coche des photos, ou tout un jour, et les montre en une fois, après une confirmation.
 
 ## 3.0.8 · 27/12
 - Accueil : une barre en bas (Programme, Équipage, Infos, Plus), et à bord un bouton « Aujourd'hui » vers la journée. « Une remarque » est à côté du carnet.

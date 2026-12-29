@@ -121,4 +121,14 @@ console.log('C3 version changée : OK');
   const copie = { _fiche: cols._fiche, ajouts: { [id]: { par: A.moi().uid, texte: 'avant', jour, cachee: false }, [ote]: { par: A.moi().uid, texte: 'effacé', jour, cachee: false } } }, p = planVoyage(cols, copie);
   assert.ok(!p.dossiers.ajouts.write.includes(ote), 'ajout effacé ramené'); assert.equal(p.dossiers.ajouts.docs[id].cachee, true, 'ajout caché rouvert');
   console.log('C4 restauration après des retraits : OK'); }
+/* C5 : 300 photos montrées d'un seul envoi, avec les règles (#504) ; si une seule a changé, rien n'est écrit */
+{ const { S, v } = mondes[0], ids = Array.from({ length: 300 }, (_, i) => 'm' + i), vu = o => ids.map(x => ['photos', x, { ouverte: o, cachee: false }]);
+  for (let i = 0; i < 300; i += 100) await S.corriger(v, ids.slice(i, i + 100).map(x => ['photos', x, { jour, ordre: 1, ouverte: false, cachee: false }]), []);
+  await S.corriger(v, ids.map(x => ['photos', x, { ouverte: true }, 'maj']), vu(false));
+  const n = async () => (await S.dossier(v, 'photos')).filter(x => ids.includes(x.id) && x.ouverte).length;
+  assert.equal(await n(), 300, 'les 300 montrées');
+  await S.corriger(v, [['photos', 'm7', { ouverte: false }, 'maj']], []);
+  await code(S.corriger(v, ids.map(x => ['photos', x, { ouverte: false }, 'maj']), vu(true)), 'change', 'une a changé');
+  assert.equal(await n(), 299, 'rien écrit');
+  console.log('C5 montrer 300 photos d\'un coup : OK'); }
 process.exit(0);

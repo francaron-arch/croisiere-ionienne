@@ -53,4 +53,5 @@ Unitaires (choix du voyage, liens, notes, contenu de départ, cadre), écran sur
 Dates et nombre de jours fixés à la création ; un voyage créé ne se supprime pas de la base depuis l'appli (il se retire du téléphone) ; carte détaillée réservée à la zone de l'Ionienne ; sauvegardes de nuit toujours du 21 au 29 août ; en recette, un second voyage n'existe que dans l'espace d'essai.
 
 ## Bilan
-À compléter après l'envoi.
+
+En production le 27/12 avec la 3.0.8 (étiquette `prod/20261227-173605-v3.0.8`).

@@ -76,8 +76,9 @@ function gameNext(){const g=SEC.game;g.i++;g.msg="";
   if(g.i>=g.items.length){g.fini=true;if(g.compte)usage("quiz_ok");if(rubOf(g.id))quizFin(g);g.badge=!g.libre&&(!rubOf(g.id)||g.err<=1);
     /* lu avant d'écrire le badge : rejouer une série gagnée ne le refête pas (#181) */
     if(g.badge){const avant=superBadges(CATEGORIES,myBadges().mine);g.deja=myBadges().mine.includes(g.id);winBadge(g.id);
-      /* équipage pas encore reçu (téléphone neuf) : le badge est peut-être déjà gagné ailleurs, on ne l'annonce pas (#285) */
-      g.inconnu=!!TK&&!UNDECL&&!GOT.crew&&!g.deja;
+      /* équipage pas encore reçu (téléphone neuf, #285) ou prénom pas choisi (#377) : le badge est peut-être déjà gagné
+         ailleurs, on ne l'annonce pas. Il est gardé ici et suivra sur la fiche (syncBadges). */
+      g.inconnu=!!TK&&!UNDECL&&!g.deja&&(!GOT.crew||!VIS&&!meCrew());
       /* décidé ici, une fois : recalculé à l'affichage, il changerait à la synchro (#236) */
       g.sup=g.deja||g.inconnu?null:superBadges(CATEGORIES,myBadges().mine).find((c,i)=>c.fini&&!avant[i].fini)||null}}
   quizShow()}
@@ -133,8 +134,8 @@ async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTo
 /* La mention « hors ligne » suit le réseau sans redessiner l'écran. */
 ["online","offline"].forEach(t=>addEventListener(t,()=>{const e=$("qzOff");if(e)e.hidden=navigator.onLine!==false}));
 /* Accueil du jeu : podium, ma place, séries, épreuves. */
-function tJeu(){if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
-  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):quizJouer())+quizPodium()+secJeu()}
+function tJeu(){if(MAN)return manHtml();if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
+  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):quizJouer())+quizPodium()+manBouton()+secJeu()}
 /* Le grand bouton du haut (#475) : la première série, dans l'ordre des familles, où il reste à gagner.
    Tout joué : pas de bouton, les séries restent à rejouer dans la liste. Après une partie, « Série
    suivante » le remplace. */

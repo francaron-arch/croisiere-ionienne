@@ -65,3 +65,5 @@ Clés du téléphone par voyage (ticket 351) : fait en 2.27.17. Écrit dans `fir
 
 ## Bilan
 Fait en 2.27.18 (recette), sans règle à recoller. Précisions par rapport au plan : le mot d'une photo est sa légende (limite portée à 500 signes), il part donc avec elle ; textes de la croisière changés sur un autre appareil, la copie s'arrête et demande de rouvrir ; le vidage du téléphone s'essaie une fois par ouverture ; « Gérer l'historique » reste visible même 3.0 éteinte. Restent dans le ticket #462 : une restauration complète avec le vrai outil, un contrôle que toute écriture passe par la lecture seule, le menu du skipper à épurer en historique.
+
+En production le 27/12 avec la 3.0.8 (étiquette `prod/20261227-173605-v3.0.8`).

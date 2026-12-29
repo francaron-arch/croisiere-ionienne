@@ -15,7 +15,8 @@ function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
   document.querySelectorAll("#legend [data-flt]").forEach(d=>d.classList.toggle("on",d.dataset.flt===S.flt));
   const b=$("fltB");b.hidden=!S.flt;if(S.flt)b.innerHTML='Filtre : '+esc(FLT[S.flt])+' <span aria-hidden="true">✕</span>';
   const pts=S.flt?fltPts():[];if(S.flt&&!pts.length)toast("Rien de ce type pour l'instant");
-  if(pts.length){S.touched=true;goV(fitPts(pts.length>1?pts:[pts[0],[pts[0][0]+.02,pts[0][1]+.02]],.75))}else if(!S.flt){S.touched=false;goV(curView())}else draw();
+  if(pts.length){S.touched=true;/* couché, les boutons tiennent en une rangée en haut de la carte : le parcours filtré se cadre dessous (#326) */
+    goV(fitPts(pts.length>1?pts:[pts[0],[pts[0][0]+.02,pts[0][1]+.02]],.75,matchMedia("(max-width:899px) and (max-height:516px)").matches?58:0))}else if(!S.flt){S.touched=false;goV(curView())}else draw();
   if(S.flt){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false)}}
 {const L=$("legend"),rows=[...L.children],keys=["nuit","port","bain","base","act",null,"idea",null];
   rows.forEach((d,i)=>{const k=keys[i];if(!k)return;d.dataset.flt=k;d.setAttribute("role","button");d.tabIndex=0});
@@ -38,12 +39,15 @@ $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b
    recouvrir, on repassera quand la personne aura fini. */
 const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
 /* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte, l'aide d'installation ou « Une remarque ? » */
-const occupe=()=>reading()||!!document.querySelector("#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;
+/* « PO.vue » : l'entrée avec Google s'efface le temps des « Urgences », l'ancienne présentation ne doit pas en profiter (#535) */
+const occupe=()=>reading()||typeof PO!=="undefined"&&!!PO.vue||!!document.querySelector("#porte.on,#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;
 let askedMe=false,amT=0;
+/* « Urgences » a interrompu la présentation avant la fin (#514) : elle reviendra, à la même page, quand on aura fini. */
+function presReprend(){askedMe=false;schedAskMe()}
 /* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
 function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
   if(occupe()){schedAskMe();return}
-  if($("whoM").classList.contains("on")||S.editing)return;if(window.DBG)DBG.log("présentation");openWho("pres")},1800)}
+  if($("whoM").classList.contains("on")||S.editing)return;if(window.DBG)DBG.ev("présentation");openWho("pres")},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
 
@@ -140,7 +144,7 @@ $("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay
   const i=DATA.ideas.find(x=>x.id===RET.idea);if(i)$("retB").innerHTML=retainBody(i)});
 function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid||progLock())return;
   const{id,day,old}=RET,o={...newStopOf(i),day},plan=planStop(id,o,day,old);
-  if(window.DBG)DBG.log("escale retenue au programme","type:"+o.type,"jour:"+day);
+  if(window.DBG)DBG.ev("escale retenue au programme");
   progSet("prog",id,o);for(const k in plan.prog)progSet("prog",k,plan.prog[k]);
   progSet("days",day,plan.days[day]);keepLinked(iid);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
   setTimeout(()=>{if(BY[id])openSheet(id)},150)}
@@ -168,7 +172,7 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
 var OUTOPEN=false; /* var : un premier dessin peut arriver avant cette ligne, quand un spot est déjà écarté */
 function deletedSpots(){const linked=new Set(allIdeas().map(i=>i.prog).filter(Boolean));
   return Object.keys(PROG).filter(id=>PROG[id]._del&&id!==VOYAGE.roles.base&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
-function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out),D=deletedSpots(),n=I.length+L.length+D.length;if(!n)return"";
+function outList(fam){if(VIS)return"";const I=DATA.ideasOut.filter(i=>!fam||familleIdee(i)===fam),L=STOPS.filter(o=>o.out&&(!fam||familleIdee({stop:o.type})===fam)),D=deletedSpots().filter(o=>!fam||familleIdee({stop:o.type})===fam),n=I.length+L.length+D.length;if(!n)return"";
   const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id,sk)=>'<button class="btn s sm'+(sk?" skm":"")+'" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
   const bloc=(titre,rows)=>rows.length?'<h4>'+titre+'</h4><ul class="lst">'+rows.join("")+'</ul>':'';
   return'<details class="outd" id="outD"'+(OUTOPEN?" open":"")+'><summary>Écartés ('+n+')</summary>'+
@@ -194,7 +198,7 @@ function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const 
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
 function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.innerHTML='🗳<small>Votes'+(PROPS?" ✓":"")+'</small>'}
-$("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
+$("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.ev("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
 /* shown : escales et activités réellement dessinées, pour ne pas poser de votes dans le vide */

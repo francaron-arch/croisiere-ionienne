@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 27/12/2026. En service chez l'équipage : v2.27.15.
+État au 28/12/2026. En service chez l'équipage : v3.3.10.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -20,9 +20,9 @@ Aucune nouvelle dépendance n'entre sans être justifiée : un contrôle la refu
 
 ## Fabrication
 
-Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code : dates, règles d'une journée, vitesse du bateau, phrases sur le vent ; `donnees/demo/` pour la démo ; des textes et la carte restent écrits pour l'Ionienne dans le code, tickets #440 et #441), `demo-page/` (l'entrée de la démo), `usage-regles.js` (les calculs de « Ce qui sert »), `journal.json` (les groupes du journal des versions), `core.js` (les calculs et le nettoyage des données reçues).
+Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code : dates, règles d'une journée, vitesse du bateau, phrases sur le vent ; `donnees/demo/` pour la démo ; des textes et la carte restent écrits pour l'Ionienne dans le code, tickets #440 et #441), `demo-page/` (l'entrée de la démo), `v3/` (voyages passés, second voyage, historique, contenu modifiable), `usage-regles.js` (les calculs de « Ce qui sert »), `journal.json` (les groupes du journal des versions), `core.js` (les calculs et le nettoyage des données reçues).
 
-`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 960 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Il fabrique aussi la démo (`demo/`, par `demo_page.py`). Ces fichiers sont **fabriqués** : on ne les modifie pas à la main. Le dossier `cartes/` (environ 13 Mo, zone de Naples de la démo comprise) est préparé à part par `carte_zone.py`, et n'entre pas dans la copie hors ligne ordinaire.
+`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 2 Mo), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Il fabrique aussi la démo (`demo/`, par `demo_page.py`). Ces fichiers sont **fabriqués** : on ne les modifie pas à la main. Le dossier `cartes/` (environ 13 Mo, zone de Naples de la démo comprise) est préparé à part par `carte_zone.py`, et n'entre pas dans la copie hors ligne ordinaire.
 
 La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fonction (milieu), refonte (premier).
 
@@ -44,7 +44,7 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
 - Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
-- Les règles en service prévoient déjà les **voyages passés** de la 3.0 ; la vraie appli ne s'en sert pas.
+- Les **voyages passés** sont rangés à part (`voyages/…`), lus par le skipper et les personnes désignées. Chaque accès porte un statut et un prénom. Le lien d'album est chiffré (AES-GCM, un chiffrement standard) avec une clé propre au voyage, rangée à part et jamais sauvegardée. Le contenu de la croisière, une fois copié dans la base par le skipper, se modifie depuis l'appli ; le code en garde une copie de secours.
 - **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, la vraie carte si on l'a téléchargée, et de petits réglages (clé du voyage, prénom, sac, annonces vues, changements de programme déjà vus, gestes déjà comptés dans la semaine, ajout ou correction au carnet pas encore envoyé, photos comprises, remarques non parties, suppressions en attente, dernier groupe de nouveautés noté).
 - **La position GPS** : « Ma position » (carte et fiche radio) ne l'enregistre ni ne l'envoie. Seules exceptions, au carnet et pendant la croisière : le lieu noté avec une photo du jour (décochable) et « On est là » ; arrondie à environ 100 m, gardée seulement dans la zone des escales, lue par l'équipage, jamais par les visiteurs.
 - **Photos du bateau** remplacées et **livre de bord** : dans les rubriques du bateau et du carnet.
@@ -54,8 +54,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 226 en 2.27.15 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 248 en 2.27.15, répartis sur 6 machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 284 au catalogue en 3.3.10 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 294 au catalogue en 3.3.10, plus 125 dans des suites à part pour les voyages, répartis sur plusieurs machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
@@ -77,4 +77,4 @@ Le [catalogue](../_source/tests/TESTS.md) dit ce qui se teste aussi à la main s
 
 ## Sauvegarde
 
-Chaque lundi, et programmée chaque nuit du 21 au 29 août (les photos de la croisière) ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La copie garde aussi qui est le skipper (un identifiant technique, sans nom) : une restauration complète lui rend ce rôle s'il a disparu, sans jamais remplacer un autre compte (copies faites à partir de la 2.17.1). La restauration est répétée chaque mois sur une fausse base. Depuis la 2.26.0, les futurs voyages passés sont copiés à part, un par un, et se restaurent sans toucher à la croisière ni redonner un accès ; les robots du dépôt privé sont à jour. Pas encore essayé avec un vrai voyage (il n'y en a pas, à vérifier avant le premier). Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).
+Chaque lundi, et programmée chaque nuit du 21 au 29 août (les photos de la croisière) ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La copie garde aussi qui est le skipper (un identifiant technique, sans nom) : une restauration complète lui rend ce rôle s'il a disparu, sans jamais remplacer un autre compte (copies faites à partir de la 2.17.1). La restauration est répétée chaque mois sur une fausse base. Après une base perdue, les liens d'album sont à recoller. Depuis la 2.26.0, les futurs voyages passés sont copiés à part, un par un, et se restaurent sans toucher à la croisière ni redonner un accès ; les robots du dépôt privé sont à jour. Pas encore essayé avec un vrai voyage (il n'y en a pas, à vérifier avant le premier). Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).

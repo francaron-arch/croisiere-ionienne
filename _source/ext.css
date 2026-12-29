@@ -1,8 +1,7 @@
 
 /* ---------- appli installable : équipage & skipper ---------- */
-#crewB{position:relative}
-#crewB .dot{position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:5px;background:#9aa9b3;border:2px solid var(--panel)}
-#crewB .dot.ok{background:#2fa86e}#crewB .dot.wait{background:#f2a03d}#crewB .dot.off{background:#9aa9b3}
+#accB .dot{position:absolute;left:calc(50% - 20px);top:6px;width:9px;height:9px;border-radius:5px;background:#9aa9b3;border:2px solid #06202f}
+#accB .dot.ok{background:#2fa86e}#accB .dot.wait{background:#f2a03d}#accB .dot.off{background:#9aa9b3}
 /* barre du haut sur téléphone : le dessin, son mot dessous (#254) */
 @media(max-width:899px){#crewB.txt,#infoB.txt{flex-direction:column;justify-content:center;gap:0;width:auto;min-width:42px;height:46px;padding:0 4px;font-size:11px;line-height:1.15}#crewB.txt .ic,#infoB.txt .ic{width:20px;height:20px}}
 @media(max-width:340px){#top{gap:4px;padding-left:5px;padding-right:5px}#top .ib.txt{padding-left:5px;padding-right:5px;font-size:13px}#crewB.txt,#infoB.txt{font-size:10.5px;min-width:38px;padding:0 2px}}
@@ -19,6 +18,7 @@
 .btn.s{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .btn.d{background:transparent;color:#b8323d;color:light-dark(#b8323d,#ff8a8f);border:1.5px solid color-mix(in srgb,#d64550 50%,transparent)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:10px}
+#regS:not(:empty){margin:4px 0 10px;border-top:1px solid var(--line);padding-top:10px}.regq{display:flex;align-items:center;justify-content:space-between;gap:8px}.regq .btn{min-height:44px}
 .aff{display:flex;gap:6px}.aff .btn{flex:1;min-height:44px}.aff .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .lst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .lst li{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:9px 10px 9px 13px;min-height:56px}
@@ -82,25 +82,43 @@
 #placeB.pose #placeOk{flex:2;background:#0a3b58}#placeB button:disabled{opacity:.45;cursor:default}
 #app.pose #ideaB,#app.pose #pinB,#app.pose #propB,#app.pose #legB,#app.pose #legend{display:none}
 @media(max-width:899px){#app.pose #dock{visibility:hidden}}
-.dlg{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:18px;background:rgba(3,20,31,.55)}
+.dlg{position:fixed;inset:0;z-index:62;display:none;place-items:center;padding:18px;background:rgba(3,20,31,.55)}
 .dlg.on{display:grid}
 .dlg>div{background:var(--bg);border-radius:22px;padding:22px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .dlg h2{font-size:24px;margin-bottom:4px}.dlg p{color:var(--muted);margin:0 0 12px}
 /* présentation de la première ouverture et demande du prénom (#346) */
-.dlg .pres{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:7px}
-.pres li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.3}
-.pres i{font-style:normal;flex:0 0 34px;height:34px;border-radius:11px;background:var(--panel);display:grid;place-items:center;font-size:17px}
+.pres section{text-align:center;padding:0 4px;box-sizing:border-box}
+.pres i{font-style:normal;font-size:38px}.pres h3{margin:4px 0}.pres p{font-size:14.5px;line-height:1.35;margin:4px 0 8px}
+/* première ouverture (#514) : pages empilées, une visible ; « Suivant » puis le prénom au même endroit */
+.dlg .pres.un{display:grid;overflow:visible}.un section{grid-area:1/1;visibility:hidden}.un section.ici{visibility:visible}
+#presD{display:flex;justify-content:center;margin:6px 0 10px}#presD span{width:9px;height:9px;margin:0 10px;border-radius:50%;background:currentColor;opacity:.3}#presD span.ici{opacity:1}
+.presb{display:grid}.presb>*{grid-area:1/1;align-self:end}#presN{width:100%;min-height:48px}
+#whoM .cache{visibility:hidden}#whoM>div{position:relative}.presh{padding:0 40px}
+/* téléphone couché : sans l'image, et « Suivant » reste collé en bas de la fenêtre */
+@media(max-height:500px){.un section i{display:none}#presF.cache{display:none}.presb:has(#presN:not(.cache)){position:sticky;bottom:0;background:var(--bg);padding:4px 0}#presD{margin:2px 0 4px}}
+/* l'aide d'installation s'ouvre aussi depuis la présentation : au-dessus d'elle */
+#instM{z-index:63}
+/* accueil : impossible à manquer tant que l'appli n'est pas installée */
+.instb{margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:8px;align-self:stretch;max-width:520px;min-height:52px;flex:none;border:3px solid #fff;border-radius:16px;background:#ffd23f;color:#06202f;font:900 18px var(--fh);padding:8px 12px;cursor:pointer}
+.instb small{flex-basis:100%;font-size:13px;font-weight:800}.instb[hidden],.isVis .instb{display:none}
+/* écran court ou téléphone couché : le grand bouton poussait « Découvrir le programme » sous la barre. Il devient
+   alors une case jaune dans la barre du bas, toujours à l'écran sans rien prendre en hauteur. */
+#accB #instT{background:#ffd23f;color:#06202f;border-radius:14px}.isVis #accB #instT{display:none}
+@media(max-height:600px) and (max-width:360px){#accB #instT{flex:0 0 50px}}
+@media(max-height:600px){.instb{display:none}.spc>#todoH:empty~.sbt{margin-top:auto;padding-top:14px}}
 .dlg .presn{font-size:13px;margin:0 0 12px}
 .dlg .qui{font-weight:800;color:var(--ink);margin:0 0 2px;font-size:16px}
 #whoF{flex-wrap:nowrap;margin:6px 0 8px}#whoF input{flex:1 1 0;min-width:0}
 .dlg .skip{width:100%;min-height:46px}
 /* « Nouveau dans l'appli » (#392) */
+/* texte agrandi : la fenêtre défile, une ombre en bas dit qu'il y a une suite (#416) */
+#nvM>div{max-height:calc(100dvh - 90px);overflow-y:auto;background:linear-gradient(transparent,var(--bg) 70%) bottom/100% 44px no-repeat local,radial-gradient(farthest-side at 50% 100%,rgba(0,0,0,.28),transparent) bottom/100% 16px no-repeat scroll,var(--bg)}
 #nvM>div{position:relative}#nvM h2{padding-right:40px}.nvx{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
 .nvl{margin:10px 0 16px;padding-left:20px;line-height:1.4}.nvl li{margin-bottom:6px}.nvok{width:100%;min-height:46px}.nvd{width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:700 15px var(--fh);text-decoration:underline;cursor:pointer}
 #splash #todoH .pas button[data-todo="qui"],#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */
-@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
+@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.pres i{font-size:24px}.pres p{font-size:13.5px;margin-bottom:4px}.presd{margin-bottom:2px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
 .syncL{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14px;margin:6px 0 14px}
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
@@ -166,15 +184,15 @@
 .isAp #app.liste #cards,.isEq #app.liste #cards{padding-bottom:70px}
 /* les boutons collés en bas (formulaires, « Ajouter » du carnet) et les fenêtres passent au-dessus du bouton
    « Redevenir skipper » : sinon, le toucher changeait de mode (#297) */
-.isEq .frm .acts{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:10px}
-.isEq .btn.cnplus{bottom:calc(env(safe-area-inset-bottom) + 58px)}
+.isEq .frm .acts{padding-bottom:10px}
 /* petit écran (#358) : la fenêtre défile au-dessus du bouton, et l'accueil s'arrête au-dessus de lui ; un simple retrait en bas du contenu ne
    protégeait pas ce qui est à l'écran avant d'avoir défilé */
 /* toutes les fenêtres, celles aux règles par identifiant comprises (!important) : leur case s'arrête au-dessus du bouton */
 .isEq .dlg.on{grid-template-rows:minmax(0,1fr);padding-bottom:calc(env(safe-area-inset-bottom) + 58px)!important} /* le bouton monte avec la barre du bas de l'iPhone */
 .isEq .dlg.on>div{max-height:100%!important;overflow-y:auto}
 /* le bouton « Redevenir skipper » ou « Revenir » de l'aperçu garde le bas de l'écran : la barre passe au-dessus */
-.isEq #splash #accB,body:has(#apB) #splash #accB{bottom:calc(env(safe-area-inset-bottom) + 56px)}
+.isEq #accB,body:has(#apB) #accB{bottom:calc(env(safe-area-inset-bottom) + 56px)}
+:root.isEq,:root:has(#apB){--barH:calc(122px + env(safe-area-inset-bottom))}
 .isEq #splash .spc,body:has(#apB) #splash .spc{bottom:calc(var(--accH) + 56px)}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
@@ -205,6 +223,7 @@
 #retM .retk{display:flex;gap:8px}#retM .retk label{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:12px;text-transform:none;letter-spacing:0;font-size:13.5px;line-height:1.2;color:var(--ink)}
 #retM .retk input{width:18px;height:18px;min-height:0;margin:0;flex:none}
 #retM .reti{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#retJ summary{min-height:44px;display:flex;align-items:center;text-decoration:underline;cursor:pointer}#retJ pre{max-height:130px;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-word;font-size:11px;border:1px solid var(--line);border-radius:10px;padding:8px;user-select:text}
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
 .spver{display:block;flex:none;position:relative;border:0;background:none;color:#fff;font:600 12px var(--fh);min-height:24px;padding:0;margin-left:auto;cursor:pointer;white-space:nowrap}.spver::after{content:"";position:absolute;left:-8px;right:-4px;top:-14px;bottom:-6px}
 /* les deux grands boutons, l'un sous l'autre : le principal, puis « Mes voyages » (#479) */
@@ -213,12 +232,39 @@
 #splash .sbt>.cta{font-size:16px;min-height:46px;gap:8px}#splash .sbt>.cta span{min-width:0;overflow:hidden;text-overflow:ellipsis}#splash .sbt>.cta .ic{flex:none}
 /* ---------- barre du bas ---------- */
 #splash{--accH:calc(66px + env(safe-area-inset-bottom))}
-#accB{position:absolute;z-index:3;left:8px;right:8px;bottom:max(6px,env(safe-area-inset-bottom));max-width:520px;display:flex;background:rgba(6,32,47,.94);border-radius:18px;padding:4px}
+#accB{position:fixed;z-index:61;left:8px;right:8px;bottom:max(6px,env(safe-area-inset-bottom));max-width:520px;display:flex;background:rgba(6,32,47,.94);border-radius:18px;padding:4px}
 #accB button{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;border:0;background:none;color:#fff;font:800 11.5px/1.2 var(--fh);padding:2px;cursor:pointer;white-space:nowrap}
 #accB i{font-style:normal;font-size:19px;line-height:1.2}
 #accB button[hidden]{display:none}
+/* la même barre partout (#510) : l'onglet ouvert en corail ; les panneaux et la carte s'arrêtent au-dessus d'elle */
+:root{--barH:calc(66px + env(safe-area-inset-bottom))}
+#accB button.on{background:#ff6a3d;color:#1d0a02;border-radius:14px}
+#accB.ailleurs #instT{display:none}
+#app{bottom:var(--barH)}
+.toast{bottom:calc(var(--barH) + 8px)}
+.panel,#vyP{padding-bottom:var(--barH);scroll-padding-bottom:var(--barH)}
+/* les boutons du haut qui faisaient la même chose que la barre */
+#homeB,#crewB,#infoB,.panel .px .hm,.hmt{display:none!important}
+/* les croix en double, sur téléphone ; celle du menu skipper reste (pas d'onglets), et celle de « Mes voyages »
+   quand la barre est cachée sous un écran d'attente */
+@media(max-width:899px){#inX,#crewP:has(#crT:not(:empty)) #crX,#vyP [data-vy=fermer]{display:none!important}
+  body:has(#coA,#hiA) #vyP [data-vy=fermer]{display:grid!important}}
+/* écran large : la barre se range sous le panneau ouvert, à droite */
+@media(min-width:900px){body:has(.panel.on) #accB{left:auto;right:8px;width:504px}}
+/* cachée pendant qu'on pose un point, qu'on tape (le clavier remonterait la barre sur le champ) et sous les écrans d'attente */
+body:has(#placeB.on,#coA,#hiA,input:not([type=checkbox],[type=radio],[type=file]):focus,textarea:focus) #accB{display:none}
+body:has(#placeB.on){--barH:env(safe-area-inset-bottom)} /* barre cachée : la carte reprend sa place */
+body:has(#placeB.on) #app{bottom:0}
+@media(max-width:360px){#accB{padding-inline:2px}#accB button{font-size:10px;padding-inline:0}}
+@media(max-width:340px){#accB{left:4px;right:4px;padding-inline:0}#accB button{font-size:9.5px;letter-spacing:-.2px}} /* « Programme » entier, quelle que soit la police */
+/* téléphone couché avec une saisie ouverte : la hauteur manque, la barre laisse la place aux boutons d'envoi */
+@media(max-height:500px){body:has(#sheet.on .frm,.panel.on .ipane.on form[data-f="carnet"]) #accB{display:none}
+  body:has(.panel.on .ipane.on form[data-f="carnet"]) :is(#inX,#crX){display:grid!important}
+  :root:has(#sheet.on .frm,.panel.on .ipane.on form[data-f="carnet"]){--barH:env(safe-area-inset-bottom)}
+  :root.isEq:has(#sheet.on .frm,.panel.on .ipane.on form[data-f="carnet"]){--barH:calc(56px + env(safe-area-inset-bottom))}}
 #accB .cnt{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 4px;margin:0}
 /* ---------- « Plus » ---------- */
+.idbar{display:flex;gap:8px;align-items:center}.idbar .propo{flex:none;width:auto}.idbar select{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:6px 8px}
 .plusl{display:grid;gap:8px;margin-bottom:12px}
 .plusl button{min-height:48px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:800 15px var(--fh);padding:8px 14px;cursor:pointer}
 .plusl button[hidden]{display:none}
@@ -448,7 +494,7 @@
 .med.sup{width:46px;height:46px;font-size:23px;filter:grayscale(1);opacity:.5}
 .med.sup.on{filter:none;opacity:1;border:4px double #b98500;background:#ffd23f}
 .bwin .med.sup{width:62px;height:62px;font-size:31px;border:4px double #b98500;background:#ffd23f}.bsup{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 0}
-button.bdg i.med.sup.mini{display:inline-grid;width:28px;height:28px;font-size:14px;vertical-align:middle;margin-right:4px}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
+button.bdg .sups{display:flex;gap:4px;margin:2px 0}button.bdg i.med.sup.mini{display:inline-grid;width:28px;height:28px;font-size:14px;margin:0}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
 .schoix:disabled{opacity:.55;border-color:var(--turq)}
 /* Grand quiz : une forme et une couleur par réponse (la forme suffit sans la couleur). */
 .schoix.qz{min-height:60px}.schoix.qz i{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff;background:#c23b22}
@@ -479,25 +525,54 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 /* petit écran (#253) : une colonne de chaque côté (deux colonnes à droite cachaient des escales) ; 💡 passe à gauche
    (rangeIdee, carte.js). Légende ouverte : les autres boutons de gauche s'effacent, sinon elle sort de l'écran.
    Écran très bas : 💡 quitte la carte (il reste dans Équipage › Idées) et la colonne de droite se resserre. */
+/* Les hauteurs ci-dessous comptent la barre du bas (#510) : 66 px de carte en moins sur tous les écrans. */
 @media(max-width:899px){.mtl:has(#legend.on) .mtr>:not(#legB){display:none}}
-@media(max-width:899px) and (max-height:760px) and (min-height:451px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
-/* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») ; couché, il passe sous les rangées */
+@media(max-width:899px) and (max-height:826px) and (min-height:517px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
+/* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») */
 @media(max-width:899px){#xpB{left:84px;right:84px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal}}
-@media(max-width:899px) and (max-height:450px){#xpB{top:58px}}
 /* un filtre ajoute sa puce à la colonne : sous 720 de haut, 💡 passerait sous les fiches (#253) */
-@media(max-width:899px) and (max-height:720px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
-@media(max-width:899px) and (max-height:560px) and (min-height:451px){.mtr #ideaB{display:none}}
-@media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
+@media(max-width:899px) and (max-height:786px) and (min-height:517px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:626px) and (min-height:517px){.mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:516px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
 /* couché : la place est en largeur, les boutons de gauche se rangent côte à côte */
-@media(max-width:899px) and (max-height:450px) and (min-width:481px){.mtr{flex-direction:row}}
+@media(max-width:899px) and (max-height:516px) and (min-width:481px){.mtr{flex-direction:row}}
 /* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
-@media(max-width:899px) and (max-height:540px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
-@media(min-width:900px) and (max-height:540px){#gpsBox{left:100px}}
+@media(max-width:899px) and (max-height:606px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
 @media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on:not(.pose))>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
 #gripRow>#fltB{white-space:nowrap}
 /* téléphone étroit, filtre posé : « Réduire » ne garde que sa flèche, la rangée ne mord plus sur « Recentrer » */
 @media(max-width:420px){#gripRow>#fltB{font-size:12px;padding:7px 9px}#gripRow:has(#fltB:not([hidden])) #gripT{font-size:0}#gripRow:has(#fltB:not([hidden])) #grip{gap:0}}
-@media(max-width:899px) and (max-height:340px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
+@media(max-width:899px) and (max-height:406px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
+/* cas rares (#326) : les trois bandeaux (« autour d'un point », « Touche la carte… », « Ma position ») ne couvrent aucun bouton
+   et rien ne les couvre. Fenêtre basse (516 au plus), les boutons de droite tiennent en une rangée : les bandeaux passent dessous.
+   Couché : à gauche de « Photos » ; filtre posé, à droite de sa puce. Debout : la puce est en bas, ils prennent la largeur. */
+@media(max-width:899px) and (max-height:516px){#gpsBox,#xpB,#placeB:not(.pose){top:56px;left:84px;transform:none;justify-content:center}
+  #xpB,#placeB:not(.pose){padding-top:2px;padding-bottom:2px}
+  #gpsBox{padding:3px 9px;font-size:13px;line-height:1.25}#gpsBox span{font-size:11.5px}}
+@media(max-width:899px) and (max-height:516px) and (orientation:landscape){#gpsBox,#xpB,#placeB:not(.pose){right:120px}
+  #app:has(#fltB:not([hidden])) :is(#gpsBox,#xpB,#placeB:not(.pose)){left:210px;right:110px}}
+/* couché et étroit, police large : la puce se resserre et les bandeaux commencent plus loin (#326) */
+@media(max-width:620px) and (max-height:516px) and (orientation:landscape){#gripRow>#fltB{font-size:12px;padding:7px 9px}
+  #app:has(#fltB:not([hidden])) :is(#gpsBox,#xpB,#placeB:not(.pose)){left:244px;right:100px}}
+@media(max-width:899px) and (max-height:516px) and (orientation:portrait){#gpsBox,#xpB,#placeB:not(.pose){right:10px}}
+/* debout, très court et étroit : bandeau resserré, et les fiches réduites laissent la place quand la puce et la position sont là */
+@media(max-width:400px) and (max-height:516px) and (orientation:portrait){#xpB{gap:5px;font-size:13px;padding-left:6px;padding-right:4px}#xpB button{padding:4px 8px}
+  #app:has(#fltB:not([hidden])):has(#gpsBox:not([hidden])) #dock.mini>#cards{display:none}}
+/* debout, très court et étroit : la rangée de droite mordait sur « Légende » ; « Idée » reste dans Équipage (#326) */
+@media(max-width:400px) and (max-height:516px) and (orientation:portrait){.mctl #ideaB{display:none}}
+/* debout, hauteur moyenne : les boutons de gauche se serrent, sinon le bas de « Idée » passait sous les fiches (#326) */
+@media(max-width:899px) and (min-height:627px) and (max-height:760px){.mtl{top:6px}.mtl,.mtr{gap:4px}}
+/* debout sur un petit téléphone : « Ma position » monte entre les deux colonnes, loin de la puce du filtre */
+@media(max-width:899px) and (min-height:517px) and (max-height:760px){#gpsBox{top:10px;left:84px;right:72px;font-size:13px;line-height:1.25}#gpsBox span{font-size:11.5px}}
+/* la place manque pour deux bandeaux : « Ma position » s'efface le temps de l'autre, et revient ensuite */
+@media(max-width:899px) and (max-height:760px){#mapbox:has(#xpB.on,#placeB.on:not(.pose)) #gpsBox{display:none}}
+/* fenêtre très basse : les fiches réduites prennent la place d'un bandeau ou de la puce ; « Photos » les rouvre */
+@media(max-width:899px) and (max-height:369px){#app:has(#fltB:not([hidden]),#gpsBox:not([hidden]),#xpB.on) #dock.mini>#cards{display:none}}
+@media(max-width:899px) and (max-height:406px){#app:has(#fltB:not([hidden])):has(#gpsBox:not([hidden])) #dock.mini>#cards{display:none}}
+/* couché et très bas, même sans filtre : les fiches réduites montaient sur « Zoom » ; « Photos » les rouvre (#326) */
+@media(max-width:899px) and (max-height:355px) and (orientation:landscape){#dock.mini>#cards{display:none}}
+/* grand écran : « Ma position » tient entre la colonne de gauche (« Hors ligne ») et celle de droite, plus larges que sur téléphone */
+@media(min-width:900px){#gpsBox{left:118px;right:84px}}
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
@@ -548,7 +623,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   /* « non relié » reste en haut */
   .spc>#lienH:not(:empty){margin-top:0}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:8px}
-  .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
+  /* le grand bouton d'installation s'intercale entre les deux : c'est lui qui pousse vers le bas, sinon les boutons */
+  .spc>#todoH:empty+.instb{margin-top:auto}.spc>#todoH:empty+.instb[hidden]+.sbt{margin-top:auto;padding-top:14px}
   .spc>.spft{margin-top:6px}
 }
 
@@ -561,6 +637,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   .spc .sfig,.spc h1+p{display:none}
   #splash h1{font-size:26px;max-width:none;margin-bottom:8px}
   #splash{--accH:calc(48px + env(safe-area-inset-bottom))}
+  :root{--barH:calc(48px + env(safe-area-inset-bottom))}
   #accB{bottom:max(2px,env(safe-area-inset-bottom));padding:1px 4px}
   #accB button{flex-direction:row;gap:6px;min-height:42px}
   #splash .sbt{flex-direction:row;max-width:100%}#splash .sbt>button{flex:1 1 0;min-width:0}
@@ -585,6 +662,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .jour button{min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;color:var(--ink);font:inherit;cursor:pointer}
 .jour .ji small{display:block;color:var(--muted)}
 .jour .ja,.jour .jp{justify-content:center;border:0;font-weight:800}
+/* ranger les idées (#332) : la ligne prend la place, deux flèches à droite */
+.jour .jr{display:flex;gap:4px}.jour .jr .ji{flex:1;min-width:0}.jour .jr .jm{flex:none;width:44px;justify-content:center;padding:0;border-style:solid}.jour .jr .jm:disabled{opacity:.3}
 .frm details.plus summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}
 .frm details.plus{display:flex;flex-direction:column;gap:12px}
 /* carnet : photos de la feuille d'ajout et envoi en attente (#315) */
@@ -688,9 +767,9 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #gripRow>#fondB{flex:none;white-space:nowrap}
 @media(max-width:359px){#gripRow>#fondB{font-size:12px;padding:0 6px}}
 /* écran court ou couché : « Réduire » est à droite, le bouton se range juste à sa gauche (ailleurs sur la ligne, il couvrait « Légende » et 🔎) */
-@media(max-width:899px) and (max-height:540px){#dock>#gripRow>#fondB:not([hidden])~#grip{margin-left:0}
+@media(max-width:899px) and (max-height:606px){#dock>#gripRow>#fondB:not([hidden])~#grip{margin-left:0}
   #dock:not(.mini)>#gripRow>#fondB{display:none}} /* grandes fiches sur écran court : plus de place, la légende garde l'entrée */
-@media(max-width:899px) and (max-height:340px){#gripRow>#fondB{display:none}} /* couché sur un très petit téléphone : la rangée de boutons prend la ligne */
+@media(max-width:899px) and (max-height:406px){#gripRow>#fondB{display:none}} /* couché sur un très petit téléphone : la rangée de boutons prend la ligne */
 #gripRow:has(#fltB:not([hidden]))>#fondB{display:none}
 /* Menu du skipper (#363) : le bouton tient sur la ligne du bonjour, sans hauteur en plus ; un long prénom est coupé. */
 #crT[hidden]{display:none}
@@ -749,7 +828,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   #legB{font-size:11px;padding:4px 3px}.mtl{gap:4px}.mtl .scale{display:none}
   #gripRow>#fondB{display:none}}
 /* couché et étroit : deux rangées face à face, il faut des boutons moins larges */
-@media(max-width:660px) and (max-height:450px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
+@media(max-width:660px) and (max-height:516px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
 /* audit 3.0 (#471, #475, #476) */
 /* la croix et « Accueil » ne couvrent aucun texte : dès qu'on fait défiler, un bandeau plein passe derrière */
 .panel.defile .px::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 64px);background:var(--bg);z-index:-1;pointer-events:auto} /* un toucher ne traverse pas vers un bouton caché dessous */
@@ -771,3 +850,26 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 /* couché avec une annonce (#479) : la hauteur manque depuis la barre du bas ; les pastilles attendent « OK, vu »
    et l'annonce, selon la police du téléphone, garde la place de se lire */
 @media(orientation:landscape) and (max-height:400px){.spc:has(.newsb) #todoH{display:none}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em)}}
+
+/* ---------- accueil sur grand écran (#495) : ordinateur et tablette ----------
+   Le contenu et la barre se centrent, les boutons passent côte à côte. Le téléphone ne change pas. */
+@media(min-width:700px) and (min-height:600px){
+  .spc{max-width:900px;margin-inline:auto;align-items:center;text-align:center}
+  #splash .spc h1{max-width:none;font-size:clamp(40px,4.4vw,58px);text-wrap:balance}
+  #splash .spc p{max-width:52ch;margin-inline:auto}
+  #splash .spc>:is(#lienH,#newsS,#majH,#todoH,.instb,#accR,.sbt){align-self:center;width:100%;max-width:640px}
+  #splash .spc h1{margin-inline:auto}#splash .spc #lienH{justify-items:center}#splash #todoH .pas{justify-content:center}
+  #splash .sbt{flex-direction:row}#splash .sbt>button{flex:1 1 0;min-width:0}
+  #splash .spft{align-self:stretch;max-width:100%}
+  body:has(#splash:not(.off)):not(:has(.panel.on)) #accB{left:50%;right:auto;width:600px;max-width:calc(100vw - 16px);transform:translateX(-50%)}
+}
+
+/* téléphone couché très bas, à bord : le bouton principal passe sur deux lignes plutôt que d'être coupé (#502) */
+@media(orientation:landscape) and (max-height:340px){#splash .sbt>.cta{white-space:normal;font-size:14px;line-height:1.15}#splash .sbt>.cta span{white-space:normal}}
+
+/* à la manœuvre (#240) */
+.manmer{display:block;width:100%;height:calc(100vh - 500px);height:calc(100dvh - 500px);min-height:110px;max-height:52vh;margin:8px 0;border-radius:14px;background:#bfe3f2}
+.manlevs{display:flex;gap:10px}.manlev{flex:1;display:flex;flex-direction:column;gap:4px;text-align:center}
+#crB .manh{margin:6px 0 4px}#crB .manmer+.manlevs{margin-top:0}#crB .note[role=status]{margin:0}
+.manlev .btn{min-height:44px;margin:0}.manlev .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note.manok{border-color:#1f7a52}

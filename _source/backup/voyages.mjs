@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import { pipeline } from 'node:stream/promises';
 import { createRequire } from 'node:module';
 import { revivre } from './fire.mjs';
-const { ligneVoyage } = createRequire(import.meta.url)('./lib.js');
+const { ligneVoyage, voyACopier } = createRequire(import.meta.url)('./lib.js');
 
 /* nom du fichier des voyages d'une copie : /tmp/copie.json.gz → /tmp/copie.voyages.json.gz */
 export const voisin = f => f.replace(/\.json\.gz$/, '') + '.voyages.json.gz';
@@ -23,7 +23,7 @@ export async function copierVoyages(f, file) {
     yield ligne({ format: 1, at: new Date().toISOString(), projet: f.projet });
     for (const v of ids) {
       const voyage = await f.voyage(v); lignes.push(ligneVoyage(v, voyage));
-      for (const [c, docs] of Object.entries(voyage)) for (const [i, d] of Object.entries(docs)) { n++; yield ligne({ v, c, i, d }); }
+      for (const [c, docs] of Object.entries(voyACopier(voyage))) for (const [i, d] of Object.entries(docs)) { n++; yield ligne({ v, c, i, d }); }
     }
     yield ligne({ fin: n });
   }

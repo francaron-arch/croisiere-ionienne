@@ -101,7 +101,7 @@ jobs:
           MACHINE: ${{ matrix.machine }}
         run: |
           # histoire-emu reste en dernier : il vérifie aussi ce que les autres laissent derrière eux
-          base="backup-emu.mjs owner-emu.mjs acces-emu.mjs lire-emu.mjs partager-emu.mjs corriger-emu.mjs contenu-emu.mjs second-emu.mjs histoire-emu.mjs"
+          base="backup-emu.mjs owner-emu.mjs acces-emu.mjs lire-emu.mjs partager-emu.mjs corriger-emu.mjs contenu-emu.mjs second-emu.mjs portes-emu.mjs histoire-emu.mjs"
           if [ "$MACHINE" = 1 ]; then base="emu-e2e.js"; fi
           suite=""
           for f in $base; do

@@ -1,7 +1,7 @@
 //~ Prises des essais d'écran : dans la recette seulement, jamais dans la vraie appli (build_repo.py, « essais »).
 /* En mode démo (?local) ou sur le faux Firebase, elles laissent un essai regarder l'état sans passer par l'écran. Dernier fichier lu. */
 /* « Mes voyages » (voyages-e2e.js) */
-if(/[?&]local\b/.test(location.search))window.VYT={E:VYE,base:vyBase,haut:vyHaut,carte:()=>VYC.map,reperes:()=>vyCarteModele().reperes,photo:vyPhoto,st:()=>ST,annul:vyAnnulDessine};
+if(/[?&]local\b/.test(location.search))window.VYT={E:VYE,base:vyBase,haut:vyHaut,carte:()=>VYC.map,reperes:()=>vyCarteModele().reperes,photo:vyPhoto,st:()=>ST,annul:vyAnnulDessine,statuts:VY_ST,copieMaj:vyCopieMaj,copieLit:v=>vyGFais("readonly",o=>o("voyages").get(vyCompteCle()+"/"+v)),compte:vyCompteCle};
 /* prises des essais d'écran (second-e2e.js), en mode démo seulement */
 if(/[?&]local\b/.test(location.search))window.COT={rejoint:v=>rejoindre(v),lien:()=>crewLink(),etat:()=>CO,sac:()=>renderSac(),coupe:()=>{LS.set("ion27:pub:"+VK,null);PUBV=null;cvPub()},vhf:()=>secVhf()+secBateau(),zone:()=>[VOYAGE.zone,!!zoneVoyage()]};
 /* prises des essais d'écran (contenu-e2e.js), en mode démo seulement */

@@ -13,8 +13,9 @@ function ob(){if(desk())return 0;const[,H]=size();return Math.min(H*.76,dock.get
 /* Hauteur de carte vraiment visible au-dessus des cartes : [marge du haut, hauteur utile]. Sur un petit
    écran la marge se réduit, sinon une partie du parcours passerait sous les cartes. */
 function freeH(){const free=size()[1]-ob(),top=free<260?free*.08:50;return[top,Math.max(60,free-top-(free<260?14:6))]}
-function fitPts(pts,pad){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{const q=P(p[0],p[1]);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});
-  const[W]=size(),[top,Ha]=freeH(),w=x1-x0+2*pad,h=y1-y0+2*pad,s=Math.max(w/(W-20),h/Ha);return{x:(x0+x1)/2-W*s/2,y:(y0+y1)/2-(Ha/2+top)*s,w:W*s}}
+/* haut : marge minimale en haut, en points d'écran, quand une rangée de boutons y est posée (#326) */
+function fitPts(pts,pad,haut=0){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{const q=P(p[0],p[1]);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});
+  const[W]=size(),[t0,H0]=freeH(),top=Math.max(t0,haut),Ha=Math.max(40,H0-(top-t0)),w=x1-x0+2*pad,h=y1-y0+2*pad,s=Math.max(w/(W-20),h/Ha);return{x:(x0+x1)/2-W*s/2,y:(y0+y1)/2-(Ha/2+top)*s,w:W*s}}
 function centerOn(la,lo,w){const[W,H]=size(),q=P(la,lo),k=w/W,Ha=H-ob(),sh=desk()&&$("sheet").classList.contains("on")?Math.min(520,innerWidth)/2:0;return{x:q[0]-(W/2-sh)*k,y:q[1]-(Ha/2+20)*k,w}}
 /* Le dézoom maximal tient compte de la hauteur réellement visible (le dock des cartes en cache une partie) :
    sinon, sur un petit écran, la largeur demandée par fitPts était rabotée et la semaine sortait du champ. */
@@ -37,7 +38,7 @@ const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(
 function degage(v,pts){const[W]=size(),o=svg.getBoundingClientRect(),
   boutons=[...document.querySelectorAll(".mtl>.scale,#legB,.mtr>button,.mctl>button")].map(e=>e.getBoundingClientRect()).filter(b=>b.width).map(b=>({x:b.x-o.x,y:b.y-o.y,w:b.width,h:b.height}));
   return cadreLibre(pts,v,W,size()[1]-ob(),boutons)};
-const stopView=id=>{const o=BY[id];if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
+const stopView=id=>{const o=sansRando(BY[id]);if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
 function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV({x:px-(px-v.x)*f,y:py-(py-v.y)*f,w:v.w*f})}
 /* pendant un placement, on zoome autour de l'épingle (#333) */
 const zoomC=()=>{const[W,H]=size(),q=placeXY();return q&&q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H?q:[W/2,(H-ob())/2]};
@@ -45,7 +46,7 @@ $("zIn").onclick=()=>{anim++;S.touched=true;zoomAt(.6,...zoomC())};
 $("zOut").onclick=()=>{anim++;S.touched=true;zoomAt(1/.6,...zoomC())};
 $("zFit").onclick=()=>{if(placeXY()){goV(placeView(Math.min(S.vb.w,5)));return}S.touched=false;goV(curView())};
 /* sur un petit téléphone, 💡 rejoint la colonne de gauche (#253) */
-const petit=matchMedia("(max-width:899px) and (max-height:760px) and (min-height:451px)");
+const petit=matchMedia("(max-width:899px) and (max-height:826px) and (min-height:517px)");
 function rangeIdee(){const b=$("ideaB");if(petit.matches)document.querySelector(".mtr").appendChild(b);else document.querySelector(".mctl").insertBefore(b,$("zFit"))}
 petit.addEventListener("change",rangeIdee);rangeIdee();
 /* place prise par les boutons posés sur la carte : aucun nom ne s'écrit dessous (#253) */
@@ -105,7 +106,7 @@ function draw(){
   const want=o=>{if(S.flt)return fltPoi(o);if(o.day==="long"&&!S.long)return false;if(S.sel===o.id||val.has(o.id))return true;if(dseq)return dseq.includes(o.id)||ppn>26;if(S.top)return!!o.star;return!!o.star&&ppn>9||ppn>26};
   const pois=[];POIS.filter(want).map(o=>({o,p:toS(o.la,o.lo),sel:S.sel===o.id,dim:!S.flt&&!!(dseq&&!dseq.includes(o.id)&&S.sel!==o.id)})).filter(o=>inV(o.p)).sort((a,b)=>(b.sel-a.sel)||((b.o.star||0)-(a.o.star||0))).forEach(o=>{
     const b={x:o.p[0]-11,y:o.p[1]-11,w:22,h:22};if(!o.sel&&!S.flt&&!val.has(o.o.id)&&boxes.some(q=>hit(q,b)))return;boxes.push(b);pois.push(o)});
-  const trails=pois.filter(o=>o.o.path&&(o.sel||(dseq&&!o.dim)||ppn>30));
+  const trails=pois.filter(o=>sansRando(o.o).path&&(o.sel||(dseq&&!o.dim)||ppn>30));
   trails.forEach(({o,sel})=>{const d=o.path.map((q,i)=>{const t=toS(q[0],q[1]);return(i?"L":"M")+t[0].toFixed(1)+" "+t[1].toFixed(1)}).join("");out.push('<path d="'+d+'" style="fill:none;stroke:var(--halo);stroke-width:'+(sel?7:6)+';stroke-linecap:round;stroke-linejoin:round;opacity:.85"/><path d="'+d+'" style="fill:none;stroke:'+OCH+';stroke-width:'+(sel?3.6:3)+';stroke-dasharray:.1 6.5;stroke-linecap:round;stroke-linejoin:round"/>')});
   const place=(x,y,t,fs,r,force,wt)=>{const w=tw(t,fs,wt),h=fs+3,c=[[r+4,-h/2],[-r-4-w,-h/2],[-w/2,-r-3-h],[-w/2,r+3],[r*.7,-r*.7-h],[r*.7,r*.7],[-r*.7-w,-r*.7-h],[-r*.7-w,r*.7],
     /* un cran plus loin, avant de renoncer */

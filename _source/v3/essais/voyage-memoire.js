@@ -8,8 +8,8 @@
         panne: {apres: n écritures, code, ecrit} pour couper un import en route (ecrit : l'écriture passe, seule la
         réponse se perd), muet: ms avant « unavailable »}. */
 function vyMemoire(o){
-  const db={voyages:{},acces:{}},moi=Object.assign({uid:"local",google:false,mel:"",chef:true},o.moi||{}),CONTENU=["jours","lieux","traces","equipage","textes"],
-    PROPRIO=["prive","retraits","photos","grandes","ajouts","auteurs"],copie=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
+  const db={voyages:{},acces:{}},moi=Object.assign({uid:"local",google:false,mel:"",chef:true},o.moi||{}),CONTENU=["jours","lieux","traces","equipage","cle","textes"],
+    PROPRIO=["prive","retraits","photos","grandes","ajouts","auteurs","demandes"],copie=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
   if(o.graine){const g=copie(o.graine);Object.assign(db.voyages,g.voyages||{});Object.assign(db.acces,g.acces||{})}
   let ecrits=0;const suivis=[];
   /* un compte a des majuscules, un ajout s'appelle <compte>_NN : ces deux dossiers acceptent plus */
@@ -57,7 +57,7 @@ function vyMemoire(o){
     async dossier(v,c){const r=reseau();if(r)return r;
       if(!ici(v)||!V(v))return refus();
       /* contenu : propriétaire et désignés ; le reste (sauf les images, jamais listées ici) : propriétaire seul */
-      if(CONTENU.indexOf(c)>=0?!(proprio(v)||designe(v)):!(["prive","retraits","ajouts","auteurs"].indexOf(c)>=0&&proprio(v)))return refus();
+      if(CONTENU.indexOf(c)>=0?!(proprio(v)||designe(v)):!(["prive","retraits","ajouts","auteurs","demandes"].indexOf(c)>=0&&proprio(v)))return refus();
       return liste(v,c)},
     /* une personne désignée ne peut lister qu'avec les deux filtres (ouverte, non cachée) : « mien » sans être
        propriétaire est refusé en bloc, comme par la base */
@@ -113,12 +113,18 @@ function vyMemoire(o){
           if(!ici(v)||!V(v)||!(mien?proprio(v):designe(v))){stop();f.erreur({code:"permission-denied"});return}
           const L=liste(v,"photos").filter(p=>mien||visible(p)),t=JSON.stringify(L);if(t!==avant){avant=t;f.photos(L)}};
       suivis.push(tour);setTimeout(tour,0);return stop},
-    async tousAcces(){const r=reseau();if(r)return r;return Object.keys(db.acces).filter(id=>db.acces[id].p===moi.uid&&ici(db.acces[id].v)).map(id=>({id,v:db.acces[id].v,a:db.acces[id].a}))},
-    async designer(v,m){const r=reseau()||panne();if(r)return r;const a=voyAdresse(m).a;if(!ici(v)||!proprio(v)||["retrait","retire"].indexOf(V(v).fiche.etat)>=0)return refus();if(!a)return refus("adresse");
-      db.acces[v+"_"+a]={v,a,p:moi.uid};ecrits++;const x=fait();return x===true?v+"_"+a:x},
+    async demander(v){const r=reseau()||panne();if(r)return r;if(!ici(v)||!adresse()||!V(v)||V(v).fiche.etat!=="complet")return refus();
+      col(v,"demandes")["d-"+moi.mel.replace(/[^a-z0-9]/g,"-")]={a:moi.mel};ecrits++;return fait()},
+    async demandes(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();return liste(v,"demandes").map(d=>({id:d.id,a:d.a,n:d.n||""}))},
+    async refuser(v,id){const r=reseau()||panne();if(r)return r;if(!ici(v)||!proprio(v))return refus();delete col(v,"demandes")[id];ecrits++;return fait()},
+    async tousAcces(){const r=reseau();if(r)return r;return Object.keys(db.acces).filter(id=>db.acces[id].p===moi.uid&&ici(db.acces[id].v)).map(id=>({id,v:db.acces[id].v,a:db.acces[id].a,s:db.acces[id].s||"equipier",n:db.acces[id].n||""}))},
+    async designer(v,m,s,n){const r=reseau()||panne();if(r)return r;const a=voyAdresse(m).a;if(!ici(v)||!proprio(v)||["retrait","retire"].indexOf(V(v).fiche.etat)>=0)return refus();if(!a)return refus("adresse");
+      if(!db.acces[v+"_"+a])db.acces[v+"_"+a]=Object.assign({v,a,p:moi.uid,s:s==="invite"?"invite":"equipier"},n?{n}:{});ecrits++;const x=fait();return x===true?v+"_"+a:x},
     /* accès à un voyage : lus et retirés par son propriétaire */
     async acces(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();
-      return Object.keys(db.acces).filter(id=>db.acces[id].v===v&&db.acces[id].p===moi.uid).map(id=>({id,a:db.acces[id].a}))},
+      return Object.keys(db.acces).filter(id=>db.acces[id].v===v&&db.acces[id].p===moi.uid).map(id=>({id,a:db.acces[id].a,s:db.acces[id].s||"equipier",n:db.acces[id].n||""}))},
+    async changerStatut(id,s){const r=reseau()||panne();if(r)return r;const a=db.acces[id];if(!a||a.p!==moi.uid)return refus();ecrits++;a.s=s==="invite"?"invite":"equipier";return fait()},
+    async monStatut(v){const r=reseau();if(r)return r;const x=Object.values(db.acces).find(a=>a.v===v&&a.a===moi.mel);return x?(x.s==="invite"?"invite":"equipier"):refus()},
     async retirerAcces(id){const r=reseau()||panne();if(r)return r;const a=db.acces[id];
       if(!a||a.p!==moi.uid)return refus();ecrits++;delete db.acces[id];return fait()},
     /* corrections : mêmes contrats que fb/voyages.js */

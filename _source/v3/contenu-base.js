@@ -45,7 +45,7 @@ const cvListe=(a,b)=>{a.length=0;b.forEach(x=>a.push(x))},cvFiche=(a,b)=>{const 
 function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:horaires.map(r=>[r.h,r.x])});
   cvFiche(VOYAGE,c.voyage);if(CO)VOYAGE.zone=CO.zone;cvListe(STOPS0,c.stops);cvListe(POIS0,c.pois.map(o=>o.path?{...o,path:o.path.map(q=>[q.la,q.lo])}:o));cvFiche(SEGS,c.segs);cvListe(DAYS0,c.jours.map(jour));
   applyProg.long0=null;cvFiche(LONGD,Object.fromEntries(Object.entries(c.longues).map(([k,d])=>[k,jour(d)])));
-  cvFiche(PH,Object.assign({},CV0.ph,c.ph)); /* les photos livrées avec l'appli gardent leur crédit, même ajoutées après la copie */
+  cvFiche(PH,Object.assign({},c.ph,CV0.ph)); /* l'image d'une photo livrée avec l'appli vient du code : son crédit aussi, même si la base en a copié un plus ancien (#478) */
   cvListe(SLIDES,c.slides);cvFiche(ABRIS,c.abris);cvFiche(NAVILY,c.navily);cvFiche(GMAPS,c.gmaps);cvListe(MCONS,c.mcons.map(m=>[m.n,m.la,m.lo,m.u]));
   cvListe(CHECKS,c.checks.map(x=>[x.e,x.t,x.x,x.s].concat(x.p?[x.p]:[])));cvListe(SAC_GROUPES,c.sacg);cvListe(SAC,c.sac);cvListe(URG_GROUPES,c.urgg);cvListe(URG,c.urg);
   cvFiche(BUDGET,{...c.budget,lignes:c.budget.lignes.map(r=>[r.n,r.v])});cvListe(EAU,c.eau.map(r=>r.x?[r.j,r.f,r.x]:[r.j,r.f]));
@@ -154,7 +154,7 @@ function cvBranche(){if(!ST){setTimeout(cvBranche,300);return}cvOutils();
   const suis=(lance,recu,d)=>{const rate=e=>{console.warn("v3 contenu",e&&e.code||"erreur");setTimeout(()=>suis(lance,recu,Math.min(60000,d*2)),d)};try{lance((x,m)=>{d=2000;recu(x,m)},rate)}catch(e){rate(e)}},maj=()=>{if(CT==="skipper")schedCrew()};
   /* seule la réponse du serveur compte : la copie de Firebase peut être vide ou vieille */
   suis((f,e)=>ST.suisContenu(f,e),(d,m)=>{if(!m.cache&&!m.pending)cvRecoit(d);maj()},2000);
-  suis((f,e)=>ST.sub("voyage",f,e),l=>{CV.docs=l;cvPhotosRecues(l);CV.gestes=cvGestes(l);maj()},2000)}
+  suis((f,e)=>ST.sub("voyage",f,e),l=>{CV.docs=l;cvPhotosRecues(l);CV.gestes=cvGestes(l);baDessine();maj()},2000)}
 /* ce que le mode démo n'a pas : relire puis remplacer en une fois, et plusieurs écritures en un envoi (v3/fb/entree.js) */
 function cvOutils(){if(ST.contenu||ST.mode!=="local")return;const refuse=()=>LS.get("ion27:deny")==="1";
   ST.contenu=async make=>{if(!navigator.onLine)throw{code:"unavailable"};if(refuse())throw{code:"permission-denied"};
