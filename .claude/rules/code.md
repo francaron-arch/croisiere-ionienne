@@ -27,8 +27,10 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v3.5)
+## Fonctions (v3.6)
 
+- **Lien des proches** (v3.6, `v3/proches.js`, `v3/fb/proches.js`) : lecture seule avec Google, données sous `vues/` ; `vueLien` et `prochesCourant` (core.js). Détails dans `firebase.md` et SPECS.md.
+- **Jeu « Arriver au quai »** (v3.6, #544, `ext/manoeuvre.js`).
 - **Première ouverture** (v3.5, #546, `v3/porte-intro.js`) : les pages de présentation avant l’entrée avec Google.
 - **Page d’ouverture** (v3.5.1, #548, `v3/porte-ouverture.js`) : Kairos et « Entrer » à chaque lancement ; l’état du bouton est `ouvertureEtat` (core.js). Depuis la 3.5.2, `build_repo.py` l’écrit en tête de `<body>` (premier affichage) avec `v3/tot/ouverture.js`, qui décide si elle reste : ses conditions sont celles de `poOuvre`, les changer ensemble.
 - **Accueil et barre** (v3.5, #538) : barre `#accB` « À venir · Passés · Mon profil » partout ; dans le voyage, onglets en haut `#voyT` (`goProg`, `goCrew`, `goInfo`, hauteur `--tabH`, `html.dansV`). Les rubriques de l’accueil sont choisies par `rubriques()` (core.js) et dessinées par `renderTodo` (`ext/notes.js`) ; « Mon profil » est `#plusM`. Les petites fenêtres passent au-dessus de « Mes voyages » (`FONDCOUCHE`, `ext/fermer.js`).

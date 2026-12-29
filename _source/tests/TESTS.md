@@ -1173,3 +1173,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.5.2 | Premier affichage et « Urgences » (#548), connexion unique (#554), intro grand écran (#545) : U5482, U5541, U5542, E5482, E5451 ; F16 et flux Google de emu-e2e adaptés ; suite complète. |
 | 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |
 | 29/12/2026 | v3.5.4 | Accès sans lien, « Donner un accès », « Changer » (#551, #563, #564) : U3541, U3542, E3541, E3542, E3631, E3632, B551 ; E4830 adapté au bouton « Changer » |
+| 29/12/2026 | v3.6.0 | Lien des proches (B36, U3600, E3600, E3601), audit design (E5410, E5430), « retour » et carte (E5440, U2130), jeu et météo : essais touchés au vert ici, unitaires 304/304 ; toute la suite par GitHub avant la recette |

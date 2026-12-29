@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.6.0 · 29/12
+- Un « lien des proches » pour suivre la croisière sans rien pouvoir changer, avec un compte Google ; le skipper voit qui est entré, peut retirer quelqu'un ou fermer le lien.
+- Nouveau jeu « Arriver au quai », météo en couleurs, et le genre d'une idée se choisit mieux.
+- Carte et « retour » sans surprise, et un bouton orange pour l'action principale de chaque écran.
+
 ## 3.5.6 · 29/12
 - Croisière à venir sans lien : le skipper désigne une adresse Google, la personne se connecte et touche « Embarquer ».
 - « Donner un accès » est en haut de la page des voyages : un prénom, un statut, puis on coche les voyages, à venir et passés.
