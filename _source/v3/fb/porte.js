@@ -66,7 +66,9 @@ export function porteApi(db,auth,K){
       const b=writeBatch(db);L.filter(x=>x.a===adresse).forEach(x=>b.delete(at(P+"/membres/"+x.uid)));
       if(des)b.delete(at(await attendu(adresse)));b.set(ban,{a:adresse,at:serverTimestamp()});await delai(b.commit())},
     async bannis(){const s=await delai(getDocsFromServer(collection(db,P+"/bannis")));return s.docs.map(d=>({id:d.id,...d.data()}))},
-    async remettre(id){await delai(deleteDoc(at(P+"/bannis/"+id)))},
+    /* remettre ne redésigne pas : une désignation restée (vieille version, second appareil) part d'abord */
+    async remettre(id){try{await delai(deleteDoc(at("attendus/"+await sha(K)+"_"+id)))}catch(e){if(!refus(e))throw e}
+      await delai(deleteDoc(at(P+"/bannis/"+id)))},
     /* couper le lien : un code neuf. Les inscrits restent. */
     async couper(){const a=new Uint8Array(12);crypto.getRandomValues(a);const code=[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
       await delai(setDoc(at(P+"/prive/code"),{code}));return code},

@@ -168,8 +168,6 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
 /* ---------- désigner sans lien (#551) : la personne se connecte avec Google et embarque depuis « Mes voyages » ---------- */
 /* désigner n'a de sens que porte ouverte, et pour le seul propriétaire */
 function poPeutDesigner(){return!!(ST&&ST.porte&&ISSK&&OWNER===UID&&PO.etat==="on")}
-/* désigner n'a de sens que porte ouverte, et pour le seul propriétaire */
-function poPeutDesigner(){return!!(ST&&ST.porte&&ISSK&&OWNER===UID&&PO.etat==="on")}
 function poSansLienBloc(){if(PO.etat!=="on")return""; /* porte ouverte à tous : un retrait ne fermerait rien */
   const L=attendusRestants(PO.att,(window.RECETTE?"rec_":"")+TK.replace(/^rec_/,""),PO.membres,PO.bannis);
   return'<h3>Sans lien</h3><p class="hint2">Donne son adresse Google : la personne se connecte et trouve la croisière.</p>'+
