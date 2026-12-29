@@ -721,6 +721,10 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
+| E3521 | Partager : les personnes déjà désignées ailleurs se cochent, rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2) | auto (voyages-e2e.js) |
+| U3521 | Déjà dans tes équipages : une personne par adresse, sans celles qui ont déjà accès, ni soi, ni les demandes en attente (3.5.2) | unit |
+| E3522 | Croisière à venir : dans « Qui a accès », cocher d'anciens équipiers prépare un mail avec le lien en copie cachée ; ceux déjà entrés ne sont pas proposés ; rien n'est écrit (3.5.2) | auto (voyages-e2e.js) |
+| U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
 | E4830 | Statuts et « Qui a accès » : Invité proposé, aucune adresse montrée, invité sans ajout, passage en Équipier (#483) | auto (voyages-e2e.js) |
 | E5120 | Album Google Photos chiffré, ouvert par la personne désignée, hors ligne, ôté (#512) | auto (voyages-e2e.js) |
 | E4550 | Gabarit des voyages passés : retour nommé, Urgences, onglets Jours, Carte, Météo, Gérer (#455) | auto (voyages-e2e.js) |
@@ -1139,3 +1143,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.4.1 | Retours d'essai de la 3.4 (#535) : E5355, E5356, F28 (nouveaux) ; U142, E5353, E5354 complétés. |
 | 29/12/2026 | v3.5.0 | Nouvel accueil, barre et « Mon profil » (#538), intro (#546) : E538, U538 (remplace U121) ; essais de navigation adaptés à la nouvelle barre ; unitaires et toutes les séries en mode démo en local, faux Firebase par GitHub. |
 | 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |
+| 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |

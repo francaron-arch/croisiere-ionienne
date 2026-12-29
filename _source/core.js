@@ -362,6 +362,18 @@ function porteArrivee(page,dx,dt,largeur,n){const passe=Math.abs(dx)>largeur*.22
 function introSansLien({vis,tk,me,vu,recette,sk,recu,passes,voy}){return!me&&!vu&&!passes&&!voy&&pasRelie({vis,tk,recette,sk,recu})}
 /* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
 function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
+/* « Déjà dans tes équipages » : les adresses que le skipper connaît et qui n'ont pas encore accès au voyage v.
+   acces : tous les accès donnés [{v,a,n}] ; membres : les inscrits de la croisière (fiches filtrées par porteFiches) ;
+   titres : {id de voyage : titre} ; ecarter : adresses à ne pas proposer (la sienne, les demandes en attente).
+   Rend [{a,n,ou:[titres]}], par prénom puis adresse. Une adresse n'y est qu'une fois, sans égard à la casse. */
+function voyConnus(v,acces,membres,titres,ecarter){const net=a=>String(a||"").trim().toLowerCase(),non=new Set((ecarter||[]).map(net)),par=new Map();
+  for(const x of acces||[])if(x.v===v)non.add(net(x.a));
+  const ajoute=(a,n,ou)=>{a=net(a);if(!a||non.has(a))return;const p=par.get(a)||{a,n:"",ou:[]};if(!p.n&&n)p.n=String(n).slice(0,40);if(ou&&p.ou.indexOf(ou)<0)p.ou.push(ou);par.set(a,p)};
+  for(const x of acces||[])ajoute(x.a,x.n,titres&&titres[x.v]);
+  for(const m of membres||[])ajoute(m.a,m.n,"Croisière à venir");
+  return[...par.values()].sort((x,y)=>(x.n||x.a).localeCompare(y.n||y.a,"fr"))}
+/* Un mail tout prêt, les adresses en copie cachée : personne ne voit celles des autres. */
+function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
