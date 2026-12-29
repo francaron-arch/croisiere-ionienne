@@ -85,7 +85,7 @@ const vis = (p, s) => p.$eval(s, e => { const r = e.getBoundingClientRect(), cs 
 function ok(c, msg) { if (!c) throw new Error(msg); }
 async function shot(p, name) { await p.screenshot({ path: SHOTS + '/' + name + '.png' }); }
 /* après la croisière, l'accueil est « Nos voyages en mer » (#479) : la carte de la croisière ouvre son carnet */
-async function enter(p) { await p.click(await vis(p, '#goB') ? '#goB' : '#accPL [data-acc="tel"]'); await sleep(900); }
+async function enter(p) { await p.click(await vis(p, '#goB') ? '#goB' : '#accCta'); await sleep(900); }
 /* les onglets du voyage (#538) : touchés quand ils sont à l'écran ; depuis l'accueil, leur geste seul */
 const onglet = async (p, s) => ((await vis(p, s)) ? p.click(s) : hors(p, s));
 /* « Mon profil » et ses réglages (#235, #538) */
@@ -1007,7 +1007,7 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     await p.$eval('#chgBox button', e => e.click()); await sleep(300);
     ok(/^essai-/.test(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'pas de voyage d\'essai, ou la recette lit la clé de la production');
     if (await cls(p, '#whoM', 'on')) { await ferme(p); await sleep(500); }
-    ok(/Aucun voyage pour l'instant/.test(await txt(p, '#lienH')), 'recette sans lien : pas l\'accueil « Aucun voyage »');
+    ok(/Où partons-nous/.test(await txt(p, '#lienH')), 'recette sans lien : pas l\'accueil « Aucun voyage »');
     await p.$eval('[data-acc="essai"]', e => e.click()); await sleep(300);
     await crew(p, 'crew');
     if (await cls(p, '#whoM', 'on')) { await ferme(p); await sleep(600); }
@@ -4369,9 +4369,9 @@ T('E152', 'Hébergeur en erreur (503, 404) : la copie gardée passe devant ; san
   return p;
 });
 
-T('E153', 'Sans invitation : « Aucun voyage pour l\'instant », coller le lien ou voir la démonstration ; ni relié ni visiteur ne le voient (#272, #479)', async () => {
+T('E153', 'Sans invitation : « Où partons-nous ? », coller le lien ou voir la démonstration ; ni relié ni visiteur ne le voient (#272, #479)', async () => {
   const p = await page(); await open(p, { hash: 'x', me: null });
-  ok(await vis(p, '#lienH') && /Aucun voyage pour l'instant/.test(await txt(p, '#lienH')) && /Coller mon lien d'invitation/.test(await txt(p, '#lienB')), 'accueil sans voyage absent : ' + await txt(p, '#lienH'));
+  ok(await vis(p, '#lienH') && /Où partons-nous/.test(await txt(p, '#lienH')) && /Coller mon lien d'invitation/.test(await txt(p, '#lienB')), 'accueil sans voyage absent : ' + await txt(p, '#lienH'));
   ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goPlus', 'barre sans voyage');
   ok((await p.$$eval('#voyT > button:not([hidden]):not(.vic)', a => a.map(e => e.id))).join() === 'goInfo', 'onglets sans voyage : seul « Infos »');
   ok(await vis(p, '#goDemo') && await p.$eval('#goDemo', e => e.getAttribute('href') === 'demo/'), 'démonstration absente');
@@ -6515,11 +6515,12 @@ T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la j
 });
 T('E4791', 'Accueil après la croisière : « Nos voyages en mer », la croisière en carte, barre Voyages · Carte · Plus, tout reste atteignable (#479)', async () => {
   const p = await page(NARROW); await faireDate(p, '2027-09-10T10:00:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
-  ok(/Nos voyages/.test(await txt(p, '#accP h1')) && /Ionienne/.test(await txt(p, '#accPL')), 'accueil des voyages passés : ' + await txt(p, '#accP'));
+  ok(/Ionienne/.test(await txt(p, '#accP h1')) && /Dernier voyage · août 2027/.test(await txt(p, '#accP')) && /Tous tes voyages passés/.test(await txt(p, '#accP')) && /Revoir ce voyage/.test(await txt(p, '#accCta')), 'accueil des voyages passés : ' + await txt(p, '#accP'));
+  ok(!/Préparer un voyage/.test(await txt(p, '#accP')), 'un équipier se voit proposer de préparer un voyage');
   ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goPlus', 'barre du bas');
   ok(!(await vis(p, '#goB')) && !(await vis(p, '#spCount')) && await vis(p, '#urgTop'), 'accueil d\'avant resté');
   await noOverflow(p, 'accueil passés'); await shot(p, 'E4791');
-  await p.click('#accPL [data-acc="tel"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'la carte n\'ouvre pas le carnet');
+  await p.click('#accCta'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'le bouton n\'ouvre pas le carnet');
   await hors(p, '#inX'); await sleep(700);
   await p.click('#goPlus'); await sleep(400); ok(await vis(p, '#plusEq') && await vis(p, '#plusInfo') && await vis(p, '#plusCn'), '« Plus » : Équipage, Infos ou Carnet absents');
   await p.click('#plusEq'); await sleep(700); ok(await cls(p, '#crewP', 'on'), 'équipage pas ouvert'); await hors(p, '#crX'); await sleep(500);
@@ -6580,7 +6581,7 @@ T('E538', 'Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en ha
 });
 T('E539', 'Après la croisière, les onglets restent dans le voyage ; sans voyage, le lien à copier n’a pas de « #k=null » (#538, #546)', async () => {
   const p = await page(NARROW); await faireDate(p, '2027-09-10T10:00:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
-  await p.click('#accPL [data-acc="tel"]'); await sleep(900);
+  await p.click('#accCta'); await sleep(900);
   ok(await vis(p, '#goProg') && await vis(p, '#goCrew') && await vis(p, '#goInfo'), 'après la croisière, onglets absents dans le voyage');
   await p.click('#goCrew'); await sleep(700); ok(await cls(p, '#crewP', 'on'), 'équipage pas ouvert');
   /* sans voyage, depuis une messagerie : « Revoir un ancien voyage » propose de copier le lien de la page */

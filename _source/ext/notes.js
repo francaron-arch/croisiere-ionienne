@@ -44,7 +44,7 @@ function renderLien(){const B=$("lienH");if(!B)return;
   /* « Nos voyages en mer » : rien à dire du « programme d'origine », qui n'y est pas montré */
   const rien=document.documentElement.classList.contains("accR"),passes=document.documentElement.classList.contains("accP");
   if(!$("lienF")||B.dataset.acc!==String(rien)+passes){B.dataset.acc=String(rien)+passes;
-    B.innerHTML=(lienDit()?'<p role="status">'+LIENDIT+'</p>':'')+(rien?'<h1>Aucun voyage pour l\'instant</h1><p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':passes?'<p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':'<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p>')+'<p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">'+(rien?"Coller mon lien d\'invitation":"Coller mon lien")+'</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>'}
+    B.innerHTML=(lienDit()?'<p role="status">'+LIENDIT+'</p>':'')+(rien?'<h1>Où partons-nous&nbsp;?</h1><p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':passes?'<p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':'<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p>')+'<p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">'+(rien?"Coller mon lien d\'invitation":"Coller mon lien")+'</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>'}
   $("lienOff").hidden=navigator.onLine!==false}
 $("lienH").addEventListener("click",e=>{if(e.target.id==="lienR"){if(!typing()||confirm("Revenir à ton voyage ? Ta saisie en cours sera perdue."))lienRemet(false);return}
   if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
@@ -77,15 +77,17 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
     quiz=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()})==="quiz";
     let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
     N=nouveautes(vuTout(),vu,ME)}
-  const L=rubriques({phase:p,vis:VIS,qui,votes,quiz,nouv:N.length,equipage:GOT.crew?DATA.crew.length:0,
+  let L=rubriques({phase:p,vis:VIS,qui,votes,quiz,nouv:N.length,equipage:GOT.crew?DATA.crew.length:0,
     sac:qui?null:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
+  const vide=accVide();
+  if(vide&&skReel()){ctaPhase();L=L.filter(x=>x.k==="qui").concat([{k:"escales",i:"🗺️",t:"Ajouter des escales"},{k:"inviter",i:"👥",t:"Inviter l'équipage"},{k:"photo",i:"🖼️",t:"Choisir une photo"}])}
   const par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
     detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
   const bouton=x=>'<button data-todo="'+x.k+'"'+(x.k==="vu"?' aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'"':"")+'><i>'+x.i+'</i><b>'+x.t+'</b>'+(x.s?'<small>'+esc(x.s)+'</small>':"")+'</button>';
   /* à bord, les nouveautés passent en pastille au-dessus : la grille reste la même */
   const pastille=p==="trip"&&N.length?'<button class="neuf" data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">🆕 '+N.length+(N.length>1?" nouveautés":" nouveauté")+'</button>':"";
   if(N.length&&VUO)h='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>';
-  h=pastille+h+'<div class="pas">'+L.map(bouton).join("")+'</div>';
+  h=pastille+h+(vide&&!skReel()?'<p class="attente">Le skipper prépare le programme.</p>':"")+'<div class="pas">'+L.map(bouton).join("")+'</div>';
   if(B.innerHTML!==h)B.innerHTML=h}
 $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=e.target.closest("[data-todo]"),dep=()=>{$("splash").classList.add("off")};
   if(v){const id=v.dataset.id,c=v.dataset.vu;
@@ -93,6 +95,9 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
     else if(c==="ideas"){dep();openIdea(id)}else goCrewTab(c);return}
   if(!t)return;const k=t.dataset.todo;
   if(k==="vu")VUO=!VUO;else if(k==="ok"){vuSet();VUO=false}
+  else if(k==="escales"){const d=DAYS[1]||DAYS[0];enter();setDay(d.id);openDayEditor(d.id);return}
+  else if(k==="inviter"){shareLink(crewLink(),"Rejoins l'équipage : "+VOYAGE.nom);return}
+  else if(k==="photo"){openSkipper(false);cvVa("c:slides");return}
   else if(k==="quiz"){goCrewTab("jeu");return}
   else if(k==="idee"){goCrewTab("ideas");return}else if(k==="votes"){goCrewTab("polls");return}
   else if(k==="sac"){goInfoTab("sac");return}

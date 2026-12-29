@@ -2991,7 +2991,7 @@ test('U473 où en est un voyage, et plus de « Bon vent ! » après le retour', 
   assert.deepEqual(['2027-08-20', '2027-08-21', '2027-08-28', '2027-08-29'].map(m), ['avenir', 'encours', 'encours', 'fini']);
   assert.equal(C.momentVoyage('', '', '2027-01-01'), 'avenir');
   const d = new Date(2027, 7, 21, 14).getTime(), r = new Date(2027, 7, 28, 8).getTime(), a = j => C.compteARebours(d, new Date(2027, 7, j, 20).getTime(), r);
-  assert.equal(a(28), 'Bon vent !'); assert.equal(a(29), 'Croisière terminée');
+  assert.equal(a(28), 'Jour 8 sur 8'); assert.equal(a(22), 'Jour 2 sur 8'); assert.equal(a(29), 'Croisière terminée');
 });
 test('U476 menu du skipper : trois groupes, rien de perdu, autre écran intact', () => {
   const t = ['Annonce à l\'équipage', 'Carnet', 'Suivi', 'Lien visiteur (lecture seule)', 'Mode skipper ✓', 'Le voyage', 'Voyages passés : qui peut lire', 'Mon compte', 'Bloc inconnu'];

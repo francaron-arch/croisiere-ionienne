@@ -111,6 +111,23 @@ T('E3512', 'Mise à jour en ouvrant d’abord un autre voyage : les anciens badg
 });
 
 /* ---------- créer ---------- */
+T('E549', 'Voyage encore vide : le skipper voit par quoi commencer, l’équipage qu’il s’en occupe, des photos défilent (#549)', async () => {
+  const p = await tel({ width: 390, height: 780, isMobile: true, hasTouch: true }); p.ports = { features: [{ properties: { name: 'Port Inventé', city: 'Ville', country: 'France' }, geometry: { coordinates: [-3.1, 47.5] } }] };
+  await ouvre(p, '#k=' + K1, ion('sk')); await mesVoyages(p); await clic(p, '[data-vy="ne"]', 700);
+  await met(p, '[data-ne="nom"]', 'Bretagne 2031'); await met(p, '[data-ne="debut"]', '2031-05-30'); await met(p, '[data-ne="fin"]', '2031-06-02'); await met(p, '[data-ne="port"]', 'port inv'); await clic(p, '[data-vy="ne-port"]', 900); await clic(p, '[data-vy="ne-pris"]');
+  await clic(p, '[data-vy="ne-cree"]', 1500); await p.$$eval('#vyB [data-vy="aller"]', l => l[1].click()); await sleep(3500);
+  const home = async () => { await p.reload(); await sleep(3500); await p.evaluate(() => { const m = document.getElementById('whoM'); if (m) m.classList.remove('on'); }); await sleep(300); };
+  await home();
+  const lit = s => p.$eval(s, e => e.innerText.replace(/\s+/g, ' ')), cles = () => p.$$eval('#todoH [data-todo]', l => l.map(e => e.dataset.todo).filter(k => k !== 'qui').join());
+  ok(await cles() === 'escales,inviter,photo', 'rubriques du skipper : ' + await cles());
+  ok(/Préparer le programme/.test(await lit('#goB')), 'bouton : ' + await lit('#goB'));
+  ok(await p.$$eval('#slides img', l => l.length) > 1, 'aucune photo ne défile');
+  await p.$eval('[data-todo="photo"]', e => e.click()); await sleep(1500); ok(/Photo de mon téléphone/.test(await lit('#crewP')), 'pas d’explication sur les photos');
+  await home(); await p.$eval('[data-todo="escales"]', e => e.click()); await sleep(1500); ok(/Nouveau spot sur la carte/.test(await p.$eval('#sheet', e => e.innerText)), 'la journée ne s’ouvre pas en modification');
+  const q = await tel(); await ouvre(q, lien, second({ 'ion27:visskip': '1', ['ion27:garde:' + K2]: '1' }), 4000);
+  const eq = await txt(q, '#todoH'); ok(/Le skipper prépare le programme/.test(eq) && !/Ajouter des escales/.test(eq), 'équipier : ' + eq);
+  ok(/Découvrir le programme/.test(await txt(q, '#goB')), 'équipier, bouton : ' + await txt(q, '#goB')); return p;
+});
 T('E4421', 'Le skipper prépare un voyage : refus expliqués, port trouvé, un seul voyage créé, ouvert depuis la liste', async () => {
   const p = await tel(); p.ports = { features: [{ properties: { name: 'Port Inventé', city: 'Ville', country: 'France' }, geometry: { coordinates: [-3.1, 47.5] } }] };
   await ouvre(p, '#k=' + K1, ion('sk')); await mesVoyages(p); await clic(p, '[data-vy="ne"]', 700);

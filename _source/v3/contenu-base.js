@@ -46,7 +46,11 @@ function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:hora
   cvFiche(VOYAGE,c.voyage);if(CO)VOYAGE.zone=CO.zone;cvListe(STOPS0,c.stops);cvListe(POIS0,c.pois.map(o=>o.path?{...o,path:o.path.map(q=>[q.la,q.lo])}:o));cvFiche(SEGS,c.segs);cvListe(DAYS0,c.jours.map(jour));
   applyProg.long0=null;cvFiche(LONGD,Object.fromEntries(Object.entries(c.longues).map(([k,d])=>[k,jour(d)])));
   cvFiche(PH,Object.assign({},c.ph,CV0.ph)); /* l'image d'une photo livrée avec l'appli vient du code : son crédit aussi, même si la base en a copié un plus ancien (#478) */
-  cvListe(SLIDES,c.slides);cvFiche(ABRIS,c.abris);cvFiche(NAVILY,c.navily);cvFiche(GMAPS,c.gmaps);cvListe(MCONS,c.mcons.map(m=>[m.n,m.la,m.lo,m.u]));
+  cvListe(SLIDES,c.slides);
+  /* un voyage neuf n'a que le dessin « Photo à venir » : des photos défilent quand même (#549), celles, libres et
+     créditées, livrées avec l'appli ; jamais celles d'un voyage passé */
+  if(CO&&SLIDES.join()==="fond"&&COSL.length){cvListe(SLIDES,COSL.map(x=>x[0]));COSL.forEach(([k,p])=>{PH[k]=p})}
+  cvFiche(ABRIS,c.abris);cvFiche(NAVILY,c.navily);cvFiche(GMAPS,c.gmaps);cvListe(MCONS,c.mcons.map(m=>[m.n,m.la,m.lo,m.u]));
   cvListe(CHECKS,c.checks.map(x=>[x.e,x.t,x.x,x.s].concat(x.p?[x.p]:[])));cvListe(SAC_GROUPES,c.sacg);cvListe(SAC,c.sac);cvListe(URG_GROUPES,c.urgg);cvListe(URG,c.urg);
   cvFiche(BUDGET,{...c.budget,lignes:c.budget.lignes.map(r=>[r.n,r.v])});cvListe(EAU,c.eau.map(r=>r.x?[r.j,r.f,r.x]:[r.j,r.f]));
   CV.c=c0}
@@ -90,12 +94,12 @@ function cvGarde(d){const t=JSON.stringify({format:d.format,voy:d.voy,rev:d.rev,
   if(cvSet("",t))return true;CVMEM.set(CVK+":av",null);if(cvSet("",t))return true;if(av)cvSet("",av);return false}
 
 /* ---------- démarrage ---------- */
-let CVCTX=null,CV0=null;
+let CVCTX=null,CV0=null,COSL=[]; /* les photos d'accueil livrées avec l'appli (#549) */
 /* ce qu'on attend d'un contenu : celui du code pour l'Ionienne ; pour un second voyage (ticket 441), voir cvCtxLibre */
 function cvPour(d){if(CO)CVCTX=cvCtxLibre(d,CO.f&&CO.f.voy);return CVCTX}
 function cvDemarre(){
   /* second voyage : le contenu de départ, jamais les textes de la page, qui sont ceux de l'Ionienne */
-  if(CO){CV0=cvDepart(CO.f||coAttente());cvPour({voy:CO.f&&CO.f.voy,c:CV0});cvMettre(CV0);cvRefait()}
+  if(CO){COSL=SLIDES.map(k=>[k,PH[k]]);CV0=cvDepart(CO.f||coAttente());cvPour({voy:CO.f&&CO.f.voy,c:CV0});cvMettre(CV0);cvRefait()}
   else{CV0=cvPrendre();CV.c=CV0;for(const p in CV0.pages)CV.pages[p]=cvJ(CV0.pages[p]);
   CVCTX={id:"ionienne",jours:CV0.voyage.jours.map(j=>j.id),lieux:CV0.stops.concat(CV0.pois).map(o=>o.id),sorties:CV0.pois.map(o=>o.id),traces:Object.keys(ROUTES).filter(k=>!k.includes("~")),photos:Object.keys(PHOTOS)}}
   /* lien visiteur coupé : la copie gardée est partie, le contenu part avec */
