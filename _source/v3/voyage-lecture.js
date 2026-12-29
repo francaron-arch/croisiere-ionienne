@@ -98,7 +98,7 @@ function vyVoyageHtml(){const v=VYE.v;
   let g='';{let h='';
   if(!v.copie&&f.etat==="complet")h+='<button class="btn s vybc" data-vy="qui">👥 Qui a accès</button>';
   if(f.bat||(v.mien&&!v.copie&&f.etat==="complet"))h+='<button class="btn s vybc" data-vy="bateau">⛵ '+(f.bat?"Le bateau":"Ajouter le bateau")+'</button>';
-  if(v.mien&&!v.copie)h+=(dem?"":vyRetraitsBouton(v))+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"")+(f.etat==="complet"?'<button class="btn s vybc" data-vy="exporter">Exporter pour une IA</button>':"");
+  if(v.mien&&!v.copie)h+=(dem?"":vyRetraitsBouton(v))+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage'+(VYE.veut&&VYE.veut[v.id]?" · "+vyVeutTxt(VYE.veut[v.id]):"")+'</button>':"")+(f.etat==="complet"?'<button class="btn s vybc" data-vy="exporter">Exporter pour une IA</button>':"");
   h+='<div id="vyG" class="vygarde">'+vyGHtml()+'</div>';
   /* pour le skipper seul : ce qui a été supposé à la reprise, la place prise, effacer */
   if(v.mien&&!v.copie){

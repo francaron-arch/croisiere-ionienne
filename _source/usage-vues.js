@@ -2,7 +2,7 @@
 /* ---------- usage-vues.js : les écrans de « Ce qui sert » (#238) ----------
    Un seul nom, USV. Des fonctions qui reçoivent le tableau (usage-regles.js) et rendent du HTML. Tout texte venu
    de la base ou des contenus passe par esc(). Ni base, ni page : recollé dans l'appli et lu par page.js.
-   Sommaire : petits dessins (barres) · Résumé · Fonctions et détail · Équipage · Jeu. */
+   Sommaire : petits dessins (barres) · Résumé · Fonctions et détail · Équipage · Jeux. */
 const USV = (() => {
 /* ---------- petits dessins ---------- */
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -85,7 +85,7 @@ function equipage(T) {
 }
 function jeu(T) {
   const j = T.jeu;
-  if (!j || j.joue === null) return boite('Rien à montrer', 'Aucun relevé du jeu pour le moment.');
+  if (!j || j.joue === null) return boite('Rien à montrer', 'Aucun relevé des jeux pour le moment.');
   let h = `<div class="hero"><div class="chiffre"><b>${j.joue}</b><span>équipier${j.joue > 1 ? 's' : ''} sur ${T.equipiers} ${j.joue > 1 ? 'ont' : 'a'} joué au quiz</span></div>` +
     (j.delta > 0 ? `<p><span class="tendance">+${j.delta} en 4 semaines</span></p>` : '') +
     `<p>${j.fini || 0} ${j.fini > 1 ? 'ont' : 'a'} fini une série${j.badges === null ? '' : ' · ' + j.badges + ' badge' + (j.badges > 1 ? 's gagnés' : ' gagné')}</p></div>`;

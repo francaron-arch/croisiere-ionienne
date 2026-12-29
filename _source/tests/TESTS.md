@@ -27,6 +27,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U9 | Journées reçues : horaires en texte, étapes à identifiant valide seulement | unit |
 | U10 | Idées reçues : liens, images, positions, auteur et légende nettoyés | unit |
 | U11 | Documents reçus : identifiant valide obligatoire | unit |
+| U534 | Connexion Google ratée : le journal ne garde que le code d'erreur, jamais un message ni une adresse (#534) | unit |
 | U12 | Annonces non lues : vues une par une, ancien format, plus de 30 jours | unit |
 | U13 | Bonjour : « Bonjour » suivi du prénom saisi, le même pour tous | unit |
 | U14 | Identifiant tiré du prénom (accents, tirets, espaces, alphabet non latin) | unit |
@@ -101,7 +102,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U186 | Suppression en attente : gardée jusqu'à la réponse de la base, à la réouverture aussi ; rien sans suppression (#186) | unit |
 | U107 | Synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
-| U121 | À faire : votes ouverts et sac, plus aucune ligne sur les vols (#143, #280) | unit |
+| U538 | Rubriques de l’accueil selon la phase et la personne (remplace U121, « à faire ») (#538) | unit |
+| U545 | Arborescence : tout s'atteint à chaque période ; visiteur et pas encore entré ne voient que ce qui leur est ouvert (#545) | unit |
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
 | U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
@@ -498,6 +500,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U471 | La ponctuation reste avec son mot sans changer le texte lu (#471) | unit |
 | U473 | Voyage à venir, en cours, fini ; plus de « Bon vent ! » après le retour (#473) | unit |
 | U476 | Menu du skipper en trois groupes, rien de perdu (#476) | unit |
+| U537 | L'appli s'appelle Kairos : manifeste, titre, aide d'installation, recette (#537) | unit |
 | U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
 | U3741 | Escale posée librement autour des 4 endroits : les routes ne mordent aucune côte à cet endroit, sur les deux cartes (#374) | unit |
@@ -513,7 +516,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
 | E109 | Un seul nom d'espace, « Nydri », Résas en liste d'abord, adresse longue coupée, message annoncé (#150) | auto |
 | E479 | Accueil à bord : « Aujourd'hui : <mouillage du soir> » ouvre la journée ; « Plus » s'ouvre et « retour » la ferme (#479) | auto |
-| E4791 | Accueil après la croisière : « Nos voyages en mer », la croisière en carte, barre Voyages · Carte · Plus, tout reste atteignable (#479) | auto |
+| E4791 | Accueil après la croisière : le dernier voyage, « Revoir ce voyage », barre Voyages · Carte · Plus, tout reste atteignable (#479) | auto |
 | E420 | Accueil : ce qui est affiché ne bouge pas quand le quiz, les votes et les nouveautés s'ajoutent (#420) | auto |
 | E110 | Mesure d'usage : une visite complète compte chaque geste une fois, refaire ne change rien, aucun nom (#179) | auto |
 | E111 | Mesure d'usage : idée et quiz commencés puis finis, recherche vide ; modifier, rejouer ou une panne ne comptent pas (#179) | auto |
@@ -550,6 +553,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E470 | Carte à 390, 360 et 320 points : aucun repère du jour sous un bouton ; crédit OpenStreetMap en bas à droite (#470) | auto |
 | E474 | La loupe ouvre la recherche par nom ; fermée, la carte est comme avant ; sans réseau, l'écran le dit (#474) | auto |
 | E471 | Photos du bateau à la même hauteur, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés (#471) | auto |
+| E538 | Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en haut dans le voyage, « Liste » et carnet sur « Programme » seulement ; « retour » ferme « Mon profil » avant les voyages passés (#538) | auto |
+| E549 | Voyage encore vide : rubriques du skipper, message à l’équipier, photos qui défilent (#549) | auto (second-e2e.js) |
+| E539 | Après la croisière, les onglets du voyage restent ; sans voyage, le lien copié est l’adresse nue (#538, #546) | auto |
+| E533 | L'endroit s'appelle « Jeux » : pastille, onglet, retour de la manœuvre, première ouverture, texte partagé ; « quiz » reste le nom des questions (#533) | auto |
 | E475 | « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la série (#475) | auto |
 | E473 | Carnet : frise sur une ligne, météo manquante en tiret expliqué une fois, plus de « Bon vent ! » (#473) | auto |
 | E476 | « Retirer du programme » dernier bouton ; menu Skipper en trois groupes ; rien pour un équipier (#476) | auto |
@@ -639,6 +646,38 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B39 | Accès aux voyages passés sur émulateur (`acces-emu.mjs`, lancé avec B3) : le fichier que charge la recette (`_source/v3/fb/voyages.js`) avec les règles de la 3.0. A1 créer sans écraser, remplir, relire ; A2 désigner par adresse et lire ce qui est ouvert, rien écrire, voyage inachevé invisible ; A3 non désigné et anonyme ; A4 retirer puis redonner ; A5 recette et vraie appli séparées (`rec-`) ; A6 hors réseau « unavailable », erreurs réduites à un code ; A7 se connecter, fenêtre fermée, se déconnecter ; A8 réseau coupé puis rétabli (relais) : un accès donné ou retiré, une fiche ou un lot annoncés ratés ne partent pas après coup ; A9 données mal formées ou code piégé : un code d'une liste fermée, jamais le chemin | auto CI |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
+### Entrer avec son compte Google (#535)
+
+| N° | Ce qui est vérifié | Comment |
+|---|---|---|
+| U5351 | Entrée avec Google : on ne ferme que sur une réponse de la base ; skipper jamais dehors ; retiré, connexion, inscription | unit |
+| U5352 | Messageries qui gênent Google reconnues ; le lien porte son code | unit |
+| U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
+| U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un petit geste | unit |
+| U5481 | Page d'ouverture : bouton grisé tant que ça charge ; hors ligne ou réseau qui traîne, on entre quand même (#548) | unit |
+| U5482 | La page d’ouverture est écrite en tête de la page, pas dans la démo ; la police ne change pas de forme (#548) | unit |
+| U5541 | Une seule connexion Google : reprise du compte de l'appli, fermée s'il change, jamais contre « Se déconnecter » ou un autre compte choisi (#554) | unit |
+| U5542 | Reprise fermée quand le compte de l’appli n’est plus là : session rendue, copies de l’ancien compte illisibles (#554) | unit |
+| U5461 | Intro sans lien : seulement sans aucun voyage sur le téléphone, et une fois (#546) | unit |
+| F27 | Vraies règles : porte allumée par le skipper, équipier arrêté puis entré avec Google, retiré en direct | auto (emu-e2e.js) |
+| F28 | Recette : entré par le lien d'un voyage d'essai, l'accueil ne redemande pas le lien (#535) | auto (emu-e2e.js) |
+| E5351 | Entrée par le lien : pleine page tout de suite, quatre pages qui suivent le doigt (boutons compris), jeux sans devise ; « Passer » ; invitation reconnue et Google ; prénom prérempli (#546) | auto |
+| E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
+| E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
+| E5354 | Skipper : la porte s'allume seule ; « Qui a accès » retire et coupe le lien | auto |
+| E5356 | Pas encore entré : « Infos » ne montre que « Sécurité » ; à bord, tout revient (#535) | auto |
+| E5355 | Porte éteinte ou pas posée : la présentation reste, en trois pages, sans Google ni l'ancienne en quatre écrans (#535, #546) | auto |
+| E5463 | Porte sans réponse : le bouton Google reste utilisable ; animations réduites : changement immédiat, rien d'autre ne bouge (#546) | auto |
+| E5451 | Intro sur tablette couchée et ordinateur : décor « depuis la mer », l'appli dans un cadre à côté du texte sans le couvrir, boutons touchables, les trois chemins sans lien ; téléphone et tablette debout inchangés (#545) | auto |
+| E5455 | Navigation au téléphone (#545) : depuis l'accueil, chaque page s'atteint en deux touchers, sans onglets ni pastilles ; entrées de 44 px à 360 x 640 sans débordement ; le retour dit où il mène, « retour » d'Android compris ; saisie confirmée ; programme avec retour et « Liste / Carte » ; visiteur : rien de fermé | auto |
+| E5456 | Navigation en grand écran (#545) : menu général, sous-menu et page côte à côte, sans fond ni croix ; la carte reste avec le programme ; « Urgences » dans le menu ; tablette tournée puis recouchée | auto |
+| E5481 | Page d'ouverture : « Entrer » quand tout est chargé, sans minuterie ; hors ligne et réseau muet ; « Urgences » ; une fois par lancement ; l'intro dessous pour un nouveau (#548) | auto |
+| E5482 | Page d’ouverture dessinée avant l’accueil et avant l’appli, voilier et vagues animés (arrêtés si animations réduites), fondu qui ne bloque pas (#548) | auto |
+| E5461 | Sans lien : intro avec trois chemins ; faux lien refusé ; « Plus tard » et « Revoir » ; elle ne revient pas (#546) | auto |
+| E5462 | Sans lien : un lien collé rouvre sur l'invitation ; pas d'intro pour un lien de voyage passé ni pour qui a un voyage (#546) | auto |
+| E4029 | Voyage passé : « Demander au skipper » ne donne aucun droit ; le skipper voit la demande, l'accepte, la personne ouvre | auto (voyages-e2e.js) |
+| B535 | Règles : portes, inscrits, retirés, demandes (a à f) | émulateur (portes-emu.mjs) |
+
 ## Voyages passés (3.0)
 
 L'Ionienne en base : `node _source/tests/contenu-e2e.js [E4401]` (même principe, tickets 440) ; vraies règles : `contenu-emu.mjs`.
@@ -692,6 +731,10 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
+| E3521 | Partager : les personnes déjà désignées ailleurs se cochent, rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2) | auto (voyages-e2e.js) |
+| U3521 | Déjà dans tes équipages : une personne par adresse, sans celles qui ont déjà accès, ni soi, ni les demandes en attente (3.5.2) | unit |
+| E3522 | Croisière à venir : dans « Qui a accès », cocher d'anciens équipiers prépare un mail avec le lien en copie cachée ; ceux déjà entrés ne sont pas proposés ; rien n'est écrit (3.5.2) | auto (voyages-e2e.js) |
+| U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
 | E4830 | Statuts et « Qui a accès » : Invité proposé, aucune adresse montrée, invité sans ajout, passage en Équipier (#483) | auto (voyages-e2e.js) |
 | E5120 | Album Google Photos chiffré, ouvert par la personne désignée, hors ligne, ôté (#512) | auto (voyages-e2e.js) |
 | E4550 | Gabarit des voyages passés : retour nommé, Urgences, onglets Jours, Carte, Météo, Gérer (#455) | auto (voyages-e2e.js) |
@@ -1106,3 +1149,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.8 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
 | 28/12/2026 | v3.3.9 | Badge tu sans prénom choisi (#377) : E377 nouveau (échoue avec l'ancien code) ; unitaires, E181, E236, E285, E178, E134, I8 et Q rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.9 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |
+| 29/12/2026 | v3.4.0 | Entrée avec Google (#535, #534) et Kairos (#537) : E5351 à E5354, E4029, U5351 à U5354, B535 ; tests unitaires, essais sur faux Firebase et essais d'écran visés en local, toute la suite par GitHub. |
+| 29/12/2026 | v3.4.1 | Retours d'essai de la 3.4 (#535) : E5355, E5356, F28 (nouveaux) ; U142, E5353, E5354 complétés. |
+| 29/12/2026 | v3.5.0 | Nouvel accueil, barre et « Mon profil » (#538), intro (#546) : E538, U538 (remplace U121) ; essais de navigation adaptés à la nouvelle barre ; unitaires et toutes les séries en mode démo en local, faux Firebase par GitHub. |
+| 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |
+| 29/12/2026 | v3.5.2 | Premier affichage et « Urgences » (#548), connexion unique (#554), intro grand écran (#545) : U5482, U5541, U5542, E5482, E5451 ; F16 et flux Google de emu-e2e adaptés ; suite complète. |
+| 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |

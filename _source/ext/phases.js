@@ -149,9 +149,11 @@ $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefaul
 $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
 /* accueil selon la phase */
 /* rejoué par ctaJour (accueil.js) : l'appli restée ouverte à la fin de la croisière change de bouton (#502) */
+/* un voyage à venir sans aucune escale (#549) : le skipper voit par quoi commencer, l'équipage qu'il s'en occupe */
+function accVide(){return!VIS&&!window.DEMO&&typeof CO!=="undefined"&&!!(CO&&CO.f)&&/prep|soon/.test(PHASE())&&Object.values(BY).every(s=>s.type==="base")}
 function ctaPhase(){const p=PHASE(),go=$("goB"),arrow=go.querySelector("svg");
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
-  go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
+  go.textContent=(accVide()&&ISSK?"Préparer le programme":lbl)+" ";if(arrow)go.appendChild(arrow);
   /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
   if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()}
 ctaPhase();
@@ -165,37 +167,30 @@ function goHome(){if(!quitSheet())return;
   const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
   if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}
   VENU=false;
-  if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();usFerme();if(presBloque())presReprend();$("whoM").classList.remove("on");$("nvM").classList.remove("on");$("instM").classList.remove("on");plusFerme();$("scrim").classList.remove("on");
+  if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();navFerme();usFerme();if(presBloque())presReprend();$("whoM").classList.remove("on");$("nvM").classList.remove("on");$("instM").classList.remove("on");plusFerme();$("scrim").classList.remove("on");
   sp.classList.remove("off");startSlides();updInst();renderTodo();ctaJour();if(typeof accDessine==="function")accDessine();snap()}
 document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 /* le bouton de « Plus » et le grand bouton de l'accueil : visibles tant que l'appli n'est pas ouverte depuis son icône.
    Su dès l'ouverture, donc rien ne bouge ensuite sous le doigt (#420). La démo ne s'installe pas. */
-/* écran court : la case de la barre (#instT) remplace le grand bouton, qui repousserait le bouton principal */
-const COURT=matchMedia("(max-height:600px)");COURT.addEventListener("change",()=>updInst());
-function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goInst","instB","instT"]){const b=$(id);if(b)b.hidden=h||id==="instT"&&!COURT.matches}}
+function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goInst","instB"]){const b=$(id);if(b)b.hidden=h}}
 function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted")toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
 function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
   let steps;
   if(ios)steps=['Touche le bouton <b>Partager</b> <span class="kb">⬆︎</span> '+(safari?'en bas de Safari':'du navigateur'),'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>','Touche <b>Ajouter</b> : l\'icône du voilier apparaît'];
   else if(android)steps=['Touche le menu <span class="kb">⋮</span> en haut à droite de Chrome','Choisis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »)','Confirme : l\'icône du voilier apparaît'];
-  else steps=['Clique sur l\'icône d\'installation <span class="kb">⊕</span> à droite de la barre d\'adresse','Ou menu du navigateur › <b>« Installer Croisière Ionienne »</b>'];
+  else steps=['Clique sur l\'icône d\'installation <span class="kb">⊕</span> à droite de la barre d\'adresse','Ou menu du navigateur › <b>« Installer Kairos »</b>'];
   let h='<h2>Installer l\'appli</h2><p>Une icône sur ton écran d\'accueil, et la carte, le programme et les photos marchent même sans réseau.</p><ol class="steps">'+steps.map(x=>'<li>'+x+'</li>').join("")+'</ol>';
   if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le sur son accueil, avec « Coller mon lien ».</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
   h+='<button class="btn" data-a="instOk" style="width:100%">OK</button>';
   $("instD").innerHTML=h;$("instM").classList.add("on")}
 $("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
   if(t&&t.dataset.a==="instCopy"){copy(ISSK&&SKC?skLink():crewLink());toast(ISSK?"Lien skipper copié":"Lien d'invitation copié")}});
-$("goInst").onclick=doInstall;$("instB").onclick=$("instT").onclick=doInstall;
+$("goInst").onclick=doInstall;$("instB").onclick=doInstall;
 addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
 updInst();
 
 
 /* accueil : jour du voyage, nouveautés à préparer */
 function todayDay(){return jourLe(new Date())||null}
-/* l'onglet « Équipage » de la barre porte le nombre de votes et d'idées à voir, avant le départ */
-function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
-  const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!ideaInProg(x,PROG)&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
-  b.querySelectorAll(".cnt").forEach(x=>x.remove());if(n)b.insertAdjacentHTML("beforeend",'<b class="cnt">'+n+'</b>'); /* le point d'envoi reste (#510) */b.setAttribute("aria-label","Équipage"+(n?", "+n+" nouveautés":""))}
-APRES_CREW.push(updCrewBtn);
 

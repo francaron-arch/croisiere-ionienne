@@ -60,10 +60,19 @@ chg=groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</
 # des essais d'écran) n'entre que dans la recette, comme demo.js : U3201 le vérifie dans la page de la vraie appli.
 V3JS=sorted(glob.glob(S+'/v3/*.js'),key=lambda f:(os.path.basename(f)!='entree.js',f));V3CSS=sorted(glob.glob(S+'/v3/*.css'))  # entree.js d'abord : il protège le journal
 if REC: V3JS+=sorted(glob.glob(S+'/v3/essais/*.js'))
+# La page d'ouverture (#548) écrite en tête de <body>, avec le script qui décide si elle reste (v3/tot/ouverture.js) :
+# le téléphone la dessine avant de lire l'appli. Son contenu vient des mêmes fonctions que celles de l'appli, lancées ici.
+def ouverture():
+    def bloc(f,debut,fin):t=lire(S+'/v3/'+f);i=t.index(debut);return t[i:t.index(fin,i)]
+    js='\n'.join([bloc('porte.js','const PO_APP=','/* le mot dessiné'),bloc('porte.js','const poMot=','const porteCle='),
+        bloc('porte-intro.js','const PO_VAGUES=','const poCalme='),bloc('porte-ouverture.js','const poOuvHtml=','/* une fois par lancement'),'process.stdout.write(poOuvHtml())'])
+    h=subprocess.run(['node','-'],input=js,capture_output=True,text=True,encoding='utf-8',check=True).stdout
+    return '<div id="ouv">'+h+'</div>\n<script>\n'+lire(S+'/v3/tot/ouverture.js')+'</script>\n'
 def composer(T,data,chg,appv,suite={},essai='',autres={},voyages=False):
     page=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if voyages else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+('\n/*@v3*/'+''.join('\n'+lire(f) for f in V3JS)+'\n/*@fin-v3*/' if voyages else ''))
     # quel voyage ouvrir : posé avant tout calcul (ticket 441). La démo pose le sien au même repère (demo_page.py).
     if not voyages:return page
+    page=demo_page.remplacer(page,'</head>\n<body>\n','</head>\n<body>\n'+ouverture())
     page=demo_page.remplacer(page,'/*@demo*/\n','/*@choix*/\n'+lire(S+'/v3/tot/choix.js')+'\n/*@fin-choix*/\n/*@demo*/\n')
     # l'appli s'ouvre même si la 3.0 plante (ticket 466) : le bloc rend la main au rechargement de secours, secours.js le relance sans elle
     page=demo_page.remplacer(page,'/*@appli*/\n(()=>{\n','try{window.SECOURS=sessionStorage.getItem("ion27:secours")!=null}catch(_){/* stockage refusé */}\n/*@appli*/\n(()=>{if(window.SECOURS)return;\n')
@@ -79,9 +88,12 @@ if REC:
     import shutil
     shutil.copy(R+'/fb.js',D+'/fb.js');shutil.copy(R+'/config.js',D+'/config.js')
     for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
+    # l'aperçu d'un lien de la recette montre son image à elle, pas celle de la vraie appli
+    pg=open(D+'/index.html',encoding='utf-8').read().replace('github.io/croisiere-ionienne/icons/partage.png','github.io/croisiere-ionienne-recette/icons/partage.png')
+    open(D+'/index.html','w',encoding='utf-8').write(pg)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
-    m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
+    m.update(name='Recette · Kairos',short_name='Recette',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
     json.dump(m,open(D+'/manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 # Copie hors ligne : l'empreinte de chaque fichier publié, calculée en dernier (la recette vient de poser ses icônes et
 # son manifeste). Le téléphone ne retélécharge que ce qui a changé (#161). « ./ » n'y est pas : c'est index.html.

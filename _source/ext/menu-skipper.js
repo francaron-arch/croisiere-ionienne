@@ -15,13 +15,13 @@ function openSkipper(depuisEquipage){if(!ISSK)return;SKRET=!!depuisEquipage;
 document.addEventListener("click",e=>{if(e.target.closest("[data-skmenu]"))openSkipper(false)});
 
 /* le carnet à relire est dans Infos : on y va, en gardant le chemin du retour vers l'accueil */
-function skCarnet(){if(!quitPanel($("crewP")))return;const accueil=FROMHOME==="crew";closeCrew();CNVUE="relire";openInfo();setTab("carnet");if(accueil)FROMHOME="info"}
+function skCarnet(){if(!quitPanel($("crewP")))return;const accueil=FROMHOME==="crew";navGarde(closeCrew);CNVUE="relire";openInfo();setTab("carnet");if(accueil)FROMHOME="info"}
 $("crewP").addEventListener("click",e=>{if(!e.target.closest("[data-skc]"))return;e.stopImmediatePropagation();skCarnet()},true);
 
 function tSkipper(){const n=skARelire();
   return(SKRET?'<p><button class="btn s sm" data-ct="crew">‹ L\'équipage</button></p>':'')+'<h2>Skipper</h2>'+syncLine()+newsBlock(true)+
     '<h3>Carnet</h3>'+(n?'<button class="btn s skm" data-skc>📖 '+n+' proposition'+(n>1?"s":"")+' à relire ›</button>':'<p class="hint2">Rien à relire.</p>')+
-    '<h3>Suivi</h3>'+usBouton()+visBlock()+skCompte()}
+    '<h3>Suivi</h3>'+usBouton()+(typeof porteBloc==="function"?porteBloc():"")+visBlock()+skCompte()}
 /* le bouton est là dès l'ouverture, avant toute donnée reçue et sans réseau */
 setTimeout(showNews);
 addEventListener("online",()=>{if(CT==="skipper")renderCrew()});addEventListener("offline",()=>{if(CT==="skipper")renderCrew()});

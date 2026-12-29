@@ -1,6 +1,7 @@
 //~ Mode skipper : édition des fiches et des journées, branchements.
 /* ---------- mode skipper : édition ---------- */
-const PHK=()=>Object.keys(PH);
+/* sur un autre voyage, les photos d'accueil de l'appli ne sont pas proposées pour un lieu (#549) */
+const PHK=()=>Object.keys(PH).filter(k=>!(typeof CO!=="undefined"&&CO&&COSL.some(x=>x[0]===k)));
 const F_NAV=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 11:30)"],["pitch","En une phrase",2],["desc","Description",4],["moor","Mouillage & fonds",3],["serv","Sur place",2],["tip","Le bon plan",2],["warn","À vérifier",2],["navily","Lien Navily (https://www.navily.com/…)"]];
 const F_ACT=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 07:00)"],["dur","Durée"],["dist","Distance"],["dplus","Dénivelé"],["pitch","En une phrase",2],["desc","Description",4],["from","Départ",2],["need","À prévoir",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
 const F_RESTO=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Ma · 20:30)"],["pitch","En une phrase",2],["desc","Description",4],["from","Accès, réservation",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
@@ -187,7 +188,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtrl||reloading)return;
     if(window.DBG)DBG.ev("nouvelle version installée");
     /* typing : aussi un brouillon de carnet ou une saisie dont le panneau est fermé (#248) */
-    const busy=S.editing||typing()||CNP==="wait"||document.querySelector(".panel.on,#whoM.on,#nvM.on,#vyP.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    const busy=S.editing||typing()||CNP==="wait"||document.querySelector(".panel.on:not(#rubP),#whoM.on,#nvM.on,#vyP.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy){reloading=true;location.reload()}else toast("Nouvelle version prête : elle s'affichera à la prochaine ouverture")});
   /* à chaque ouverture : répare une copie hors ligne incomplète (fichiers manquants seulement) */
   navigator.serviceWorker.ready.then(reg=>{if(navigator.onLine&&reg.active)reg.active.postMessage({remplir:false})});

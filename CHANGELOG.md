@@ -4,6 +4,44 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.5.5 · 29/12
+- Plus d'onglets ni de rangées de boutons dans le voyage : on choisit une rubrique dans le sommaire, puis une page dans sa liste, et le retour dit où il mène.
+- Nouvelles rubriques « Trajet et résas », « À bord » (météo, mouillages, eau, carnet) et « Mon sac » ; les votes sont sur la page « Idées ».
+- Sur tablette couchée et ordinateur, le menu est à gauche, la page à côté ; l'appli installée sur une tablette pivote avec elle.
+- À l'ouverture, une phrase d'Hippocrate sous « kairos ».
+
+## 3.5.2 · 29/12
+- Au lancement, la page Kairos arrive la première, le voilier et les vagues bougent, et « Entrer » fond vers l'accueil.
+- Une seule connexion Google : les voyages passés reprennent le compte de l'appli sans le redemander.
+- Sur tablette couchée et ordinateur, l'ouverture et la présentation deviennent une scène « depuis la mer » qui passe de l'aube au soir.
+- Partage : les personnes déjà passées dans tes équipages se cochent, sur un voyage passé comme pour la croisière à venir (mail avec le lien).
+
+## 3.5.1 · 29/12
+- À chaque ouverture, la page Kairos attend que tu touches « Entrer », grisé tant que l'appli charge. Sans réseau, le bouton devient « Entrer hors ligne ».
+- Accueils sans voyage à venir et voyage vide revus, photos qui défilent, compteur « Jour N sur M » à bord.
+
+## 3.5.0 · 29/12
+- Nouvel accueil en sommaire : les rubriques du voyage d'un coup d'œil, différentes avant et pendant la croisière.
+- En bas, partout : « À venir », « Passés » et « Mon profil » (ton prénom, l'affichage, l'installation, les remarques, le menu skipper).
+- Dans le voyage, « Programme », « Équipage » et « Infos » passent en onglets en haut de l'écran.
+- « Jeu » s'appelle « Jeux » partout.
+- Première ouverture refaite : quatre pages illustrées qui glissent du doigt, puis « Rejoindre », « Voir la démonstration » ou un lien à coller.
+
+## 3.4.1 · 29/12
+- Au premier démarrage, les nouvelles pages restent à l'écran : elles ne disparaissent plus au profit de l'ancienne présentation.
+- En recette, entrer par le lien d'un voyage d'essai ouvre bien ce voyage sur l'accueil.
+- Après « Continuer avec Google », le bouton dit « Connexion en cours… », et l'attente est un peu plus courte.
+- Tant qu'on n'est pas entré dans un voyage, « Infos » ne montre que « Sécurité ».
+- La première page de présentation n'affiche plus la devise.
+- « Qui a accès » dit quand la base refuse la lecture, au lieu d'annoncer une panne de réseau.
+
+## 3.4.0 · 29/12
+- Entrer à bord : on touche le lien envoyé par le skipper, puis « Continuer avec Google ». Sans connexion, la démo reste ouverte à tous.
+- Première ouverture en pleine page, tout de suite : « Kairos », ce qu'on peut faire, et pourquoi Google.
+- Pour le skipper, « Qui a accès » : la liste des entrées, « Retirer », « Envoyer le lien » et « Couper ce lien ».
+- Voyages passés : avec le lien d'un voyage, « Demander au skipper » ; il accepte ou refuse dans « Partager ».
+- L'appli s'appelle Kairos, avec une nouvelle icône ; un lien envoyé affiche un aperçu à son nom.
+
 ## 3.3.10 · 28/12
 - Feuille de route : elle donne la date à laquelle le programme a été reçu, et ne dit plus « à jour » quand le Wi-Fi n'a peut-être plus Internet.
 

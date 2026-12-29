@@ -17,9 +17,12 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Ionienne 27">
+<meta name="apple-mobile-web-app-title" content="Kairos">
+<meta property="og:title" content="Kairos">
+<meta property="og:description" content="Le moment opportun · le temps qu’il fait">
+<meta property="og:image" content="https://francaron-arch.github.io/croisiere-ionienne/icons/partage.png">
 <script src="config.js"></script>
-<title>Croisière Ionienne en catamaran — août 2027</title>
+<title>Kairos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- media=print puis all : la police ne bloque jamais l'ouverture, même sur un réseau muet (#173) -->
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -35,7 +38,6 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <button class="ib txt" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg><span>Accueil</span></button>
     <span class="sp"></span>
     <nav id="pills" role="tablist" aria-label="Choisir un jour"></nav>
-    <button class="ib txt" id="vueB"></button>
     <button class="ib txt" id="crewB" aria-label="Espace équipage"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span></button>
     <button class="ib txt" id="infoB" aria-label="Infos et sécurité"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Infos</span></button>
   </header>
@@ -64,21 +66,24 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 
 <div id="splash" role="dialog" aria-label="Accueil">
   <div id="slides"></div>
+  <div id="marque"><img src="icons/icon-192.png" alt="" onerror="this.remove()"><span aria-label="Kairos">kair<b></b>s</span></div>
 <!--@inclure donnees/accueil-bateau.html-->
   <div class="spc">
     <div id="lienH"></div>
 <!--@inclure donnees/accueil-texte.html-->
     <div id="majH"></div>
     <div id="todoH"></div>
-    <!-- tant que l'appli n'est pas installée (updInst, ext/phases.js) : hors de .sbt, pour rester aussi sur les accueils sans voyage à venir -->
-    <button class="instb" id="instB" hidden>📲 <b>Installer l'appli</b><small>Nécessaire pour les voyages précédents</small></button>
+    <!-- toujours sur l'accueil (#538) : « Une remarque » et, tant que l'appli n'est pas installée (updInst), « Installer » -->
+    <div id="duoH"><button type="button" class="rem" data-ret hidden>💬 Une remarque</button><button type="button" id="instB" hidden>📲 Installer l'appli</button></div>
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     <div class="spft"><div class="spcred" id="spCred"></div><div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button></div>
   </div>
 </div>
 
-<!-- barre du bas (#479, #510) : la même sur tous les écrans, hors de l'accueil et des panneaux -->
-<nav id="accB" aria-label="Menu"><button id="goAcc"><i>🏠</i><span>Accueil</span></button><button id="instT" hidden><i>📲</i><span>Installer</span></button><button id="goProg"><i>🗺️</i><span>Programme</span></button><button id="goCrew"><i>👥</i><span>Équipage</span><b class="dot" id="crewDot"></b></button><button id="goInfo" aria-label="Infos et sécurité"><i>ℹ️</i><span>Infos</span></button><button id="goPlus" aria-haspopup="dialog"><i>⋯</i><span>Plus</span></button></nav>
+<!-- barre du bas (#538) : « À venir · Passés · Mon profil », la même sur tous les écrans -->
+<nav id="accB" aria-label="Menu"><button id="goAcc"><i>⛵</i><span>À venir</span><b class="dot" id="accDot"></b></button><button id="goVoyB" hidden><i>🕰️</i><span>Passés</span></button><button id="goPlus" aria-haspopup="dialog"><i>👤</i><span>Mon profil</span></button></nav>
+<!-- dans le voyage (#538) : les rubriques en onglets, en haut -->
+<nav id="voyT" aria-label="Voyage"><button type="button" id="navAcc" data-home>‹ Accueil</button><b class="navt">Programme</b><b class="dot" id="crewDot"></b><button id="goProg">Programme</button><button id="goCrew">Équipage</button><button id="goInfo" aria-label="Infos et sécurité">Infos</button><button type="button" id="cnB2" class="vic" aria-label="Carnet de bord" title="Carnet de bord" hidden>📖</button><button type="button" id="vueB" class="vic"></button></nav>
 
 <!-- présent dès le départ : un lecteur d'écran n'annonce que ce qui change dans une zone déjà là (#150) -->
 <div class="toast" id="toast" role="status"></div>
@@ -88,12 +93,17 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
   <div id="shB"></div>
 </aside>
 
+<aside class="panel" id="rubP" aria-label="Rubriques du voyage">
+  <div class="px"><button type="button" id="rubX" aria-label="Revenir : Accueil">‹ Accueil</button></div>
+  <nav id="rubB"></nav>
+</aside>
+
 <aside class="panel" id="crewP" role="dialog" aria-modal="true" aria-label="Espace équipage">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="crX" aria-label="Fermer l'espace équipage">✕</button></div>
   <nav class="itabs" id="crT"></nav>
   <section class="ipane on" id="crB"></section>
 </aside>
-<div class="dlg" id="plusM" role="dialog" aria-modal="true" aria-label="Plus"><div><h2>Plus</h2><div class="plusl"><button id="plusCn">📖 Carnet de bord</button><button class="inst" id="goInst" hidden>📲 Installer l'appli</button><button id="spRet" data-ret hidden>💬 Une remarque ?</button><button id="plusJ">🆕 Journal des versions</button></div><div id="regS"></div><button class="btn s" id="plusX">Fermer</button></div></div>
+<div class="dlg" id="plusM" role="dialog" aria-modal="true" aria-label="Mon profil"><div><h2>Mon profil</h2><div id="regS"></div><div class="plusl"><button id="plusSk" hidden>⚓ Menu skipper</button><button id="plusCn" hidden>📖 Carnet de bord</button><button class="inst" id="goInst" hidden>📲 Installer l'appli</button><button id="spRet" data-ret hidden>💬 Une remarque ?</button><button id="plusJ">🆕 Journal des versions</button></div><button class="btn s" id="plusX">Fermer</button></div></div>
 <div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="fondM" role="dialog" aria-modal="true" aria-label="Carte détaillée"><div id="fondD"></div></div>
 <div class="dlg" id="nvM" role="dialog" aria-modal="true" aria-label="Nouveau dans l'appli"><div id="nvD"></div></div>
@@ -145,7 +155,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 (function(){
   const KEY="ion27:log",MAX=300;let L=[];try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(_){L=[]}
   /* ni clé de lien, ni chemin de base (il contient la clé du voyage) dans le journal */
-  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[\w-]+/gi,"$1•••").replace(/\b(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
+  const mask=s=>String(s).replace(/([#&?](k|s|v|i|h)=)[\w-]+/gi,"$1•••").replace(/\b(trips|pub|portes)(\/|%2F)[\w-]+/gi,"$1$2•••").replace(/\b(comptes(?:\/|%2F)[\w-]+(?:\/|%2F)voyages(?:\/|%2F))[\w-]+/gi,"$1•••");
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
   const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
   /* Une ligne : [heure, niveau, texte complet (reste sur le téléphone), texte à joindre à un souci, voyage].

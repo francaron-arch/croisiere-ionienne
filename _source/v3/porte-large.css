@@ -1,0 +1,83 @@
+/* L'intro et la page d'ouverture sur grand écran (#545). Hors de ces tailles, tout ce qui suit est caché ou sans effet.
+   « html » devant chaque règle : porte.css est collé après, à force égale il l'emporterait. */
+.polarge,.pofondiles,.poreflet,.povoile,.pocadre,.pomini{display:none}
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape){
+  html #porte.intro,html #ouv{--mer:calc(30vh - 60px)}
+  html #porte .polarge,html #porte .pofondiles,html #porte .poreflet,html #porte .povoile,html #porte .pocadre{display:block}html #porte .pomini{display:flex}
+  html #porte .polarge,html #porte .pociel,html #porte .povoile{position:absolute;inset:0;pointer-events:none}
+  /* aube, midi, fin d'après-midi, soir */
+  html #porte .pociel1{background:radial-gradient(1px 1px at 12% 14%,#fff8,#0000),radial-gradient(1px 1px at 68% 9%,#fff8,#0000),radial-gradient(1.5px 1.5px at 88% 28%,#fff8,#0000),linear-gradient(#0a2a45,#1d5f86 46%,#f6a36b 72%)}
+  html #porte .pociel2{background:linear-gradient(#1c6f9e,#4f9fc4 46%,#bfe0ea 72%)}
+  html #porte .pociel3{background:linear-gradient(#1f5f8a,#4f93ad 44%,#f2c489 72%)}
+  html #porte .pociel4{background:radial-gradient(1px 1px at 20% 10%,#fff9,#0000),radial-gradient(1px 1px at 76% 18%,#fff9,#0000),linear-gradient(#27345f,#8a5f86 48%,#ffa06a 72%)}
+  html #porte .pofondiles,html #ouv::after{position:absolute;left:0;right:-200px;bottom:calc(var(--mer) + 50px);height:110px;pointer-events:none}
+  html #porte .poiles{position:absolute;left:0;bottom:0;width:100%;height:100%}
+  /* le voile : bleu nuit derrière la colonne de texte, pour un blanc lisible sur le ciel clair, les îles et les vagues */
+  html #porte .povoile{z-index:1;background:linear-gradient(90deg,#04202fdb 0,#04202fc4 32%,#04202f00 50%)}
+  html #porte .pomer{z-index:1}
+  html #porte .posoleil{box-shadow:0 0 0 18px #ffb38a33}
+  html #porte .poreflet{position:absolute;left:0;bottom:0;width:180px;height:var(--mer);z-index:1;opacity:.55;pointer-events:none;
+    background:repeating-linear-gradient(#0000 0 12px,#ff8a5c 12px 16px);-webkit-mask:radial-gradient(closest-side,#000,#0000);mask:radial-gradient(closest-side,#000,#0000)}
+  html #porte .pobateau,html #ouv .pobateau{bottom:calc(var(--mer) - 4px);z-index:2}
+
+  /* la première page et la page d'ouverture : le mot en grand, au centre */
+  html #porte .pocles,html #ouv .pocles{grid-template-columns:repeat(6,min(112px,13vh));font-size:min(104px,12vh)}
+  /* le mot et ses deux sens restent devant le soleil et les îles de la page d'ouverture */
+  html #ouv .pomot,html #ouv .posens{position:relative;z-index:3}
+  html #porte .pomot,html #ouv .pomot{margin-top:2vh}
+  html #porte .posens,html #ouv .posens{font-size:min(34px,4.4vh);line-height:1.4;text-shadow:0 2px 12px #04202f99}
+  html #porte.intro .popage[data-p="1"] .posens span,html #ouv .posens span{color:#d9f6ff}
+
+  /* pages 2 et 3 : le texte à gauche, sans cartes ni icônes ; l'appli à droite */
+  html #porte .popage[data-p="2"],html #porte .popage[data-p="3"]{padding:max(72px,11vh) 0 0 56px;width:40%;right:auto;z-index:1;overflow:visible}
+  html #porte.intro .popage h2{font-size:clamp(30px,min(4.4vw,6.4vh),60px);line-height:1.08;margin-bottom:min(22px,2.4vh)}
+  html #porte.intro .popage ul{gap:min(18px,1.5vh)}
+  html #porte.intro .popage li{background:none;padding:0;font-size:clamp(16px,min(2vw,3vh),26px);line-height:1.25}
+  html #porte.intro .popage li i{display:none}html #porte.intro .popage li span{font-size:clamp(13px,min(1.5vw,2.3vh),19px);color:#e3f3f8}
+  html #porte.intro .popage .ponote{font-size:clamp(15px,2.4vh,19px);color:#fff;margin-top:min(22px,2vh);text-shadow:0 1px 8px #04202f}
+  html #porte .popiste{z-index:4}
+  html #porte.intro>.pob{left:56px;right:auto;width:360px;bottom:24px}
+  html #porte.intro>.pob .btn{min-height:60px;font-size:20px}html #porte.intro>.pob .btn.lnk{min-height:40px;font-size:17px;color:#fff}
+  html #porte.intro[data-ici="0"]>.pob{left:calc(50% - 180px)}
+  html #porte.intro[data-ici="3"]>.pob{left:auto;right:48px}
+
+  /* dernière page : avec un lien, le texte à gauche et le bateau qui arrive ; sans lien, les trois chemins à droite */
+  html #porte .popage[data-p="4"]{padding:96px 48px 150px 56px}
+  html #porte .popage[data-p="4"]>*{max-width:520px}
+  html #porte.intro .popage[data-p="4"] .ponote{font-size:21px;color:#fff}html #porte.intro .popage[data-p="4"] .popetit{font-size:17px;color:#e3f3f8}
+  html #porte .popage[data-p="4"]:has(.pochoix){padding-left:46%}
+  html #porte .popage[data-p="4"]:has(.pochoix)>*{max-width:640px}
+  html #porte .popage[data-p="4"]:has(.pochoix)>h2,html #porte .popage[data-p="4"]:has(.pochoix)>h2~.ponote:not(.pochoix~.ponote){position:absolute;left:56px;width:36%}
+  html #porte .popage[data-p="4"]:has(.pochoix)>h2{top:96px}
+  html #porte.intro .popage[data-p="4"]:has(.pochoix)>h2{font-size:clamp(34px,3.4vw,50px)}
+  html #porte .popage[data-p="4"]:has(.pochoix)>h2~.ponote:not(.pochoix~.ponote){top:340px}
+  /* un message au-dessus de la question (lien refusé) : chacun sa ligne */
+  html #porte .popage[data-p="4"]:has(.pochoix)>.ponote[role=status]{top:290px}
+  html #porte .popage[data-p="4"]:has(.pochoix)>.ponote[role=status]+.ponote{top:390px}
+  html #porte .popage[data-p="4"] .pochoix{padding:20px 24px;border:0;background:#fffffff2;color:#0c2f47;margin-bottom:16px;border-radius:24px}
+  html #porte .popage[data-p="4"] .pochoix b{font-size:23px}html #porte .popage[data-p="4"] .pochoix small{font-size:17px;color:#4f6778}
+
+  /* le cadre de tablette et ses aperçus */
+  html #porte .pocadre{position:absolute;z-index:3;left:42%;top:13%;width:min(54vw,calc((100vh - 270px)*1.44));aspect-ratio:36/25;padding:12px;border-radius:30px;background:#0b1620;box-shadow:0 30px 70px #00121f88;pointer-events:none;box-sizing:border-box;font-size:min(1.15vw,1.7vh)}
+  html #porte .poecran{position:absolute;inset:12px;display:flex;border-radius:18px;overflow:hidden;background:#fff;color:#0c2f47}
+  html #porte .poerail{width:11%;background:#0f2a3d;color:#fff;display:flex;flex-direction:column;align-items:center;gap:.9em;padding-top:1em}
+  html #porte .poerail b{font-family:KairosDidot,serif;font-weight:400}html #porte .poerail i{font-style:normal;padding:.5em .7em;border-radius:.8em}html #porte .poerail i.on{background:#ff6a3d}
+  html #porte .poecorps{flex:1;display:flex;flex-direction:column;min-width:0}
+  html #porte .poeong{display:flex;gap:.5em;padding:.5em;background:#0f2a3d;color:#fff;font-weight:800;text-align:center}html #porte .poeong span{flex:1;padding:.4em;border-radius:.7em}html #porte .poeong .on{background:#ff6a3d}
+  html #porte .poedeux{flex:1;display:flex;min-height:0}html #porte .poeliste{width:40%;padding:.8em;display:flex;flex-direction:column;gap:.7em;overflow:hidden}html #porte .poeliste h4{margin:0;font-size:1.3em}
+  html #porte .pocarte{flex:1;min-width:0;height:100%}
+  html #porte .povig{display:flex;gap:.7em;align-items:center}html #porte .povig i{width:3.4em;height:2.8em;border-radius:.6em;flex:none;background:linear-gradient(#bfe0ea 45%,var(--c) 46%)}
+  html #porte .povig b,html #porte .povig span{display:block}html #porte .povig span{color:#4f6778}
+  html #porte .povoy{flex:1;border-radius:.9em;padding:.6em .8em;display:flex;align-items:flex-end;color:#fff;background:linear-gradient(#bfe0ea 40%,var(--c) 41% 70%,#0f4a66 71%)}
+  html #porte .pomini{position:absolute;z-index:3;flex-direction:column;gap:.45em;width:17%;background:#fff;color:#0c2f47;border-radius:16px;padding:1em;box-shadow:0 18px 40px #03202f66;pointer-events:none;font-size:min(1.15vw,1.7vh)}
+  html #porte .pomini span{background:#eef3f7;border-radius:.6em;padding:.35em .6em}
+  html #porte .pomini1{left:43%;bottom:20%}html #porte .pomini2{right:2.5%;bottom:18%;width:20%}
+
+  /* page d'ouverture : l'aube, tout en CSS */
+  html #ouv{background:linear-gradient(#0a2a45,#1d5f86 46%,#f6a36b 72%)}
+  html #ouv::before{content:"";position:absolute;left:86vw;bottom:calc(var(--mer) + 20px);width:min(240px,28vh);height:min(240px,28vh);margin-left:max(-120px,-14vh);border-radius:50%;background:#ff6a3d;box-shadow:0 0 0 40px #ffb38a33}
+  html #ouv::after{content:"";right:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1300 120' preserveAspectRatio='none'%3E%3Cpath fill='%23355a6e' d='M0 120Q90 10 180 70T360 120ZM780 120Q880 0 990 62T1140 50T1300 120Z'/%3E%3Cpath fill='%231d3f4f' d='M0 120Q70 48 150 88T300 120ZM1040 120Q1110 60 1190 90T1300 120Z'/%3E%3C/svg%3E") 0 0/100% 100%}
+  html #ouv .pobateau{width:14vw;height:13.9vw;--pobx:74vw} /* par une variable : le balancement (porte.css) la garde */
+  html #ouv .pob{left:calc(50% - 180px);right:auto;width:360px;bottom:36px}html #ouv .pob .btn{min-height:60px;font-size:20px}
+  html #ouv .poveille{position:relative;z-index:1;text-shadow:0 1px 8px #04202f}
+}

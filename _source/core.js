@@ -139,10 +139,34 @@ const DOC_STR=["cat","who","t","when","ref","tel","url","note"];
 /* notes d'une escale (#144) : un document par personne et par escale. L'identifiant doit être exactement
    <équipier>_<escale>, sinon quelqu'un pourrait avoir deux notes, ou signer pour un autre par erreur. */
 function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===n.by+"_"+n.s).map(n=>({id:n.id,s:n.s,by:n.by,t:txtOf(n.t).trim().slice(0,400),at:numOf(n.at)})).filter(n=>n.t)}
-/* ---------- accueil : l'invitation, ce qu'il reste à faire, ce qui est nouveau (#143, #280) ----------
-   Les vols ne sont plus sur l'accueil (#280) : ils se notent dans Résas & infos. sac : [cochés, total]. */
-function aFaire({me,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
-  return[n&&{k:"votes",t:"🗳 "+n+(n>1?" votes":" vote")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Sac "+sac[0]+"/"+sac[1]}].filter(Boolean)}
+/* ---------- accueil : l'invitation, les rubriques, ce qui est nouveau (#143, #280, #538) ---------- */
+/* L'arborescence du voyage (#545) : les rubriques, dans l'ordre, et leurs pages (deux niveaux au plus). La même liste sert
+   au sommaire de l'accueil, au menu et à la porte des pages (ouvrePage) : ce qui n'y est pas ne s'ouvre pas.
+   « à bord » : toujours là, remonté en tête à 7 jours du départ et pendant (choix de François). Un visiteur ne voit
+   que ce qu'il avait déjà ; « ferme » (pas encore entré) : la sécurité seule, sans « Notre bateau » (#535). */
+function arbre({phase,joursAvant,vis,ferme}){
+  const E=(k,i,t,...p)=>({k,i,t,pages:p.filter(Boolean).map(([id,t])=>({id,t}))});
+  const secu=E("secu","🛟","Sécurité",["urg","Urgences"],["reflex","Réflexes"],["regles","Règles"],["vhf","VHF"],!ferme&&!vis&&["nbateau","Notre bateau"]);
+  if(ferme)return[secu];
+  const vols=E("vols","✈️",vis?"Trajet":"Trajet et résas",["voyage","Trajet"],!vis&&["resas","Résas & infos"],!vis&&["budget","Budget"]),
+    bateau=E("bateau","⛵","Le bateau",["bateau","Le bateau"]),sac=E("sac","🎒","Mon sac",["sac","Ma liste"],!vis&&["apporte","Qui apporte"]),
+    abord=E("abord","🧭","À bord",["meteo","Météo"],["rythme","Mouillages & ports"],["eau","Eau & courses"],!vis&&["carnet","Carnet"]),
+    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Jeux"]);
+  const bientot=phase!=="trip"&&phase!=="after"&&joursAvant<=7; /* phase absente ou "prep", "soon" : avant le départ */
+  let L=phase==="trip"?[abord,secu,crew,bateau,vols,idees,jeux,sac]:phase==="after"?[abord,crew,vols,bateau,idees,secu,jeux,sac]:[vols,bateau,crew,idees,sac,abord,secu,jeux];
+  if(vis)L=(phase==="trip"?[abord,secu,bateau,vols,sac]:[vols,bateau,sac,abord,secu]);
+  if(bientot)L=[abord,...L.filter(x=>x!==abord)];
+  return L}
+/* Le sommaire de l'accueil (#538) : les rubriques de l'arborescence, avec leurs petits textes. */
+function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv,quiz}){
+  const R=(k,i,t,s)=>({k,i,t,s:s||""});
+  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",quiz:quiz?"à toi de jouer":"",
+    idees:votes?votes+(votes>1?" votes":" vote")+" à donner":"",sac:sac&&!vis?sac[0]+" sur "+sac[1]:""};
+  const L=arbre({phase,joursAvant,vis}).map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
+  if(vis)return L;
+  if(qui)L.unshift(R("qui","👋","Qui es-tu ?"));
+  if(nouv&&phase!=="trip")L.push(R("vu","🆕",nouv+(nouv>1?" nouveautés":" nouveauté")));
+  return L}
 /* Quel accueil montrer (#479) ? L : les voyages de ce téléphone qui ne sont pas rangés en historique, sous la
    forme {ici, fin} ; fini : la croisière ouverte est terminée. Un autre voyage sans date connue compte comme à venir.
    "rien" : ni lien, ni voyage gardé, ni second voyage. "passes" : plus aucun voyage à venir. "" : l'accueil habituel. */
@@ -219,6 +243,10 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
    owner : uid du propriétaire, null s'il n'y en a pas, undefined si on n'a pas pu le lire
    (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
+
+/* Ce que le journal garde d'une connexion Google ratée (#534) : le code seul, jamais le message (il peut citer
+   une adresse). Tout ce qui ne ressemble pas à un code est remplacé par « inconnue ». */
+function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]{0,48}$/.test(code)?code.replace("auth/",""):"inconnue";return"connexion Google ratée "+c}
 
 /* ---------- prénom (#346) ---------- */
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
@@ -325,7 +353,43 @@ function choixVote(t){const vus=new Set();return String(t||"").split("\n").map(x
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
    voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
-  const k=get("k");return k?{k,s:get("s")}:null}
+  const k=get("k"),i=get("i");return k?{k,s:get("s"),...(i?{i}:{})}:null}
+/* ---------- entrée avec Google (#535) ----------
+   Que faire à l'ouverture ? porte : « off », « prepare », « on », « absente » ou « inconnue » (hors ligne). membre :
+   true, false ou null (pas de réponse). On ne ferme que sur une réponse : hors ligne, la copie du téléphone reste lisible.
+   « refus » : retiré. « connexion » : il faut Google. « inscrire » : connecté, pas encore inscrit. « rien ». */
+function porteSuite({porte,google,membre,banni,proprio}){
+  if(proprio||porte==="off"||porte==="absente"||porte==="inconnue")return"rien";
+  if(banni)return"refus";
+  if(!google)return porte==="on"?"connexion":"rien";
+  return membre===false?"inscrire":"rien"}
+/* Les messageries qui ouvrent les liens dans leur propre navigateur, où Google refuse souvent de se connecter.
+   WhatsApp ne se reconnaît pas. */
+function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua||""))}
+/* La page atteinte quand le doigt lâche (0 = la première, n pages) : la voisine si le geste a passé 22 % de la
+   largeur, ou s'il a été vif ; sinon on revient. */
+function porteArrivee(page,dx,dt,largeur,n){const passe=Math.abs(dx)>largeur*.22||Math.abs(dx)>30&&Math.abs(dx)/Math.max(1,dt)>.35;
+  return Math.max(0,Math.min(n-1,page+(passe?(dx<0?1:-1):0)))}
+/* La page d'ouverture (#548) : « charge » (bouton grisé), « entrer », ou quand le réseau manque ou traîne plus de cinq
+   secondes, « hors » si quelqu'un est déjà entré sur ce téléphone, « premiere » sinon. Jamais bloquée. */
+function ouvertureEtat({ms,su,reseau,deja}){const hors=deja?"hors":"premiere";return!reseau?hors:su?"entrer":ms>=5000?hors:"charge"}
+/* L'intro sans lien (#546) : jamais vue, pas de prénom, et aucun voyage sur ce téléphone, ni passé gardé, ni second,
+   ni lien de voyage passé en cours d'ouverture. */
+function introSansLien({vis,tk,me,vu,recette,sk,recu,passes,voy}){return!me&&!vu&&!passes&&!voy&&pasRelie({vis,tk,recette,sk,recu})}
+/* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
+function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
+/* « Déjà dans tes équipages » : les adresses que le skipper connaît et qui n'ont pas encore accès au voyage v.
+   acces : tous les accès donnés [{v,a,n}] ; membres : les inscrits de la croisière (fiches filtrées par porteFiches) ;
+   titres : {id de voyage : titre} ; ecarter : adresses à ne pas proposer (la sienne, les demandes en attente).
+   Rend [{a,n,ou:[titres]}], par prénom puis adresse. Une adresse n'y est qu'une fois, sans égard à la casse. */
+function voyConnus(v,acces,membres,titres,ecarter){const net=a=>String(a||"").trim().toLowerCase(),non=new Set((ecarter||[]).map(net)),par=new Map();
+  for(const x of acces||[])if(x.v===v)non.add(net(x.a));
+  const ajoute=(a,n,ou)=>{a=net(a);if(!a||non.has(a))return;const p=par.get(a)||{a,n:"",ou:[]};if(!p.n&&n)p.n=String(n).slice(0,40);if(ou&&p.ou.indexOf(ou)<0)p.ou.push(ou);par.set(a,p)};
+  for(const x of acces||[])ajoute(x.a,x.n,titres&&titres[x.v]);
+  for(const m of membres||[])ajoute(m.a,m.n,"Croisière à venir");
+  return[...par.values()].sort((x,y)=>(x.n||x.a).localeCompare(y.n||y.a,"fr"))}
+/* Un mail tout prêt, les adresses en copie cachée : personne ne voit celles des autres. */
+function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
@@ -340,13 +404,13 @@ function lienVide({sk,code,owner,n,dossiers}){return!sk&&!code&&owner===null&&do
 const eqActif=o=>!o.vis&&!!o.voyage&&o.repere===o.voyage&&o.sk==="1";
 
 /* Ce téléphone est-il hors de l'équipage (#272) ? Ni voyage connu, ni visiteur. En recette, le voyage
-   d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper. */
-const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk);
+   d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper ou l'a reçu par un lien (#535). */
+const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk&&!o.recu);
 
 /* Lien touché alors que l'appli est déjà ouverte (#149) : mène-t-il ailleurs que là où l'on est ?
    ici = {k,s,v} : voyage, code skipper et vitrine ouverts en ce moment. */
-function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v");
-  return k?k!==ici.k||!!(s&&s!==ici.s):!!v&&v!==ici.v}
+function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v"),i=q.get("i");
+  return k?k!==ici.k||!!(s&&s!==ici.s)||!!(i&&i!==ici.i):!!v&&v!==ici.v}
 /* Vitrine à ouvrir : celle du lien, sinon la dernière gardée si ce téléphone n'est d'aucun équipage. */
 const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
 /* Aperçu « comme mes proches » (#31) : un lien visiteur marqué ap=1 n'est un aperçu que sur un
@@ -838,7 +902,7 @@ function errGate(etat,m,jour){
 /* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
-function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";if(n>0)return"J − "+n;if(n===0)return"C'est le jour J !";return retour?"Jour "+(1-n)+" sur "+(joursAvant(retour,depart)+1):"Bon vent !"}
 /* Où en est un voyage, d'après ses dates « AAAA-MM-JJ » (#473) : « avenir », « encours » (jour du retour
    compris) ou « fini ». Sans dates (voyage pas encore ouvert) : « avenir ». */
 function momentVoyage(debut,fin,auj){return!debut?"avenir":fin&&fin<auj?"fini":debut<=auj?"encours":"avenir"}
