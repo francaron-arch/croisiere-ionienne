@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 28/12/2026. En service chez l'équipage : v3.3.1.
+État au 28/12/2026. En service chez l'équipage : v3.3.10.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -22,7 +22,7 @@ Aucune nouvelle dépendance n'entre sans être justifiée : un contrôle la refu
 
 Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code : dates, règles d'une journée, vitesse du bateau, phrases sur le vent ; `donnees/demo/` pour la démo ; des textes et la carte restent écrits pour l'Ionienne dans le code, tickets #440 et #441), `demo-page/` (l'entrée de la démo), `v3/` (voyages passés, second voyage, historique, contenu modifiable), `usage-regles.js` (les calculs de « Ce qui sert »), `journal.json` (les groupes du journal des versions), `core.js` (les calculs et le nettoyage des données reçues).
 
-`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 1,5 Mo), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Il fabrique aussi la démo (`demo/`, par `demo_page.py`). Ces fichiers sont **fabriqués** : on ne les modifie pas à la main. Le dossier `cartes/` (environ 13 Mo, zone de Naples de la démo comprise) est préparé à part par `carte_zone.py`, et n'entre pas dans la copie hors ligne ordinaire.
+`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 2 Mo), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Il fabrique aussi la démo (`demo/`, par `demo_page.py`). Ces fichiers sont **fabriqués** : on ne les modifie pas à la main. Le dossier `cartes/` (environ 13 Mo, zone de Naples de la démo comprise) est préparé à part par `carte_zone.py`, et n'entre pas dans la copie hors ligne ordinaire.
 
 La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fonction (milieu), refonte (premier).
 
@@ -54,8 +54,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 279 au catalogue en 3.3.1 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 285 au catalogue en 3.3.1, plus 123 dans des suites à part pour les voyages, répartis sur plusieurs machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 284 au catalogue en 3.3.10 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 294 au catalogue en 3.3.10, plus 125 dans des suites à part pour les voyages, répartis sur plusieurs machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
