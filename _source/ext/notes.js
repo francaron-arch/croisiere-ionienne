@@ -55,7 +55,7 @@ APRES_CREW.push(renderLien);renderLien();
 if(SS.get("ion27:lienfaux")==="garde"){SS.set("ion27:lienfaux",null);setTimeout(()=>toast("Ce lien ne mène à aucun voyage : il a sans doute été coupé. Tu gardes ton voyage.",9000),600)}
 
 /* ---------- accueil : invitation, à faire et nouveautés ----------
-   Les calculs sont dans core.js (accInvite, aFaire, nouveautes). Les éléments déjà vus sont gardés sur le
+   Les calculs sont dans core.js (accInvite, rubriques, nouveautes). Les éléments déjà vus sont gardés sur le
    téléphone par identifiant (ion27:vu:<clé>), pas par date : un ajout parti hors ligne arrive avec une
    vieille date et serait manqué. Rien pour le visiteur ni sans prénom, ni avant d'avoir tout reçu. */
 const vuKey=()=>"ion27:vu:"+TK;
@@ -65,32 +65,27 @@ const vuTout=()=>({ideas:DATA.ideas,docs:DATA.docs,polls:DATA.polls,notes:DATA.n
 const vuSet=()=>LS.set(vuKey(),JSON.stringify([...new Set([...(vuGet()||[]),...vuIds(vuTout())])]));
 const VUL={ideas:n=>n+(n>1?" idées":" idée"),docs:n=>n+(n>1?" résas":" résa"),polls:n=>n+(n>1?" votes":" vote"),notes:n=>n+(n>1?" notes":" note")};
 let VUO=false; /* liste des nouveautés dépliée */
-/* « 🎒 Sac 0/15 » : le picto au-dessus du texte, la forme de toutes les pastilles */
-/* le texte passe à la ligne après son premier mot (« Sac / 0/15 ») : les pastilles restent étroites et six tiennent
-   sur un petit écran sans qu'un mot soit coupé ; téléphone couché, la coupure est retirée (ext.css) */
-const pico=t=>{const i=t.indexOf(" ");return'<i>'+esc(t.slice(0,i))+'</i> <span>'+esc(t.slice(i+1)).replace(" "," <br>")+'</span>'};
-/* Une seule rangée (#412), où rien ne bouge (#420) : d'abord ce que le téléphone sait seul (qui es-tu, carnet,
-   sac, remarque), puis, quand l'équipage est reçu, le quiz, les votes et les nouveautés s'ajoutent à droite.
-   Toutes ont la même forme quel que soit leur nombre : en ajouter une ne redimensionne pas les autres. */
+/* Les rubriques nommées (#538, rubriques() dans core.js). Elles se dessinent d'un coup avec ce que le téléphone sait ;
+   à la réception, seuls les petits textes et les nouveautés s'ajoutent : rien ne change de place (#420). */
 function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
-  if(!TK||VIS){B.innerHTML="";return}
-  /* « Carnet » reste là en toute saison, avant même de savoir qui l'on est (#315) */
-  /* sans prénom, « Qui es-tu ? » reste là en toute saison (#346) : la présentation ne revient pas */
-  const qui=sansPrenom(ME,GOT.crew,DATA.crew),sac=[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length];
-  let pas=(qui?'<button data-todo="qui">'+pico("👋 Qui es-tu ?")+'</button>':"")+'<button data-todo="carnet">'+pico("📖 Carnet")+'</button>';
-  if(!qui&&p!=="trip"&&p!=="after")pas+=aFaire({me:ME,polls:[],sac}).map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
-  pas+='<button class="rem" data-ret>'+pico("💬 Une remarque")+'</button>';
-  let h="";
-  if(!qui&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){
-    const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
-    if(inv)pas+='<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer':'Une idée ? Propose la tienne')+'">'+pico(inv==="quiz"?"🏆 Quiz":"💡 Une idée ?")+'</button>';
-    if(p!=="trip")pas+=aFaire({me:ME,polls:DATA.polls,sac:[0,0]}).map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
+  const r=document.querySelector("#duoH .rem");if(r)r.hidden=VIS||!TK;
+  if(!TK&&!VIS){B.innerHTML="";return}
+  const qui=!VIS&&sansPrenom(ME,GOT.crew,DATA.crew),recu=!qui&&!VIS&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c]);
+  let N=[],h="",votes=0,quiz=false;
+  if(recu){
+    votes=p!=="trip"?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0;
+    quiz=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()})==="quiz";
     let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
-    const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
-      detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
-    if(N.length)pas+='<button data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">'+pico("🆕 "+N.length+" "+(VUO?"⌃":"⌄"))+'</button>';
-    if(N.length&&VUO)h='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>'}
-  h='<div class="pas">'+pas+'</div>'+h;
+    N=nouveautes(vuTout(),vu,ME)}
+  const L=rubriques({phase:p,vis:VIS,qui,votes,quiz,nouv:N.length,equipage:GOT.crew?DATA.crew.length:0,
+    sac:qui?null:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
+  const par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
+    detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
+  const bouton=x=>'<button data-todo="'+x.k+'"'+(x.k==="vu"?' aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'"':"")+'><i>'+x.i+'</i><b>'+x.t+'</b>'+(x.s?'<small>'+esc(x.s)+'</small>':"")+'</button>';
+  /* à bord, les nouveautés passent en pastille au-dessus : la grille reste la même */
+  const pastille=p==="trip"&&N.length?'<button class="neuf" data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">🆕 '+N.length+(N.length>1?" nouveautés":" nouveauté")+'</button>':"";
+  if(N.length&&VUO)h='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>';
+  h=pastille+h+'<div class="pas">'+L.map(bouton).join("")+'</div>';
   if(B.innerHTML!==h)B.innerHTML=h}
 $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=e.target.closest("[data-todo]"),dep=()=>{$("splash").classList.add("off")};
   if(v){const id=v.dataset.id,c=v.dataset.vu;
@@ -100,11 +95,18 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
   if(k==="vu")VUO=!VUO;else if(k==="ok"){vuSet();VUO=false}
   else if(k==="quiz"){goCrewTab("jeu");return}
   else if(k==="idee"){goCrewTab("ideas");return}else if(k==="votes"){goCrewTab("polls");return}
-  else if(k==="sac"){$("goInfo").click();setTab("sac");return}
+  else if(k==="sac"){goInfoTab("sac");return}
+  else if(k==="vols"){goInfoTab("voyage");return}
+  else if(k==="bateau"){goInfoTab("bateau");return}
+  else if(k==="meteo"){goInfoTab("meteo");return}
+  else if(k==="secu"){goInfoTab("sec");return}
+  else if(k==="crew"){goCrewTab("crew");return}
   else if(k==="carnet"){goCarnet();return}
   else if(k==="qui"){afterWho=null;openWho("court");return}
   renderTodo()});
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */
+/* de même pour une rubrique des Infos */
+function goInfoTab(t){$("goInfo").click();const b=document.querySelector('#itabs [data-t="'+t+'"]');if(b&&!infoFerme())b.click();else setTab(t)}
 function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}
 APRES_CREW.push(renderTodo);
 /* l'accueil n'attend pas la première donnée pour montrer le carnet (#315) */

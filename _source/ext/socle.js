@@ -135,7 +135,7 @@ let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se r
    reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
 function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
 /* le code du lien (#535) voyage avec lui : sans lui, un lien coupé puis refait n'inscrirait personne */
-const crewLink=()=>{const i=LS.get("ion27:i:"+TK);return location.origin+location.pathname+coFin("w",TK)+(i?"&i="+encodeURIComponent(i):"")};
+const crewLink=()=>{const i=LS.get("ion27:i:"+TK);return location.origin+location.pathname+(TK?coFin("w",TK)+(i?"&i="+encodeURIComponent(i):""):"")};
 const skLink=()=>location.origin+location.pathname+coFin("w",TK,SKC);
 
 /* Mode démo (?local) : même interface que makeFire (fb-entry.js), mais tout reste dans le
@@ -414,6 +414,8 @@ function refreshProg(){
 }
 function updDot(){const d=$("crewDot");if(!d)return;const pend=enAttente();
   d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
+  /* l'onglet Équipage n'est pas sur l'accueil (#538) : « à envoyer » se voit aussi sur « À venir » */
+  $("accDot").className="dot"+(TK&&(pend||SYNC.err)?" wait":"");
   const s=$("syncL");if(s)s.outerHTML=syncLine()}
 function syncLine(){const[c,t]=etatSync({demo:SYNC.mode==="local",erreur:!!SYNC.err,connecte:!!ST,enAttente:enAttente(),copie:SYNC.cache,horsLigne:!navigator.onLine});
   return'<div class="syncL" id="syncL"><i style="background:'+c+'"></i><span>'+esc(t)+'</span></div>'}

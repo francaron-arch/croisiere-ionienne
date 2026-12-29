@@ -67,7 +67,8 @@ const attend = async (p, f, msg, ms = 20000, ...a) => { const t = Date.now(); wh
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/' + n + '.png' }); };
 const sansDebord = async (p, ou) => { const o = await p.evaluate(() => { const b = document.getElementById('vyB'); return Math.max(document.documentElement.scrollWidth - innerWidth, b ? b.scrollWidth - b.clientWidth : 0); }); ok(o <= 1, ou + ' : déborde de ' + o + ' px'); };
 const retour = async p => { await p.evaluate(() => history.back()); await sleep(600); };
-const mesVoyages = async p => { await clic(p, '#goVoy', 700); };
+/* l'entrée des voyages : « Passés » dans la barre (#538) ; à défaut, le bouton de l'accueil */
+const mesVoyages = async p => { await clic(p, (await vis(p, '#goVoyB')) ? '#goVoyB' : '#goVoy', 700); };
 const etat = p => p.evaluate(() => JSON.parse(JSON.stringify(VYT.base()._etat())));
 const vue = p => p.evaluate(() => (VYT.haut() || {}).vue || '');
 
@@ -199,16 +200,17 @@ T('E4881', 'Bateau : envoi coupé puis abandonné sans réseau ; les images part
 });
 
 /* =================== LECTURE (ticket 397) =================== */
-T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; un onglet en sort vers la croisière (#510)', async () => {
+T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; « À venir » en sort vers la croisière (#510, #538)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('barre')); await fini(p);
   await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
-  ok(await vis(p, '#accB') && await vis(p, '#goInfo'), 'barre absente du voyage passé');
+  ok(await vis(p, '#accB') && await vis(p, '#goAcc'), 'barre absente du voyage passé');
+  ok(!(await vis(p, '#voyT')), 'onglets de la croisière à venir dans un voyage passé');
   ok(!(await vis(p, '#vyP [data-vy="fermer"]')), 'croix en double');
-  const dessus = await p.$eval('#goCrew', e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('#goCrew') === e; });
+  const dessus = await p.$eval('#goAcc', e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('#goAcc') === e; });
   ok(dessus, 'la barre est recouverte'); await sansDebord(p, 'voyage passé avec la barre');
-  await clic(p, '#goCrew', 900);
-  ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#crewP', e => e.classList.contains('on')), 'onglet Équipage sans effet');
-  await mesVoyages(p).catch(() => {}); await clic(p, '#goAcc', 900); await mesVoyages(p); await clic(p, '#goAcc', 900);
+  await clic(p, '#goAcc', 900);
+  ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))), '« À venir » sans effet');
+  await mesVoyages(p); await clic(p, '#goAcc', 900);
   ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#splash', e => !e.classList.contains('off')), '« Accueil » ne ramène pas');
   return p;
 });
@@ -231,7 +233,7 @@ T('E3971', 'Lecture par le skipper : liste, voyage, journée, photo en grand, pu
   await retour(p); ok(await vue(p) === 'voyage', 'retour 2 : ' + await vue(p));
   await retour(p); ok(await vue(p) === 'liste', 'retour 3 : ' + await vue(p));
   await retour(p); ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))), 'retour 4 : panneau encore ouvert');
-  ok(await vis(p, '#goVoy'), 'accueil non revenu'); return p;
+  ok(await vis(p, '#goB') && await vis(p, '#goVoyB'), 'accueil non revenu'); return p;
 });
 T('E3983', 'Carte : chaque numéro est au bout du trait de son lieu (dessin simple) ; sur le fond détaillé, une pastille est accrochée au coin de la carte, pas rangée dessous (#463)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('pastilles')); await fini(p);
@@ -443,10 +445,10 @@ T('E3973', 'Sans droit : désigné ailleurs, compte Google non désigné, équip
   return p;
 });
 T('E4003', 'L\'entrée « Mes voyages » : là pour le skipper et l\'équipage dès l\'ouverture, absente pour un visiteur et en aperçu ; plus d\'interrupteur ; la page de l\'équipage ne contient pas les outils d\'essai', async () => {
-  const p = await page(); await ouvre(p, { sk: false, me: 'paul' }); ok(await vis(p, '#goVoy'), 'bouton absent pour un équipier'); await mesVoyages(p); await listePrete(p); ok(!/3\.0|essai/i.test(await txt(p, '#vyB')), 'interrupteur encore là : ' + await txt(p, '#vyB'));
+  const p = await page(); await ouvre(p, { sk: false, me: 'paul' }); ok(await vis(p, '#goVoyB'), 'bouton absent pour un équipier'); await mesVoyages(p); await listePrete(p); ok(!/3\.0|essai/i.test(await txt(p, '#vyB')), 'interrupteur encore là : ' + await txt(p, '#vyB'));
   await ouvre(p, { sk: false, me: null, hash: 'v=vis123' }); ok(!(await has(p, '#goVoy')), 'bouton présent pour un visiteur');
   await ouvre(p, { sk: false, me: null, hash: 'v=vitrine-essai&ap=1' }); ok(!(await has(p, '#goVoy')), 'bouton présent en aperçu');
-  await ouvre(p); ok(await vis(p, '#goVoy'), 'bouton absent pour le skipper');
+  await ouvre(p); ok(await vis(p, '#goVoyB'), 'bouton absent pour le skipper');
   const prod = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); ok(/function vyDemarre/.test(prod) && /function voyImporter/.test(prod), '« Mes voyages » manque dans la page de l\'équipage'); ok(!/function vyMemoire|window\.VYT/.test(prod), 'outils d\'essai dans la page de l\'équipage');
   return p;
 });

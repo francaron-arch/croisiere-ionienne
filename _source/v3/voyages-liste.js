@@ -193,7 +193,7 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
     /* le skipper se connecte ici avec le compte Google déjà relié à son appareil dans « Mode skipper » ; sans ce
        compte, on l'y envoie d'abord (le relier après changerait l'identité de l'appareil) */
     const lie=typeof ST==="object"&&ST&&ST.isGoogle&&ST.isGoogle();
-    h+='<div class="vysso"><b>🔐 Connexion Google obligatoire</b><p>Les voyages précédents ne s\'affichent qu\'une fois connecté avec ton compte Google.</p>';
+    h+='<div class="vysso"><b>🔐 Connexion Google obligatoire</b><p>Les voyages passés ne s\'affichent qu\'une fois connecté avec ton compte Google.</p>';
     if(ISSK)h+='<p>'+(lie||!B||B.memoire?"Pour importer ou relire un voyage passé, connecte-toi avec ton compte Google.":"Pour importer ou relire un voyage passé, connecte-toi d'abord avec Google dans « Mode skipper ».")+'</p>';
     if(B&&B.connecter&&(!ISSK||lie||B.memoire))h+='<p class="vyinv">Invité à relire un ancien voyage ? <button class="btn" data-vy="google">Se connecter avec Google</button></p>';
     h+='</div>'}
@@ -235,14 +235,18 @@ function vyToutesHtml(L){const G=voyGroupes(L.filter(v=>v.etat==="complet"),.6),
 function vyEntree(){if($("goVoy"))return;
   const b=document.createElement("button");b.className="ghost";b.id="goVoy";b.onclick=()=>vyOuvrir();
   /* avec un second voyage à venir, l'écran ne montre pas que des voyages passés (#479) */
-  b.textContent=coListe().length?"⛵ Mes voyages ›":"⛵ Mes voyages passés ›";
-  $("goB").insertAdjacentElement("afterend",b)}
+  b.textContent=coListe().length?"⛵ Autre voyage à venir ›":"⛵ Mes voyages passés ›";
+  /* sur l'accueil, « Passés » de la barre suffit (#538) : le bouton ne reste que s'il y a un autre voyage à venir,
+     ou chez un visiteur, qui ne l'a pas toujours */
+  b.hidden=!VIS&&!coListe().length;
+  $("goB").insertAdjacentElement("afterend",b);
+  $("goVoyB").hidden=false} /* « Passés » de la barre : la même entrée, y compris pour un visiteur arrivé par le lien d'un voyage */
 function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   const lien=voyLienId(location.hash);
-  /* « retour » d'Android : un cran par écran ouvert, au-dessus de tout le reste */
-  for(let k=1;k<=8;k++)LAYERS.unshift([()=>vyProf()>=k,()=>vyRetour()]);
-  /* la photo du bateau en grand s'ouvre par-dessus « Mes voyages » : « retour » la ferme d'abord */
-  LAYERS.splice(LAYERS.indexOf(VZCOUCHE),1);LAYERS.unshift(VZCOUCHE);
+  /* « retour » d'Android : un cran par écran ouvert, au-dessus de l'appli mais sous les photos, journaux et petites
+     fenêtres, qui s'ouvrent par-dessus « Mes voyages » (« Mon profil » de la barre, « Une remarque », #538) */
+  const ecrans=[];for(let k=1;k<=8;k++)ecrans.unshift([()=>vyProf()>=k,()=>vyRetour()]);
+  LAYERS.splice(LAYERS.indexOf(FONDCOUCHE)+1,0,...ecrans);
   /* Échap : comme « retour » */
   addEventListener("keydown",e=>{if(e.key!=="Escape"||!vyProf())return;e.preventDefault();e.stopImmediatePropagation();history.back()},true);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)vyReveil()});addEventListener("online",async()=>{vyReveil();

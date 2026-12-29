@@ -102,7 +102,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U186 | Suppression en attente : gardée jusqu'à la réponse de la base, à la réouverture aussi ; rien sans suppression (#186) | unit |
 | U107 | Synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
-| U121 | À faire : votes ouverts et sac, plus aucune ligne sur les vols (#143, #280) | unit |
+| U538 | Rubriques de l’accueil selon la phase et la personne (remplace U121, « à faire ») (#538) | unit |
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
 | U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
@@ -552,6 +552,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E470 | Carte à 390, 360 et 320 points : aucun repère du jour sous un bouton ; crédit OpenStreetMap en bas à droite (#470) | auto |
 | E474 | La loupe ouvre la recherche par nom ; fermée, la carte est comme avant ; sans réseau, l'écran le dit (#474) | auto |
 | E471 | Photos du bateau à la même hauteur, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés (#471) | auto |
+| E538 | Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en haut dans le voyage, « Liste » et carnet sur « Programme » seulement ; « retour » ferme « Mon profil » avant les voyages passés (#538) | auto |
+| E539 | Après la croisière, les onglets du voyage restent ; sans voyage, le lien copié est l’adresse nue (#538, #546) | auto |
+| E533 | L'endroit s'appelle « Jeux » : pastille, onglet, retour de la manœuvre, première ouverture, texte partagé ; « quiz » reste le nom des questions (#533) | auto |
 | E475 | « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la série (#475) | auto |
 | E473 | Carnet : frise sur une ligne, météo manquante en tiret expliqué une fois, plus de « Bon vent ! » (#473) | auto |
 | E476 | « Retirer du programme » dernier bouton ; menu Skipper en trois groupes ; rien pour un équipier (#476) | auto |
@@ -1135,3 +1138,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.9 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |
 | 29/12/2026 | v3.4.0 | Entrée avec Google (#535, #534) et Kairos (#537) : E5351 à E5354, E4029, U5351 à U5354, B535 ; tests unitaires, essais sur faux Firebase et essais d'écran visés en local, toute la suite par GitHub. |
 | 29/12/2026 | v3.4.1 | Retours d'essai de la 3.4 (#535) : E5355, E5356, F28 (nouveaux) ; U142, E5353, E5354 complétés. |
+| 29/12/2026 | v3.5.0 | Nouvel accueil, barre et « Mon profil » (#538), intro (#546) : E538, U538 (remplace U121) ; essais de navigation adaptés à la nouvelle barre ; unitaires et toutes les séries en mode démo en local, faux Firebase par GitHub. |
+| 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |

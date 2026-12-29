@@ -86,13 +86,15 @@ function ok(c, msg) { if (!c) throw new Error(msg); }
 async function shot(p, name) { await p.screenshot({ path: SHOTS + '/' + name + '.png' }); }
 /* après la croisière, l'accueil est « Nos voyages en mer » (#479) : la carte de la croisière ouvre son carnet */
 async function enter(p) { await p.click(await vis(p, '#goB') ? '#goB' : '#accPL [data-acc="tel"]'); await sleep(900); }
-/* « Plus » et ses réglages (#235) */
+/* les onglets du voyage (#538) : touchés quand ils sont à l'écran ; depuis l'accueil, leur geste seul */
+const onglet = async (p, s) => ((await vis(p, s)) ? p.click(s) : hors(p, s));
+/* « Mon profil » et ses réglages (#235, #538) */
 const reg = async p => { if (!(await cls(p, '#plusM', 'on'))) await p.$eval('#goPlus', e => e.click()); await sleep(400); };
 async function crew(p, tab) {
   if (await p.$eval('#sheet', e => e.classList.contains('on'))) { await p.click('#shX'); await sleep(400); }
   await p.waitForFunction(() => !document.getElementById('scrim').classList.contains('on') && getComputedStyle(document.getElementById('scrim')).visibility === 'hidden', { timeout: 3000 }).catch(() => {});
-  if (!(await cls(p, '#splash', 'off')) && await vis(p, '#goCrew')) await p.click('#goCrew');
-  else if (!(await cls(p, '#splash', 'off')) && await vis(p, '#goPlus')) { await p.click('#goPlus'); await sleep(300); await p.click('#plusEq'); }
+  /* les onglets du voyage sont en haut (#538) ; depuis l'accueil, leur geste ouvre la rubrique du moment */
+  if (!(await cls(p, '#splash', 'off'))) await hors(p, '#goCrew');
   else await hors(p, '#crewB');
   await sleep(500); if (tab) await ctab(p, tab);
 }
@@ -202,7 +204,7 @@ T('A5', "Accueil : l'annonce n'est jamais cachée en haut (écran court de navig
   const p = await page({ width: 390, height: 600, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW, news: { a: { t: 'Annonce', at: Date.now() } } } });
   const top = await p.$eval('#newsS', e => e.getBoundingClientRect().top); ok(top >= 40, 'annonce trop haut : ' + top + ' px');
   await p.$eval('.spc', e => e.scrollTop = 9999); await sleep(200);
-  ok(await vis(p, '#goCrew'), 'bouton « Espace équipage » inatteignable');
+  ok(await vis(p, '#todoH [data-todo="crew"]'), 'rubrique « Qui vient » inatteignable');
   await shot(p, 'A5'); return p;
 });
 T('A6', 'Accueil : pas de prix, la ligne des milles et des nuits', async () => {
@@ -254,7 +256,7 @@ T('P5', 'Fiche : liens Navily et météo (Météo Consult ou Windy)', async () =
 /* =================== INFOS ET MÉTÉO =================== */
 T('I1', 'Infos : chaque onglet s\'affiche, Météo dessinée avec les données simulées', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  await p.click('#goInfo'); await sleep(600);
+  await onglet(p, '#goInfo'); await sleep(600);
   const groupes = await p.$$eval('#itabs [data-ig]', a => a.map(e => e.dataset.ig));
   ok(groupes.join() === 'depart,abord,secu', 'groupes Infos : ' + groupes.join());
   const tabs = await p.$$eval('#itabs [data-t]', a => a.map(e => e.dataset.t));
@@ -271,7 +273,7 @@ T('I1', 'Infos : chaque onglet s\'affiche, Météo dessinée avec les données s
 });
 T('I2', 'Infos puis Équipage : le panneau équipage n\'est pas vide (ancien bug)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  await p.click('#goInfo'); await sleep(500); await hors(p, '#inX'); await sleep(300);
+  await onglet(p, '#goInfo'); await sleep(500); await hors(p, '#inX'); await sleep(300);
   await crew(p); const t = await txt(p, '#crB'); ok(t && t.length > 30, 'panneau équipage vide');
   return p;
 });
@@ -474,7 +476,7 @@ T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans li
   const t = await txt(p, '#whoD'); ok(/La semaine, jour par jour/.test(t) && /Ouvre-la une fois avec du réseau/.test(t) && /Écris le même prénom/.test(t), 'texte : ' + t);
   ok(!(await has(p, '#whoD [data-me]')) && !/Léa|Paul/.test(t), 'des prénoms sont proposés');
   ok(await p.$$eval('#presS section', l => l.length) === 4, 'quatre pages attendues');
-  ok(await has(p, '#instB:not([hidden])') && /voyages précédents/.test(t), 'bouton d\'installation ou raison absents');
+  ok(await has(p, '#instB:not([hidden])') && /voyages passés/.test(t), 'bouton d\'installation ou raison absents');
   await passe(p); ok(await vis(p, '#whoF input') && await vis(p, '#whoX'), 'la dernière page n\'est pas atteinte');
   await p.$eval('#presS [data-pres="inst"]', e => e.click()); await sleep(400);
   ok(await cls(p, '#instM', 'on'), 'aide d\'installation fermée'); await p.$eval('#instM [data-a="instOk"]', e => e.click());
@@ -546,6 +548,21 @@ T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenê
       await p.click('#whoX'); await sleep(500);
     }
     if (width === 430) {
+      /* si aucun bouton ne tombait sous le champ, la liste défile pour en amener un à sa hauteur */
+      if (!dessus) {
+        await p.touchscreen.tap(points[0][0], points[0][1]); await sleep(700);
+        const yc = await p.$eval('#whoF input', e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; });
+        await p.click('#whoX'); await sleep(500);
+        const [x, y, id] = await p.$$eval('#crB [data-a="take"]', (l, yc) => { const e = l.find(b => b.getBoundingClientRect().y > yc) || l[l.length - 1];
+          let d = e.parentElement; while (d && !(d.scrollHeight > d.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(d).overflowY))) d = d.parentElement;
+          const r = e.getBoundingClientRect(); window.__defile = d && [d, d.scrollTop]; if (d) d.scrollTop += r.y + r.height / 2 - yc; const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, e.dataset.id]; }, yc);
+        await p.touchscreen.tap(x, y); await sleep(120);
+        if (await p.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.querySelector('#whoF input'), [x, y])) dessus++;
+        await p.touchscreen.tap(x, y); await sleep(600);
+        ok(!(await champ()), width + ' : le champ a pris la main (' + id + ')');
+        await p.click('#whoX'); await sleep(500);
+        await p.evaluate(() => { if (window.__defile) window.__defile[0].scrollTop = window.__defile[1]; }); await sleep(200);
+      }
       ok(dessus > 0, 'aucun bouton sous le champ : le cas n\'est plus essayé');
       await p.touchscreen.tap(points[0][0], points[0][1]); await sleep(700);
       const r = await p.$eval('#whoF input', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
@@ -1387,7 +1404,7 @@ T('E14', '👍 sur le programme : depuis la fiche, compté, retiré, absent chez
 });
 T('I3', 'Urgences : numéros à appeler, « à vérifier », contacts tirés des résas', async () => {
   const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, docs: { d1: { t: 'Base de Ligia', tel: '+30 690 000 0000', by: 'lea' } } } });
-  await p.click('#goInfo'); await sleep(700); await p.click('#itabs [data-ig="secu"]'); await sleep(500);
+  await onglet(p, '#goInfo'); await sleep(700); await p.click('#itabs [data-ig="secu"]'); await sleep(500);
   ok(await has(p, '#urgP a[href="tel:112"]') && await has(p, '#urgP a[href="tel:+302645022322"]'), 'numéros absents');
   ok(/à vérifier/.test(await txt(p, '#urgP')), 'rien à vérifier signalé');
   ok(/Base de Ligia/.test(await txt(p, '#urgP')) && await has(p, '#urgP a[href="tel:+306900000000"]'), 'contact de l\'équipage absent');
@@ -1396,11 +1413,11 @@ T('I3', 'Urgences : numéros à appeler, « à vérifier », contacts tirés des
 });
 T('I4', 'Mon sac : coché, compté, retenu après rechargement', async () => {
   const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } });
-  await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
+  await onglet(p, '#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
   await p.$eval('#sacP [data-sac="frontale"]', e => e.click()); await sleep(200);
   ok(/1 sur/.test(await txt(p, '#sacP')), 'compteur');
   await p.reload({ waitUntil: 'load' }); await sleep(1500);
-  await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
+  await onglet(p, '#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
   ok(await p.$eval('#sacP [data-sac="frontale"]', e => e.checked), 'non retenu');
   await shot(p, 'I4-sac');
   return p;
@@ -1607,11 +1624,13 @@ T('E3670', 'Carnet : la correction du skipper refusée après coup lui est rendu
 });
 T('E5100', 'La même barre en bas partout : l\'écran ouvert surligné, un toucher y mène ; les boutons en double sont partis ; une saisie commencée demande confirmation (#510)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  const barre = () => p.evaluate(() => { const A = document.getElementById('accB'), l = [...A.querySelectorAll('button')].filter(b => b.offsetParent); return { ids: l.map(b => b.id).join(), on: l.filter(b => b.classList.contains('on')).map(b => b.id).join(), large: l.every(b => b.scrollWidth <= b.clientWidth + 1) }; });
-  const va = async id => { await p.click('#' + id); await sleep(700); };
-  const TOUT = 'goAcc,goProg,goCrew,goInfo,goPlus';
-  let b = await barre(); ok(b.ids === TOUT && b.on === 'goAcc', 'accueil : ' + JSON.stringify(b));
-  for (const id of ['goProg', 'goCrew', 'goInfo', 'goCrew', 'goProg', 'goAcc']) { await va(id); b = await barre(); ok(b.ids === TOUT && b.on === id, id + ' : ' + JSON.stringify(b)); }
+  /* la barre du bas, puis les onglets du voyage en haut quand on y est (#538) */
+  const barre = () => p.evaluate(() => { const l = [...document.querySelectorAll('#accB button, #voyT button:not(.vic)')].filter(b => b.getClientRects().length); return { ids: l.map(b => b.id).join(), on: l.filter(b => b.classList.contains('on')).map(b => b.id).join(), large: l.every(b => b.scrollWidth <= b.clientWidth + 1), coupes: l.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.id + ' ' + b.scrollWidth + '/' + b.clientWidth).join() }; });
+  const va = async id => { await onglet(p, '#' + id); await sleep(700); };
+  const BAS = 'goAcc,goVoyB,goPlus', TOUT = BAS + ',goProg,goCrew,goInfo';
+  let b = await barre(); ok(b.ids === BAS && b.on === 'goAcc', 'accueil : ' + JSON.stringify(b));
+  for (const id of ['goProg', 'goCrew', 'goInfo', 'goCrew', 'goProg']) { await va(id); b = await barre(); ok(b.ids === TOUT && b.on === 'goAcc,' + id, id + ' : ' + JSON.stringify(b)); }
+  await va('goAcc'); b = await barre(); ok(b.ids === BAS && b.on === 'goAcc', 'retour à l\'accueil : ' + JSON.stringify(b));
   await va('goInfo'); ok(!(await vis(p, '#inX')), 'croix des infos encore là'); await va('goCrew');
   ok(!(await vis(p, '#crX')) && !(await vis(p, '#crB .hm, #crT .hmt')), 'boutons en double sur l\'équipage');
   ok(!(await cls(p, '#infoP', 'on')), 'infos restées dessous');
@@ -1635,7 +1654,7 @@ T('E5100', 'La même barre en bas partout : l\'écran ouvert surligné, un touch
   const retour = async () => { await p.evaluate(() => history.back()); await sleep(700); };
   await va('goAcc'); for (const id of ['goCrew', 'goInfo', 'goInfo']) await va(id); await retour();
   ok(!(await cls(p, '#splash', 'off')) && !(await cls(p, '#infoP', 'on')), 'deux onglets puis « retour » : pas à l\'accueil');
-  await va('goProg'); await va('goPlus'); await va('plusCn'); ok(await cls(p, '#infoP', 'on'), 'carnet non ouvert'); await retour();
+  await va('goProg'); await va('cnB2'); ok(await cls(p, '#infoP', 'on'), 'carnet non ouvert'); await retour();
   ok(await cls(p, '#splash', 'off') && !(await cls(p, '#infoP', 'on')), 'carnet ouvert depuis la carte : « retour » quitte la carte');
   /* petit téléphone : cinq cases lisibles */
   await p.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true }); await sleep(300); b = await barre(); ok(b.large, 'libellé coupé à 320 : ' + JSON.stringify(b));
@@ -1738,7 +1757,7 @@ T('E23', 'Équipage : 4 onglets visibles sans défilement à 360 px, chaque rubr
   /* même place avant, à bord et après (#275) : onglets, rubriques et boutons de l'accueil */
   for (const [ph, ouvre] of [['prep', 'ideas'], ['soon', 'docs'], ['trip', 'docs'], ['after', 'docs']]) {
     await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + ph });
-    ok((await p.$$eval('.sbt > button, #accB > button:not([hidden])', a => a.map(e => e.id))).join() === (ph === 'after' ? 'goB,goVoy,goAcc,goVoyB,goCarteB,goPlus' : 'goB,goVoy,goAcc,goProg,goCrew,goInfo,goPlus'), ph + ' : boutons de l\'accueil déplacés : ' + await p.$$eval('.sbt > button, #accB > button:not([hidden])', a => a.map(e => e.id).join()));
+    ok((await p.$$eval('.sbt > button, #accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goB,goVoy,goAcc,goVoyB,goPlus', ph + ' : boutons de l\'accueil déplacés : ' + await p.$$eval('.sbt > button, #accB > button:not([hidden])', a => a.map(e => e.id).join()));
     await crew(p); ok(await cls(p, '#crT [data-ct="' + ouvre + '"]', 'on'), ph + ' : mauvaise rubrique à l\'ouverture');
     ok((await p.$$eval('#crT [data-cg]', a => a.map(e => e.dataset.cg))).join() === Object.keys(G).join(), ph + ' : onglets déplacés');
     for (const [g, subs] of [['idees', G.idees], ['groupe', G.groupe]]) {
@@ -2399,7 +2418,7 @@ T('E370', 'Équipier retiré : ses votes, pouces et objets ne comptent plus, rev
 
 T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet dans À bord, jeu dans son onglet', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } });
-  ok((await p.$eval('#goInfo', e => e.getAttribute('aria-label') + ' / ' + e.querySelector('span').textContent)) === 'Infos et sécurité / Infos', 'libellé : ' + await txt(p, '#goInfo'));
+  ok((await p.$eval('#goInfo', e => e.getAttribute('aria-label') + ' / ' + e.textContent)) === 'Infos et sécurité / Infos', 'libellé : ' + await txt(p, '#goInfo'));
   await noOverflow(p, 'accueil');
   await p.$eval('#urgTop', e => e.click()); await sleep(600);
   ok(await cls(p, '#itabs [data-t="urg"]', 'on') && /Ambulance/.test(await txt(p, '#urgP')), 'les urgences ne s\'ouvrent pas');
@@ -2426,14 +2445,14 @@ T('E43', 'Infos : la demande de prénom ne recouvre ni les urgences ni une fiche
   ok(await cls(p, '#whoM', 'on'), 'prénom jamais demandé ensuite');
   return p;
 });
-T('E506', 'Installer : grand bouton, ou case de la barre sur écran court, sans repousser le bouton principal (#506)', async () => {
+T('E506', 'Installer : le bouton reste sur l’accueil à toutes les tailles, sans repousser le bouton principal (#506, #538)', async () => {
   const db = { news: { n1: { t: 'Pensez à l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
   let p;
   for (const [width, height] of [[320, 568], [568, 320], [640, 360], [390, 664]]) {
     p = await page({ width, height, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db });
     const r = await p.evaluate(() => { const vu = s => getComputedStyle(document.querySelector(s)).display !== 'none';
-      return { grand: vu('#instB'), barre: vu('#instT'), cta: document.getElementById('goB').getBoundingClientRect().bottom, bas: document.getElementById('accB').getBoundingClientRect().top }; });
-    ok(height > 600 ? r.grand && !r.barre : !r.grand && r.barre, width + '×' + height + ' : bouton d\'installation ' + JSON.stringify(r));
+      return { grand: vu('#instB'), cta: document.getElementById('goB').getBoundingClientRect().bottom, bas: document.getElementById('accB').getBoundingClientRect().top }; });
+    ok(r.grand, width + '×' + height + ' : bouton d\'installation ' + JSON.stringify(r));
     ok(r.cta <= r.bas + 1, width + '×' + height + ' : bouton principal sous la barre ' + JSON.stringify(r)); await shot(p, 'E506-' + width + 'x' + height);
   }
   return p;
@@ -2487,10 +2506,10 @@ T('E46', 'Carnet : une correction écrite hors ligne est rendue si la propositio
   ok(!(await p.evaluate(() => localStorage.getItem('ion27:cnp:demo'))), 'journal non vidé après l\'envoi');
   return p;
 });
-T('E3150', 'Carnet : bouton sur l\'accueil en toute saison, plusieurs photos, brouillon gardé après rechargement, « à envoyer » hors ligne (#315)', async () => {
+T('E3150', 'Carnet : à un geste en toute saison, plusieurs photos, brouillon gardé après rechargement, « à envoyer » hors ligne (#315)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' });
   const DBL = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
-  await p.click('#todoH [data-todo="carnet"]'); await sleep(700);
+  await enter(p); await p.click('#cnB2'); await sleep(700);
   ok(await cls(p, '#infoP', 'on') && /Notre semaine/.test(await txt(p, '#cnB h2')), 'le bouton n\'ouvre pas le carnet');
   await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(300);
   /* hors croisière, le jour est à choisir */
@@ -2800,8 +2819,8 @@ T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enre
 
 T('E60', 'Remarque sur l\'appli : le message et l\'erreur partent sans clé ; absent pour le visiteur', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
-  ok(await vis(p, '#todoH [data-ret]'), 'bouton absent de l\'accueil');
-  await p.click('#todoH [data-ret]'); await sleep(300);
+  ok(await vis(p, '#duoH .rem'), 'bouton absent de l\'accueil');
+  await p.click('#duoH .rem'); await sleep(300);
   await p.type('#retF textarea', 'La carte reste vide, clé codeskipper123 #k=demo'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
   ok(!(await cls(p, '#retM', 'on')), 'la fenêtre reste ouverte');
   await p.evaluate(() => { for (let i = 0; i < 3; i++) window.dispatchEvent(new ErrorEvent('error', { message: 'boum ' + i, error: new Error('boum ' + i) })); });
@@ -2817,7 +2836,7 @@ T('E60', 'Remarque sur l\'appli : le message et l\'erreur partent sans clé ; ab
   ok((await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).retours).length)) === 2, 'plafond ignoré entre deux onglets');
   p.errs = p.errs.filter(x => !/boum/.test(x));
   const v = await page(); await open(v, { hash: 'v=abc', k: 'none' });
-  ok(!(await vis(v, '#todoH [data-ret]')), 'bouton visible pour le visiteur');
+  ok(!(await vis(v, '#duoH .rem')), 'bouton visible pour le visiteur');
   return p;
 });
 
@@ -2860,7 +2879,7 @@ T('E94', '« Retour » depuis la carte ramène à l\'accueil avant et après la 
   await enter(p); ok(jour > 0 && await p.$$eval('#dayBar button', l => l.findIndex(b => b.classList.contains('on'))) === jour, 'jour choisi perdu');
   await retour(p);
   /* « Préparer ensemble » depuis l'accueil : un seul « retour » */
-  await p.click('#goCrew'); await sleep(700);
+  await onglet(p, '#goCrew'); await sleep(700);
   await retour(p); ok(await accueil() && await ion() === 0, '« Préparer ensemble » demande plus d\'un « retour »');
   /* une fiche : d'abord elle, puis l'accueil */
   await enter(p); await card(p);
@@ -2870,7 +2889,7 @@ T('E94', '« Retour » depuis la carte ramène à l\'accueil avant et après la 
   await enter(p); await hors(p, '#homeB'); await sleep(900);
   ok(await accueil() && await ion() === 0, 'entrée restée après « Accueil »');
   /* panneau ouvert depuis l'accueil : un seul « retour » */
-  await p.click('#goInfo'); await sleep(700);
+  await onglet(p, '#goInfo'); await sleep(700);
   await retour(p); ok(await accueil() && await ion() === 0, 'les infos demandent plus d\'un « retour »');
   /* rechargement sur la carte : l'accueil revient, sans entrée en trop */
   await enter(p); await p.reload({ waitUntil: 'load' }); await sleep(1800);
@@ -2922,7 +2941,7 @@ T('E363', 'Menu du skipper : bouton à côté du bonjour (petit et couché, anno
   await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(700); ok(await cls(p, '#usP', 'on'), '« Ce qui sert » pas ouvert');
   await p.evaluate(() => history.back()); await sleep(700); ok(!(await cls(p, '#usP', 'on')) && await txt(p, '#crB h2') === 'Skipper', '« retour » de « Ce qui sert » : pas sur le menu');
   await hors(p, '#crX'); await sleep(700); ok(!(await cls(p, '#splash', 'off')), '✕ ne ramène pas à l\'accueil');
-  await p.click('#goCrew'); await sleep(600); ok(await txt(p, '#crB h2') !== 'Skipper', '« Espace équipage » rouvre le menu');
+  await onglet(p, '#goCrew'); await sleep(600); ok(await txt(p, '#crB h2') !== 'Skipper', '« Espace équipage » rouvre le menu');
   await ctab(p, 'crew'); await sleep(300);
   ok(!(await has(p, '#crB form[data-f="news"]')) && !(await has(p, '#crB [data-a2="vis"]')) && !(await has(p, '#crB [data-a="eqOn"]')) && /Annonces du skipper/.test(await txt(p, '#crB')), 'Équipage pas allégé');
   await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await hors(p, '#crB [data-ct="crew"]'); await sleep(400); ok(await txt(p, '#crB h2') === 'L\'équipage', 'pas de retour à l\'équipage');
@@ -2931,7 +2950,7 @@ T('E363', 'Menu du skipper : bouton à côté du bonjour (petit et couché, anno
   await hors(p, '#inX'); await sleep(700); ok(!(await cls(p, '#splash', 'off')), 'du carnet, pas de retour à l\'accueil');
   /* menu ouvert depuis Équipage : « retour » d'Android, Échap et ✕ y reviennent ; la saisie est protégée ; hors ligne il s'ouvre */
   await open(p, { sk: true, me: 'fran', db }); await crew(p, 'bring'); await hors(p, '#crX'); await sleep(600);
-  await p.click('.skhome'); await sleep(700); await hors(p, '#crX'); await sleep(600); await p.click('#goCrew'); await sleep(600);
+  await p.click('.skhome'); await sleep(700); await hors(p, '#crX'); await sleep(600); await onglet(p, '#goCrew'); await sleep(600);
   ok(await has(p, '#crT [data-ct="bring"].on, #crT [data-cg="listes"].on'), 'rubrique d\'équipage oubliée après le menu');
   await ctab(p, 'crew'); await p.setOfflineMode(true); await hors(p, '#crB [data-a="skMenu"]'); await sleep(500); ok(await txt(p, '#crB h2') === 'Skipper', 'hors ligne : menu pas ouvert');
   await p.evaluate(() => history.back()); await sleep(700); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', '« retour » ne revient pas à l\'équipage');
@@ -2943,9 +2962,9 @@ T('E363', 'Menu du skipper : bouton à côté du bonjour (petit et couché, anno
   p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
   /* menu ouvert depuis Équipage et quitté par le carnet : « Espace équipage » rouvre L'équipage, pas une rubrique ancienne */
   await open(p, { sk: true, me: 'fran', db }); await crew(p, 'bring'); await hors(p, '#crX'); await sleep(600);
-  await p.click('.skhome'); await sleep(700); await hors(p, '#crX'); await sleep(600); await p.click('#goCrew'); await sleep(600); await ctab(p, 'crew'); await sleep(300);
+  await p.click('.skhome'); await sleep(700); await hors(p, '#crX'); await sleep(600); await onglet(p, '#goCrew'); await sleep(600); await ctab(p, 'crew'); await sleep(300);
   await hors(p, '#crB [data-a="skMenu"]'); await sleep(400); await hors(p, '#crB [data-skc]'); await sleep(800); await hors(p, '#inX'); await sleep(700);
-  await p.click('#goCrew'); await sleep(600); ok(await txt(p, '#crB h2') === 'L\'équipage', 'ancienne rubrique rouverte');
+  await onglet(p, '#goCrew'); await sleep(600); ok(await txt(p, '#crB h2') === 'L\'équipage', 'ancienne rubrique rouverte');
   /* écran large : toucher le fond ramène à l'accueil, pas à la carte */
   await p.setViewport({ width: 1100, height: 800 }); await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew'); await hors(p, '#crB [data-a="skMenu"]'); await sleep(400);
   await p.mouse.click(8, 400); await sleep(800); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'fond gris : pas de retour à l\'accueil');
@@ -3539,7 +3558,7 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
     await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
     await open(p, { me: 'paul', db: { crew: CREW, news: { a: { t: 'Annonce', at: Date.now() } } } });
     await p.$eval('.spc', e => { e.scrollTop = 9999; }); await sleep(300);
-    ok(await p.$eval('#todoH [data-ret]', b => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), w + '×' + h + ' : « Une remarque » recouvert');
+    ok(await p.$eval('#duoH .rem', b => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), w + '×' + h + ' : « Une remarque » recouvert');
   }
   await shot(p, 'E87');
   await p.click('#urgTop'); await sleep(900);
@@ -3804,7 +3823,7 @@ T('E104', 'Liste : placer une idée passe par la carte puis revient ; en croisi�
   await open(q, { me: 'paul', db: DBE() }); await enter(q); ok(/Mardi 24 août/i.test(await txt(q, '#cards .ovc')), 'pas ouvert sur le jour en cours'); await q.ctx.close();
   return p;
 });
-T('E412', 'Accueil : les pastilles tiennent sur une seule rangée, des petits aux grands téléphones (#412)', async () => {
+T('E412', 'Accueil : les rubriques tiennent en colonnes, des petits aux grands téléphones (#412, #538)', async () => {
   const db = DBE(); db.polls = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['v' + i, { q: 'Vote ' + i, opts: ['A', 'B'], votes: {}, by: 'lea', at: Date.now(), closed: false }]));
   const p = await page({ width: 430, height: 915, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db, query: '?local&phase=prep' });
   /* une rangée : mêmes hauts ; entières : ni hors de la rangée ni texte coupé ; touchables sur 44 points */
@@ -3813,46 +3832,47 @@ T('E412', 'Accueil : les pastilles tiennent sur une seule rangée, des petits au
       dehors: l.filter(e => { const r = e.getBoundingClientRect(); return r.left < R.left - 1 || r.right > R.right + 1 || r.right > innerWidth || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent).join(),
       petites: l.filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.textContent).join() }; });
   const verifier = async quoi => { for (const w of [320, 360, 375, 384, 412, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true }); await sleep(250); const e = await etat();
-    ok(e.rangees === 1 && !e.dehors && !e.petites, quoi + ' à ' + w + ' : ' + JSON.stringify(e)); } };
+    ok(e.rangees <= Math.ceil(e.n / 2) && !e.dehors && !e.petites, quoi + ' à ' + w + ' : ' + JSON.stringify(e)); } };
   ok(/12 votes/.test(await txt(p, '#todoH')), 'douze votes attendus : ' + await txt(p, '#todoH'));
   await verifier('textes longs');
   await p.setViewport({ width: 320, height: 800, isMobile: true, hasTouch: true }); await sleep(250); await shot(p, 'E412-320');
-  /* police plus large d'un téléphone : toujours une rangée */
+  /* police plus large d'un téléphone : toujours en colonnes */
   await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:1.5px!important}' }); await verifier('police large');
-  /* texte agrandi de 30 % : aucun mot ne sort de sa pastille */
+  /* texte agrandi : aucun mot ne sort de sa case */
   await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:0!important;font-size:15px!important}' }); await verifier('texte agrandi');
   /* peu de pastilles ou beaucoup : la même forme (#420) */
-  const forme = () => p.$eval('#todoH [data-todo="carnet"]', e => { const r = e.getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round).join(); });
+  const forme = () => p.$eval('#todoH [data-todo="sac"]', e => { const r = e.getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round).join(); });
   await p.setViewport({ width: 430, height: 915, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db, query: '?local&phase=prep' }); const beaucoup = await forme();
-  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); ok(await forme() === beaucoup, 'forme du carnet changée avec le nombre : ' + beaucoup + ' / ' + await forme());
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); ok(await forme() === beaucoup, 'forme d\'une rubrique changée avec le nombre : ' + beaucoup + ' / ' + await forme());
   return p;
 });
 T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, rien sur les vols (#143, #280)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const L = () => p.$$eval('#todoH [data-todo]', l => l.map(e => e.dataset.todo).join());
-  ok((await L()) === 'carnet,sac,quiz,votes', 'lignes : ' + await L()); await shot(p, 'E105');
+  const RUB = 'vols,bateau,crew,votes,sac,secu,quiz';
+  ok((await L()) === RUB, 'rubriques : ' + await L()); await shot(p, 'E105');
   ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#urgTop')].find(e => e.offsetParent || getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none'), r = b && b.getBoundingClientRect(); return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }), '« Urgences » hors de l\'écran');
   /* la zone qui répond au doigt fait 44 points, même quand le dessin du bouton est plus bas (#280) */
   const petites = sel => p.$$eval(sel, l => l.filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.id || e.textContent.trim()).join());
   ok(!(await petites('#todoH button, #splash .sbt > button')), 'cible de moins de 44 points : ' + await petites('#todoH button, #splash .sbt > button'));
-  ok(await p.$eval('#todoH', e => e.getBoundingClientRect().height <= 100) && await p.$eval('#todoH .pas button:first-child', e => e.dataset.todo === 'carnet'), 'bloc trop haut, ou carnet pas en premier');
+  ok(await p.$eval('#todoH', e => e.getBoundingClientRect().height <= 230) && await p.$eval('#todoH .pas button:first-child', e => e.dataset.todo === 'vols'), 'sommaire trop haut, ou vols pas en premier');
   await p.click('#todoH [data-todo="quiz"]'); await sleep(600); ok(/Le grand quiz/.test(await txt(p, '#crB h2')), 'quiz');
   /* « retour » du téléphone : depuis le cadre, on revient à l'accueil */
   await p.goBack(); await sleep(700); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'retour : pas revenu à l\'accueil');
   /* les vols se notent toujours dans Résas & infos (#280) */
   await crew(p, 'docs'); await docNew(p); await p.select('#crB form[data-f="doc"] [name="cat"]', 'vol'); await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol aller'); await p.click('#crB form[data-f="doc"] .acts .btn:not(.s)'); await sleep(500); ok(/Vol aller/.test(await txt(p, '#crB .docs')), 'vol pas noté'); await hors(p, '#crX'); await sleep(500);
   await p.click('#todoH [data-todo="votes"]'); await sleep(500); ok(/Les votes/.test(await txt(p, '#crB h2')), 'votes'); await hors(p, '#crX'); await sleep(500);
-  await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#sacP', 'on'), 'sac'); await hors(p, '#inX'); await sleep(500);
+  await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#infoP', 'on') && await cls(p, '#itabs [data-t="sac"], #infoP .crs [data-t="sac"]', 'on'), 'sac'); await hors(p, '#inX'); await sleep(500);
   /* depuis le barème de #410, tout raté laisse des points à prendre : le quiz reste proposé */
   const toutes = v => Object.fromEntries(QUIZ.flatMap(x => x.quiz.map(q => [x.id + '_' + q.id, v])));
   const rate = DBE(); rate.quiz = { paul: { a: toutes(1) } };
-  await open(p, { me: 'paul', db: rate, query: '?local&phase=prep' }); ok((await L()) === 'carnet,sac,quiz,votes', 'quiz tout raté : ' + await L());
-  /* tous les points pris : l'invitation devient « Propose une idée », même sans aucune idée ; elle ouvre Idées */
-  const fini = DBE(); fini.quiz = { paul: { a: toutes(150) } };
-  await open(p, { me: 'paul', db: fini, query: '?local&phase=prep' }); ok((await L()) === 'carnet,sac,idee,votes', 'quiz fini : ' + await L());
+  await open(p, { me: 'paul', db: rate, query: '?local&phase=prep' }); ok((await L()) === RUB && /à toi de jouer/.test(await txt(p, '#todoH')), 'quiz tout raté : ' + await L());
+  /* tous les points pris : « Jeux » reste, sans « à toi de jouer » ; sans vote en attente, « Idées » ouvre les idées */
+  const fini = DBE(); fini.quiz = { paul: { a: toutes(150) } }; fini.polls = {};
+  await open(p, { me: 'paul', db: fini, query: '?local&phase=prep' }); ok((await L()) === RUB.replace('votes', 'idee') && !/à toi de jouer/.test(await txt(p, '#todoH')), 'quiz fini : ' + await L());
   await p.click('#todoH [data-todo="idee"]'); await sleep(600); ok(await cls(p, '#crewP', 'on') && (await has(p, '#crB [data-propo]')), 'onglet Idées pas ouvert'); await hors(p, '#crX'); await sleep(400);
   const db = DBE(); db.docs.x = { cat: 'vol', who: 'lea', t: 'Vol', by: 'lea', at: J };
-  await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(!/vols?\b|✈/i.test(await txt(p, '#todoH')), 'skipper : ' + await txt(p, '#todoH'));
+  await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(!/Vol aller/.test(await txt(p, '#todoH')) && (await has(p, '#todoH [data-todo="vols"]')), 'skipper : ' + await txt(p, '#todoH'));
   /* « Proposer » se replie quand on ferme le panneau ; téléphone couché : « Recentrer » reste touchable */
   await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await hors(p, '#crX'); await sleep(300); await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'Proposer resté déplié'); await hors(p, '#crX'); await sleep(300);
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); ok(await p.evaluate(() => { const b = document.getElementById('zFit'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'couché : Recentrer caché'); await p.setViewport(NARROW);
@@ -3860,21 +3880,19 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   for (const [w, h] of [[360, 756], [341, 700], [320, 568]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
     await p.$eval('#spVer', e => { e.textContent = 'v10.10.10 recette · 26/12 00:25'; });
-    /* avec deux chiffres sur « Équipage », la pastille reste dans son onglet */
-    await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('b'); n.className = 'cnt'; e.append(n); } n.textContent = '12'; });
-    const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent), c = r(document.querySelector('#goCrew .cnt')), o = r(document.getElementById('goCrew'));
-      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1 && e.id !== 'goCrew').map(e => e.id), cnt: c.right <= o.right && c.top >= o.top, ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.querySelector('#todoH .pas').offsetHeight }; });
-    ok(!m.petits.length && m.ordre === 'goB,goVoy,' + (h <= 600 ? 'instT,' : 'goAcc,') + 'goProg,goCrew,goInfo,goPlus' && !m.coupe.length && m.cnt && m.ver && m.pas <= 62, w + ' : accueil pas rangé ' + JSON.stringify(m));
+    const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent);
+      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.querySelector('#todoH .pas').offsetHeight }; });
+    ok(!m.petits.length && m.ordre === 'goB,goAcc,goVoyB,goPlus' && !m.coupe.length && m.ver && m.pas <= 230, w + ' : accueil pas rangé ' + JSON.stringify(m));
   }
-  for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === 'carnet', f + ' : ' + await L()); }
-  await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
+  for (const [f, l] of [['trip', 'meteo,secu,carnet,crew,bateau,vols,idee,quiz'], ['after', 'carnet,crew,vols,bateau,idee,secu,quiz']]) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === l, f + ' : ' + await L()); }
+  await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok((await L()) === 'vols,bateau,sac,secu', 'visiteur : ' + await L());
   /* le bonjour et l'annonce en haut, les pastilles en bas près des boutons (#280) */
   await p.setViewport(MOB); const hn = DBE(); hn.news = { a: { t: 'Rendez-vous à la marina.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: hn, query: '?local&phase=prep' });
   ok(await p.evaluate(() => { const t = s => document.querySelector(s).getBoundingClientRect(); return t('#newsS').bottom < innerHeight / 2 && t('#todoH').top > innerHeight / 2; }), 'annonce pas en haut, ou pastilles pas en bas');
-  /* deux zones : date et titre en haut, pastilles et boutons en bas, sans grand vide sous le crédit (#280) */
+  /* date et titre en haut, sommaire et boutons dessous, sans grand vide sous le crédit (#280, #538) */
   await p.setViewport({ width: 360, height: 765, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const z = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { sous: getComputedStyle(document.querySelector('#splash h1+p')).display, titre: r('#splash h1').bottom, pas: r('#todoH').top, vide: r('#accB').top - r('#spCred').bottom }; });
-  ok(z.sous === 'none' && z.titre < 765 / 2 && z.pas > 765 / 2 && z.vide <= 20, 'zones : ' + JSON.stringify(z));
+  ok(z.sous === 'none' && z.titre < 765 / 2 && z.pas >= z.titre && z.vide <= 20, 'zones : ' + JSON.stringify(z));
   /* sans pastilles ni paragraphe : la ligne de chiffres, sous la date, ne colle pas au titre ; « non relié » reste en haut */
   await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=trip' });
   const ec = await p.evaluate(() => { const f = document.getElementById('sfig'); if (!f.offsetParent) return 99; return document.querySelector('#splash h1').getBoundingClientRect().top - f.getBoundingClientRect().bottom; });
@@ -3988,7 +4006,7 @@ T('E108', 'Repère « skipper » : liseré doré et ⚓ sur ce que lui seul peut
 });
 T('E109', 'Finitions : un seul nom d\'espace, « Nydri », Résas en liste d\'abord, adresse longue, message annoncé (#150)', async () => {
   const p = await page(NARROW); const db = DBE(); db.docs.l = { cat: 'autre', who: '', t: 'x'.repeat(80), url: 'https://exemple.fr/' + 'a'.repeat(300), note: 'https://exemple.fr/' + 'b'.repeat(300), by: 'lea', at: J };
-  await open(p, { me: 'paul', db, query: '?local&phase=prep' }); ok(/^👥Équipage\d*$/.test(await txt(p, '#goCrew')), 'accueil : ' + await txt(p, '#goCrew'));
+  await open(p, { me: 'paul', db, query: '?local&phase=prep' }); ok(/^Équipage\d*$/.test(await txt(p, '#goCrew')), 'accueil : ' + await txt(p, '#goCrew'));
   ok((await p.$eval('#crewB', e => e.getAttribute('aria-label'))) === 'Espace équipage' && (await p.$eval('#infoB', e => e.getAttribute('aria-label'))) === (await p.$eval('#goInfo', e => e.getAttribute('aria-label'))), 'noms différents');
   ok((await p.$eval('#toast', e => e.getAttribute('role'))) === 'status', 'message non annoncé'); ok(!/Nidri/.test(await p.evaluate(() => document.documentElement.innerHTML)), 'Nidri');
   await enter(p); await crew(p, 'docs'); ok(await has(p, '#crB .docs') && !(await has(p, '#crB form')), 'formulaire affiché sans avoir été demandé');
@@ -4271,7 +4289,7 @@ T('E133', 'Affichage : Sombre et Clair forcés et gardés, Auto suit le téléph
 
 T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idées » garde le texte (#177)', async () => {
   let p;
-  const dedans = (q) => q.$eval('#todoH [data-ret]', b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  const dedans = (q) => q.$eval('#duoH .rem', b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
   for (const [w, h] of [[375, 667], [390, 844], [412, 915]]) {
     if (p) await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
     await open(p, { me: 'paul', db: { crew: CREW } });
@@ -4285,7 +4303,7 @@ T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idée
     ok(await p.$$eval('#todoH button', l => l.length) >= 3 && await dedans(p), w + '×' + h + ' : bouton hors écran avec « à faire » long');
   }
   await p.ctx.close(); p = await page(); await open(p, { hash: 'sans-voyage' });
-  ok(!(await vis(p, '#todoH [data-ret]')), 'bouton visible sans invitation');
+  ok(!(await vis(p, '#duoH .rem')), 'bouton visible sans invitation');
   /* le crédit ne recouvre ni le bouton ni la version, même en défilant sur un petit écran */
   await p.ctx.close(); p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true });
   await open(p, { me: 'paul', db: { crew: CREW } });
@@ -4295,7 +4313,7 @@ T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idée
   for (const phase of ['prep', 'trip']) {
     await p.ctx.close(); p = await page();
     await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + phase });
-    await p.click('#todoH [data-ret]'); await sleep(300);
+    await p.click('#duoH .rem'); await sleep(300);
     const d = await p.$eval('#retM', m => ({ t: m.textContent, clavier: document.activeElement.tagName === 'TEXTAREA', dans: m.contains(document.activeElement) }));
     ok(!d.clavier && d.dans, phase + ' : le clavier s\'ouvre seul ou la fenêtre n\'a pas le focus');
     ok(/Une plage, un resto/.test(d.t) && /avec ton prénom/.test(d.t) && /L'équipage peut techniquement les lire/.test(d.t), 'annonce incomplète : ' + d.t);
@@ -4303,7 +4321,7 @@ T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idée
     ok(!(await cls(p, '#retM', 'on')) && await cls(p, '#crewP', 'on') && await has(p, '#crT [data-ct="ideas"].on'), phase + ' : pas sur Idées');
     await retour(p);
     ok(!(await cls(p, '#splash', 'off')) && !(await cls(p, '#crewP', 'on')), phase + ' : « retour » ne ramène pas à l\'accueil');
-    await p.click('#todoH [data-ret]'); await sleep(300);
+    await p.click('#duoH .rem'); await sleep(300);
     ok(await p.$eval('#retF textarea', e => e.value) === 'Une plage à Meganisi', phase + ' : texte perdu');
   }
   /* depuis Équipage : même nom, même chemin vers Idées */
@@ -4313,7 +4331,7 @@ T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idée
   ok(await cls(p, '#crewP', 'on') && await has(p, '#crT [data-ct="ideas"].on'), 'Équipage : pas sur Idées');
   /* hors ligne : on lit que le message partira avec le réseau */
   await p.$eval('#crT [data-home]', e => e.click()); await sleep(600);
-  await p.click('#todoH [data-ret]'); await sleep(300); await p.setOfflineMode(true);
+  await p.click('#duoH .rem'); await sleep(300); await p.setOfflineMode(true);
   await p.type('#retF textarea', 'La carte reste vide'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
   ok(/partira avec le réseau/.test(await p.evaluate(() => document.body.innerText)), 'rien ne dit que le message partira plus tard');
   await p.setOfflineMode(false);
@@ -4374,7 +4392,8 @@ T('E152', 'Hébergeur en erreur (503, 404) : la copie gardée passe devant ; san
 T('E153', 'Sans invitation : « Aucun voyage pour l\'instant », coller le lien ou voir la démonstration ; ni relié ni visiteur ne le voient (#272, #479)', async () => {
   const p = await page(); await open(p, { hash: 'x', me: null });
   ok(await vis(p, '#lienH') && /Aucun voyage pour l'instant/.test(await txt(p, '#lienH')) && /Coller mon lien d'invitation/.test(await txt(p, '#lienB')), 'accueil sans voyage absent : ' + await txt(p, '#lienH'));
-  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goInfo,goPlus', 'barre sans voyage');
+  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goPlus', 'barre sans voyage');
+  ok((await p.$$eval('#voyT > button:not([hidden]):not(.vic)', a => a.map(e => e.id))).join() === 'goInfo', 'onglets sans voyage : seul « Infos »');
   ok(await vis(p, '#goDemo') && await p.$eval('#goDemo', e => e.getAttribute('href') === 'demo/'), 'démonstration absente');
   /* #496 : une personne désignée, sans lien, retrouve ses voyages avec Google */
   ok(await vis(p, '#goSso') && /avec Google/.test(await txt(p, '#goSso')), 'retrouver ses voyages absent');
@@ -5212,7 +5231,7 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   const p = await page();
   const mesure = () => p.evaluate(() => { const R = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; };
     const entier = s => { const r = R(s); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, t = R('#splash .spc > h1'), sous = R('#todoH:not(:empty)') || R('#goB');
-    return { lu: [...document.querySelectorAll('.newsb p')].slice(0, 1).every(e => e.scrollHeight <= e.clientHeight + 1), cta: entier('#goB'), lien: entier('#lienB'), urg: entier('#urgTop') || entier('#urgTop'), rem: entier('#todoH [data-ret]'), espace: t ? Math.round(sous.top - t.bottom) : null }; });
+    return { lu: [...document.querySelectorAll('.newsb p')].slice(0, 1).every(e => e.scrollHeight <= e.clientHeight + 1), cta: entier('#goB'), lien: entier('#lienB'), urg: entier('#urgTop') || entier('#urgTop'), rem: entier('#duoH .rem'), espace: t ? Math.round(sous.top - t.bottom) : null }; });
   for (const [w, h] of [[667, 375], [844, 390], [320, 568], [360, 640]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
     for (const [nom, o] of Object.entries(cas)) {
@@ -5480,7 +5499,7 @@ T('E3162', 'Bas de journée : idées reçues sans saut, 3 puis « N autres », s
   await p.$eval('#ideaF [name="stop"][value="nuit"]', e => e.click()); await envoie(p);
   ok(/du dimanche au vendredi/.test(await txt(p, '#toast')) && await has(p, '#ideaF') && (await idees(p)).find(x => x.t === 'Café du départ').day === 's28', 'escale un samedi acceptée ou jour effacé');
   for (const [q, h] of [['?local&phase=after', 'k=demo'], ['?local', 'v=abcdefghij']]) {
-    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await enter(x);
+    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await x.$eval('#visX', e => e.click()).catch(() => {}); await sleep(300); await enter(x); /* le mot d'accueil du visiteur d'abord : « Liste » n'est qu'à l'écran dans le voyage (#538) */
     /* après la croisière, le bouton principal ouvre le carnet : la carte s'ouvre de là (#315) */
     if (await cls(x, '#infoP', 'on')) { await x.$eval('#cnB [data-cn="carte"]', e => e.click()); await sleep(900); }
     if (!(await cls(x, '#app', 'liste'))) await x.click('#vueB'); await sleep(500);
@@ -6504,11 +6523,11 @@ T('E474', 'La loupe ouvre la recherche par nom, « autour d\'un point » dessous
 T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la journée ; « Plus » s\'ouvre et « retour » la ferme (#479)', async () => {
   const p = await page(); await faireDate(p, '2027-08-23T09:30:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
   ok(/Aujourd'hui : Port Leone/.test(await txt(p, '#goB')), 'bouton : ' + await txt(p, '#goB'));
-  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goProg,goCrew,goInfo,goPlus', 'barre du bas');
+  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goPlus', 'barre du bas');
   ok(await vis(p, '#urgTop') && await vis(p, '#spVer') && await vis(p, '#spCred'), 'urgences, version ou crédit absents');
-  await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on') && await vis(p, '#plusCn') && await vis(p, '#spRet'), '« Plus » incomplet');
+  await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on') && await vis(p, '#spRet'), '« Mon profil » incomplet');
   await retour(p); ok(!(await cls(p, '#plusM', 'on')) && !(await cls(p, '#splash', 'off')), '« retour » ne ferme pas « Plus »');
-  await p.click('#goPlus'); await sleep(400); await p.click('#plusCn'); await sleep(900); ok(await cls(p, '#infoP', 'on') && !(await cls(p, '#plusM', 'on')), 'carnet pas ouvert');
+  await p.click('#todoH [data-todo="carnet"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'carnet pas ouvert');
   await hors(p, '#inX'); await sleep(700); ok(!(await cls(p, '#splash', 'off')), 'pas revenu à l\'accueil');
   await p.click('#goB'); await sleep(1500);
   ok(await cls(p, '#splash', 'off') && await p.$$eval('#dayBar button.on', b => b.length === 1 && /23/.test(b[0].getAttribute('aria-label'))), 'la journée du 23 n\'est pas ouverte');
@@ -6517,19 +6536,19 @@ T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la j
 T('E4791', 'Accueil après la croisière : « Nos voyages en mer », la croisière en carte, barre Voyages · Carte · Plus, tout reste atteignable (#479)', async () => {
   const p = await page(NARROW); await faireDate(p, '2027-09-10T10:00:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
   ok(/Nos voyages/.test(await txt(p, '#accP h1')) && /Ionienne/.test(await txt(p, '#accPL')), 'accueil des voyages passés : ' + await txt(p, '#accP'));
-  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goCarteB,goPlus', 'barre du bas');
+  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goPlus', 'barre du bas');
   ok(!(await vis(p, '#goB')) && !(await vis(p, '#spCount')) && await vis(p, '#urgTop'), 'accueil d\'avant resté');
   await noOverflow(p, 'accueil passés'); await shot(p, 'E4791');
   await p.click('#accPL [data-acc="tel"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'la carte n\'ouvre pas le carnet');
   await hors(p, '#inX'); await sleep(700);
   await p.click('#goPlus'); await sleep(400); ok(await vis(p, '#plusEq') && await vis(p, '#plusInfo') && await vis(p, '#plusCn'), '« Plus » : Équipage, Infos ou Carnet absents');
   await p.click('#plusEq'); await sleep(700); ok(await cls(p, '#crewP', 'on'), 'équipage pas ouvert'); await hors(p, '#crX'); await sleep(500);
-  for (const s of ['#goVoyB', '#goCarteB', '#accP [data-acc="tous"]']) { await p.click(s); await sleep(900); ok(await cls(p, '#vyP', 'on'), s + ' : « Mes voyages » pas ouvert'); await p.click('#goAcc'); await sleep(600); }
+  for (const s of ['#goVoyB', '#accP [data-acc="tous"]']) { await p.click(s); await sleep(900); ok(await cls(p, '#vyP', 'on'), s + ' : « Mes voyages » pas ouvert'); await p.click('#goAcc'); await sleep(600); }
   return p;
 });
 T('E420', 'Accueil : ce qui est affiché ne bouge pas quand le quiz, les votes et les nouveautés s\'ajoutent (#420)', async () => {
   const p = await page(NARROW);
-  const places = () => p.evaluate(async () => { await document.fonts.ready; return Object.fromEntries(['#todoH [data-todo="carnet"]', '#todoH [data-todo="sac"]', '#todoH [data-ret]', '#goB', '#goVoy', '#accB'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [s, [r.left, r.top, r.width, r.height].map(Math.round).join()]; })); });
+  const places = () => p.evaluate(async () => { await document.fonts.ready; return Object.fromEntries(['#todoH [data-todo="vols"]', '#todoH [data-todo="sac"]', '#duoH .rem', '#goB', '#goVoy', '#accB'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [s, [r.left, r.top, r.width, r.height].map(Math.round).join()]; })); });
   for (const [w, h] of [[360, 640], [390, 844]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
     await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); /* d'abord charger la police : sinon la première mesure se fait avec la police de secours */
@@ -6565,6 +6584,47 @@ T('E471', 'Affichage : photos du bateau sans vide, bandeau derrière « Accueil 
   const colles = await p.evaluate(() => [...document.querySelectorAll('#crB .btn')].filter(b => { let n = b.nextElementSibling; return n && n.getBoundingClientRect().height && n.getBoundingClientRect().top - b.getBoundingClientRect().bottom < 6 && n.getBoundingClientRect().top >= b.getBoundingClientRect().bottom - 1; }).length);
   ok(!colles, colles + ' bouton(s) collé(s)'); await shot(p, 'E471-menu');
   return p;
+});
+T('E538', 'Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en haut dans le voyage ; « retour » ferme « Mon profil » avant les voyages passés (#538)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+  const tient = await p.evaluate(() => { const bas = document.getElementById('accB').getBoundingClientRect().top; return [...document.querySelectorAll('#todoH .pas button, #duoH button:not([hidden]), #goB')].filter(e => { const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > bas + 1; }).map(e => e.id || e.textContent); });
+  ok(!tient.length, 'hors de l\'écran à 360×640 : ' + tient.join(', ')); await shot(p, 'E538-accueil');
+  ok(!(await vis(p, '#voyT')), 'onglets du voyage sur l\'accueil');
+  await p.click('#goB'); await sleep(900);
+  ok(await vis(p, '#goProg') && await vis(p, '#vueB') && await vis(p, '#cnB2'), 'programme : onglets, carnet ou « Liste » absents');
+  await p.click('#goCrew'); await sleep(700); ok(!(await vis(p, '#vueB')) && !(await vis(p, '#cnB2')), '« Liste » ou carnet hors du programme');
+  await p.click('#goVoyB'); await sleep(900); ok(await cls(p, '#vyP', 'on'), 'voyages passés pas ouverts');
+  await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on'), '« Mon profil » pas ouvert');
+  await p.evaluate(() => history.back()); await sleep(700); ok(!(await cls(p, '#plusM', 'on')) && await cls(p, '#vyP', 'on'), '« retour » a fermé les voyages avant « Mon profil »');
+  return p;
+});
+T('E539', 'Après la croisière, les onglets restent dans le voyage ; sans voyage, le lien à copier n’a pas de « #k=null » (#538, #546)', async () => {
+  const p = await page(NARROW); await faireDate(p, '2027-09-10T10:00:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.click('#accPL [data-acc="tel"]'); await sleep(900);
+  ok(await vis(p, '#goProg') && await vis(p, '#goCrew') && await vis(p, '#goInfo'), 'après la croisière, onglets absents dans le voyage');
+  await p.click('#goCrew'); await sleep(700); ok(await cls(p, '#crewP', 'on'), 'équipage pas ouvert');
+  /* sans voyage, depuis une messagerie : « Revoir un ancien voyage » propose de copier le lien de la page */
+  const q = await page(); await q.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0.0.0');
+  await sansLienOuvre(q); await po(q, 'passer'); await sleep(600); await po(q, 'revoir'); await sleep(600);
+  await q.evaluate(() => { window.__c = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; return Promise.resolve(); } }, configurable: true }); });
+  await po(q, 'copier'); await sleep(400); const lien = await q.evaluate(() => window.__c); ok(/^http/.test(lien) && !/null|#/.test(lien), 'lien copié sans voyage : ' + lien);
+  await q.ctx.close(); return p;
+});
+T('E533', 'Un seul nom : pastille, onglet, retour de la manœuvre, première ouverture et texte partagé disent « Jeux » ; « quiz » reste aux questions (#533)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+  const pastille = await p.$eval('#todoH [data-todo="quiz"]', e => [e.textContent, e.getAttribute('aria-label')].join('|'));
+  ok(/Jeux.*à toi de jouer/.test(pastille) && !/Quiz/.test(pastille), 'pastille : ' + pastille);
+  await p.click('#todoH [data-todo="quiz"]'); await sleep(600);
+  ok((await txt(p, '#crT [data-cg="jeu"]')).startsWith('Jeux') && (await txt(p, '#crB h2')) === 'Le grand quiz', 'onglet : ' + await txt(p, '#crT [data-cg="jeu"]'));
+  await p.$eval('#crB [data-man="go"]', e => e.click()); await sleep(200);
+  ok((await txt(p, '#crB [data-man="quit"]')) === '← Les jeux', 'retour : ' + await txt(p, '#crB [data-man="quit"]'));
+  /* le texte partagé tel qu'il part, et la première ouverture telle qu'elle s'affiche (pas le code de la page) */
+  await p.ctx.close();
+  const k = qzOf('orin').map(x => 'orin_' + x.id), q = await page(); await open(q, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: { [k[0]]: 140, [k[1]]: 130 } } } } });
+  await q.evaluate(() => { window.__c = ''; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; } }, configurable: true }); });
+  await crew(q); await ctab(q, 'jeu'); await qzClick(q, '#crB [data-qshare]'); ok(/onglet Jeux, jusqu/.test(await q.evaluate(() => window.__c)), 'partage : ' + await q.evaluate(() => window.__c));
+  await open(q, { db: { crew: CREW }, wait: 3500 }); ok(/Les jeux de l'équipage/.test(await txt(q, '#whoD')), 'première ouverture : ' + await txt(q, '#whoD'));
+  return q;
 });
 T('E475', 'Jeu : « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la première série à jouer (#475)', async () => {
   let p;

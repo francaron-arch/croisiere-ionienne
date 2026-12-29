@@ -62,3 +62,4 @@ test-retire E394 : Fonction retirée à la demande de François (« Tout est gar
 test-retire E3941 : Fonction retirée à la demande de François (« Tout est gardé », 2.27.3)
 dependance service:github.com : adresse mise dans le crédit du dessin de mer d'un voyage neuf, faute de photo ; l'appli ne l'appelle pas (#441)
 dependance service:www.w3.org : nom obligatoire du format SVG dans ce dessin, pas une adresse appelée (#441)
+test-retire U121 : la ligne « à faire » de l’accueil est remplacée par les rubriques nommées (#538), essayées par U538

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -802,12 +802,6 @@ test('U120 cleanNotes : une note par personne et par escale, texte borné (#144)
     { id: 'a_b_c', s: 'b_c', by: 'a', t: 'tiret bas', at: 'z' }, { id: 'lea_foki', s: 'foki', by: 'lea', t: '  ' }, { id: 'lea_grotte', s: 'grotte', by: 'lea', t: { x: 1 } }, null];
   assert.deepEqual(plain(C.cleanNotes(l)), [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: 'Arriver tôt', at: 5 }, { id: 'a_b_c', s: 'b_c', by: 'a', t: 'tiret bas', at: 0 }]);
   assert.equal(C.cleanNotes([{ id: 'a_b', s: 'b', by: 'a', t: 'x'.repeat(900) }])[0].t.length, 400);
-});
-test('U121 à faire : votes ouverts et sac, plus aucune ligne sur les vols (#143, #280)', () => {
-  const polls = [{ votes: {}, closed: false }, { votes: { paul: 0 }, closed: false }, { votes: {}, closed: true }], f = (sac, docs) => C.aFaire({ me: 'paul', docs, polls, sac }).map(x => x.k).join();
-  assert.equal(f([0, 15], []), 'votes,sac'); assert.equal(f([15, 15], [{ cat: 'vol', who: 'lea' }]), 'votes');
-  assert.equal(C.aFaire({ me: 'paul', polls: [], sac: [15, 15] }).length, 0);
-  assert.equal(C.aFaire({ me: 'lea', polls, sac: [1, 1] })[0].t, '🗳 2 votes'); assert.equal(C.aFaire({ me: 'paul', polls, sac: [3, 15] })[1].t, '🎒 Sac 3/15');
 });
 test('U280 invitation de l\'accueil : quiz tant qu\'il compte, sinon idée ; rien après le départ ou avant réception (#280)', () => {
   const f = o => C.accInvite({ ouvert: true, recu: true, compte: true, reste: 12, ...o });
@@ -3142,6 +3136,16 @@ test('U5461 intro sans lien : seulement sans aucun voyage sur le téléphone, et
   assert.ok(f({})); assert.ok(f({ tk: 'essai-abc', recette: true }));
   for (const o of [{ tk: 'abc123' }, { vis: true }, { me: 'lea' }, { vu: '1' }, { passes: true }, { voy: true }, { tk: 'essai-abc', recette: true, sk: true },
     { tk: 'essai-abc', recette: true, recu: true }, { tk: 'essai-abc' }]) assert.ok(!f(o), JSON.stringify(o));
+});
+test('U538 rubriques de l’accueil selon la phase et la personne (#538)', () => {
+  const r = o => plain(C.rubriques(o)), k = o => r(o).map(x => x.k);
+  assert.deepEqual(k({ phase: 'prep' }), ['vols', 'bateau', 'crew', 'idee', 'sac', 'secu', 'quiz']);
+  assert.deepEqual(k({ phase: 'trip' }), ['meteo', 'secu', 'carnet', 'crew', 'bateau', 'vols', 'idee', 'quiz']);
+  assert.deepEqual(k({ phase: 'after' }), ['carnet', 'crew', 'vols', 'bateau', 'idee', 'secu', 'quiz']);
+  assert.deepEqual(k({ phase: 'prep', vis: true }), ['vols', 'bateau', 'sac', 'secu']);
+  assert.equal(k({ phase: 'prep', qui: true })[0], 'qui');
+  assert.equal(r({ phase: 'prep', nouv: 2 }).pop().t, '2 nouveautés');
+  assert.ok(!k({ phase: 'trip', nouv: 2 }).includes('vu'), 'à bord, les nouveautés sont une pastille à part');
 });
 test('U534 connexion Google ratée : le code seul', () => {
   assert.equal(C.googleRate('auth/popup-closed-by-user'), 'connexion Google ratée popup-closed-by-user');

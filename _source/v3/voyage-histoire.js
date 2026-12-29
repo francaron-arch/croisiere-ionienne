@@ -147,7 +147,7 @@ async function hiToucher(e){const b=e.target.closest("[data-hi]");if(!b)return;c
 /* ---------- chez le skipper ---------- « Mes voyages » d'abord, et la croisière dite en lecture seule */
 function hiMien(){HI.mien=true;if(HI.ferme||$("hiL"))return;const s=document.querySelector("#splash .sbt");if(!s)return;
   vyEntree();const p=document.createElement("p");p.id="hiL";p.textContent="🗄️ En historique · lecture seule";s.insertAdjacentElement("beforebegin",p);
-  s.prepend($("goVoy"));$("goVoy").className="cta";$("goB").className="ghost";$("goB").textContent="Le programme";document.documentElement.classList.add("hiM");showNews();renderCrew()}
+  s.prepend($("goVoy"));$("goVoy").className="cta";$("goVoy").hidden=false;$("goB").className="ghost";$("goB").textContent="Le programme";document.documentElement.classList.add("hiM");showNews();renderCrew()}
 /* dans le menu du skipper : propriétaire Google seulement, une fois la croisière finie (en recette : tout de suite, pour l'essai) */
 function hiBloc(){if(!ISSK||!ST||!ST.histoire)return"";
   const h='<h3>Historique</h3>';

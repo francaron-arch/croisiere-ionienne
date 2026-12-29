@@ -38,9 +38,9 @@ document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.no
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
 /* La présentation, quatre pages : ce que fait l'appli, puis pourquoi l'installer et avoir un compte. */
 const PRESP=[["⛵","Le voyage à venir","La semaine, jour par jour, avec la carte. Propose une idée, donne ton avis, prépare ton sac et dis qui apporte quoi."],
-  ["🎓","Le quiz du mousse","Apprends les gestes du bord et le mouillage avant de partir, et vois ta place au classement."],
-  ["📸","Les voyages précédents","Les photos, les cartes et les étapes des croisières passées. Il faut installer l'appli et te connecter avec ton compte Google."],
-  ["📲","Installe l'appli, crée ton compte","C'est nécessaire pour accéder aux voyages précédents. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Voir tous les voyages » ou « Mes voyages »."]];
+  ["🎓","Les jeux de l'équipage","Apprends les gestes du bord et le mouillage avec le quiz, et vois ta place au classement. Entraîne-toi aussi à la manœuvre."],
+  ["📸","Les voyages passés","Les photos, les cartes et les étapes des croisières passées. Il faut te connecter avec ton compte Google."],
+  ["📲","Installe l'appli, crée ton compte","Installée, elle s'ouvre d'un toucher. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Passés », en bas, ou « Mes voyages »."]];
 function presPages(){return PRESP.map(([i,t,x],k)=>'<section><i aria-hidden="true">'+i+'</i><h3>'+t+'</h3><p>'+x+'</p>'+
     (k===PRESP.length-1&&!isStandalone()&&!window.DEMO?'<button type="button" class="btn" data-pres="inst">📲 Installer l\'appli</button>':'')+'</section>').join("")}
 /* Première ouverture et relecture (#514) : les pages sont empilées au même endroit et une seule est visible. Rien à faire glisser,
@@ -92,7 +92,7 @@ function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à 
 let CT=null,CTAV=null; /* CTAV : la rubrique quittée pour le menu du skipper, rendue à « Espace équipage » (#363) */
 /* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
 const SEC={tab:"reflex",game:null,rub:"",fam:null}; /* fam : familles de séries ouvertes à l'écran (null : pas encore choisi) */
-const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["docs","crew"]],jeu:["Jeu",["jeu"]]};
+const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["docs","crew"]],jeu:["Jeux",["jeu"]]};
 const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
@@ -118,7 +118,7 @@ function dessinCrew(){
   const P=$("crewP");if(!P)return;
   const ids=crewSur(),free=DATA.bring.filter(b=>!porteurPresent(b.who,ids)).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
-  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeu",0]};
+  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeux",0]};
   /* « skipper » : le menu du skipper (#363), une rubrique sans onglets ; rôle perdu, on revient à l'équipage */
   if(!CT)CT=rubriqueUtile();if(CT==="skipper"&&!ISSK)CT="crew";
   const sk=CT==="skipper",cg=groupOf(CT);if(cg)LASTSUB[cg]=CT;

@@ -47,7 +47,9 @@
   #porte .ponote{font-size:13px;margin:8px 0}#porte .pook{display:none}#porte .pochoix{padding:7px;margin-bottom:7px}#porte .pochoix i{width:34px;height:34px}#porte .pochoix b{font-size:14.5px}#porte .pochoix small{font-size:13px}
   #porte .posens{margin-top:12px;font-size:21px}#porte .pobateau{width:62px;height:54px}#porte.intro .pob .btn{min-height:44px}}
 /* clavier ouvert ou téléphone couché : la mer s'efface, et les boutons du bas ne passent pas sur le champ du lien */
-@media (max-height:460px){#porte.intro{--mer:0px}#porte .pomer,#porte .posoleil{display:none}}
+@media (max-height:460px){#porte.intro{--mer:0px}#porte .pomer,#porte .posoleil{display:none}
+  /* couché : les boutons ont un fond, et le texte défile jusqu'au-dessus d'eux */
+  #porte.intro .popage{padding-bottom:150px}#porte.intro>.pob{left:0;right:0;bottom:0;padding:6px 22px calc(env(safe-area-inset-bottom,0px) + 8px);background:#0a3b58;gap:2px}}
 #porte.intro:has(input:focus)>.pob{display:none}
 /* la page d'ouverture (#548) : la première page de l'intro, au même endroit, devant tout sauf « Urgences » */
 #ouv{--mer:150px;position:fixed;inset:0;z-index:65;background:#0a3b58;color:#fff;text-align:center;font-family:KairosDidot,serif;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 92px) 24px 0}

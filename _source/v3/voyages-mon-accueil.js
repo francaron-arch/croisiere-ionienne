@@ -30,14 +30,15 @@ let accVu="";
 /* recu : appelé à chaque réception de l'équipage, sans relire les copies gardées (#502) */
 function accDessine(recu){const m=accMode(),R=document.documentElement;
   R.classList.toggle("accR",m==="rien");R.classList.toggle("accP",m==="passes");
-  /* la barre du bas : ce qui a un sens sans voyage à venir. « Équipage » et « Infos » passent alors dans « Plus ». */
-  $("goProg").hidden=!!m;$("goCrew").hidden=!!m;$("goInfo").hidden=m==="passes";
-  for(const [id,ou] of [["goVoyB",m==="passes"],["goCarteB",m==="passes"]])$(id).hidden=!ou;
-  $("plusEq").hidden=!(m==="passes"&&TK);$("plusInfo").hidden=!(m==="passes"&&TK);
+  /* sans aucun voyage, il ne reste que « Infos » (la sécurité) ; après la croisière, les onglets servent toujours dans le voyage (#538) */
+  for(const id of ["goProg","goCrew","goInfo"])$(id).hidden=m==="rien"&&id!=="goInfo";
+  $("plusEq").hidden=!(m==="passes"&&TK);$("plusInfo").hidden=!(m==="passes"&&TK);$("plusCn").hidden=!(m==="passes"&&TK&&!VIS);
+  /* « Passés » : mêmes conditions qu'avant pour voir ses voyages ; jamais dans l'aperçu « comme mes proches » */
+  $("goVoyB").hidden=(typeof APERCU!=="undefined"&&!!APERCU)||!((TK&&!VIS)||!!LS.get("ion27:vyc")||coListe().length>0);
   if(m!==accVu){accVu=m;renderLien()}
   let A=$("accP"),D=$("accR");
   if(m==="passes"){
-    if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages <br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir tous les voyages <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
+    if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages <br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir les voyages passés <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
       $("splash").querySelector(".spft").before(A)}
     accCartes();if(recu!==true||!ACCG.length)accGardes()}
   else if(A)A.remove();
@@ -53,11 +54,9 @@ function accDessine(recu){const m=accMode(),R=document.documentElement;
 BARRE_QUITTE.push(()=>{if(!$("vyP")||!$("vyP").classList.contains("on"))return true;
   if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return false;
   if(!vyPeutQuitter())return false;vyFermer();return true});
-/* la barre gagne deux onglets, cachés tant qu'il y a un voyage à venir ; « Plus » reprend ce qu'ils remplacent */
-$("goProg").insertAdjacentHTML("beforebegin",'<button id="goVoyB" hidden><i>⛵</i><span>Voyages</span></button><button id="goCarteB" hidden><i>🗺️</i><span>Carte</span></button>');
+/* « Plus » reprend ce que les onglets du voyage remplacent quand il n'y a rien à venir */
 $("plusCn").insertAdjacentHTML("afterend",'<button id="plusEq" hidden>👥 Équipage</button><button id="plusInfo" hidden>ℹ️ Infos et sécurité</button>');
 $("goVoyB").onclick=()=>vyOuvrir();
-$("goCarteB").onclick=()=>{vyOuvrir();vyVa({vue:"cartes"})};
 $("plusEq").onclick=()=>$("goCrew").click();
 $("plusInfo").onclick=()=>$("goInfo").click();
 $("splash").addEventListener("click",e=>{
