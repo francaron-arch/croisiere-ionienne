@@ -1150,4 +1150,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.4.1 | Retours d'essai de la 3.4 (#535) : E5355, E5356, F28 (nouveaux) ; U142, E5353, E5354 complétés. |
 | 29/12/2026 | v3.5.0 | Nouvel accueil, barre et « Mon profil » (#538), intro (#546) : E538, U538 (remplace U121) ; essais de navigation adaptés à la nouvelle barre ; unitaires et toutes les séries en mode démo en local, faux Firebase par GitHub. |
 | 29/12/2026 | (avec la version suivante) | « Jeux » à la place de « Jeu » (#533) : E533 nouveau ; E105 et E238 rejoués. |
+| 29/12/2026 | v3.5.2 | Premier affichage et « Urgences » (#548), connexion unique (#554), intro grand écran (#545) : U5482, U5541, U5542, E5482, E5451 ; F16 et flux Google de emu-e2e adaptés ; suite complète. |
 | 29/12/2026 | v3.5.2 (préparation) | Partage avec les anciens équipiers : U3521, U3522, E3521, E3522 (nouveaux) ; E4021 à E4029 rejoués. |

@@ -77,7 +77,7 @@
   html #ouv{background:linear-gradient(#0a2a45,#1d5f86 46%,#f6a36b 72%)}
   html #ouv::before{content:"";position:absolute;left:86vw;bottom:calc(var(--mer) + 20px);width:min(240px,28vh);height:min(240px,28vh);margin-left:max(-120px,-14vh);border-radius:50%;background:#ff6a3d;box-shadow:0 0 0 40px #ffb38a33}
   html #ouv::after{content:"";right:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1300 120' preserveAspectRatio='none'%3E%3Cpath fill='%23355a6e' d='M0 120Q90 10 180 70T360 120ZM780 120Q880 0 990 62T1140 50T1300 120Z'/%3E%3Cpath fill='%231d3f4f' d='M0 120Q70 48 150 88T300 120ZM1040 120Q1110 60 1190 90T1300 120Z'/%3E%3C/svg%3E") 0 0/100% 100%}
-  html #ouv .pobateau{width:14vw;height:13.9vw;transform:translateX(74vw)}
+  html #ouv .pobateau{width:14vw;height:13.9vw;--pobx:74vw} /* par une variable : le balancement (porte.css) la garde */
   html #ouv .pob{left:calc(50% - 180px);right:auto;width:360px;bottom:36px}html #ouv .pob .btn{min-height:60px;font-size:20px}
   html #ouv .poveille{position:relative;z-index:1;text-shadow:0 1px 8px #04202f}
 }

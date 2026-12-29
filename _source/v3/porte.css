@@ -62,12 +62,12 @@ html:not(.aouv) #ouv:not(.part){display:none}
    motif de vague fait un douzième de la bande (100 sur 1200) : la boucle est invisible. */
 #ouv .pobateau{animation:pobob 4.2s ease-in-out infinite}
 #ouv .povague{animation:pohoule 5s linear infinite}#ouv .povague[data-k="1"]{animation-duration:3.6s}#ouv .povague[data-k="2"]{animation-duration:2.8s}
-@keyframes pobob{0%,100%{transform:translate(18px,0) rotate(-1.5deg)}50%{transform:translate(18px,-5px) rotate(1.5deg)}}
+@keyframes pobob{0%,100%{transform:translate(var(--pobx,18px),0) rotate(-1.5deg)}50%{transform:translate(var(--pobx,18px),-5px) rotate(1.5deg)}}
 @keyframes pohoule{to{transform:translateX(-8.3333%)}}
 @media (prefers-reduced-motion:reduce){#ouv .pobateau,#ouv .povague{animation:none}#ouv.part{transition:none}}
 #ouv .pocles [data-soleil]{position:relative}
 #ouv .pocles [data-soleil]::after{content:"";position:absolute;left:50%;top:58%;width:.52em;height:.52em;border-radius:50%;background:#ff6a3d;transform:translate(-50%,-50%)}
-#ouv .pobateau{transform:translateX(18px)}
+#ouv .pobateau{transform:translateX(var(--pobx,18px))}
 #ouv .poveille{margin-top:22px;font:400 15px/1.4 var(--fh);color:#d5e8ef}
 /* ça charge : une roue dans le bouton grisé, immobile si le téléphone réduit les animations */
 #ouv .btn[disabled]{opacity:.55}#ouv .btn[disabled]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;border-radius:50%;border:2px solid #0c2333;border-right-color:transparent;animation:pocharge .8s linear infinite}

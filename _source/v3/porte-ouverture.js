@@ -33,4 +33,5 @@ function poOuvre(){let D=$("ouv");const root=document.documentElement,retire=()=
   B.addEventListener("click",()=>ferme());
   /* « Urgences » est devant : la page s'efface et les numéros s'ouvrent */
   $("urgTop").addEventListener("click",()=>{if(D.isConnected)ferme(true)},true);
-  if(D.dataset.urg)$("urgTop").click()}
+  /* au tour suivant : l'intro (porte.js, juste après) doit être là pour se ranger devant les numéros */
+  if(D.dataset.urg)setTimeout(()=>$("urgTop").click(),0)}

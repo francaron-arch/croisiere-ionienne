@@ -504,6 +504,12 @@ T('E5482', 'Page d\'ouverture (#548) : dessinée avant l\'accueil et avant l\'ap
   await p.evaluateOnNewDocument(() => { new MutationObserver((_, o) => { const b = document.getElementById('urgTop'); if (!b) return; o.disconnect(); b.click(); }).observe(document, { childList: true, subtree: true }); });
   await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok(await cls(p, '#infoP', 'on') && !(await ouv(p)), '« Urgences » perdu pendant le chargement');
+  /* de même sur un téléphone neuf : l'intro qui arrive après ne recouvre pas les numéros */
+  await porteOuvre(p, { porte: 'on', wait: 100 }); await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  ok(await cls(p, '#infoP', 'on') && !(await ouv(p)) && !(await poOuverte(p)), 'les numéros sous l\'intro');
+  /* grand écran : le voilier reste à sa place à droite, balancement compris */
+  const g = await page({ width: 1180, height: 820 }); await porteOuvre(g, { porte: 'off', me: 'paul', wait: 100 }); await g.evaluate(() => sessionStorage.clear()); await g.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(await g.$eval('#ouv .pobateau', e => e.getBoundingClientRect().left > innerWidth / 2), 'voilier resté à gauche');
   return p;
 });
 T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité » ; à bord, tout revient', async () => {
