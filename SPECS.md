@@ -836,6 +836,13 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage (un seul jour, daté du jour même, lisible dans « Mes voyages ») ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
 - Si les règles de la base ne sont pas celles de la 3.0 (en service depuis le 26/12/2026), la base refuse et l’écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
 
+### Lien des proches, en lecture seule · 🧪 v3.6
+- Skipper (propriétaire, menu « Skipper », « Proches, lecture seule ») : « Créer », « Envoyer », « Voir comme eux », liste (prénom, adresse, date) avec « Retirer » et « Remettre », « Ne plus laisser entrer », « Couper pour tous » (définitif). L'ancien lien sans compte ne se crée plus : on le partage encore, ou on le coupe.
+- Proche : la présentation de Kairos, sans nom de voyage, puis « Continuer avec Google », son prénom et « Entrer ». Il voit ce que voyait le lien visiteur, avec « Lecture seule » à l'accueil.
+- Retiré, ou lien coupé : « Ce lien n'est plus actif », sa copie est effacée. Une panne de réseau ne l'affiche jamais ; hors ligne, la dernière copie se lit.
+- Limites : 60 entrées par lien, retirés compris ; au-delà, refaire un lien. La vue suit les changements quand l'appli du propriétaire est ouverte avec du réseau (en recette : au toucher d'« Envoyer » ou de « Voir comme eux »). Second voyage : pas encore, il garde l'ancien lien.
+- Sans les règles de la 3.6 dans la base : la section le dit et l'ancien lien garde tous ses boutons.
+
 ### Droits de la 3.0 (règles en service depuis le 26/12/2026)
 - Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.
 - Voyage passé (`voyages/<v>`) : son propriétaire fait tout ; les personnes qu'il désigne par leur adresse Google lisent, et personne ne voit l'adresse d'un autre. La fiche ne se supprime pas (état « retiré »).

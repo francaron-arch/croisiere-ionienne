@@ -27,7 +27,7 @@ const poLibre=()=>!PO.sansLien&&(PO.etat==="off"||PO.etat==="absente");
 const poGoogle=()=>PO.proche?(PO.prete&&!PO.attente?poBtn("google","Continuer avec Google","pog"):'<button type="button" class="btn pog" data-po="google" disabled>Un instant…</button>'):PO.attente?'<button type="button" class="btn pog" data-po="google" disabled>Connexion en cours…</button>':
   !PO.prete||!ME&&(!PO.etat||poLibre())?'<button type="button" class="btn pog" data-po="google" disabled>Un instant…</button>':poBtn("google",ME?"Continuer avec Google":"S’inscrire avec Google","pog");
 /* les boutons du bas, selon la page */
-function poBas(n){const demo=poBtn("demo","Voir la démo","lnk");
+function poBas(n){const demo=poBtn("demo","Voir la démo","lnk")+(PO.proche?procheRetour():"");
   if(ME)return poGoogle()+demo;
   if(n===4)return PO.sansLien?poBtn("plustard","Plus tard","lnk"):poGoogle()+demo;
   if(n===3&&poLibre())return poBtn("fin","Commencer");
@@ -134,7 +134,8 @@ function poPrenom(){if(ME||!LS.get(porteCle("prenom")))return;
 /* ---------- connexion ---------- */
 function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;
   const D=$("porte");
-  if(a==="suite"){const k=+PO.vue[1];poVa(k);poArrive(k)}
+  if(a==="revoyage")procheRevient();
+  else if(a==="suite"){const k=+PO.vue[1];poVa(k);poArrive(k)}
   else if(a==="retour"){const k=Math.max(0,+PO.vue[1]-2);poVa(k);poArrive(k)}
   else if(a==="passer")poAuBout();
   else if(a==="fin")poFini(false);
