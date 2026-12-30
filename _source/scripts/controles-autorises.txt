@@ -63,3 +63,4 @@ test-retire E3941 : Fonction retirée à la demande de François (« Tout est ga
 dependance service:github.com : adresse mise dans le crédit du dessin de mer d'un voyage neuf, faute de photo ; l'appli ne l'appelle pas (#441)
 dependance service:www.w3.org : nom obligatoire du format SVG dans ce dessin, pas une adresse appelée (#441)
 test-retire U121 : la ligne « à faire » de l’accueil est remplacée par les rubriques nommées (#538), essayées par U538
+test-retire U2400 : le jeu « Arriver au quai » est remplacé par les manœuvres, comme prévu au plan (#585) ; essayées par U4831 à U4840 et E2400 à E2402

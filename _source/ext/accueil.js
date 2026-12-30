@@ -35,6 +35,7 @@ var BARRE_QUITTE=[];
 function barreQuitte(accueil){
   if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP"))||!BARRE_QUITTE.every(f=>f()))return false;
   if(accueil)return true;
+  if(MN)mnFerme(); /* une manœuvre en attente sous « Urgences » */
   if(S.placing)endPlacing();closeSheet();closeCrew();closeInfo();navFerme();usFerme();plusFerme();return true}
 /* « Mon profil » s'ouvre par-dessus l'écran : lui ne quitte rien. Le carnet et le menu du skipper changent d'écran. */
 for(const id of ["accB","voyT","plusM"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");

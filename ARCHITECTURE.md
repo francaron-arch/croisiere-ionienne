@@ -4,7 +4,7 @@
 
 Arrivé avec la 3.5.5 (depuis la 3.3.10) : le nom Kairos, l'entrée par lien et compte Google avec « Qui a accès », les demandes pour les voyages passés, la page d'ouverture, l'accueil en sommaire, la barre « À venir · Passés · Mon profil », la navigation sans onglets et le menu à gauche sur grand écran, le partage avec les anciens équipiers.
 
-Arrivé avec la 3.9.0 (#586) : « Me préparer » sur l'accueil (les rubriques du voyage derrière un seul bouton, `libPrep` dans `core.js`, liste dessinée par `ext/nav.js`), et l'onglet « Jeux » à quatre pages (grand quiz, Arriver au quai, classement, badges ; `ext/jeu.js`, `SEC.page`). Aucune donnée ni règle nouvelle.
+Arrivé avec la 3.9.0 (#586) : « Me préparer » sur l'accueil (les rubriques du voyage derrière un seul bouton, `libPrep` dans `core.js`, liste dessinée par `ext/nav.js`), et l'onglet « Jeux » à quatre pages (grand quiz, manœuvres de port depuis la 3.10.0, classement, badges ; `ext/jeu.js`, `SEC.page`). Aucune donnée ni règle nouvelle.
 
 Arrivé avec la 3.3.10 (depuis la 3.3.1) : des correctifs seulement (carte sur petit écran, feuille de route datée de la réception du programme, adresses saisies, ordre des résas, aperçu des photos du bateau, nouvelle photo d'une escale), sans règle ni donnée nouvelle.
 

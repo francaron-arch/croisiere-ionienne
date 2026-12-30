@@ -98,7 +98,7 @@ const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
 function openCrew(t){IDF="";if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT!=="jeu"&&CT)||(CTAV!=="jeu"&&CTAV)||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
-function closeCrew(){if($("crewP").classList.contains("on")){navCede();manStop()}PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+function closeCrew(){if($("crewP").classList.contains("on"))navCede();PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
    relève donc tous les champs touchés, pas seulement celui sous le doigt. CTD : rubrique dessinée. */
@@ -122,7 +122,7 @@ function dessinCrew(){
   /* « skipper » : le menu du skipper (#363), une rubrique sans onglets ; rôle perdu, on revient à l'équipage */
   if(!CT)CT=rubriqueUtile();if(CT==="skipper"&&!ISSK)CT="crew";
   const sk=CT==="skipper",cg=groupOf(CT);if(cg)LASTSUB[cg]=CT;
-  if(CT!=="jeu"){SEC.game=null;SEC.rub="";manStop()}else if(SEC.page!=="man")manStop();
+  if(CT!=="jeu"){SEC.game=null;SEC.rub=""}
   const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
   $("crT").innerHTML=sk?'':'<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
     Object.keys(GROUPS).map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+

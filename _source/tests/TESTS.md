@@ -172,8 +172,17 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3201 | La 3.0 dans la vraie appli (#461) : tous ses fichiers y sont, sans interrupteur ni outil d'essai ; la connexion des voyages ne s'ouvre pas au lancement ; la démo n'en porte rien | unit |
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
-| U2400 | À la manœuvre : sens des moteurs, arrivée, voisin touché, quai trop vite (#240) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
+| U4831 | Manœuvres : 22 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
+| U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
+| U4833 | Manœuvres : un contact qui dure compte un seul choc ; trop vite, la partie s'arrête (#585) | unit |
+| U4834 | Manœuvres : barème, 308 au plus, réglages de base seuls classés (#585) | unit |
+| U4835 | Manœuvres : meilleur passage gardé, après le départ hors classement, données piégées écartées (#585) | unit |
+| U4836 | Classement des Jeux : quiz et manœuvres additionnés (#585) | unit |
+| U4837 | Manœuvres : ce qui est écrit est relu ; un document gonflé est réduit (#585) | unit |
+| U4838 | Manœuvres : niveaux figés, familles et badges, bateaux débloqués (#585) | unit |
+| U4839 | Manœuvres : pas de temps plafonné ; le quai cogné compte un choc (#585) | unit |
+| U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
 | U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
 | U2240 | Genre d'avant une escale : retenu, gardé, vidé, filtré ; même liste que les boutons (#224) | unit |
@@ -417,7 +426,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
-| E2400 | À la manœuvre : on pilote les deux moteurs, on touche, on recommence, on réussit ; petit écran (#240) | auto |
+| E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
+| E2401 | Manœuvres : un réglage changé fait un entraînement ; « retour » ; téléphone couché (#585) | auto |
+| E2402 | Manœuvres : bateau et consigne jamais cachés à l'arrivée au port ; « À venir » et « Choisir mon prénom » ferment la partie (#585) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
 | E3600 | Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré ; sans réseau la copie reste | auto |
 | E3601 | Skipper : lien des proches créé, liste, retirer, remettre, fermer, couper | auto |
@@ -1194,3 +1205,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | outils (sans version) | Mises en recette : `recette.py` reprend sa propre recette sans attendre (4 essais neufs dans `agentique-test.py`) ; F8 retouche « Voir » tant que le voyage en base n'est pas relu (#566, 10 réussites sur 10) ; F25 dit ce qu'il voit s'il échoue. |
 | 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |
 | 30/12/2026 | v3.9.0 | Tests unitaires : 315 sur 315. Lint sans nouvelle alerte. Essais de l'accueil, des jeux, de la barre et de la navigation réécrits pour le nouveau chemin, joués avec les suites « second », « voyages », « histoire » et « contenu » : tous passent. La suite complète est jouée par GitHub à la mise en recette. |
+| 30/12/2026 | v3.10.0 | Manœuvres (#585) : unitaires 324 sur 324 ; les 321 essais de bout en bout passés (suite coupée par l'arrêt du serveur d'essai, les 46 restants rejoués) ; faisabilité par calcul : les niveaux sans recherche de place et les deux premiers ports avec les trois bateaux, le reste des ports en partie ou pas vérifié. |
+| 30/12/2026 | v3.10.1 | Liste des manœuvres en volets (#585) : E236, E2400 à E2402 rejoués ici, toute la suite par GitHub. |

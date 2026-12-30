@@ -19,7 +19,7 @@ const DEMO="demo-";
 function demoData(now,photos,keys){
   const ph=i=>photos.length?photos[i%photos.length]:"",H=36e5,id=(c,i)=>DEMO+c+i;
   const names=["Alice","Bastien","Chloé","Diego","Elsa","Farid","Gaëlle","Hugo"],m=i=>id("m",i%names.length);
-  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{},quiz:{},notes:{}};
+  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{},quiz:{},manoeuvres:{},notes:{}};
   /* météo fictive des jours d'essai (#35) : les dates du voyage n'ont pas encore de relevé */
   const wx=(day,kn,dir,code,t)=>{out.carnet["meteo-"+day]={day,at:now,wx:{kn,dir,code,t},spot:"",auto:true,demo:true}};
   names.forEach((n,i)=>out.crew[m(i)]={name:n+" (essai)",uids:[],at:now-(20-i)*H,...(i<3?{badges:["quiz","ordre","epeler","vocab","noeuds"].slice(0,5-2*i)}:{})});

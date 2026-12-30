@@ -42,6 +42,7 @@ addEventListener("click",e=>{if(e.target.closest&&!mayClose(e.target)){e.prevent
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   /* plein écran : Échap la ferme, et elle seule */
   if(VZ||$("feuille")){e.preventDefault();e.stopImmediatePropagation();if(VZ)vzClose();else frClose();return}
+  if(MN&&!on("infoP")){e.preventDefault();e.stopImmediatePropagation();mnFerme();return}
     /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
     if(on("fondM")){e.preventDefault();e.stopImmediatePropagation();$("fondM").classList.remove("on");return}
     if(on("nvM")){e.preventDefault();e.stopImmediatePropagation();$("nvM").classList.remove("on");return}
@@ -71,6 +72,8 @@ const LAYERS=[
   [()=>!!CNV,()=>{CNV=null;cnView()}],
   /* photo en grand et feuille de route : plein écran, par-dessus la fiche ou le panneau */
   VZCOUCHE,
+  /* une manœuvre en plein écran (#585) : « retour » revient à la liste, sauf sous « Urgences » */
+  [()=>!!MN&&!on("infoP"),()=>mnFerme()],
   [()=>!!$("feuille"),()=>frClose()],
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("nvM"),()=>$("nvM").classList.remove("on")],

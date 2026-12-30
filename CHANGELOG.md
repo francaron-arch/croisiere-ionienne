@@ -4,6 +4,14 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.5.5
 
+## 3.10.1 · 30/12
+- Manœuvres : une carte à déplier par famille, comme au quiz.
+
+## 3.10.0 · 30/12
+- Manœuvres de port : 22 niveaux (vent, courant, pendille, ports où l'on ne voit pas, trafic, ancre), en catamaran puis en monocoque.
+- Les leviers se prennent à deux pouces ; le téléphone peut se coucher pendant une manœuvre.
+- Les points s'ajoutent à ceux du quiz au classement, et six badges sont à gagner.
+
 ## 3.9.0 · 30/12
 - L'accueil est allégé : un seul bouton « Me préparer » ouvre toutes les rubriques.
 - « Jeux » a son onglet en bas de l'écran : le grand quiz, Arriver au quai, le classement et tes badges.

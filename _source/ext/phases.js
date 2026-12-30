@@ -165,6 +165,7 @@ ctaPhase();
    Retour à l'accueil, installation
    ===================================================================== */
 function goHome(){if(!quitSheet())return;
+  if(MN)mnFerme(); /* une manœuvre en attente sous « Urgences » reviendrait par-dessus l'accueil (#585) */
   /* depuis un panneau, l'accueil doit le couvrir tout de suite : avec le fondu, on voyait la carte un instant */
   const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
   if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}

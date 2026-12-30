@@ -31,7 +31,7 @@ function ouvrePage(id){
   if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP")))return false;
   NAVGARDE=true;
   if(S.placing)endPlacing();closeSheet();usFerme();
-  if(NAVJEU[id]){SEC.page=NAVJEU[id];manStop()}
+  if(NAVJEU[id])SEC.page=NAVJEU[id];
   if(NAVCREW[id]){closeInfo();if(!$("splash").classList.contains("off"))enter();openCrew(NAVCREW[id]);$("crewP").scrollTop=0}
   else{closeCrew();if(!$("splash").classList.contains("off"))enter();if(id==="carnet")CNVUE="";
     if(NAVSEC[id])SEC.tab=NAVSEC[id];openInfo(NAVSEC[id]?"sec":NAVINFOS.includes(id)?id:"urg")}
@@ -94,7 +94,7 @@ function navDessine(){
 /* « idee » et « votes » sont les noms de la rubrique Idées dans la liste « Me préparer » */
 const navCle=k=>k==="votes"||k==="idee"?"idees":k;
 /* le total de la personne au quiz, seulement quand ses résultats sont reçus */
-const navTotal=()=>quizKnown()?'<p class="navtot">Ton total : '+fmtPts(quizMesPoints())+' sur '+(QZ_OK*Object.keys(QMAP).length).toLocaleString("fr-FR")+'</p>':"";
+const navTotal=()=>quizKnown()&&mnKnown()?'<p class="navtot">Ton total : '+fmtPts(quizMesPoints())+' sur '+(QZ_OK*Object.keys(QMAP).length+mvMax()).toLocaleString("fr-FR")+'</p>':"";
 const navInvite=()=>accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()})==="quiz";
 const navPageCrew=()=>{const id=CT==="jeu"?navPage()||"jeux":Object.keys(NAVCREW).find(k=>NAVCREW[k]===(CT==="polls"?"ideas":CT)),e=id&&navDe(id);return e?e.pages.find(x=>x.id===id).t:"L'équipage"};
 /* Le bouton de retour dit où il mène. Il reste le bouton de fermeture du panneau (#inX, #crX). */

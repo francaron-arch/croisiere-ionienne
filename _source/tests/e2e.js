@@ -2816,7 +2816,7 @@ T('E134', 'Quiz : ma place, les joueurs, le podium à portée, ce qu\'il reste �
   const quiz = { ana: m('chaine:5:0:40'), bob: m('chaine:5:1:40'), cleo: m('chaine:5:2:40'), dan: m('chaine:5:3:40'), eve: m('chaine:5:4:40') };
   const p = await page(); await open(p, { me: 'eve', db: { crew: crewDb, quiz } }); await jeu(p, 'classement');
   const t = await txt(p, '#myRank');
-  ok(/^Ta place : 5e sur 5 joueurs, 42 points/.test(t) && /Le podium est à 4 points de toi\./.test(t) && /Il te reste \d+ points à prendre/.test(t) && !/DAN|44|dernier/i.test(t.split('Hors ligne')[0]), 'lignes : ' + t);
+  ok(/^Ta place : 5e sur 5 joueurs, 42 points/.test(t) && /Le podium est à 4 points de toi\./.test(t) && /Il te reste [\d\s]+ points à prendre/.test(t) && !/DAN|44|dernier/i.test(t.split('Hors ligne')[0]), 'lignes : ' + t);
   ok(await p.$eval('#qzOff', e => e.hidden), 'mention hors ligne en ligne');
   await shot(p, 'E134'); await noOverflow(p, 'Jeu');
   await p.setOfflineMode(true); await sleep(200); ok(!(await p.$eval('#qzOff', e => e.hidden)) && /derniers résultats/.test(await txt(p, '#qzOff')), 'mention hors ligne absente'); await p.setOfflineMode(false);
@@ -2831,9 +2831,9 @@ T('E134', 'Quiz : ma place, les joueurs, le podium à portée, ce qu\'il reste �
   await qzClick(r, '#crB [data-qshare]'); const msg = await r.evaluate(() => window.__c); ok(/CLEO, 46 points en 40 s/.test(msg) && !/DAN|EVE/.test(msg), 'message : ' + msg); await r.ctx.close();
   /* sans point : comment entrer au classement, avec ou sans réponses déjà données */
   const s = await page(); await open(s, { me: 'eve', db: { crew: crewDb } }); await jeu(s, 'classement');
-  ok(/Joue une série pour entrer au classement/.test(await txt(s, '#myRank')), 'entrée : ' + await txt(s, '#myRank')); await s.ctx.close();
+  ok(/Joue une série ou une manœuvre pour entrer au classement/.test(await txt(s, '#myRank')), 'entrée : ' + await txt(s, '#myRank')); await s.ctx.close();
   const u = await page(); await open(u, { me: 'eve', db: { crew: crewDb, quiz: { eve: { a: { ['chaine_' + qzOf('chaine')[0].id]: 1 } } } } }); await jeu(u, 'classement');
-  ok(/finis une série/.test(await txt(u, '#myRank')), 'sans point : ' + await txt(u, '#myRank')); await u.ctx.close();
+  ok(/finis une série ou une manœuvre/.test(await txt(u, '#myRank')), 'sans point : ' + await txt(u, '#myRank')); await u.ctx.close();
   return p;
 });
 T('Q1', 'Quiz : réessayer jusqu\'à trouver, 48 avec une erreur, 50 et l\'étoile sans faute, le meilleur reste (#410)', async () => {
@@ -4848,7 +4848,7 @@ T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'�
   /* toutes les questions jouées, aucun point */
   const rate = Object.fromEntries(cles.map(k => [k, 1]));
   const z = await page(); await open(z, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: rate } } } }); await jeu(z, 'classement');
-  t = await txt(z, '#myRank'); ok(/Pas encore de points : finis une série/.test(t) && /points à prendre/.test(t), 'zéro point : ' + t); await z.ctx.close();
+  t = await txt(z, '#myRank'); ok(/Pas encore de points : finis une série ou une manœuvre/.test(t) && /points à prendre/.test(t), 'zéro point : ' + t); await z.ctx.close();
   /* seul à avoir des points, mais pas le premier à jouer */
   const k = 'chaine_' + qzOf('chaine')[0].id;
   const q = await page(); await open(q, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: { [k]: 130 } }, paul: { a: { [k]: 1 } } } } }); await jeu(q, 'classement');
@@ -4880,7 +4880,7 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
   const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
   await jeu(p, 'badges'); ok(/Mes badges : 1 sur 21/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
-  ok((await p.$$('#crB .bcat .sbdg')).length === 21 && (await p.$$('#crB .bcat .sbdg.ok')).length === 1, 'les ronds des badges');
+  ok((await p.$$('#crB .bcat .sbdg')).length === 27 && (await p.$$('#crB .bcat .sbdg.ok')).length === 1, 'les ronds des badges');
   await noOverflow(p, 'Mes badges en ronds'); await shot(p, 'E236-ronds'); await jeu(p);
   let c = await eau(); ok(c.t === '1 sur 2 badges' && !c.or, 'avant : ' + JSON.stringify(c));
   ok((await p.$$('#crB .qfam')).length === 5, 'cinq catégories attendues');
@@ -5698,24 +5698,76 @@ const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
 const ajoute = async (p, j) => { await p.$eval('#cards [data-jadd="' + j + '"]', e => e.click()); await sleep(600); };
 const idees = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).ideas));
 const envoie = async p => { await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(800); };
-T('E2400', 'À la manœuvre : les deux moteurs pilotent le bateau ; choc dit, « Recommencer », arrivée « Geste fait » ; petit écran (#240)', async () => {
-  const p = await page({ width: 320, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
-  const va = async s => { await p.$eval('#crB [data-man="' + s + '"]', e => e.click()); await sleep(200); };
-  ok(await has(p, '#manB') && !(await has(p, '#crB [data-man="go"]')), 'le jeu n\'est pas lancé'); const pos = () => p.$eval('#manB', e => e.getAttribute('transform')); const d = await pos(); await noOverflow(p, 'manœuvre');
-  /* les deux moteurs se touchent du doigt sans faire défiler */
-  await shot(p, 'E2400_petit');
-  ok(await p.$$eval('.manlev button', L => L.length === 6 && L.every(b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; })), 'un bouton moteur est caché');
-  await va('l1'); await sleep(1200); ok((await pos()) !== d, 'le bateau ne bouge pas');
-  await p.$eval('#manB', e => { Object.assign(e.man, { x: 34, y: 118, h: 0, v: 0, w: 0, l: 0, r: 0 }); }); await sleep(400);
-  ok(/bateau voisin/.test(await txt(p, '#crB')), 'choc non dit'); await va('go');
-  await p.$eval('#manB', e => { Object.assign(e.man, { x: 50, y: 118, h: 0 }); }); await sleep(400);
-  ok(/Geste fait/.test(await txt(p, '#crB')), 'arrivée non dite : ' + await txt(p, '#crB'));
-  /* une manœuvre relancée s'arrête d'elle-même si le panneau n'est plus à l'écran (#586) */
-  await p.evaluate(() => { const s = window.setInterval, c = window.clearInterval; window.__man = new Set(); window.setInterval = (f, ms) => { const i = s(f, ms); if (ms === 50) window.__man.add(i); return i; }; window.clearInterval = i => { window.__man.delete(i); c(i); }; });
-  await va('go'); ok(await p.evaluate(() => window.__man.size) === 1, 'manœuvre pas relancée');
-  await p.$eval('#crewP', e => e.classList.remove('on')); await sleep(300); ok(await p.evaluate(() => window.__man.size) === 0, 'la manœuvre tourne panneau fermé'); await p.$eval('#crewP', e => e.classList.add('on'));
-  await hors(p, '#crX'); await sleep(500); ok(await cls(p, '#rubP', 'on') && await has(p, '#rubB [data-page="manoeuvre"]'), 'retour aux jeux');
+/* une partie gagnée : le bateau est posé à sa place, droit et arrêté (b.man : l'état lu et changé par le jeu) */
+async function mnGagne(p, chocs = 0) {
+  await p.$eval('#manB', (e, chocs) => { Object.assign(e.man, { x: 20, y: 52 - 11.74 / 2 - .4, h: 0, u: 0, v: 0, r: 0, chocs }); }, chocs);
+  await sleep(2800);
+}
+T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  ok((await p.$$('#crB .mnfam li')).length === 22, '22 niveaux attendus');
+  /* les familles sont des volets comme au quiz : la première à jouer ouverte, les autres se déplient */
+  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 6 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'six volets, un seul ouvert');
+  await p.$eval('#crB details[data-mnfam="Sur ancre"] > summary', s => s.click()); await sleep(200);
+  ok((await p.$$('#crB details.qfam[data-mnfam][open]')).length === 2, 'le volet ne s\'ouvre pas'); ok(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled), 'le monocoque doit être fermé'); await noOverflow(p, 'liste des manœuvres'); await shot(p, 'E2400_liste');
+  await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
+  ok(await cls(p, '#manP', 'on'), 'l\'écran de jeu ne s\'ouvre pas'); await shot(p, 'E2400_jeu');
+  /* toutes les commandes affichées sont touchables, rien ne les couvre */
+  ok(await p.$$eval('#manP button, #manP .lev', L => L.filter(e => e.getClientRects().length).every(e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight + 1 && (e.disabled || e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))); })), 'une commande est cachée');
+  const c = await p.target().createCDPSession(), centre = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; });
+  const g = await centre('#manP [data-mnl="l"]'), d = await centre('#manP [data-mnl="r"]'), doigts = dy => [{ x: g.x, y: g.y - dy, id: 1 }, { x: d.x, y: d.y + dy, id: 2 }];
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: doigts(0) }); await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: doigts(g.h / 3) }); await sleep(300);
+  const v = await p.$$eval('#manP .lev', L => L.map(e => +e.getAttribute('aria-valuenow'))); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  ok(v[0] > 20 && v[1] < -20, 'les deux leviers ne bougent pas ensemble : ' + v);
+  await p.$eval('#manP [data-mn="re"]', e => e.click()); await sleep(300); await mnGagne(p);
+  ok(/10 points · sans choc/.test(await txt(p, '#manP .mnfin')), 'résultat : ' + await txt(p, '#manP .mnfin')); await shot(p, 'E2400_reussi');
+  const m = Object.keys(((await DB(p)).manoeuvres || {}).paul?.m || {}); ok(m.length === 1 && /^manettes:cata:0:\d+$/.test(m[0]), 'passage non écrit : ' + m);
+  await sleep(700); await p.$eval('#manP .mnfin [data-mn="retour"]', e => e.click()); await sleep(500);
+  ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 308/.test(await txt(p, '#mnTot')), 'liste après la partie');
+  ok(!(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled)), 'le monocoque à propulseur reste fermé');
+  await jeu(p, 'classement'); ok(/10 points/.test(await txt(p, '#crB')), 'classement : ' + await txt(p, '#crB'));
   return p;
+});
+T('E2401', 'Manœuvres : un réglage changé fait un entraînement, rien n\'est compté ; « retour » ferme la partie ; téléphone couché sans débordement (#585)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
+  await p.$eval('#manP [data-mn="regler"]', e => e.click()); await p.$eval('#manP [data-reg="meteo"]', e => { e.value = 0; e.dispatchEvent(new Event('input', { bubbles: true })); }); await p.$eval('#manP [data-mn="regler"]', e => e.click());
+  ok(/entraînement/.test(await txt(p, '#manP .mnsous')), 'entraînement non dit'); await mnGagne(p);
+  ok(/rien n.est compté/.test(await txt(p, '#manP .mnfin')), 'résultat : ' + await txt(p, '#manP .mnfin')); ok(!((await DB(p)).manoeuvres || {}).paul, 'un entraînement a été écrit');
+  await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(500); await shot(p, 'E2401_couche');
+  ok(await p.$$eval('#manP button, #manP .lev', L => L.filter(e => e.getClientRects().length).every(e => { const r = e.getBoundingClientRect(); return r.top >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; })), 'une commande sort de l\'écran couché');
+  /* couché, les boutons sont rangés sur les côtés : la place à atteindre reste visible */
+  ok(await p.evaluate(() => { const c = document.querySelector('#manP rect[stroke="#1f7a52"]').getBoundingClientRect(); return [...document.querySelectorAll('#manP .mnbas button')].every(b => { const r = b.getBoundingClientRect(); return r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom; }); }), 'un bouton couvre la place, couché');
+  await p.evaluate(() => history.back()); await sleep(600); ok(!(await cls(p, '#manP', 'on')) && await cls(p, '#crewP', 'on'), '« retour » doit revenir à la liste');
+  return p;
+});
+T('E2402', 'Manœuvres : ni le bateau ni la consigne ne sont cachés, à l\'arrivée au port, debout et couché ; « À venir » et « Choisir mon prénom » ferment la partie (#585)', async () => {
+  const fait = { 'port-mole:cata:0:30': 1, 'port-mole:etrave:0:30': 1 };
+  const p = await page({ width: 740, height: 360, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW, manoeuvres: { paul: { m: fait } } } }); await jeu(p, 'manoeuvre');
+  /* le bateau est posé près d'un bord du port (b.man) : son centre ne doit être sous aucune commande */
+  const pose = (fx, fy) => p.$eval('#manB', (b, fx, fy) => { const mer = b.ownerSVGElement.querySelector('rect'); Object.assign(b.man, { x: mer.width.baseVal.value * fx, y: mer.height.baseVal.value * fy, u: 0, v: 0, r: 0 }); }, fx, fy);
+  const couvert = () => p.evaluate(() => { const b = document.querySelector('#manB').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    return [...document.querySelectorAll('#manP .mncol, #manP .mnbas button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && x > r.left && x < r.right && y > r.top && y < r.bottom; }).map(e => e.textContent.slice(0, 20)); });
+  for (const bateau of ['cata', 'etrave', 'mono']) {
+    await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(300);
+    await p.$eval('#crB [data-man="port-mole:' + bateau + '"]', e => e.click()); await sleep(600);
+    for (const [w, h] of [[360, 640], [640, 360], [740, 360], [1180, 820]]) {
+      await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(400);
+      for (const [fx, fy] of [[.08, .72], [.92, .72], [.5, .5]]) { await pose(fx, fy); await sleep(150);
+        const c = await couvert(); ok(!c.length, bateau + ' ' + w + '×' + h + ' en ' + fx + ',' + fy + ' : bateau sous ' + c.join(' / ')); }
+      ok(await p.$eval('#manP .mnmsg', e => e.scrollHeight <= e.clientHeight + 1), 'consigne coupée ' + w + '×' + h);
+    }
+    await shot(p, 'E2402_' + bateau); await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(400);
+  }
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(300);
+  await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600); await p.$eval('#manP [data-mn="urg"]', e => e.click()); await sleep(700);
+  await p.$eval('#goAcc', e => e.click()); await sleep(900); ok(!(await cls(p, '#manP', 'on')), 'la partie revient par-dessus l\'accueil'); await p.ctx.close();
+  /* après le départ, sans prénom */
+  const a = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(a, { db: { crew: CREW }, query: '?local&phase=trip' });
+  await ferme(a).catch(() => {}); await crew(a); await ferme(a).catch(() => {}); await jeu(a, 'manoeuvre');
+  await a.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600); await mnGagne(a);
+  await a.$eval('#manP [data-who]', e => e.click()); await sleep(700); ok(!(await cls(a, '#manP', 'on')), 'le choix du prénom reste sous le jeu');
+  return a;
 });
 T('E2240', 'Idée « Resto » devenue escale (port, puis nuit) puis redevenue simple idée : « Resto » est toujours coché (#224)', async () => {
   const p = await page(); const db = DBE(); db.ideas = { r: { t: 'Taverne', cat: 'resto', la: 38.63, lo: 20.78, by: 'lea', at: J } };
