@@ -5732,6 +5732,8 @@ T('E2401', 'Manœuvres : un réglage changé fait un entraînement, rien n\'est 
   ok(/rien n.est compté/.test(await txt(p, '#manP .mnfin')), 'résultat : ' + await txt(p, '#manP .mnfin')); ok(!((await DB(p)).manoeuvres || {}).paul, 'un entraînement a été écrit');
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(500); await shot(p, 'E2401_couche');
   ok(await p.$$eval('#manP button, #manP .lev', L => L.filter(e => e.getClientRects().length).every(e => { const r = e.getBoundingClientRect(); return r.top >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; })), 'une commande sort de l\'écran couché');
+  /* couché, les boutons sont rangés sur les côtés : la place à atteindre reste visible */
+  ok(await p.evaluate(() => { const c = document.querySelector('#manP rect[stroke="#1f7a52"]').getBoundingClientRect(); return [...document.querySelectorAll('#manP .mnbas button')].every(b => { const r = b.getBoundingClientRect(); return r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom; }); }), 'un bouton couvre la place, couché');
   await p.evaluate(() => history.back()); await sleep(600); ok(!(await cls(p, '#manP', 'on')) && await cls(p, '#crewP', 'on'), '« retour » doit revenir à la liste');
   return p;
 });

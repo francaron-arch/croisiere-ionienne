@@ -485,10 +485,7 @@ function quizTotal(d,series){let pts=0,t=0;for(const s in series){const b=quizBe
 function quizAPrendre(d,series){let n=0;for(const s in series)n+=Math.max(0,QZ_OK*series[s].length-quizBest(d,s,series[s]).pts);return n}
 /* Classement des équipiers qui ont marqué : points, puis temps total le plus court. Les deux égaux :
    même place (1, 2, 2, 4). series : quizSeries(questions connues). */
-function quizBoard(docs,ids,series){const L=docs.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,...quizTotal(d,series)})).filter(x=>x.pts>0)
-    .sort((x,y)=>y.pts-x.pts||x.t-y.t||(x.id<y.id?-1:1));
-  L.forEach((x,i)=>x.rank=i&&L[i-1].pts===x.pts&&L[i-1].t===x.t?L[i-1].rank:i+1);return L}
-/* Ce que « me » lit sous le podium (#178) : sa place, puis ce qu'il peut encore gagner. L = quizBoard.
+/* Ce que « me » lit sous le podium (#178) : sa place, puis ce qu'il peut encore gagner. L = jeuxBoard.
    Les points des autres ne sortent jamais : l'écart n'est donné qu'avec la 3e place (publique), et
    seulement s'il reste assez à prendre. rest : points à prendre, null si on l'ignore encore ;
    badges : badges à gagner ; ouvert : le classement n'est pas arrêté ; joues : équipiers qui ont

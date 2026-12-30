@@ -7,7 +7,7 @@
    (sans prénom, résultats pas encore reçus), gardées le temps de la visite pour débloquer les bateaux. */
 var MN=null,MNLOC={};
 const mnServeur=()=>DATA.manoeuvres.find(d=>d.id===ME)||{m:{}};
-const mnDoc=()=>({id:ME,m:{...mnServeur().m,...MNLOC}});
+const mnDoc=()=>({id:ME,m:{...mnServeur().m,...Object.fromEntries(Object.keys(MNLOC).filter(k=>!MNLOC[k]||MNLOC[k]===ME).map(k=>[k,1]))}});
 /* même règle que le quiz : on ne note un passage que si l'on sait qui joue et ce qu'il a déjà fait */
 const mnKnown=()=>!!(ST&&!UNDECL&&meCrew()&&GOT.crew&&GOT.manoeuvres);
 const mnIco={"Les bases":"🕹️","La pendille":"🪢","Ports à l'aveugle":"🙈","Le marinero":"🚤","Ça circule":"🔁","Sur ancre":"⚓"};
@@ -68,7 +68,7 @@ function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.typ
    Plan d'eau plus petit que la vue : centré. Plus grand : la vue suit le bateau. */
 function mnCamera(){const{partie,s}=MN,svg=mnq(".mnmer"),w=svg.clientWidth||320,h=svg.clientHeight||480,k=Math.min(w/56,h/63),W=w/k,H=h/k,
     suit=(p,long,vue,part,marge)=>long+2*marge<=vue?(long-vue)/2:Math.max(-marge,Math.min(long+marge-vue,p-vue*part));
-  MN.cam=[suit(s.x,partie.l,W,.5,8),suit(s.y,partie.h,H,.4,4),W,H];
+  MN.cam=[suit(s.x,partie.l,W,.5,8),suit(s.y,partie.h,H,.4,4)+(MN.B.safran&&h>w?9:0),W,H]; /* debout en monocoque, la barre prend le bas : la mer remonte */
   svg.setAttribute("viewBox",MN.cam.map(x=>x.toFixed(2)).join(" "))}
 /* derrière un mur, vu du bateau, on ne voit rien */
 function mnOmbres(){const{partie,niv,s}=MN;let h="";if(niv.port){const loin=([x,y])=>[x+(x-s.x)*60,y+(y-s.y)*60];
@@ -171,7 +171,7 @@ function mnEcran(){if($("manP"))return;const P=document.createElement("div");P.i
     /* la manœuvre attend derrière le panneau : elle reprend quand on le ferme */
     else if(a==="urg")openInfo("urg");
     else if(b.dataset.va){const[n,bat]=b.dataset.va.split(":");mnOuvre(n,bat)}
-    else if("who" in b.dataset)needMe(()=>{mnFerme();renderCrew()})});
+    else if("who" in b.dataset){mnFerme();needMe(()=>renderCrew())}});
   P.addEventListener("input",e=>{const k=e.target.dataset.reg;if(!k||!MN)return;const v=+e.target.value;e.target.nextElementSibling.textContent="×"+mnNb(v,1);
     if(k==="meteo"){MN.meteo=v;mnMeteo()}else MN.reg[k]=v;
     if(!mvClasse(MN.reg,MN.meteo))MN.essai=true;mnEntete()})}
@@ -225,11 +225,11 @@ function mnFin(){const{niv,B,s,essai}=MN,ok=s.fin==="ok",bouton=(v,t,plein)=>'<b
   let h="";
   if(ok){const n=s.chocs,pts=mvPts(B.id,n),avantF=mvFamilles(mnDoc()),t=quizSec(s.t*1000);let note="";
     if(essai)note="Entraînement : rien n'est compté.";
-    else{const hors=!quizOpen(),cle=mvNouveau(mnDoc(),niv.id,B.id,n,s.t,hors);
-      if(mnKnown()){if(cle)ST.set("manoeuvres",ME,{m:{[cle]:1}},true);note=hors?"Hors classement, arrêté au départ.":cle?"Nouveau meilleur passage.":"Ton meilleur passage reste."}
+    else{const hors=!quizOpen(),su=mnKnown(),cle=mvNouveau(su?mnServeur():mnDoc(),niv.id,B.id,n,s.t,hors);
+      if(su){if(cle)ST.set("manoeuvres",ME,{m:{[cle]:1}},true);note=hors?"Hors classement, arrêté au départ.":cle?"Nouveau meilleur passage.":"Ton meilleur passage reste."}
       else{note="Ce passage n'est pas gardé."+(meCrew()||VIS?"":' <button type="button" class="btn s sm" data-who>Choisir mon prénom</button>')}
       /* gardé aussi ici : les bateaux et les badges s'ouvrent sans attendre, ou sans prénom */
-      if(cle)MNLOC[cle]=1}
+      if(cle)MNLOC[cle]=meCrew()?ME:""}
     const gagne=mvFamilles(mnDoc()).find((f,i)=>f.fini&&!avantF[i].fini);
     h='<b>Réussi en '+quizTemps(t)+'</b><p class="mnpts">'+(essai?"":(B.id==="cata"?pts:"+"+pts)+" point"+(pts>1?"s":"")+" · ")+(n?n+" choc"+(n>1?"s":""):"sans choc")+'</p><p>'+note+'</p>'+
       (gagne?'<p class="mnbadge">'+mnIco[gagne.nom]+' Badge gagné : '+esc(gagne.nom)+'</p>':'');

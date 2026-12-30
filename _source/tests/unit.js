@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,jeuxBoard,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
+  ';Object.assign(globalThis,{MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,jeuxBoard,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -506,9 +506,9 @@ const passe = (id, ...m) => ({ id, a: {}, c: {}, m: Object.fromEntries(m.map(k =
 /* remplace le compteur de badges (retiré en 1.28) : même identifiant, même place dans l'appli */
 test('U55 classement du quiz : meilleurs passages additionnés, à points égaux le plus court devant, zéro point et hors équipage ignorés', () => {
   const D = [passe('a', 'x:12:0:50', 'y:5:1:40'), passe('b', 'x:12:0:50', 'x:12:2:10', 'y:5:1:30'), passe('c', 'x:12:0:40', 'y:5:1:50'), passe('d', 'y:5:0:9', 'x:12:0:1:h'), passe('e', 'y:2:4:5'), passe('parti', 'x:40:0:1')];
-  const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e'], QS));
+  const L = plain(C.jeuxBoard(D, [], ['a', 'b', 'c', 'd', 'e'], QS));
   assert.deepEqual(L.map(x => [x.id, x.pts, x.t, x.rank]), [['b', 168, 80, 1], ['a', 168, 90, 2], ['c', 168, 90, 2], ['d', 50, 9, 4], ['e', 12, 5, 5]]);
-  assert.deepEqual(plain(C.quizBoard([], ['a'], QS)), []);
+  assert.deepEqual(plain(C.jeuxBoard([], [], ['a'], QS)), []);
 });
 /* #181, #410 : l'état écrit d'un badge dans la liste */
 test('U181 badge : gagné ou à gagner, avec ce qu\'on sait du meilleur passage', () => {
@@ -524,7 +524,7 @@ test('U181 badge : gagné ou à gagner, avec ce qu\'on sait du meilleur passage'
 });
 /* #178 : ce qu'on lit sous le podium */
 test('U135 ma place : joueurs, écart au podium à portée seulement, tout pris, seul, après le départ', () => {
-  const L = plain(C.quizBoard([['a', 'x:30:0:60'], ['b', 'x:15:0:60'], ['c', 'x:13:0:60'], ['d', 'x:11:0:60'], ['e', 'x:11:0:60']].map(([id, k]) => passe(id, k)), ['a', 'b', 'c', 'd', 'e'], QS));
+  const L = plain(C.jeuxBoard([['a', 'x:30:0:60'], ['b', 'x:15:0:60'], ['c', 'x:13:0:60'], ['d', 'x:11:0:60'], ['e', 'x:11:0:60']].map(([id, k]) => passe(id, k)), [], ['a', 'b', 'c', 'd', 'e'], QS));
   const t = (me, rest, b, on = true) => plain(C.quizPlace(L, me, rest, b, on));
   assert.deepEqual(t('d', 620, 6), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00', 'Le podium est à 20 points de toi.', 'Il te reste 620 points à prendre.']);
   assert.equal(t('e', 620, 6)[0], 'Ta place : 4e sur 5 joueurs, 110 points en 1 min 00');
@@ -537,11 +537,11 @@ test('U135 ma place : joueurs, écart au podium à portée seulement, tout pris,
   assert.deepEqual(t('z', 620, 6), ['Il te reste 620 points à prendre.']);
 });
 test('U285 sous le podium : écart hors de portée tu, égalité de points avec le 3e dite, « Seul au classement » si d’autres ont joué sans marquer (#285, #410)', () => {
-  const L = plain(C.quizBoard([['a', 'x:13:0:10'], ['b', 'x:12:0:10'], ['c', 'x:11:0:10'], ['d', 'x:11:0:20']].map(([id, k]) => passe(id, k)), ['a', 'b', 'c', 'd'], QS));
+  const L = plain(C.jeuxBoard([['a', 'x:13:0:10'], ['b', 'x:12:0:10'], ['c', 'x:11:0:10'], ['d', 'x:11:0:20']].map(([id, k]) => passe(id, k)), [], ['a', 'b', 'c', 'd'], QS));
   assert.equal(plain(C.quizPlace(L, 'd', 40, 0, true))[1], 'À égalité avec le podium : il faut aller plus vite.');
   L[3].pts = 40;
   assert.deepEqual(plain(C.quizPlace(L, 'd', 30, 0, true)).slice(1), ['Il te reste 30 points à prendre.'], '70 points d\'écart, 30 à prendre');
-  const seul = plain(C.quizBoard([passe('a', 'x:13:0:5')], ['a'], QS));
+  const seul = plain(C.jeuxBoard([passe('a', 'x:13:0:5')], [], ['a'], QS));
   assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 3))[0], 'Seul au classement : 130 points en 5 s');
   assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 1))[0], 'Premier à jouer : 130 points en 5 s');
 });
