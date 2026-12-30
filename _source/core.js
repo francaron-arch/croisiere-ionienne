@@ -153,18 +153,20 @@ function arbre({phase,joursAvant,vis,ferme}){
   const vols=E("vols","✈️",vis?"Trajet":"Trajet et résas",["voyage","Trajet"],!vis&&["resas","Résas & infos"],!vis&&["budget","Budget"]),
     bateau=E("bateau","⛵","Le bateau",["bateau","Le bateau"]),sac=E("sac","🎒","Mon sac",["sac","Ma liste"],!vis&&["apporte","Qui apporte"]),
     abord=E("abord","🧭","À bord",["meteo","Météo"],["rythme","Mouillages & ports"],["eau","Eau & courses"],!vis&&["carnet","Carnet"]),
-    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Jeux"]);
+    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Le grand quiz"],["manoeuvre","Arriver au quai"],["classement","Classement"],["badges","Mes badges"]);
   const bientot=phase!=="trip"&&phase!=="after"&&joursAvant<=7; /* phase absente ou "prep", "soon" : avant le départ */
   let L=phase==="trip"?[abord,secu,crew,bateau,vols,idees,jeux,sac]:phase==="after"?[abord,crew,vols,bateau,idees,secu,jeux,sac]:[vols,bateau,crew,idees,sac,abord,secu,jeux];
   if(vis)L=(phase==="trip"?[abord,secu,bateau,vols,sac]:[vols,bateau,sac,abord,secu]);
   if(bientot)L=[abord,...L.filter(x=>x!==abord)];
   return L}
-/* Le sommaire de l'accueil (#538) : les rubriques de l'arborescence, avec leurs petits textes. */
-function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv,quiz}){
+/* « Me préparer » (#586) : les rubriques de l'arborescence avec leurs petits textes. Les jeux n'y sont pas : ils ont leur
+   onglet dans la barre du bas. « qui » et « vu » restent sur l'accueil. */
+const libPrep=phase=>phase==="trip"||phase==="after"?"Tout le voyage":"Me préparer";
+function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv}){
   const R=(k,i,t,s)=>({k,i,t,s:s||""});
-  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",quiz:quiz?"à toi de jouer":"",
+  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",
     idees:votes?votes+(votes>1?" votes":" vote")+" à donner":"",sac:sac&&!vis?sac[0]+" sur "+sac[1]:""};
-  const L=arbre({phase,joursAvant,vis}).map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
+  const L=arbre({phase,joursAvant,vis}).filter(e=>e.k!=="quiz").map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
   if(vis)return L;
   if(qui)L.unshift(R("qui","👋","Qui es-tu ?"));
   if(nouv&&phase!=="trip")L.push(R("vu","🆕",nouv+(nouv>1?" nouveautés":" nouveauté")));
@@ -1136,30 +1138,6 @@ function skOu(M,r,p,large){let R=M.rubs.find(x=>x.k===r)||null;if(!R&&large)R=M.
 /* Ponctuation gardée avec son mot (#471) : le mot et son « ? » ou « : » ne se séparent pas en fin de ligne.
    Reçoit un texte DÉJÀ échappé ; le texte lu à l'écran reste le même, au caractère près. */
 function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)/g,'<span class="nw">$1</span>')}
-
-/* ---------- à la manœuvre (#240) ----------
-   Port vu du dessus, 100 sur 140, quai en bas. s : {x, y, h (cap en degrés, 0 = étrave vers le haut), v, w, l, r} ;
-   l et r : moteurs gauche et droit (1 avant, 0 point mort, -1 arrière). Simplifié : ni vent ni courant. */
-const MAN_VOISINS=[[6,98,30,134],[70,98,94,134]];
-function manDepart(){return{x:28,y:35,h:90,v:0,w:0,l:0,r:0}}
-/* un pas de dt secondes : la vitesse et la rotation rejoignent peu à peu ce que demandent les moteurs (inertie).
-   Moteur gauche en avant seul : l'étrave part à droite. */
-function manPas(s,dt){const v=s.v+((s.l+s.r)*4-s.v)*dt*.8,w=s.w+((s.l-s.r)*18-s.w)*dt*1.5,h=(s.h+w*dt+360)%360,a=h*Math.PI/180;
-  return{x:s.x+Math.sin(a)*v*dt,y:s.y-Math.cos(a)*v*dt,h,v,w,l:s.l,r:s.r}}
-/* les quatre coins de la coque (20 sur 32), la taille dessinée à l'écran */
-function manCoins(s){const a=s.h*Math.PI/180,f=[Math.sin(a),-Math.cos(a)],d=[Math.cos(a),Math.sin(a)];
-  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*16*i+d[0]*10*j,s.y+f[1]*16*i+d[1]*10*j])}
-/* "" en route ; "voisin", "quai" (arrivé trop vite), "large" (sorti) ; "ok" : arrière dans la place, droit, moteurs
-   coupés et presque arrêté */
-function manFin(s){const C=manCoins(s);
-  /* un coin de ma coque chez le voisin, ou un coin du voisin dans ma coque */
-  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<16&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<10};
-  if(MAN_VOISINS.some(([x1,y1,x2,y2])=>C.some(([x,y])=>x>x1&&x<x2&&y>y1&&y<y2)||[[x1,y1],[x2,y1],[x1,y2],[x2,y2]].some(([x,y])=>dedans(x,y))))return"voisin";
-  const bas=Math.max(...C.map(c=>c[1]));
-  if(bas>134&&Math.abs(s.v)>2||bas>137)return"quai";
-  if(C.some(([x,y])=>x<0||x>100||y<0))return"large";
-  const droit=Math.min(s.h,360-s.h)<12;
-  return droit&&Math.abs(s.x-50)<6&&bas>=124&&!s.l&&!s.r&&Math.abs(s.v)<1.5?"ok":""}
 
 /* ---------- météo à emporter (#570) ----------
    Fonctions pures. Un lieu : {id, nom, la, lo, jour : « AAAA-MM-JJ » ou ""}. Une prévision gardée :

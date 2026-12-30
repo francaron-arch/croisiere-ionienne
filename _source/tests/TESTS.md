@@ -172,7 +172,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3201 | La 3.0 dans la vraie appli (#461) : tous ses fichiers y sont, sans interrupteur ni outil d'essai ; la connexion des voyages ne s'ouvre pas au lancement ; la démo n'en porte rien | unit |
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
-| U2400 | À la manœuvre : sens des moteurs, arrivée, voisin touché, quai trop vite (#240) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
 | U4831 | Manœuvres : 22 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
@@ -337,6 +336,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 
 ## Accueil
 
+**Depuis la 3.9.0 (#586)** : l'accueil n'a plus que « Me préparer » et les jeux ont leur onglet. A5, E23, E105, E372, E412, E420, E5455, E5456, E5100, E479, E4791, E533, E538, E150 passent par ce chemin ; Q1 à Q9, I10, E47, E134, E236, E285, E2400 et E475 par les quatre pages de Jeux. E5455 couvre aussi les retours à trois étages et E5456 le menu des jeux en grand écran ; U545 et U538 la liste des pages et « Me préparer ».
+
 | Id | Vérifie | Type |
 |---|---|---|
 | A1 | L'accueil se charge sans erreur, la version `vX.Y.Z · jj/mm hh:mm` est affichée | auto |
@@ -424,7 +425,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
-| E2400 | À la manœuvre : on pilote les deux moteurs, on touche, on recommence, on réussit ; petit écran (#240) | auto |
+| E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
+| E2401 | Manœuvres : un réglage changé fait un entraînement ; « retour » ; téléphone couché (#585) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
 | E3600 | Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré ; sans réseau la copie reste | auto |
 | E3601 | Skipper : lien des proches créé, liste, retirer, remettre, fermer, couper | auto |
@@ -1200,3 +1202,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.6.0 | Relectures finales : E4024 à E4026, E5440, E5455, E5456 au vert ; lien des proches (B36, U3600, E3600, E3601), audit design (E5410, E5430), « retour » et carte (E5440, U2130), jeu et météo : essais touchés au vert ici, unitaires 304/304 ; toute la suite par GitHub avant la recette |
 | 29/12/2026 | outils (sans version) | Mises en recette : `recette.py` reprend sa propre recette sans attendre (4 essais neufs dans `agentique-test.py`) ; F8 retouche « Voir » tant que le voyage en base n'est pas relu (#566, 10 réussites sur 10) ; F25 dit ce qu'il voit s'il échoue. |
 | 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |
+| 30/12/2026 | v3.9.0 | Tests unitaires : 315 sur 315. Lint sans nouvelle alerte. Essais de l'accueil, des jeux, de la barre et de la navigation réécrits pour le nouveau chemin, joués avec les suites « second », « voyages », « histoire » et « contenu » : tous passent. La suite complète est jouée par GitHub à la mise en recette. |

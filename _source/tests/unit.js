@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,jeuxBoard,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
+  ';Object.assign(globalThis,{MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,jeuxBoard,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -3047,15 +3047,6 @@ test('U3910 (#391) un voyage exporté pour une IA se relit à l\'identique, sous
   assert.ok(VF.voyTexteLu('pas de bloc').erreur); assert.ok(VF.voyTexteLu('{ "format": 1, "voyage": ').erreur);
 });
 
-test('U2400 (#240) à la manœuvre : le moteur gauche fait tourner à droite ; arrivée, voisin, quai trop vite', () => {
-  assert.equal(C.manFin(Object.assign(C.manDepart(), { x: 31, y: 95, h: 135 })), 'voisin', 'coin du voisin dans la coque');
-  let s = C.manDepart(); s.l = 1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.h > 90 && s.v > 0);
-  s = C.manDepart(); s.l = s.r = -1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.v < 0 && s.x < 28, 'marche arrière');
-  const f = o => C.manFin(Object.assign(C.manDepart(), { x: 50, h: 0, y: 118 }, o));
-  assert.deepEqual([f({}), f({ l: 1 }), f({ y: 70 }), f({ x: 34 }), f({ y: 124, v: -5 }), f({ y: 5 })], ['ok', '', '', 'voisin', 'quai', 'large']);
-  /* #544 : la coque agrandie (20 sur 32) touche le voisin là où elle est dessinée */
-  assert.equal(f({ x: 39 }), 'voisin', 'le bord du bateau dessiné touche');
-});
 
 test('U5420 (#542) carte « Météo » : chaque trajet a le niveau de son jour, une flèche par jour sur le plus long ; sans météo, neutre', () => {
   const T = [{ jour: 'a', pts: [[0, 0], [0, 1]] }, { jour: 'a', pts: [[0, 1], [0, 4]] }, { jour: 'b', pts: [[0, 4], [1, 4]] }, { jour: 'c', pts: [[1, 4], [2, 4]] }];
@@ -3203,10 +3194,10 @@ test('U5461 intro sans lien : seulement sans aucun voyage sur le téléphone, et
 });
 test('U538 rubriques de l’accueil selon la phase et la personne (#538, #545)', () => {
   const r = o => plain(C.rubriques(o)), k = o => r(o).map(x => x.k);
-  assert.deepEqual(k({ phase: 'prep', joursAvant: 90 }), ['vols', 'bateau', 'crew', 'idee', 'sac', 'abord', 'secu', 'quiz']);
-  assert.deepEqual(k({ phase: 'soon', joursAvant: 7 }), ['abord', 'vols', 'bateau', 'crew', 'idee', 'sac', 'secu', 'quiz']);
-  assert.deepEqual(k({ phase: 'trip' }), ['abord', 'secu', 'crew', 'bateau', 'vols', 'idee', 'quiz', 'sac']);
-  assert.deepEqual(k({ phase: 'after' }), ['abord', 'crew', 'vols', 'bateau', 'idee', 'secu', 'quiz', 'sac']);
+  assert.deepEqual(k({ phase: 'prep', joursAvant: 90 }), ['vols', 'bateau', 'crew', 'idee', 'sac', 'abord', 'secu']);
+  assert.deepEqual(k({ phase: 'soon', joursAvant: 7 }), ['abord', 'vols', 'bateau', 'crew', 'idee', 'sac', 'secu']);
+  assert.deepEqual(k({ phase: 'trip' }), ['abord', 'secu', 'crew', 'bateau', 'vols', 'idee', 'sac']);
+  assert.deepEqual(k({ phase: 'after' }), ['abord', 'crew', 'vols', 'bateau', 'idee', 'secu', 'sac']);
   assert.deepEqual(k({ phase: 'prep', joursAvant: 90, vis: true }), ['vols', 'bateau', 'sac', 'abord', 'secu']);
   assert.equal(k({ phase: 'prep', qui: true })[0], 'qui');
   assert.equal(r({ phase: 'prep', nouv: 2 }).pop().t, '2 nouveautés');
@@ -3214,11 +3205,15 @@ test('U538 rubriques de l’accueil selon la phase et la personne (#538, #545)',
 });
 test('U545 arborescence : deux niveaux, visiteur et pas encore entré (#545)', () => {
   const a = o => plain(C.arbre(o)), pages = o => a(o).flatMap(e => e.pages.map(p => p.id));
-  const tout = ['voyage', 'resas', 'budget', 'bateau', 'crew', 'idees', 'sac', 'apporte', 'meteo', 'rythme', 'eau', 'carnet', 'urg', 'reflex', 'regles', 'vhf', 'nbateau', 'jeux'];
+  const tout = ['voyage', 'resas', 'budget', 'bateau', 'crew', 'idees', 'sac', 'apporte', 'meteo', 'rythme', 'eau', 'carnet', 'urg', 'reflex', 'regles', 'vhf', 'nbateau', 'jeux', 'manoeuvre', 'classement', 'badges'];
   for (const [phase, joursAvant] of [['prep', 90], ['soon', 3], ['trip'], ['after']]) assert.deepEqual(pages({ phase, joursAvant }).sort(), tout.slice().sort(), phase + ' : tout s’atteint');
   assert.deepEqual(pages({ phase: 'trip', vis: true }).sort(), ['voyage', 'bateau', 'sac', 'meteo', 'rythme', 'eau', 'urg', 'reflex', 'regles', 'vhf'].sort(), 'visiteur : rien de fermé');
   assert.deepEqual(pages({ phase: 'prep', ferme: true }), ['urg', 'reflex', 'regles', 'vhf'], 'pas entré : la sécurité seule');
   assert.equal(a({ phase: 'prep', vis: true })[0].t, 'Trajet');
+  /* les jeux (#586) : quatre pages, pour personne d'autre que l'équipage entré ; hors de « Me préparer » */
+  assert.deepEqual(a({ phase: 'prep' }).find(e => e.k === 'quiz').pages.map(p => p.t), ['Le grand quiz', 'Arriver au quai', 'Classement', 'Mes badges']);
+  assert.ok(!a({ phase: 'prep', vis: true }).some(e => e.k === 'quiz') && !a({ phase: 'prep', ferme: true }).some(e => e.k === 'quiz'));
+  assert.deepEqual(["prep", "soon", "trip", "after"].map(x => C.libPrep(x)), ['Me préparer', 'Me préparer', 'Tout le voyage', 'Tout le voyage']);
 });
 test('U5542 reprise fermée : la session des voyages est rendue et les copies de l\'ancien compte ne se lisent plus (#554)', async () => {
   const src = fs.readFileSync(path.join(__dirname, '../v3/fb/entree.js'), 'utf8'), a = src.indexOf('function repriseSession'), code = src.slice(a, src.indexOf('export async function makeFire', a)).replace('export function', 'function');

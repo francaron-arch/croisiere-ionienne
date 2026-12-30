@@ -27,13 +27,13 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v3.7)
+## Fonctions (v3.10)
 
 - **Lien des proches** (v3.6, `v3/proches.js`, `v3/fb/proches.js`) : lecture seule avec Google, données sous `vues/` ; `vueLien` et `prochesCourant` (core.js). Détails dans `firebase.md` et SPECS.md.
-- **Jeu « Arriver au quai »** (v3.6, #544, `ext/manoeuvre.js`).
+- **Manœuvres de port** (v3.10, #585) : moteur, niveaux et points dans `core.js` (`mv…`, sans écran) ; liste et écran plein `#manP` dans `ext/manoeuvre.js`. Dossier `manoeuvres`, `m` : `niveau:bateau:chocs:secondes[:h]`, relu par `cleanMan` ; badges calculés (`mvFamilles`) ; classement des Jeux `jeuxBoard`. Les 22 identifiants de niveaux ne se renomment pas (U4838).
 - **Première ouverture** (v3.5, #546, `v3/porte-intro.js`) : les pages de présentation avant l’entrée avec Google.
 - **Page d’ouverture** (v3.5.1, #548, `v3/porte-ouverture.js`) : Kairos et « Entrer » à chaque lancement ; l’état du bouton est `ouvertureEtat` (core.js). Depuis la 3.5.2, `build_repo.py` l’écrit en tête de `<body>` (premier affichage) avec `v3/tot/ouverture.js`, qui décide si elle reste : ses conditions sont celles de `poOuvre`, les changer ensemble.
-- **Accueil et barre** (v3.5, #538) : barre `#accB` « À venir · Passés · Mon profil » partout ; dans le voyage, onglets en haut `#voyT` (`goProg`, `goCrew`, `goInfo`, hauteur `--tabH`, `html.dansV`). Les rubriques de l’accueil sont choisies par `rubriques()` (core.js) et dessinées par `renderTodo` (`ext/notes.js`) ; « Mon profil » est `#plusM`. Les petites fenêtres passent au-dessus de « Mes voyages » (`FONDCOUCHE`, `ext/fermer.js`).
+- **Accueil et barre** (v3.5, #538) : barre `#accB` « À venir · Passés · Jeux · Mon profil » partout ; dans le voyage, onglets en haut `#voyT` (`goProg`, `goCrew`, `goInfo`, hauteur `--tabH`, `html.dansV`). L’accueil n’a que « Me préparer » (v3.9, #586) : la liste vient de `rubriques()` (core.js, `prepListe` dans `ext/notes.js`) et se dessine dans `#rubP` (`ext/nav.js`, `NAVK` « prep ») ; l’onglet Jeux a quatre pages (`SEC.page`, `ext/jeu.js`) ; « Mon profil » est `#plusM`. Les petites fenêtres passent au-dessus de « Mes voyages » (`FONDCOUCHE`, `ext/fermer.js`).
 - **Entrée avec Google** (v3.4, #535, `v3/porte.js`, base : `v3/fb/porte.js`) : écran `#porte` en pleine page ; le choix de l'écran est `porteSuite` (core.js) ; « Qui a accès » est ajouté au menu du skipper par `porteBloc`. En essai : `ion27:porte-essai` en mémoire du navigateur.
 - **Barre du bas** (v3.2, #510, `ext/accueil.js`) : la même sur tous les écrans. Un nouvel écran plein se déclare dans `barreEtat` (onglet surligné) et, s’il a quelque chose à quitter, dans `BARRE_QUITTE`. Les boutons du haut qu’elle remplace restent dans la page, cachés : les essais les actionnent par `hors()`.
 
