@@ -3850,12 +3850,12 @@ T('E92', 'Hors ligne : revenir au programme d\'origine, puis relancer, ne fait p
   return p;
 });
 
-T('E5430', 'Un seul signal de connexion quand elle manque ; bouton principal orange (#543)', async () => {
+T('E5430', 'Un seul signal de connexion quand elle manque ; bouton principal bleu sombre (#543, #586)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'bring');
   const css = (sel, k) => p.$eval(sel, (e, k) => getComputedStyle(e)[k], k);
   ok(await css('#crewDot', 'display') === 'none', 'point vert encore affiché');
-  const fond = await css('#crB .addf .btn.main', 'backgroundColor'), accent = await p.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--accent)'; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
-  ok(fond === accent, 'action principale pas orange : ' + fond + ' / ' + accent);
+  const fond = await css('#crB .addf .btn.main', 'backgroundColor'), accent = await p.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--fort)'; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+  ok(fond === accent, 'action principale pas bleu sombre : ' + fond + ' / ' + accent);
 });
 
 T('E5440', '« Retour » et carte : zoom gardé, lien retouché, « Avancer », recherche autour d\'un point, Échap, météo demandée une fois (#213)', async () => {
