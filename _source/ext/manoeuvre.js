@@ -19,11 +19,15 @@ function mnListe(){const d=mnDoc(),tot=mvTotal(d).pts,F=mvFamilles(d);
   const pastille=(n,B)=>{const b=mvBest(d,n.id,B.id,true),ouvert=mvOuvert(d,n.id,B.id),cata=B.id==="cata",txt=cata?(b.joue?b.pts:MV_PTS):"+"+MV_BONUS,
       fait=b.pts>0,etat=fait?"gagné":b.joue?"réussi avec un choc, bonus à prendre":ouvert?"à jouer":"pas encore débloqué";
     return'<button type="button" class="mnp'+(fait?" ok":"")+'" data-man="'+n.id+':'+B.id+'"'+(ouvert?"":" disabled")+' aria-label="'+esc(n.nom+", "+mnNom(B.id)+", "+txt+" points, "+etat)+'">'+txt+'</button>'};
-  const proche=MV_NIVEAUX.find(n=>!mvBest(d,n.id,"cata",true).joue);
+  const joue=n=>mvBest(d,n.id,"cata",true).joue,proche=MV_NIVEAUX.find(n=>!joue(n)),jouees=MV_NIVEAUX.filter(joue).length,
+    ouvertes=SEC.mnf||(proche?[proche.groupe]:[]);
   return'<h2>Manœuvres</h2><p class="hint2" id="mnTot">'+tot+' point'+(tot>1?'s':'')+' sur '+mvMax()+'. Catamaran '+MV_PTS+', monocoque avec propulseur +'+MV_BONUS+', sans +'+MV_BONUS+'.</p>'+
     (proche?'<div class="qproch"><small>Ta prochaine manœuvre</small><b>'+mnIco[proche.groupe]+' '+esc(proche.nom)+'</b><button class="btn main qgo" data-man="'+proche.id+':cata"><i class="rond" aria-hidden="true">▶</i>Jouer</button></div>':'')+
-    '<div class="mnfam">'+F.map(f=>'<section class="bcat"><h3><span class="med sup'+(f.fini?' on':'')+'" aria-hidden="true">'+mnIco[f.nom]+'</span>'+esc(f.nom)+'<small>'+(f.fini?'<em>Badge gagné</em> · ':'')+f.n+' sur '+f.total+'</small></h3><ol>'+
-      MV_NIVEAUX.filter(n=>n.groupe===f.nom).map(n=>'<li><span>'+(MV_NIVEAUX.indexOf(n)+1)+'. '+esc(n.nom)+'</span>'+MV_BATEAUX.map(B=>pastille(n,B)).join("")+'</li>').join("")+'</ol></section>').join("")+'</div>'+
+    '<div class="qav"><b>'+jouees+' manœuvre'+(jouees>1?'s':'')+' sur '+MV_NIVEAUX.length+' jouée'+(jouees>1?'s':'')+'</b><progress max="'+MV_NIVEAUX.length+'" value="'+jouees+'" aria-label="Manœuvres jouées"></progress></div>'+
+    /* les mêmes volets que les familles du quiz */
+    '<div class="mnfam">'+F.map(f=>{const L=MV_NIVEAUX.filter(n=>n.groupe===f.nom),r=L.filter(n=>!joue(n)).length;
+      return'<details class="qfam" data-mnfam="'+esc(f.nom)+'"'+(ouvertes.includes(f.nom)?' open':'')+'><summary><span class="med sup'+(f.fini?' on':'')+'" aria-hidden="true">'+mnIco[f.nom]+'</span><span class="cat"><b>'+esc(f.nom)+'</b><span>'+(f.fini?'<em>Badge gagné</em> · ':'')+f.n+' sur '+f.total+' en catamaran</span><i>'+(r?r+' sur '+f.total+' à jouer':'✓ tout joué')+'</i></span></summary><ol>'+
+        L.map(n=>'<li><span>'+(MV_NIVEAUX.indexOf(n)+1)+'. '+esc(n.nom)+'</span>'+MV_BATEAUX.map(B=>pastille(n,B)).join("")+'</li>').join("")+'</ol></details>'}).join("")+'</div>'+
     '<p class="hint2">Simplifié, et réglé à la main : à bord, c\'est le skipper qui décide.</p>'}
 /* les badges des manœuvres, sur « Mes badges » : calculés à partir des réussites, rien sur la fiche d'équipage */
 function mnBadges(){const F=mvFamilles(mnDoc()),tous=F.every(f=>f.fini);

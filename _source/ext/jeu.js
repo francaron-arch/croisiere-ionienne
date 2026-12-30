@@ -235,7 +235,10 @@ $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
    navigateur bascule le volet, d'où l'état inversé. Un double appui sur « Voir le résultat » est ignoré. */
 $("crB").addEventListener("click",e=>{const s=e.target.closest("details.qfam>summary");if(!s)return;
   if(performance.now()<qzHold){e.preventDefault();return}
-  const d=s.parentElement,id=d.dataset.fam,o=famOpen();SEC.fam=d.open?o.filter(x=>x!==id):[...o,id]});
+  const d=s.parentElement;
+  /* les volets des manœuvres ont leur propre liste d'ouverts */
+  if("mnfam" in d.dataset){const l=[...$("crB").querySelectorAll("details[data-mnfam][open]")].map(x=>x.dataset.mnfam),n=d.dataset.mnfam;SEC.mnf=d.open?l.filter(x=>x!==n):[...l,n];return}
+  const id=d.dataset.fam,o=famOpen();SEC.fam=d.open?o.filter(x=>x!==id):[...o,id]});
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||(performance.now()<qzHold&&!("quit" in b.dataset)))return;const d=b.dataset;
   if("rub" in d)SEC.page="quiz";
   if("rub" in d){if(d.rub)SEC.fam=[...new Set([...famOpen(),famOf(d.rub).id])];SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}

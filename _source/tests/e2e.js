@@ -5705,7 +5705,11 @@ async function mnGagne(p, chocs = 0) {
 }
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
-  ok((await p.$$('#crB .mnfam li')).length === 22, '22 niveaux attendus'); ok(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled), 'le monocoque doit être fermé'); await noOverflow(p, 'liste des manœuvres'); await shot(p, 'E2400_liste');
+  ok((await p.$$('#crB .mnfam li')).length === 22, '22 niveaux attendus');
+  /* les familles sont des volets comme au quiz : la première à jouer ouverte, les autres se déplient */
+  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 6 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'six volets, un seul ouvert');
+  await p.$eval('#crB details[data-mnfam="Sur ancre"] > summary', s => s.click()); await sleep(200);
+  ok((await p.$$('#crB details.qfam[data-mnfam][open]')).length === 2, 'le volet ne s\'ouvre pas'); ok(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled), 'le monocoque doit être fermé'); await noOverflow(p, 'liste des manœuvres'); await shot(p, 'E2400_liste');
   await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
   ok(await cls(p, '#manP', 'on'), 'l\'écran de jeu ne s\'ouvre pas'); await shot(p, 'E2400_jeu');
   /* toutes les commandes affichées sont touchables, rien ne les couvre */

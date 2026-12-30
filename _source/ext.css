@@ -850,7 +850,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 @media(orientation:landscape) and (max-height:340px){#splash .sbt>.cta{white-space:normal;font-size:14px;line-height:1.15}#splash .sbt>.cta span{white-space:normal}}
 
 /* manœuvres de port (#585) : la liste dans les Jeux */
-.mnfam{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0 12px}.mnfam ol{list-style:none;margin:0;padding:0}
+.mnfam{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0 12px;align-items:start;margin-top:10px}.mnfam ol{list-style:none;margin:0;padding:0}
 .mnfam li{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--line)}.mnfam li>span{flex:1;min-width:0;font-weight:700;font-size:14px}
 .mnp{flex:none;min-width:40px;min-height:40px;border-radius:12px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer;padding:0 4px}
 .mnp.ok{background:var(--ink);color:var(--bg)}.mnp:disabled{border:1.5px dashed var(--line);color:var(--muted);cursor:default}

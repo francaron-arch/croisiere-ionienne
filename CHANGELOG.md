@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.10.1 · 30/12
+- Manœuvres : une carte à déplier par famille, comme au quiz.
+
 ## 3.10.0 · 30/12
 - Manœuvres de port : 22 niveaux (vent, courant, pendille, ports où l'on ne voit pas, trafic, ancre), en catamaran puis en monocoque.
 - Les leviers se prennent à deux pouces ; le téléphone peut se coucher pendant une manœuvre.
