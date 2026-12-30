@@ -2816,7 +2816,7 @@ T('E134', 'Quiz : ma place, les joueurs, le podium à portée, ce qu\'il reste �
   const quiz = { ana: m('chaine:5:0:40'), bob: m('chaine:5:1:40'), cleo: m('chaine:5:2:40'), dan: m('chaine:5:3:40'), eve: m('chaine:5:4:40') };
   const p = await page(); await open(p, { me: 'eve', db: { crew: crewDb, quiz } }); await jeu(p, 'classement');
   const t = await txt(p, '#myRank');
-  ok(/^Ta place : 5e sur 5 joueurs, 42 points/.test(t) && /Le podium est à 4 points de toi\./.test(t) && /Il te reste \d+ points à prendre/.test(t) && !/DAN|44|dernier/i.test(t.split('Hors ligne')[0]), 'lignes : ' + t);
+  ok(/^Ta place : 5e sur 5 joueurs, 42 points/.test(t) && /Le podium est à 4 points de toi\./.test(t) && /Il te reste [\d\s]+ points à prendre/.test(t) && !/DAN|44|dernier/i.test(t.split('Hors ligne')[0]), 'lignes : ' + t);
   ok(await p.$eval('#qzOff', e => e.hidden), 'mention hors ligne en ligne');
   await shot(p, 'E134'); await noOverflow(p, 'Jeu');
   await p.setOfflineMode(true); await sleep(200); ok(!(await p.$eval('#qzOff', e => e.hidden)) && /derniers résultats/.test(await txt(p, '#qzOff')), 'mention hors ligne absente'); await p.setOfflineMode(false);
@@ -2831,9 +2831,9 @@ T('E134', 'Quiz : ma place, les joueurs, le podium à portée, ce qu\'il reste �
   await qzClick(r, '#crB [data-qshare]'); const msg = await r.evaluate(() => window.__c); ok(/CLEO, 46 points en 40 s/.test(msg) && !/DAN|EVE/.test(msg), 'message : ' + msg); await r.ctx.close();
   /* sans point : comment entrer au classement, avec ou sans réponses déjà données */
   const s = await page(); await open(s, { me: 'eve', db: { crew: crewDb } }); await jeu(s, 'classement');
-  ok(/Joue une série pour entrer au classement/.test(await txt(s, '#myRank')), 'entrée : ' + await txt(s, '#myRank')); await s.ctx.close();
+  ok(/Joue une série ou une manœuvre pour entrer au classement/.test(await txt(s, '#myRank')), 'entrée : ' + await txt(s, '#myRank')); await s.ctx.close();
   const u = await page(); await open(u, { me: 'eve', db: { crew: crewDb, quiz: { eve: { a: { ['chaine_' + qzOf('chaine')[0].id]: 1 } } } } }); await jeu(u, 'classement');
-  ok(/finis une série/.test(await txt(u, '#myRank')), 'sans point : ' + await txt(u, '#myRank')); await u.ctx.close();
+  ok(/finis une série ou une manœuvre/.test(await txt(u, '#myRank')), 'sans point : ' + await txt(u, '#myRank')); await u.ctx.close();
   return p;
 });
 T('Q1', 'Quiz : réessayer jusqu\'à trouver, 48 avec une erreur, 50 et l\'étoile sans faute, le meilleur reste (#410)', async () => {
@@ -4848,7 +4848,7 @@ T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'�
   /* toutes les questions jouées, aucun point */
   const rate = Object.fromEntries(cles.map(k => [k, 1]));
   const z = await page(); await open(z, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: rate } } } }); await jeu(z, 'classement');
-  t = await txt(z, '#myRank'); ok(/Pas encore de points : finis une série/.test(t) && /points à prendre/.test(t), 'zéro point : ' + t); await z.ctx.close();
+  t = await txt(z, '#myRank'); ok(/Pas encore de points : finis une série ou une manœuvre/.test(t) && /points à prendre/.test(t), 'zéro point : ' + t); await z.ctx.close();
   /* seul à avoir des points, mais pas le premier à jouer */
   const k = 'chaine_' + qzOf('chaine')[0].id;
   const q = await page(); await open(q, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: { [k]: 130 } }, paul: { a: { [k]: 1 } } } } }); await jeu(q, 'classement');
@@ -4880,7 +4880,7 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
   const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
   await jeu(p, 'badges'); ok(/Mes badges : 1 sur 21/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
-  ok((await p.$$('#crB .bcat .sbdg')).length === 21 && (await p.$$('#crB .bcat .sbdg.ok')).length === 1, 'les ronds des badges');
+  ok((await p.$$('#crB .bcat .sbdg')).length === 27 && (await p.$$('#crB .bcat .sbdg.ok')).length === 1, 'les ronds des badges');
   await noOverflow(p, 'Mes badges en ronds'); await shot(p, 'E236-ronds'); await jeu(p);
   let c = await eau(); ok(c.t === '1 sur 2 badges' && !c.or, 'avant : ' + JSON.stringify(c));
   ok((await p.$$('#crB .qfam')).length === 5, 'cinq catégories attendues');

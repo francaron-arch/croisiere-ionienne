@@ -483,8 +483,6 @@ function quizNouveau(d,serie,qk,e,t,horsClassement){const n=qk.length,pts=quizPt
 function quizTotal(d,series){let pts=0,t=0;for(const s in series){const b=quizBest(d,s,series[s]);if(b.pts>0){pts+=b.pts;t+=b.t}}return{pts,t}}
 /* Points encore à prendre : ce qui manque au meilleur de chaque série pour le maximum. */
 function quizAPrendre(d,series){let n=0;for(const s in series)n+=Math.max(0,QZ_OK*series[s].length-quizBest(d,s,series[s]).pts);return n}
-/* Classement des équipiers qui ont marqué : points, puis temps total le plus court. Les deux égaux :
-   même place (1, 2, 2, 4). series : quizSeries(questions connues). */
 /* le classement des Jeux additionne deux dossiers : sans lien (démo) tout est là ; sinon on attend les trois (#585) */
 const jeuxRecus=(tk,got)=>!tk||!!(got.crew&&got.quiz&&got.manoeuvres);
 /* Ce que « me » lit sous le podium (#178) : sa place, puis ce qu'il peut encore gagner. L = jeuxBoard.

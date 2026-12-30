@@ -33,7 +33,8 @@ function commandes(B) {
 function gestes(s, P, B) {
   const but = P.niv.but, pend = but.type === 'pendille' || but.pendille;
   if (but.type === 'amarre' && !s.ancre && C.mvPoint(s, B.long / 2, 0)[1] < P.q - 26 && Math.abs(s.x - P.place) < 1 && ecart(s.h, 0) < 8) s = C.mvGeste(s, 'ancre', P, B).s;
-  if (pend && !s.prise && (but.type !== 'port' || s.annonce) && ecart(s.h, 0) < 15 && Math.abs(s.x - P.place) < 1.5) s = C.mvGeste(s, 'pendille', P, B).s;
+  /* cul à quai, les deux amarres d'abord, puis la pendille : la reprendre avant de les passer retiendrait le bateau trop loin */
+  if (pend && !s.prise && s.liens.length >= 2 && ecart(s.h, 0) < 15 && Math.abs(s.x - P.place) < 1.5) s = C.mvGeste(s, 'pendille', P, B).s;
   if ((pend && s.prise >= 1) || (but.type === 'amarre' && s.ancre)) s = C.mvGeste(s, 'reprendre', P, B).s;
   if ((pend || but.type === 'amarre') && Math.abs(s.x - P.place) < 1.5 && ecart(s.h, 0) < 12)
     for (const k of ['bab', 'tri']) if (!s.liens.some(x => x.nom === k)) s = C.mvGeste(s, k, P, B).s;
