@@ -1110,5 +1110,5 @@ html.navG #rubB button.on b small{color:#fff}
 .mbo{display:block;padding:0;border:0;background:none;color:var(--muted);font:700 10px/1.2 system-ui,sans-serif;text-align:center;cursor:pointer;overflow-wrap:break-word}.mbo small{display:block;font:inherit}
 .mbo i{position:relative;display:grid;place-items:center;width:100%;max-width:44px;aspect-ratio:1;margin:0 auto 3px;border-radius:50%;background:conic-gradient(#14a8bd calc(var(--p)*1%),var(--line) 0);font-style:normal;font-size:19px}
 .mbo i::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--bg)}.mbo i>span{position:relative}.mbo[aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:1px}
-.mbf{margin-top:9px;border:2px solid var(--line);border-radius:16px;padding:8px 11px}.mbf b{display:block;font-size:16px}.mbf p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}.mbf s{text-decoration:none;color:var(--ink);font-weight:700}.mbf .btn{margin-top:6px}
+.mbf{margin-top:9px;border:2px solid var(--line);border-radius:16px;padding:8px 11px}.mbf b{display:block;font-size:16px}.mbf p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}.mbf s{text-decoration:none;color:var(--ink);font-weight:700}.mbf .btn{float:right;margin:0 0 4px 8px}
 #rubX[hidden]{display:none!important}

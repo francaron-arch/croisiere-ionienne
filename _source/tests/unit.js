@@ -2108,6 +2108,7 @@ test('U5860 point de trajet : un passage sans nom n\'a ni ligne ni repère, et l
   assert.equal(carte(avec('preuve', 'position')).traits[0].sorte, 'estime');
   assert.equal(carte(avec('trajet', { source: 'estime' })).traits[0].sorte, 'estime');
   assert.deepEqual(plain(VF.voyRangements(jour, lieux).map(x => x.id)), ['', 'e1', 'e3', 'e4']);
+  assert.deepEqual(plain(VF.voyRangements(jour, lieux, [{ id: 'x', etape: 'e2' }]).map(x => x.id)), ['', 'e1', 'e2', 'e3', 'e4'], 'un point qui porte une photo se choisit');
 });
 
 test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu', () => {
