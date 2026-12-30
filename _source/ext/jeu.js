@@ -178,7 +178,7 @@ function tBadges(){const done=myBadges().mine,miens=earned(done),all=miens.lengt
   '<p class="hint2">'+(all?'':'Série : une mauvaise réponse au plus. Épreuve du bord : la finir. ')+'Toute une catégorie donne un super badge'+(miens.length?' ('+sup.filter(c=>c.fini).length+' sur '+sup.length+')':'')+'. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage.':'Tes badges sont gardés sur ce téléphone.')+'</p>'+
   sup.map(c=>'<section class="bcat" data-cat="'+c.id+'"><h3><span class="med sup'+(c.fini?' on':'')+'" aria-hidden="true">'+c.icone+'</span>'+esc(c.nom)+'<small>'+(c.fini?'<em>Super badge gagné</em> · ':'')+c.n+' sur '+c.total+'</small></h3><div class="bgr">'+c.badges.map(id=>carteBadge(BREVETS.find(b=>b.id===id))).join("")+'</div></section>').join("")}
 /* « retour » depuis une série ou sa fiche : la liste du grand quiz */
-const jeuDedans=()=>CT==="jeu"&&SEC.page==="quiz"&&!!(SEC.game&&!SEC.game.fini||rubOf(SEC.rub));
+const jeuDedans=()=>CT==="jeu"&&SEC.page==="quiz"&&!!(SEC.game?!SEC.game.fini:rubOf(SEC.rub)); /* série finie : on est revenu à la liste */
 function jeuRecule(){SEC.game=null;SEC.rub="";renderCrew();$("crewP").scrollTop=0;syncHist()}
 function secJeu(){const g=SEC.game,done=myBadges().mine;
   if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));

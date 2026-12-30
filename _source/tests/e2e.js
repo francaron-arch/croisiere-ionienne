@@ -556,6 +556,12 @@ T('E5456', 'Navigation en grand écran (#545) : menu à gauche, sous-menu, la pa
   await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900); await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(900);
   ok((await dites(p)).retour === '‹ Me préparer', 'rotation aller-retour : ' + JSON.stringify(await dites(p))); await toucher(p, '#inX'); ok(await has(p, '#rubB [data-rub="bateau"]'), '« Me préparer » perdu en tournant');
   await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900);
+  /* le menu skipper ouvert depuis « Me préparer » reste ouvert quand on tourne la tablette */
+  const k = await page(); await k.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await open(k, { me: 'fran', sk: true, essai: true, db: { crew: { fran: { name: 'Skip' } } } }); await entre(k);
+  await rub(k, 'crew'); await k.$eval('#crB [data-a="skMenu"]', e => e.click()); await sleep(700);
+  await k.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900);
+  ok(await k.$eval('#crewP', e => e.classList.contains('on') && !!e.querySelector('[data-skr]')), 'menu skipper fermé par la rotation');
+  await k.ctx.close();
   await toucher(p, '#goAcc'); await toucher(p, '#goB');
   const boite = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(r.right) }; });
   const a = await boite('#rubP'), m = await boite('#app');

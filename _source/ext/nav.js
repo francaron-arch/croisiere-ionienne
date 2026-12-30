@@ -126,5 +126,5 @@ if(isStandalone()&&Math.min(screen.width,screen.height)<600&&screen.orientation&
     const p=navPage(),e=p&&navDe(p);
     if(!navLarge()){/* la liste « Me préparer » restée dessous survit à la rotation */
       if(p&&NAVK!=="prep")NAVK=e&&e.pages.length>1&&FROMHOME===null?e.k:null;$("rubP").classList.toggle("on",!!NAVK&&$("splash").classList.contains("off"));document.documentElement.classList.remove("navG")}
-    else if(NAVK&&!p&&$("rubP").classList.contains("on")){const x=navArbre().find(y=>NAVK==="prep"?y.k!=="quiz":y.k===NAVK);if(x){if(NAVK!=="prep")NAVK=x.k;ouvrePage(x.pages[0].id)}}
+    else if(NAVK&&!p&&$("rubP").classList.contains("on")&&!$("crewP").classList.contains("on")&&!$("infoP").classList.contains("on")){/* un panneau ouvert par-dessus (menu skipper) reste en place */const x=navArbre().find(y=>NAVK==="prep"?y.k!=="quiz":y.k===NAVK);if(x){if(NAVK!=="prep")NAVK=x.k;ouvrePage(x.pages[0].id)}}
     navDessine()})}

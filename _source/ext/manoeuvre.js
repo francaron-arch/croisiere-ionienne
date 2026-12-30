@@ -6,7 +6,7 @@ function manStop(){clearInterval(manT);manT=0;MAN=null}
 function manPrepare(){manStop();MAN={s:manDepart(),fin:""};manT=setInterval(manTic,50)}
 function manLance(){manPrepare();renderCrew();$("crewP").scrollTop=0}
 /* le bateau avance tant que la scène est à l'écran : panneau fermé ou autre onglet, il attend */
-function manTic(){if(!MAN)return manStop();const b=$("manB");if(!b||MAN.fin||!$("crewP").classList.contains("on")||document.hidden)return;
+function manTic(){if(!MAN||!$("crewP").classList.contains("on"))return manStop(); /* panneau fermé : la manœuvre ne tourne pas dans le vide */const b=$("manB");if(!b||MAN.fin||!$("crewP").classList.contains("on")||document.hidden)return;
   MAN.s=manPas(MAN.s,.05);MAN.fin=manFin(MAN.s);manPose();if(MAN.fin)renderCrew()}
 const manT2=s=>"translate("+s.x.toFixed(2)+" "+s.y.toFixed(2)+") rotate("+s.h.toFixed(1)+")";
 function manPose(){const b=$("manB");if(b){b.setAttribute("transform",manT2(MAN.s));b.man=MAN.s}} /* b.man : l'état du bateau, lu par les essais */
