@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,cleanMan,jeuxBoard,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
+  ';Object.assign(globalThis,{MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,jeuxBoard,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -3421,4 +3421,28 @@ test('U4836 classement des Jeux : quiz et manœuvres additionnés, temps pour d�
   const quiz = [{ id: 'a', m: { 's:2:0:30': 1 } }, { id: 'b', m: { 's:2:0:20': 1 } }];
   const man = [{ id: 'a', m: { 'erre:cata:0:40': 1 } }, { id: 'c', m: { 'erre:cata:0:15': 1 } }];
   assert.deepEqual(plain(C.jeuxBoard(quiz, man, ['a', 'b', 'c', 'd'], series)).map(x => [x.id, x.pts, x.t, x.rank]), [['a', 30, 70, 1], ['b', 20, 20, 2], ['c', 10, 15, 3]]);
+});
+test('U4837 manœuvres : ce qui est écrit est relu ; un document gonflé est réduit au meilleur passage', () => {
+  for (const [c, t] of [[0, 39.98], [1.0, 0], [undefined, 12.4], [NaN, 99999]]) {
+    const k = C.mvNouveau({}, 'erre', 'cata', c, t);
+    assert.equal(Object.keys(C.cleanMan([{ id: 'a', m: { [k]: 1 } }])[0].m)[0], k, String(t));
+  }
+  const m = {}; for (let t = 1; t <= 500; t++) m['erre:cata:0:' + t] = 1;
+  assert.deepEqual(plain(C.cleanMan([{ id: 'a', m }, { id: 'b', m: [1] }, { id: 'c', m: 'x' }, { id: 'd' }])).map(d => d.m), [{ 'erre:cata:0:1': 1 }, {}, {}, {}]);
+});
+test('U4838 manœuvres : identifiants des niveaux figés, familles et badges, bateaux débloqués dans l’ordre, même après le départ', () => {
+  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'manettes erre vent courant voisins chaines pendille-calme pendille-vent pendille-courant pendille-parebat port port-passe port-chicane port-mole port-epi marinero-passe marinero-chicane marinero-mole trafic-passe trafic-chicane trafic-epi amarrage');
+  assert.deepEqual(plain(C.mvFamilles({})).map(f => [f.nom, f.total]), [['Les bases', 6], ['La pendille', 4], ["Ports à l'aveugle", 5], ['Le marinero', 3], ['Ça circule', 3], ['Sur ancre', 1]]);
+  assert.ok(C.mvFamilles({ m: { 'amarrage:cata:3:80:h': 1 } })[5].fini);
+  const d = { m: { 'erre:cata:0:9:h': 1 } };
+  assert.ok(C.mvOuvert({}, 'erre', 'cata')); assert.ok(!C.mvOuvert({}, 'erre', 'etrave'));
+  assert.ok(C.mvOuvert(d, 'erre', 'etrave')); assert.ok(!C.mvOuvert(d, 'erre', 'mono'));
+  assert.equal(C.mvAPrendre({ m: { 'erre:cata:0:9': 1 } }), 298);
+});
+test('U4839 manœuvres : pas de temps plafonné ; accoster fort le quai compte un choc, doucement non', () => {
+  const [cata] = C.MV_BATEAUX, P = C.mvPartie(C.MV_NIVEAUX[0]);
+  assert.equal(C.mvTour(C.mvDepart(P), {}, P, 5, {}, cata).t, .05);
+  const quai = v => { let s = Object.assign(C.mvDepart(P), { x: 20, y: P.q - cata.long / 2 - .02, h: 0, u: -v });
+    for (let i = 0; i < 5; i++) s = C.mvTour(s, {}, P, .02, {}, cata, {}); return s; };
+  assert.equal(quai(.2).chocs, 0); assert.equal(quai(.5).chocs, 1); assert.equal(quai(.5).fin, '');
 });

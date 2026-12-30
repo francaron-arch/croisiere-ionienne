@@ -1298,7 +1298,7 @@ function mvLocal(s,env,abris,B){const c=mvCourant(env),w=mvVent(env),av=mvAbri(m
   k=mvAbri([s.x,s.y],c,abris,"courant");
   return{env:{vent:env.vent&&{...env.vent,nd:env.vent.nd*(av+ar)/2},courant:env.courant&&{...env.courant,nd:env.courant.nd*k}},av,ar}}
 /* un pas de dt secondes. cmd : {l,r} leviers ; {barre,etr} pour le monocoque. reg.erre > 1 : bateau plus lourd */
-function mvPas(s,cmd,env,dt,reg,B,abris){B=B||MV_CATA;reg=reg||{};const loc=mvLocal(s,env,abris,B);env=loc.env;const erre=reg.erre||1,force=reg.pousse||1,{f,d}=mvAxes(s.h);
+function mvPas(s,cmd,env,dt,reg,B,abris){B=B||MV_CATA;reg=reg||{};const loc=mvLocal(s,env,abris,B);env=loc.env;const erre=reg.erre||1,force=reg.pousse||MV_REG.pousse,{f,d}=mvAxes(s.h);
   let X=0,Y=0,N=0,T0=0;for(const m of B.moteurs){let T=mvPousse(cmd[m.c])*B.F*force;if(T<0)T*=B.arriere;X+=T;T0+=T;N-=T*m.y/B.rg2}
   if(B.safran){ /* la barre n'agit que si le bateau avance ou recule : sans vitesse, on ne tourne pas */
     N+=(cmd.barre||0)*.2*s.u;
@@ -1385,6 +1385,7 @@ const MV_NIVEAUX=[
     astuce:"Sors les pare-battages avant d'entrer. Avance au ralenti : derrière une digue, tu découvres tout au dernier moment.",...plus});
  const digues={id:"port",nom:"Arrivée au port",groupe:"Ports à l'aveugle"};
  Object.assign(MV_NIVEAUX.find(n=>n.id==="port"),digues,{port:"simple",parebat:true,but:{type:"port",pendille:true},chaines:false,consigne:A,astuce:P});
+ MV_NIVEAUX.forEach(n=>{if(!n.groupe&&!["port","amarrage"].includes(n.id))n.groupe="Les bases"});
  const ancre=MV_NIVEAUX.splice(MV_NIVEAUX.findIndex(n=>n.id==="amarrage"),1)[0];
  const arrivee=MV_NIVEAUX.pop();
  MV_NIVEAUX.push(quai("calme","Pendille par temps calme",{},[0,1,3]),quai("vent","Pendille, vent de travers",{vent:{de:270,nd:13}},[0,1,3]),
@@ -1461,7 +1462,9 @@ function mvGeste(s,g,P,B){const q=P.q,a=B.long/2,l=B.large/2,dire=(e,msg)=>({s:e
   return dire({...s,liens:[...s.liens.filter(x=>x.nom!==g),{nom:g,av:-a,lat:c*l,x:tx,y:q,long:dist+1.3}]},
     "Amarre "+nom+" passée."+(!auVent&&!autre?" En vrai, commence par celle au vent : c'est elle qui t'empêche de partir.":""))}
 /* un instant de jeu. fin : "", "ok", "quai", "large", "voisin", "digue", "chaine", "croisee", "pendille" */
-function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;const but=P.niv.but;let n=mvPas(s,cmd,env,dt,reg,B,P.abris),ici=mvLocal(n,env,P.abris,B).env,g=mvFond(n,ici);
+function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;const but=P.niv.but;
+  /* un pas trop grand (téléphone lent, retour du second plan) ferait sauter le bateau par-dessus les obstacles */
+  dt=Math.min(dt,.05);let n=mvPas(s,cmd,env,dt,reg,B,P.abris),ici=mvLocal(n,env,P.abris,B).env,g=mvFond(n,ici);
   /* le trafic avance ; il attend si mon bateau est juste devant lui */
   const mob=P.mobiles.map((mm,i)=>{const d=(s.mob||[])[i]||0,la=mvMobile(mm,d),ap=mvMobile(mm,d+mm.v*dt),pres=Math.hypot(ap.x-n.x,ap.y-n.y);
     return pres<(B.long+la.long)/2+2&&pres<Math.hypot(la.x-n.x,la.y-n.y)?d:d+mm.v*dt});n.mob=mob;
@@ -1482,6 +1485,8 @@ function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;const but=P.ni
   let C=mvCoins(n,B),bas=Math.max(...C.map(c=>c[1]));
   if(P.quai&&bas>P.q){if(g[1]>.6)return{...n,fin:"quai"};
     if(!n.pb.ar&&g[1]>.12)return{...n,fin:"coque",cote:"ar"};
+    /* accoster doucement est normal ; au-delà, le quai compte comme un choc */
+    if(g[1]>.35){if(s.tc===undefined||n.t-s.tc>1)n.chocs=(s.chocs||0)+1;n.tc=n.t}
     const{f,d}=mvAxes(n.h),c=mvCourant(ici),ex=g[0]-c[0],ey=Math.min(g[1],0)-c[1];
     n={...n,y:n.y-(bas-P.q),u:ex*f[0]+ey*f[1],v:ex*d[0]+ey*d[1],r:n.r*.9};g=mvFond(n,ici);C=mvCoins(n,B)}
   if(C.some(([x,y])=>x<0||x>P.l||y<0||y>P.h))return{...n,fin:"large"};
@@ -1514,18 +1519,31 @@ const mvPts=(bateau,chocs)=>bateau==="cata"?Math.max(MV_PTS/2,MV_PTS-MV_KO*chocs
 const mvMax=()=>MV_NIVEAUX.length*(MV_PTS+MV_BONUS*(MV_BATEAUX.length-1));
 /* passages de niveaux et de bateaux inconnus, ou mal formés : ignorés */
 function cleanMan(l){const N=new Set(MV_NIVEAUX.map(n=>n.id)),B=new Set(MV_BATEAUX.map(b=>b.id));
-  return okDocs(l).map(d=>{const m={},s=okVotes(d.m);
+  return okDocs(l).map(d=>{const g={},s=okVotes(d.m);
+    /* un seul passage gardé par niveau, bateau et avant ou après le départ : un document gonflé ne ralentit rien */
     for(const k in s){const x=/^([a-z-]{1,24}):([a-z]{1,8}):(\d{1,2}):(\d{1,5})(:h)?$/.exec(k);
-      if(x&&N.has(x[1])&&B.has(x[2])&&+x[4]>0&&+x[4]<=QZ_TMAX)m[k]=1}
-    return{id:d.id,m}})}
+      if(!x||!N.has(x[1])||!B.has(x[2])||!(+x[4]>0&&+x[4]<=QZ_TMAX))continue;
+      const c=x[1]+":"+x[2]+(x[5]||""),v={k,pts:mvPts(x[2],+x[3]),t:+x[4]};
+      if(!g[c]||v.pts>g[c].pts||(v.pts===g[c].pts&&v.t<g[c].t))g[c]=v}
+    return{id:d.id,m:Object.fromEntries(Object.values(g).map(v=>[v.k,1]))}})}
 /* le meilleur passage d'un niveau avec un bateau : les points, puis le temps. tous : avec ceux d'après le départ */
 function mvBest(d,niv,bateau,tous){let b=null;
   for(const k in (d&&d.m)||{}){const p=k.split(":");if(p[0]!==niv||p[1]!==bateau||(p[4]&&!tous))continue;
     const x={pts:mvPts(bateau,+p[2]),chocs:+p[2],t:+p[3]};if(!b||x.pts>b.pts||(x.pts===b.pts&&x.t<b.t))b=x}
   return b?{joue:true,...b}:{joue:false,pts:0,chocs:0,t:0}}
-/* clé à écrire après un niveau réussi, ou null s'il n'apporte rien */
-function mvNouveau(d,niv,bateau,chocs,t,horsClassement){const b=mvBest(d,niv,bateau,horsClassement),pts=mvPts(bateau,chocs);
-  return!b.joue||pts>b.pts||(pts===b.pts&&t<b.t)?niv+":"+bateau+":"+Math.min(99,chocs)+":"+t+(horsClassement?":h":""):null}
+/* clé à écrire après un niveau réussi, ou null s'il n'apporte rien. secondes : le temps du moteur, à virgule */
+function mvNouveau(d,niv,bateau,chocs,secondes,horsClassement){const c=Math.min(99,Math.max(0,Math.floor(chocs)||0)),t=quizSec(secondes*1000),
+    b=mvBest(d,niv,bateau,horsClassement),pts=mvPts(bateau,c);
+  return!b.joue||pts>b.pts||(pts===b.pts&&t<b.t)?niv+":"+bateau+":"+c+":"+t+(horsClassement?":h":""):null}
+/* un bateau s'ouvre sur un niveau quand le précédent y est réussi ; un passage d'après le départ compte aussi */
+function mvOuvert(d,niv,bateau){const i=MV_BATEAUX.findIndex(b=>b.id===bateau);return i===0||i>0&&mvBest(d,niv,MV_BATEAUX[i-1].id,true).joue}
+/* les familles de niveaux et leur badge : tous les niveaux réussis en catamaran. Calculé, rien d'enregistré :
+   des réussites venues de deux téléphones le donnent aussi */
+function mvFamilles(d){const F=[];for(const n of MV_NIVEAUX){let f=F.find(x=>x.nom===n.groupe);if(!f)F.push(f={nom:n.groupe,n:0,total:0});
+    f.total++;if(mvBest(d,n.id,"cata",true).joue)f.n++}
+  return F.map(f=>({...f,fini:f.n===f.total}))}
+/* points encore à prendre aux manœuvres */
+const mvAPrendre=d=>mvMax()-mvTotal(d).pts;
 /* total d'un équipier : les meilleurs passages ; un passage qui ne rapporte rien n'ajoute pas son temps */
 function mvTotal(d){let pts=0,t=0;for(const n of MV_NIVEAUX)for(const B of MV_BATEAUX){const b=mvBest(d,n.id,B.id);if(b.pts){pts+=b.pts;t+=b.t}}return{pts,t}}
 /* classement unique des Jeux : quiz et manœuvres additionnés, points puis temps total, ex æquo à la même place.

@@ -180,6 +180,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4834 | Manœuvres : barème, 308 au plus, réglages de base seuls classés (#585) | unit |
 | U4835 | Manœuvres : meilleur passage gardé, après le départ hors classement, données piégées écartées (#585) | unit |
 | U4836 | Classement des Jeux : quiz et manœuvres additionnés (#585) | unit |
+| U4837 | Manœuvres : ce qui est écrit est relu ; un document gonflé est réduit (#585) | unit |
+| U4838 | Manœuvres : niveaux figés, familles et badges, bateaux débloqués (#585) | unit |
+| U4839 | Manœuvres : pas de temps plafonné ; le quai cogné compte un choc (#585) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
 | U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
 | U2240 | Genre d'avant une escale : retenu, gardé, vidé, filtré ; même liste que les boutons (#224) | unit |
