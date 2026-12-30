@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
+  ';Object.assign(globalThis,{badgesABord,badgesRares,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -511,6 +511,14 @@ test('U55 classement du quiz : meilleurs passages additionnés, à points égaux
   assert.deepEqual(plain(C.jeuxBoard([], [], ['a'], QS)), []);
 });
 /* #181, #410 : l'état écrit d'un badge dans la liste */
+test('U5859 « Mes badges », à bord : qui a chaque badge, et les moins répandus', () => {
+  const par = plain(C.badgesABord(['a', 'b', 'c'], [{ id: 'u', badges: ['a', 'b', 'x'] }, { id: 'v', badges: ['a'] }, { id: 'w' }]));
+  assert.deepEqual(par, { a: ['u', 'v'], b: ['u'], c: [] });
+  assert.deepEqual(plain(C.badgesRares(['a', 'b', 'c'], par)), ['c']);
+  assert.deepEqual(plain(C.badgesRares(['a', 'b'], par)), ['b']);
+  assert.deepEqual(plain(C.badgesABord(['a'], undefined)), { a: [] });
+});
+
 test('U181 badge : gagné ou à gagner, avec ce qu\'on sait du meilleur passage', () => {
   const e = (...a) => plain(C.badgeEtat(...a));
   assert.deepEqual(e(true, true, 0, false, 5, 5), ['gagné', 'sans faute']);
@@ -2082,6 +2090,27 @@ test('U3972 relecture de la base : fiche, jours, lieux et photos abîmés écart
   assert.equal(P[1].legende, '<b>x</b>'); assert.ok(!('cacheePar' in P[1]));
   assert.deepEqual(plain(VF.cleanVSuppose({ liste: [{ ou: 'x', quoi: 'y' }, { ou: 'sans quoi' }, 4] })), [{ ou: 'x', quoi: 'y' }]); assert.deepEqual(plain(VF.cleanVSuppose(null)), []);
 });
+test('U5860 point de trajet : un passage sans nom n\'a ni ligne ni repère, et le trajet posé à la main est en trait plein (3.10.2)', () => {
+  const lieux = { a: { nom: 'Port Factice', a: 1, o: 1 }, p: { a: 1.1, o: 1.1 }, b: { nom: 'Île Chimère', a: 1.2, o: 1.2 }, c: { nom: 'Cap', a: 1.3, o: 1.3 } };
+  const jour = { moyen: 'voilier', etapes: [{ id: 'e1', lieu: 'a', type: 'port', preuve: 'saisi' }, { id: 'e2', lieu: 'p', type: 'passage', preuve: 'saisi' },
+    { id: 'e3', lieu: 'b', type: 'nuit', preuve: 'saisi' }, { id: 'e4', lieu: 'c', type: 'nuit', preuve: 'saisi' }] };
+  const noms = (photos, j) => plain(VF.voyJournee(j || jour, photos, lieux).etapes.map(x => x.e.id));
+  assert.deepEqual(noms([]), ['e1', 'e3', 'e4']);
+  assert.deepEqual(noms([{ id: 'x', etape: 'e2' }]), ['e1', 'e2', 'e3', 'e4'], 'avec une photo, le point reste une étape');
+  const avec = (k, v) => ({ ...jour, etapes: jour.etapes.map(e => e.id === 'e2' ? { ...e, [k]: v } : e) });
+  for (const [k, v] of [['nom', 'Le goulet'], ['note', 'dauphins'], ['type', 'bain']]) assert.equal(noms([], avec(k, v)).length, 4, k);
+  const carte = (j, photos) => plain(VF.voyCarte({ '2031-05-10': j }, lieux, ['2031-05-10'], photos));
+  const K = carte(jour);
+  assert.deepEqual(K.reperes.map(r => r.nom), ['Port Factice', 'Île Chimère', 'Cap']);
+  assert.deepEqual(K.traits.map(t => t.sorte), ['voile', 'voile', 'estime'], 'de part et d\'autre du point posé : plein ; sans point : estimé');
+  assert.equal(carte(jour, [{ id: 'x', jour: '2031-05-10', etape: 'e2' }]).reperes.length, 4);
+  /* venu d'un fichier (position, ou trajet estimé) : reste en pointillé */
+  assert.equal(carte(avec('preuve', 'position')).traits[0].sorte, 'estime');
+  assert.equal(carte(avec('trajet', { source: 'estime' })).traits[0].sorte, 'estime');
+  assert.deepEqual(plain(VF.voyRangements(jour, lieux).map(x => x.id)), ['', 'e1', 'e3', 'e4']);
+  assert.deepEqual(plain(VF.voyRangements(jour, lieux, [{ id: 'x', etape: 'e2' }]).map(x => x.id)), ['', 'e1', 'e2', 'e3', 'e4'], 'un point qui porte une photo se choisit');
+});
+
 test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu', () => {
   const v = filtre(INV.voyage()).v, K = plain(VF.voyCarte(v.jours, v.lieux, VF.voyDates(v.voyage.debut, v.voyage.fin)));
   assert.deepEqual(K.traits.map(t => [t.jour, t.sorte, t.moyen, t.pts.length]), [

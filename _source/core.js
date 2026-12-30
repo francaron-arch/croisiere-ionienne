@@ -839,6 +839,10 @@ function badgeEtat(gagne,etoile,e,aJouer,vus,total){const l1=gagne?"gagné":"à 
 function superBadges(familles,gagnes){const g=new Set(Array.isArray(gagnes)?gagnes:[]);
   return familles.map(f=>{const n=f.badges.filter(b=>g.has(b)).length;
     return{id:f.id,nom:f.nom,icone:f.icone,badges:f.badges,n,total:f.badges.length,fini:f.badges.length>0&&n===f.badges.length}})}
+/* Qui a chaque badge à bord. fiches : [{id, badges:[clés]}] ; une clé inconnue est ignorée. */
+function badgesABord(cles,fiches){return Object.fromEntries(cles.map(k=>[k,(fiches||[]).filter(f=>(f.badges||[]).includes(k)).map(f=>f.id)]))}
+/* les badges les moins répandus, dans l'ordre de la page : ceux qui ont le plus petit nombre de porteurs */
+function badgesRares(cles,par){const n=k=>(par[k]||[]).length,min=Math.min(...cles.map(n));return cles.filter(k=>n(k)===min)}
 /* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
    téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
    Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */

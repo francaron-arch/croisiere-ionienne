@@ -159,10 +159,10 @@ function vyMeteoHtml(jours,dates){const T=voyMeteoTable(jours,dates);if(!T)retur
     '<p class="cnleg">'+[1,2,3,4].map(n=>'<span><i class="cnv'+(n-1)+'"></i>'+esc(voyNiveauNom(n).toLowerCase())+'</span>').join("")+'</p><p class="cnleg">jour · ciel · houle · vent d\'où il vient · <b>max en nœuds</b> · rafales</p></div>'}
 /* La carte dans la page (dessin simple, sans réseau) : tout le voyage, ou les étapes d'un jour. La toucher ouvre la grande carte. */
 function vyMiniCarte(d,vent){const v=VYE.v,K=vyCarteModele(),R=d?K.reperes.filter(r=>r.jours.indexOf(d)>=0):K.reperes,B=d?K.traits.filter(t=>t.jour===d):K.traits,T=vent?voyTraitsVent(B,v.jours):B;
-  if(!R.length)return"";const cadre=voyCadre(R.map(r=>[r.a,r.o]).concat(...T.map(t=>t.pts)),d?.35:.15);if(!cadre)return"";
+  if(!R.length&&!T.length)return"";const cadre=voyCadre(R.map(r=>[r.a,r.o]).concat(...T.map(t=>t.pts)),d?.35:.15);if(!cadre)return"";
   /* dans une journée, les numéros sont ceux des étapes du jour (1, 2, 3), pas ceux du voyage */
   /* un lieu où l'on passe deux fois dans la journée porte ses deux numéros (« 1·3 ») */
-  const num=r=>{if(!d)return String(r.n);const E=v.jours[d]&&v.jours[d].etapes||[],N=[];for(let k=0;k<E.length;k++)if(r.etapes.indexOf(E[k].id)>=0)N.push(k+1);return N.length?N.join("·"):String(r.n)};
+  const num=r=>{if(!d)return String(r.n);const E=voyJournee(v.jours[d],voyPhotosDuJour(v.photos,d),v.lieux).etapes.map(x=>x.e),N=[];for(let k=0;k<E.length;k++)if(r.etapes.indexOf(E[k].id)>=0)N.push(k+1);return N.length?N.join("·"):String(r.n)};
   return'<div class="vycarte vymini" data-vy="carte" role="button" tabindex="0" aria-label="Ouvrir la grande carte">'+vySvg({cadre,h:d?170:300,points:R.map(r=>({a:r.a,o:r.o,n:num(r),i:K.reperes.indexOf(r),nom:num(r)+". "+r.nom})),traits:T,action:"carte",label:d?"Carte de la journée":"Carte du voyage"})+'</div>'+
     (T.some(t=>t.niv)?'<p class="hint2 vyvent">Chaque trajet a la couleur de son vent'+(T.some(t=>typeof t.cap==="number")?' ; la flèche part du côté d\'où il vient':"")+'.</p>':"")}
 function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
@@ -175,7 +175,7 @@ function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
     /* l'encadré du carnet : le niveau en un mot, à sa couleur, puis la phrase */
     h+=(m&&(nv||voyMeteoJour(m))?'<div class="cnmet'+(nv?" cnv"+(nv-1):"")+'">'+(nv?'<b>'+esc(voyNiveauNom(nv))+'</b>':"")+'<p class="cnwx">'+(voyCielIco(m.ciel)?voyCielIco(m.ciel)+" ":"")+esc(voyMeteoJour(m))+'</p>'+(mil?'<small>'+esc(mil)+'</small>':"")+'</div>':'<p class="vyres">'+(voyMoments(m).length?"":"Météo inconnue"+(mil?" · ":""))+(mil?esc(mil):"")+'</p>')+vyMomentsHtml(m)+vyMiniCarte(d)}
   if(j&&j.note)h+='<p class="vytxt">'+esc(j.note)+'</p>';
-  if(!J.etapes.length)h+='<div class="empty">Aucune étape connue ce jour-là.</div>';
+  if(!J.etapes.length&&!(j&&j.etapes&&j.etapes.length))h+='<div class="empty">Aucune étape connue ce jour-là.</div>';
   h+=J.etapes.map((x,i)=>'<section class="vyet'+(voyEtapeInconnue(x.e)?" inc":"")+'"><h3><i>'+(i+1)+'</i> '+esc(x.nom)+'</h3>'+(v.mien&&!voyEtapeInconnue(x.e)&&voyDouteux(x.e,v.lieux[x.e.lieu],v.suppose,d)?'<p class="vydoute">⚠ Douteux : '+esc(voyDouteux(x.e,v.lieux[x.e.lieu],v.suppose,d))+'</p>':"")+'<p class="vypr">'+esc([voyEtapeInconnue(x.e)?"":vyTypeTxt(x.e.type),x.e.h||"",voyEtapeInconnue(x.e)?"Ni position ni photo ce jour-là : rien n'est deviné.":x.preuve].filter(Boolean).join(" · "))+'</p>'+
     (x.e.note&&!voyEtapeInconnue(x.e)?'<p class="vytxt">'+esc(x.e.note)+'</p>':"")+(x.photos.length?vyVignettes(x.photos):"")+'</section>').join("");
   if(J.reste.length)h+='<section class="vyet"><h3>'+(J.etapes.length?"Autres photos du jour":"Photos du jour")+'</h3>'+vyVignettes(J.reste)+'</section>';

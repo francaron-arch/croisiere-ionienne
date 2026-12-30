@@ -24,8 +24,10 @@ function vyChoixHtml(){const v=VYE.v,C=VYE.ch;if(!v||!C||!v.mien||v.copie)return
     h+='<h3>'+esc(voyJourNom(d))+'</h3>';
     if(M){const L=vyChDuJour(d),tout=L.length&&L.every(p=>M.indexOf(p.id)>=0);
       if(L.length)h+='<button class="btn s sm vymbtn" data-vy="ch-tout" data-d="'+esc(d)+'" aria-pressed="'+!!tout+'">'+(tout?"Décocher le jour":"Tout le jour ("+L.length+")")+'</button>'}
-    for(const b of vyChBlocs(d)){
-      if(!b.id&&!b.photos.length&&v.jours[d]&&v.jours[d].etapes)continue;
+    const blocs=vyChBlocs(d);
+    for(const b of blocs){
+      /* sans étape à l'écran (aucune, ou que des points de trajet), « Ce jour » reste : c'est là qu'on ajoute */
+      if(!b.id&&!b.photos.length&&blocs.length>1)continue;
       if(M&&!b.photos.length)continue;
       const cle=d+"/"+b.id;
       h+='<section class="vyet"><h4>'+esc(b.nom)+'</h4>'+(b.photos.length?'<div class="cngrille vygr3">'+b.photos.map(p=>{const couv=vus.indexOf(p.id)>=0,j=v.jours[d]&&v.jours[d].vedette===p.id;
@@ -56,7 +58,7 @@ function vyChPanneau(d){const v=VYE.v,C=VYE.ch,p=v.photos.find(x=>x.id===C.sel);
   if(moi&&!p.ouverte)h+='<p class="alr">Proposée pour toi seul'+(moi.pourquoi?' : '+esc(moi.pourquoi):"")+'.</p>';
   if(C.conf===p.id)h+='<div class="vyrt" role="alertdialog" aria-label="Montrer cette photo ?"><p><b>Montrer cette photo ?</b> Les personnes désignées la verront.</p>'+b("ch-oui","Oui, la montrer","skm")+b("ch-non","Non")+'</div>';
   else h+=b("ch-montre",p.ouverte?"Ne plus la montrer":"Montrer",p.ouverte?"s":"skm")+b("ch-couv",couv?"Retirer de la couverture":"Mettre en couverture")+(p.ouverte?b("ch-jour","Photo du jour"):"")+b("ch-retire","Retirer la photo","d");
-  h+='<label class="vysel">Ranger dans <select data-ch="range" data-id="'+esc(p.id)+'"'+dis+'>'+voyRangements(v.jours[d],v.lieux).map(r=>'<option value="'+esc(r.id)+'"'+((p.etape||"")===r.id?" selected":"")+'>'+esc(r.nom)+'</option>').join("")+'</select></label>';
+  h+='<label class="vysel">Ranger dans <select data-ch="range" data-id="'+esc(p.id)+'"'+dis+'>'+voyRangements(v.jours[d],v.lieux,voyPhotosDuJour(v.photos,d)).map(r=>'<option value="'+esc(r.id)+'"'+((p.etape||"")===r.id?" selected":"")+'>'+esc(r.nom)+'</option>').join("")+'</select></label>';
   return h+'</div>'}
 function vyChAjoutHtml(d,b,cle){const C=VYE.ch;
   if(C.lot&&C.lot.cle===cle)return'<div class="vyrt" role="alertdialog" aria-label="Ajouter ces photos"><p><b>'+C.lot.f.length+(C.lot.f.length>1?" photos":" photo")+'</b> à ajouter. Leur position et leur date sont retirées.</p><button class="btn skm sm" data-vy="ch-ajm">Ajouter et montrer</button> <button class="btn s sm" data-vy="ch-ajs">Ajouter pour moi seul</button> <button class="btn s sm" data-vy="ch-ajn">Annuler</button></div>';

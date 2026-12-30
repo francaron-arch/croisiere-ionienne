@@ -172,6 +172,8 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
 .vyacc li em{font-style:normal;white-space:nowrap}
 /* « Déjà dans tes équipages » : toute la ligne coche, une longue adresse passe à la ligne */
 .vyco label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px;cursor:pointer;overflow-wrap:anywhere}.vyco input{width:24px;height:24px;flex:none}.vyco small{display:block;color:var(--muted)}
+/* « Corriger » partage la classe .vyco avec les listes à cocher : ses champs restent en pleine largeur, titre au-dessus */
+.vyet.vyco .vych1{display:block;min-height:0;cursor:auto}.vyet.vyco .vych1 input{width:100%;height:auto}.vyduo>*{min-width:0}
 .vyalbf input{width:100%;box-sizing:border-box;min-height:44px}
 a.btn.vybc{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;box-sizing:border-box}
 

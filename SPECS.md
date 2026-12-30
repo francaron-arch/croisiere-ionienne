@@ -152,7 +152,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
 - ✅ v2.21.0 (#329) : sur un téléphone couché, l'accueil défile sous « Urgences » sans jamais passer derrière lui : le message du skipper et son compteur restent lisibles en entier.
 
-- ✅ v3.2.0 (#431), carte simple des voyages passés : côtes plus fines (Natural Earth 10 m, domaine public, simplifiées à environ 600 m) ; deux lieux au même point portent les deux noms. Un trajet sans tracé reste en pointillé, annoncé « estimé, en ligne droite » : il peut couper une terre.
+- ✅ v3.2.0 (#431), carte simple des voyages passés : côtes plus fines (Natural Earth 10 m, domaine public, simplifiées à environ 600 m) ; deux lieux au même point portent les deux noms. Un trajet sans tracé reste en pointillé, annoncé « estimé, en ligne droite » : il peut couper une terre (sauf tracé à la main, voir 3.10.2).
 - ✅ v3.3.3 (#522), carte simple des voyages passés : elle couvre le monde entier, sans découpe (fine en Méditerranée et en Manche, environ 700 m ; plus grossière ailleurs). La carte de tous les voyages montre au moins 8 degrés autour d'un endroit seul ; coins arrondis.
 - ✅ v3.2.0 (#332), ordre des idées en liste : le skipper monte et descend les idées datées d’un jour avec deux flèches ; son ordre est gardé avec la journée (`days/{jour}.ordre`) et vu de tous. Une idée arrivée ensuite se range après, selon les voix. « Revenir au programme d’origine » efface l’ordre.
 - ✅ v3.2.0 (#235), « Mes réglages » : dans « Plus », depuis tous les écrans, le prénom de ce téléphone (« Changer ») et l’affichage Auto, Clair ou Sombre, qui quitte l’onglet Équipage. Rien pour un visiteur.
@@ -198,7 +198,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - L'accueil montre un seul bouton, « Me préparer » (« Tout le voyage » pendant et après), avec une pastille quand un vote attend. Restent : « Qui es-tu ? », les nouveautés, les gestes du skipper d'un voyage vide, « Une remarque », « Installer l'appli » et le bouton principal.
 - « Me préparer » liste les rubriques, sans les jeux. Retour : de la page à la rubrique, à « Me préparer », puis à l'accueil, bouton du téléphone compris. En grand écran, il ouvre la première rubrique, menu à gauche.
 - Barre du bas : À venir · Passés · Jeux · Mon profil. Pas d'onglet Jeux pour un visiteur, ni avant d'être entré.
-- Onglet Jeux : sa liste, avec « Ton total », puis quatre pages. Le grand quiz (prochaine série, avancement, familles, questions maudites) ; Manœuvres (la liste des niveaux, voir 3.10.0) ; Classement (podium, ma place, envoyer le podium) ; Mes badges (des ronds par catégorie, un toucher ouvre la série). Sa place s'affiche aussi sous le résultat d'une série.
+- ✅ v3.10.2 (30/12), **Mes badges** tient sur une page. Total sur 27 : « Savoir » (21 carrés, une rangée par famille, ✓ quand le super badge est gagné) et « Manœuvres » (6 ronds avec leur avancement). Un badge à gagner est grisé. Toucher un badge remplit la fiche du bas : état, meilleur passage, super badge, qui d'autre l'a, et le bouton vers sa série ou les manœuvres. « À bord » montre combien d'équipiers ont chaque badge (en orange : deux ou moins) et le nom de ceux qui l'ont ; visible dès que l'équipage est reçu.
+- Onglet Jeux : sa liste, avec « Ton total », puis quatre pages. Le grand quiz (prochaine série, avancement, familles, questions maudites) ; Manœuvres (la liste des niveaux, voir 3.10.0) ; Classement (podium, ma place, envoyer le podium) ; Mes badges (voir 3.10.2). Sa place s'affiche aussi sous le résultat d'une série.
 - Couleurs : boutons en bleu sombre (clairs en thème sombre) ; l'orange reste sous l'onglet ouvert et dans le rond du bouton principal.
 
 ## Programme et carte
@@ -985,6 +986,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Carte (#398)**
 - Quand j'ouvre « Carte du voyage », je vois les étapes numérotées et le trajet : trait plein à la voile, tirets pour les autres moyens (avec ou sans tracé), pointillés pour un trajet à la voile sans tracé enregistré, dessiné en ligne droite (il peut couper une terre) ; le trait s'interrompt quand un jour est inconnu. Les milles ne comptent que la voile.
+- ✅ v3.10.2 : un « Passage » sans nom ni note (et sans photo) est un point de trajet : ni numéro, ni ligne, ni repère, la route passe par lui. Posé à la main par le skipper, le trajet à la voile de part et d'autre est en trait plein ; ce qui est estimé dans un fichier importé reste en pointillé. « Corriger cette journée » le montre comme « Point de trajet », avec des champs en pleine largeur.
 - La carte simple (côtes simplifiées) marche sans réseau une fois le voyage ouvert. Avec du réseau, un fond détaillé est demandé à OpenFreeMap : il reçoit la région regardée, jamais le voyage, ses étapes ni son identifiant. S'il ne vient pas, la carte simple reste.
 
 **Menu d'un voyage passé (🧪 v3.7.1, #582)**, le même que celui de la croisière à venir :

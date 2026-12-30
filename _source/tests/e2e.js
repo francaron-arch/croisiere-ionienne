@@ -4879,9 +4879,14 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: cr } });
   await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
   const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
-  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 21/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
-  ok((await p.$$('#crB .bcat .sbdg')).length === 27 && (await p.$$('#crB .bcat .sbdg.ok')).length === 1, 'les ronds des badges');
-  await noOverflow(p, 'Mes badges en ronds'); await shot(p, 'E236-ronds'); await jeu(p);
+  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 27/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  ok((await p.$$('#crB .mbt')).length === 21 && (await p.$$('#crB .mbo')).length === 6 && (await p.$$('#crB .mbt.ok')).length === 1, 'les badges sur la page');
+  await toucher(p, '#crB .mbt[data-mbk="chaine"]'); ok(/La chaîne/.test(await txt(p, '#crB .mbf b')) && /Aussi à bord : Paul/.test(await txt(p, '#crB .mbf')), 'fiche de la chaîne : ' + await txt(p, '#crB .mbf'));
+  await toucher(p, '#crB [data-mbvue="bord"]');
+  ok(/À bord : 7 sur 27/.test(await txt(p, '#mesBadges')) && (await txt(p, '#crB .mbt[data-mbk="annexe"] em')) === '1' && (await p.$$('#crB .mbo em')).length === 6, 'à bord : ' + await txt(p, '#mesBadges'));
+  await toucher(p, '#crB .mbt[data-mbk="annexe"]'); ok(/L'annexe · 1 sur/.test(await txt(p, '#crB .mbf b')) && /que toi/.test(await txt(p, '#crB .mbf')), 'qui : ' + await txt(p, '#crB .mbf'));
+  await noOverflow(p, 'Mes badges à bord'); await shot(p, 'E236-bord');
+  await toucher(p, '#crB [data-mbvue="moi"]'); await noOverflow(p, 'Mes badges'); await shot(p, 'E236-ronds'); await jeu(p);
   let c = await eau(); ok(c.t === '1 sur 2 badges' && !c.or, 'avant : ' + JSON.stringify(c));
   ok((await p.$$('#crB .qfam')).length === 5, 'cinq catégories attendues');
   await noOverflow(p, 'Mes badges'); await shot(p, 'E236-liste');

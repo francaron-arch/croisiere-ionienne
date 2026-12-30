@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.5.5
 
+## 3.10.2 · 30/12
+- « Mes badges » tient sur une page, manœuvres comprises (sur 27), avec « À bord » : qui sait quoi.
+- Voyages passés : un point de passage sans nom ne fait que tracer la route, en trait plein quand tu l'as posé à la main.
+- « Corriger cette journée » : des champs lisibles, en pleine largeur.
+
 ## 3.10.1 · 30/12
 - Manœuvres : une carte à déplier par famille, comme au quiz.
 

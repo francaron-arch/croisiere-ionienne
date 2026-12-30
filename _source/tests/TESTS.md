@@ -281,6 +281,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
 | U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
 | U5820 | menu d’un voyage passé (#582) : pages permises selon le rôle, la copie et l’état du voyage | unit |
+| U5859 | « Mes badges », à bord : qui a chaque badge, les moins répandus (3.10.2) | unit |
+| U5860 | point de trajet (passage sans nom) : ni ligne ni repère ; trait plein s'il est posé à la main, pointillé s'il vient d'un fichier (3.10.2) | unit |
 | E5820 | voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés, grand écran avec menu à gauche | auto (voyages-e2e.js) |
 | U476 | menu du skipper (#476, #583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
 | E5830 | page Skipper (#583) : sommaire, pages, retours nommés et « retour » un cran à la fois, saisie gardée, menu à gauche en grand écran, rotation | auto |
@@ -1207,3 +1209,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 30/12/2026 | v3.9.0 | Tests unitaires : 315 sur 315. Lint sans nouvelle alerte. Essais de l'accueil, des jeux, de la barre et de la navigation réécrits pour le nouveau chemin, joués avec les suites « second », « voyages », « histoire » et « contenu » : tous passent. La suite complète est jouée par GitHub à la mise en recette. |
 | 30/12/2026 | v3.10.0 | Manœuvres (#585) : unitaires 324 sur 324 ; les 321 essais de bout en bout passés (suite coupée par l'arrêt du serveur d'essai, les 46 restants rejoués) ; faisabilité par calcul : les niveaux sans recherche de place et les deux premiers ports avec les trois bateaux, le reste des ports en partie ou pas vérifié. |
 | 30/12/2026 | v3.10.1 | Liste des manœuvres en volets (#585) : E236, E2400 à E2402 rejoués ici, toute la suite par GitHub. |
+| 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |

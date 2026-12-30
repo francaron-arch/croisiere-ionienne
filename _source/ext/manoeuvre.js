@@ -29,10 +29,8 @@ function mnListe(){const d=mnDoc(),tot=mvTotal(d).pts,F=mvFamilles(d);
       return'<details class="qfam" data-mnfam="'+esc(f.nom)+'"'+(ouvertes.includes(f.nom)?' open':'')+'><summary><span class="med sup'+(f.fini?' on':'')+'" aria-hidden="true">'+mnIco[f.nom]+'</span><span class="cat"><b>'+esc(f.nom)+'</b><span>'+(f.fini?'<em>Badge gagné</em> · ':'')+f.n+' sur '+f.total+' en catamaran</span><i>'+(r?r+' sur '+f.total+' à jouer':'✓ tout joué')+'</i></span></summary><ol>'+
         L.map(n=>'<li><span>'+(MV_NIVEAUX.indexOf(n)+1)+'. '+esc(n.nom)+'</span>'+MV_BATEAUX.map(B=>pastille(n,B)).join("")+'</li>').join("")+'</ol></details>'}).join("")+'</div>'+
     '<p class="hint2">Simplifié, et réglé à la main : à bord, c\'est le skipper qui décide.</p>'}
-/* les badges des manœuvres, sur « Mes badges » : calculés à partir des réussites, rien sur la fiche d'équipage */
-function mnBadges(){const F=mvFamilles(mnDoc()),tous=F.every(f=>f.fini);
-  return'<section class="bcat" data-cat="manoeuvres-port"><h3><span class="med sup'+(tous?' on':'')+'" aria-hidden="true">🧭</span>Capitaine de port<small>'+(tous?'<em>Super badge gagné</em> · ':'')+F.filter(f=>f.fini).length+' sur '+F.length+'</small></h3><div class="bgr">'+
-    F.map(f=>'<button class="sgame sbdg'+(f.fini?" ok":"")+'" data-manvoir><span class="med" aria-hidden="true">'+(f.fini?mnIco[f.nom]:'')+'</span><b>'+esc(f.nom)+'</b><i><span>'+(f.fini?"Gagné":f.n+" sur "+f.total+" en catamaran")+'</span></i></button>').join("")+'</div></section>'}
+/* noms courts, sous les ronds de « Mes badges » */
+const mnCourt={"La pendille":"Pendille","Ports à l'aveugle":"Aveugle","Le marinero":"Marinero"};
 
 /* ---------- le dessin ---------- */
 /* Un catamaran vu de dessus, étrave en haut, centré sur 0, dessiné dans 20 sur 32 puis mis à la taille des chocs. */
