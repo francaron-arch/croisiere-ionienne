@@ -328,6 +328,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 
 ## Accueil
 
+**Depuis la 3.9.0 (#586)** : l'accueil n'a plus que « Me préparer » et les jeux ont leur onglet. A5, E23, E105, E372, E412, E420, E5455, E5456, E5100, E479, E4791, E533, E538, E150 passent par ce chemin ; Q1 à Q9, I10, E47, E134, E236, E285, E2400 et E475 par les quatre pages de Jeux. E5455 couvre aussi les retours à trois étages et E5456 le menu des jeux en grand écran ; U545 et U538 la liste des pages et « Me préparer ».
+
 | Id | Vérifie | Type |
 |---|---|---|
 | A1 | L'accueil se charge sans erreur, la version `vX.Y.Z · jj/mm hh:mm` est affichée | auto |

@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.10
 
+## 3.9.0 · 30/12
+- L'accueil est allégé : un seul bouton « Me préparer » ouvre toutes les rubriques.
+- « Jeux » a son onglet en bas de l'écran : le grand quiz, Arriver au quai, le classement et tes badges.
+- Les boutons passent en bleu sombre, avec un petit rappel orange.
+
 ## 3.7.1 · 29/12
 - Un voyage passé s'ouvre sur son sommaire, comme la croisière à venir : fini les onglets, « Le bateau » est au menu.
 - Sur grand écran, le voyage passé prend toute la place, avec son menu à gauche.

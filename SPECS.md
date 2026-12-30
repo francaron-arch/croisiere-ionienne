@@ -182,6 +182,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - **Téléphone et tablette debout** : une rubrique à plusieurs pages ouvre sa liste ; le bouton en haut à gauche dit où il mène (« ‹ Accueil », « ‹ Sécurité », « ‹ Programme ») ; « retour » d'Android suit le même chemin ; « Urgences » reste en haut à droite des pages. Une saisie entamée se confirme.
 - **Programme** : « ‹ Accueil », le point de synchro et « Liste / Carte » en haut.
 - **Tablette couchée et ordinateur** (à partir de 1000 × 600, paysage) : « À venir · Passés · Mon profil » à gauche, le menu du voyage à côté, la page à droite, sans fenêtre flottante ; « Urgences » en bas à gauche.
+
+### Accueil « Me préparer » et onglet Jeux (#586)
+🧪 v3.9.0, remplace ci-dessus le sommaire de l'accueil, la barre à trois onglets et les jeux parmi les rubriques.
+- L'accueil montre un seul bouton, « Me préparer » (« Tout le voyage » pendant et après), avec une pastille quand un vote attend. Restent : « Qui es-tu ? », les nouveautés, les gestes du skipper d'un voyage vide, « Une remarque », « Installer l'appli » et le bouton principal.
+- « Me préparer » liste les rubriques, sans les jeux. Retour : de la page à la rubrique, à « Me préparer », puis à l'accueil, bouton du téléphone compris. En grand écran, il ouvre la première rubrique, menu à gauche.
+- Barre du bas : À venir · Passés · Jeux · Mon profil. Pas d'onglet Jeux pour un visiteur, ni avant d'être entré.
+- Onglet Jeux : sa liste, avec « Ton total », puis quatre pages. Le grand quiz (prochaine série, avancement, familles, questions maudites) ; Arriver au quai (le jeu démarre aussitôt) ; Classement (podium, ma place, envoyer le podium) ; Mes badges (des ronds par catégorie, un toucher ouvre la série). Sa place s'affiche aussi sous le résultat d'une série.
+- Couleurs : boutons en bleu sombre (clairs en thème sombre) ; l'orange reste sous l'onglet ouvert et dans le rond du bouton principal.
 - L'appli installée pivote sur tablette ; un téléphone reste debout.
 - Page d'ouverture : « Dans chronos il y a kairos, et dans kairos il y a peu de chronos. » (Hippocrate, Préceptes, chap. 1 ; choix de François), sauf téléphone couché.
 
