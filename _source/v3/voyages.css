@@ -177,9 +177,45 @@ a.btn.vybc{display:flex;align-items:center;justify-content:center;min-height:44p
 
 /* gabarit des voyages passés (#455) : retour nommé à gauche, onglets en haut ; « Urgences » est le bouton de toute l'appli, en haut à droite */
 #vyP .px button.mot{width:auto;padding:0 12px;font-size:14px;font-weight:800;border-radius:12px}
-.vyong{display:flex;gap:6px;margin:0 0 12px}.vyong button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:800 14px var(--fh)}
-.vyong button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-#vyB.vyo-jours .vyo-meteo,#vyB.vyo-jours .vyo-gerer,#vyB.vyo-meteo .vyo-jours,#vyB.vyo-meteo .vyo-gerer,#vyB.vyo-gerer .vyo-jours,#vyB.vyo-gerer .vyo-meteo{display:none}
+/* ---------- sommaire et pages d'un voyage (#582) ---------- */
+.vysom{position:relative;border-radius:18px;overflow:hidden;background:var(--navy);color:#fff;min-height:calc(100vh - var(--barH) - 90px);display:flex;flex-direction:column;justify-content:flex-end}
+.vysom>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vysomb{position:relative;padding:90px 14px 14px;background:linear-gradient(#06202f00,#06202fd9 130px,#06202ff2);text-shadow:0 1px 3px #0008}
+.vysomb h2{margin:2px 0 10px;font-size:30px;line-height:1.1;color:#fff}.vysomb>p{margin:8px 0 0;font-weight:700;font-size:14px}
+.vypill{display:inline-block;background:var(--accent);color:var(--fonce);text-shadow:none;border-radius:20px;padding:5px 12px;font-weight:800;font-size:13px}
+.vyrub{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.vyrub button,.vybas button{display:flex;align-items:center;gap:8px;min-height:48px;background:none;border:0;border-top:1px solid #fff5;color:#fff;font:800 15px var(--fh);text-align:left;text-shadow:inherit;cursor:pointer;padding:6px 0}
+.vyrub i{font-style:normal}.vyrub b{flex:1;min-width:0;font-weight:800}
+.vyrub .cnt,.vyrubl .cnt,#vyM .cnt{min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:var(--accent);color:var(--fonce);font-size:12px;line-height:20px;text-align:center;text-shadow:none}
+.vybas{display:flex;gap:14px;border-bottom:1px solid #fff5}.vybas button{flex:1;justify-content:center;font-size:14px}
+.vysom .vyjrs{display:block;width:100%;margin-top:12px;text-shadow:none}
+.vysom .vygarde{text-shadow:none;color:var(--ink)}
+.vyrubl{display:flex;flex-direction:column;gap:8px}
+.vyrubl button{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;border:0;border-radius:14px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);text-align:left;cursor:pointer}
+.vyrubl b{flex:1}.vyrubl em{font-style:normal;color:var(--muted)}
+.vysomj,#vyM{display:none}
+/* grand écran (mêmes seuils que navLarge) : toute la place à droite de la barre, le menu du voyage à gauche, les jours d'abord */
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
+  #vyP{right:0;width:auto;max-width:none;border-radius:0;box-shadow:none}
+  #vyP .px{left:var(--rail)}
+  #vyP:has(#vyM:not([hidden])){padding-left:220px}
+  #vyP:has(#vyM:not([hidden])) .px{left:calc(var(--rail) + 220px)}
+  #vyP:has(#vyM:not([hidden])) .px [data-vy="retour"]{visibility:hidden}
+  #vyB{max-width:780px;margin:0 auto}
+  .vysom{display:none}.vysomj{display:block}
+  #vyM:not([hidden]){display:flex;flex-direction:column;gap:4px;position:fixed;left:var(--rail);top:0;bottom:0;width:220px;padding:14px 10px;overflow:auto;background:var(--panel);border-right:1px solid var(--line);z-index:7}
+  #vyM p{margin:6px 8px;font-weight:900}
+  #vyM button{display:flex;align-items:center;gap:10px;min-height:44px;flex:none;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--ink);font:800 14.5px var(--fh);text-align:left;cursor:pointer}
+  #vyM button.on{background:var(--navy);color:#fff}#vyM button b{flex:1;min-width:0;font-weight:800}#vyM i,#vyM em{font-style:normal}
+  #vyM div{display:flex;flex-direction:column;gap:2px;padding-left:28px}#vyM div button{font-size:13.5px}
+  #vyM .vymr{background:var(--bg);border:1px solid var(--line);align-self:flex-start}
+}
 .vytraj{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:10px 12px;margin:0 0 8px}.vytraj span{display:block;font-size:13px;color:var(--muted)}
 .vytraj.cnv0{border-left-color:#4d8799}.vytraj.cnv1{border-left-color:#2f7d46}.vytraj.cnv2{border-left-color:#b26a00}.vytraj.cnv3{border-left-color:#b3261e}
 #invMail{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+/* les deux statuts dépliés sous la personne (#564) */
+.vyacc li.vystm{display:block;border:2px solid var(--line);border-radius:14px;padding:4px 12px 10px;margin:6px 0}
+/* « Tu es attendu à bord » (#551), en tête de « Mes voyages » */
+.vyatt{border:2px solid var(--acc,#e8743b);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.vyatt p{margin:0 0 2px}.vyatt b{display:block;font-size:1.15em;margin-bottom:10px}.vyatt .btn{width:100%}
+.vydonner{width:100%;margin:0 0 10px}

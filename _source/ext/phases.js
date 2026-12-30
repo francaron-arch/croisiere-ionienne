@@ -39,8 +39,8 @@ $("crewP").addEventListener("change",e=>{if(e.target.id==="idf"){IDF=e.target.va
 function tIdeas(){const TOUTES=DATA.ideas,N=TOUTES.length,compte=k=>TOUTES.filter(i=>familleIdee(i)===k).length;
   if(IDF&&(N<10||!compte(IDF)))IDF="";
   const L=TOUTES.filter(i=>!IDF||familleIdee(i)===IDF).sort((a,b)=>(ideaInProg(a,PROG)-ideaInProg(b,PROG))||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
-  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><button class="btn propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button>';
-  if(N>=10)h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="idbar"><button class="btn propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button><select id="idf" aria-label="Voir les idées"><option value="">Voir : Tout</option>'+FAMILLES.filter(f=>compte(f[0])).map(f=>'<option value="'+f[0]+'"'+(IDF===f[0]?" selected":"")+'>'+f[1]+' ('+compte(f[0])+')</option>').join("")+'</select></div>';
+  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><button class="btn main propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button>';
+  if(N>=10)h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="idbar"><button class="btn main propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button><select id="idf" aria-label="Voir les idées"><option value="">Voir : Tout</option>'+FAMILLES.filter(f=>compte(f[0])).map(f=>'<option value="'+f[0]+'"'+(IDF===f[0]?" selected":"")+'>'+f[1]+' ('+compte(f[0])+')</option>').join("")+'</select></div>';
   h+=PROPO?propoList():"";
   if(IDF)h+='<p class="hint2 idn">'+L.length+' sur '+N+' <button class="btn s sm" data-tout>Tout voir</button></p>';
   h+=L.length?'<ul class="lst">'+L.map(i=>{const n=likeN(i),moi=retire()?null:ME,mine=moi&&i.likes&&i.likes[moi],near=ideaNear(i);
@@ -80,7 +80,7 @@ function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const
   h+='<label>Type</label><div class="tg2">'+[["","Juste une idée"]].concat(Object.entries(STOPL)).map(([k,l])=>'<label><input type="radio" name="stop" value="'+k+'"'+((d.stop||"")===k?" checked":"")+'>'+esc(l)+'</label>').join("")+'</div>';
   h+='<label>Quel jour<select name="day"><option value="">Peu importe</option>'+joursVoyage().map(k=>'<option value="'+k+'"'+(d.day===k?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>';
   /* « ancienne » = déjà enregistrée sans type : ce que dit la base, pas le formulaire en cours */
-  const hid=d.stop?" hidden":"",o=d.id&&DATA.ideas.find(x=>x.id===d.id),genres=genresIdee(Object.keys(ICAT),o&&!o.stop?o.cat:""),coche=genreCoche(genres,d.cat);
+  const hid=d.stop?" hidden":"",o=d.id&&DATA.ideas.find(x=>x.id===d.id),genres=genresIdee(Object.keys(ICAT),o?o.stop?o.catAvant:o.cat:""),coche=genreCoche(genres,d.cat);
   h+='<label data-genre'+hid+'>Genre</label><div class="tg2" data-genre'+hid+'>'+genres.map(k=>'<label><input type="radio" name="cat" value="'+k+'"'+(coche===k?" checked":"")+'>'+ICAT[k][0]+' '+ICAT[k][1]+'</label>').join("")+'</div>';
   const reglages=h;h="";
   h+='<label>Pourquoi ça vaut le coup<textarea name="note" rows="3" maxlength="400" placeholder="Ce qu\'on en dit, le plat à prendre, l\'heure idéale…">'+esc(d.note||"")+'</textarea></label>';
@@ -113,6 +113,7 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
   if(d.id&&!DATA.ideas.some(x=>x.id===d.id)){toast("Cette idée vient d'être écartée");return}
   needMe(()=>{const data={t:d.t,cat:genreEnregistre(d.stop,d.cat),note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:jourIdee(d.stop,d.day)};
     if(sansLien)delete data.url;
+    const garde=genreGarde(d.stop,d.cat,enBase||null);if(garde!==undefined)data.catAvant=garde; /* #224 */
     /* journal : le type et le jour seulement, jamais le texte ni le prénom */
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data);usage("idee_ok")}
@@ -133,7 +134,8 @@ function onIdeaAction(t,e){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit"}));return true}
   if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
   if(a==="like"||a==="nope"){if(!rebond(a+":"+id,e)){const revient=retire();needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=revient||!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)})}return true}
-  if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
+  /* une escale s'ouvre sur son genre d'origine (#224) : repassée en simple idée, il est déjà coché */
+  if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i,cat:i.catAvant||i.cat});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
   if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}
   if(a==="restoreSpot"){restoreSpot(id);return true}

@@ -35,7 +35,11 @@ const read = async (k, path) => (await db.doc('trips/' + k + '/' + path).get()).
 const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => '');
 /* Trouver et toucher en un seul geste dans la page : « $eval » le fait en deux temps, et l'appli, qui se redessine
    à l'arrivée des données, remplaçait parfois le bouton entre les deux. Le toucher partait alors dans le vide (#154). */
-const click = (p, s) => until(() => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, s), s);
+/* #582 : un voyage passé s'ouvre sur son sommaire ; un geste absent de l'écran se cherche sur la page de sa rubrique, par ses vrais boutons */
+const recule = async p => { await p.evaluate(() => history.back()); await sleep(400); };
+const PAGE_DE = { partage: 'acces', retraits: 'photos', jour: 'jours', effacer: 'gerer', garder: 'gerer', 'g-oui': 'gerer' };
+const click = (p, s) => until(() => p.evaluate((s, PAGE_DE) => { const m = /data-vy="([a-z-]+)"/.exec(s), e = document.querySelector(s); if (e) { e.click(); return true; }
+  const r = m && PAGE_DE[m[1]], b = r && document.querySelector('#vyB .vyrub [data-id="' + r + '"], #vyB [data-vy="ong"][data-id="' + r + '"]'); if (b) b.click(); return false; }, s, PAGE_DE), s);
 /* un « téléphone » : contexte neuf, donc sa propre session anonyme et aucun cache */
 /* La recette telle qu'elle est publiée (avec la 3.0 en préparation, #32) : construite dans un dossier provisoire et
    servie sur un second port, comme le fait R1 dans e2e.js. Lancée une fois, au premier parcours qui la demande. */
@@ -189,7 +193,15 @@ const TESTS = [
     const p = await phone(k, { sk: true, me: 'fran' });
     await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni modifié' });
     const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]'); };
-    const apercu = async () => { await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000); };
+    /* #566 : juste après un retour en skipper, le voyage en base n'est pas encore relu et l'appli répond aussitôt « Pas
+       encore synchronisé ». On fait comme la personne : on retouche, jusqu'à 40 s. À retirer quand l'appli attendra. */
+    const apercu = () => until(async () => {
+      await p.evaluate(() => { document.getElementById('toast').textContent = ''; });
+      await click(p, '#crB [data-a2="ap"]');
+      const r = await until(async () => await p.$('#apB') ? 'ouvert' : /Pas encore synchronisé/.test(await txt(p, '#toast')) && 'attente', 'réponse à « Voir »', 40000);
+      if (r === 'attente') { await sleep(500); return false; }
+      return true;
+    }, 'aperçu ouvert', 40000);
     const skipper = () => until(() => p.evaluate(() => !document.getElementById('apB') && document.documentElement.classList.contains('isSk') && !!document.querySelector('#crewP.on [data-a2="ap"]')), 'retour en skipper, sur Équipage', 30000);
     const vue = t => until(async () => new RegExp(t).test(await txt(p, '#cards')), t + ' dans l’aperçu', 30000);
     await enter(p); await onglet();
@@ -269,7 +281,9 @@ const TESTS = [
     const p = await phone(k, { sk: true, rec: true, site: siteRecette() }), base = 'rec_' + k, T = Date.now(), mel = n => n + '-' + T + '@example.com';
     const cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true }), compte = c => p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, c);
     const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
-      await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom'); };
+      await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom');
+      /* #583 : « qui peut lire » est la page « Voyages passés » de la rubrique « Le voyage » */
+      await click(p, '#crB [data-skr="voyage"]'); await click(p, '#crB [data-skp="passes"]'); };
     const bloc = () => p.evaluate(() => document.getElementById('crewP').textContent), vu = async (re, quoi, ms) => { try { return await until(async () => re.test(await bloc()), quoi, ms); } catch (e) { throw new Error(e.message + ' ; bloc : …' + (await bloc()).split('qui peut lire').pop().slice(0, 400)); } };
     const appareil = async () => JSON.stringify((await db.collection('trips/' + base + '/skdev').get()).docs.map(d => d.id));
     const avant = await appareil(), uid = JSON.parse(avant)[0];
@@ -387,17 +401,19 @@ const TESTS = [
     for (const x of photos.concat(grandes)) { const o = Buffer.from(x.img.split(',')[1], 'base64').toString('latin1'); ok(!/POSITION-SECRETE|Exif|APRES$/.test(o), 'image envoyée avec des données cachées'); }
     ok(!JSON.stringify(fiches[0].data()).includes('iles-inventees') && !('vols' in fiches[0].data()), 'la fiche lue par les désignés porte la clé du fichier ou les vols');
     /* le skipper lit : voyage, journée, carte */
-    await click(p, '#vyB [data-vy="ouvrir"]'); await vu(p, /Cinq jours autour/, 'voyage ouvert'); ok(await p.$('[data-vy="effacer"]'), '« Effacer ce voyage » absent pour le propriétaire');
+    await click(p, '#vyB [data-vy="ouvrir"]'); await click(p, '#vyB [data-vy="ong"][data-id="gerer"], #vyB .vyrub [data-id="gerer"]'); await until(() => p.$('#vyB [data-vy="effacer"]'), '« Effacer ce voyage » absent pour le propriétaire'); await recule(p);
+    await click(p, '#vyB .vyjrs'); await vu(p, /Cinq jours autour/, 'voyage ouvert');
     await click(p, '#vyB [data-vy="jour"]'); await vu(p, /Port Factice[\s\S]*Anse du Leurre/, 'journée');
-    await p.evaluate(() => history.back()); await vu(p, /Cinq jours autour/, 'retour au voyage'); await click(p, '#vyB [data-vy="carte"]'); await until(() => p.$('#vyB svg.vymap .vypt'), 'carte du voyage');
+    await recule(p); await vu(p, /Cinq jours autour/, 'retour au voyage'); await recule(p); await click(p, '#vyB .vyrub [data-vy="carte"]'); await until(() => p.$('#vyB svg.vymap .vypt'), 'carte du voyage');
     /* une personne désignée, sur un autre téléphone, une photo ouverte : elle lit le voyage, cette photo seulement, aucune commande */
     await db.doc('acces/' + v + '_' + sha(mel('ami'))).set({ v, a: mel('ami'), p: uid }); await db.doc('voyages/' + v + '/photos/p001').update({ ouverte: true });
     const q = await phone(k, { rec: true, site }); await q.reload({ waitUntil: 'load' });
     await click(q, '#goVoy'); await until(() => q.$('[data-vy="google"]'), 'connexion proposée à l\'invité', 30000); ok(!/Inventées/.test(await texte(q, '#vyB')), 'voyage montré avant la connexion');
     await q.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred('ami')); await click(q, '[data-vy="google"]'); await vu(q, /Îles Inventées/, 'voyage dans la liste de la personne désignée', 30000);
     ok(!(await q.$('[data-vy="importer"]')), 'import proposé à une personne désignée');
-    await click(q, '#vyB .vyc[data-vy="ouvrir"]'); await vu(q, /Cinq jours autour/, 'voyage ouvert par la personne désignée');
+    await click(q, '#vyB .vyc[data-vy="ouvrir"]'); await click(q, '#vyB .vyjrs'); await vu(q, /Cinq jours autour/, 'voyage ouvert par la personne désignée');
     const vues = await q.evaluate(() => [...new Set([...document.querySelectorAll('#vyB [data-vy="photo"]')].map(e => e.dataset.id))].join());
+    await recule(q); await click(q, '#vyB .vyrub [data-id="gerer"]'); await vu(q, /Sur ce téléphone/, 'page de la copie');
     ok(vues === 'p001' && !(await q.$('[data-vy="effacer"]')) && !/À vérifier/.test(await texte(q, '#vyB')), 'la personne désignée voit trop : ' + vues);
     /* un compte non désigné : rien, la même phrase que pour un compte sans voyage */
     await q.evaluate(() => document.querySelector('#vyP [data-vy="fermer"]').click());
@@ -433,7 +449,8 @@ const TESTS = [
     /* garder, puis retirer une photo : elle quitte le téléphone du skipper sans recharger, et la copie */
     await click(q, '[data-vy="garder"]'); await click(q, '[data-vy="g-oui"]'); await until(async () => /Complet/.test(await texte(q, '#vyG')), 'copie complète');
     const ranges = x => x.evaluate(() => new Promise(o => { const d = indexedDB.open('voyages-gardes-rec'); d.onsuccess = () => { const g = d.result.transaction('images').objectStore('images').getAllKeys(); g.onsuccess = () => { d.result.close(); o(g.result); }; g.onerror = () => o(null); }; d.onerror = () => o(null); })); ok((await ranges(q)).length === 2, 'images gardées');
-    await p.evaluate(() => history.back()); await until(() => p.$('#vyB [data-vy="photo"][data-id="p1"]'), 'photo chez le skipper'); await click(q, '#vyB [data-vy="photo"][data-id="p1"]'); await click(q, '#vyZ [data-vy="ret"]'); await click(q, '#vyZ [data-vy="ret-oui"]');
+    await recule(q); /* « Sur ce téléphone » est une page du sommaire : retour aux photos */
+    await recule(p); await until(() => p.$('#vyB [data-vy="photo"][data-id="p1"]'), 'photo chez le skipper'); await click(q, '#vyB [data-vy="photo"][data-id="p1"]'); await click(q, '#vyZ [data-vy="ret"]'); await click(q, '#vyZ [data-vy="ret-oui"]');
     await until(async () => (await photo('p1')).cachee === true, 'retirée dans la base'); const c1 = await photo('p1'); ok(c1.cacheePar && c1.cacheeAt, 'demande pas signée'); await until(() => p.evaluate(() => !document.querySelector('#vyB [data-vy="photo"][data-id="p1"]') && /1 demande de retrait/.test(document.getElementById('vyB').innerText)), 'disparue chez le skipper, sans recharger');
     await until(async () => (await ranges(q)).length === 1, 'photo retirée sortie de la copie');
     await click(q, '[data-vy="annuler"]'); await until(async () => (await photo('p1')).cachee === false, 'annulée'); ok(!('cacheePar' in await photo('p1')), 'nom resté'); await until(() => p.$('#vyB [data-vy="photo"][data-id="p1"]'), 'revenue chez le skipper');
@@ -700,7 +717,7 @@ const TESTS = [
       await p.evaluate(t => { const f = document.querySelector('#crB form[data-f="bring"]'); f.elements.t.value = t; f.requestSubmit(); }, t); await until(enFile, 'écriture rangée'); await until(notes, 'écriture notée');
       await p.goto('about:blank').catch(() => {}); await p.setOfflineMode(false); };
     await ecrit('Enceinte refusée'); await declarer('autrevoyagedeclare');
-    try { await p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' }); await until(async () => /Échec : un changement fait plus tôt n'a pas été enregistré .*Enceinte refusée/.test(await txt(p, '#toast')), 'échec dit', 45000); }
+    try { await p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' }); await until(async () => /Échec : un changement fait plus tôt n'a pas été enregistré .*Enceinte refusée/.test(await txt(p, '#toast')), 'échec dit', 45000).catch(async e => { console.log('DIAG bring=' + (await db.collection('trips/' + k + '/bring').get()).size + ' notes=' + JSON.stringify(await p.evaluate(() => new Promise(ok => { const o = indexedDB.open('ion27-attente', 1); o.onsuccess = () => { const r = o.result.transaction('a').objectStore('a').getAll(); r.onsuccess = () => { o.result.close(); ok(r.result.map(x => ({ q: x.quoi, su: x.su, r: x.refuse }))); }; }; }))) + '\n' + p.logs.filter(l => !/ERR_FAILED/.test(l)).join('\n')); throw e; }); }
     finally { await declarer(...CLES); }
     ok(!(await db.collection('trips/' + k + '/bring').get()).size, 'écriture acceptée : l’essai ne prouve rien'); await until(async () => !(await notes()), 'note oubliée');
     await p.reload({ waitUntil: 'load' }); await until(async () => /Paul/.test(await txt(p, '#splash')), 'rouverte'); await ecrit('Masque reçu');

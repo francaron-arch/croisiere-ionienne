@@ -20,7 +20,7 @@ const DEMO_CONTENU={
    ["L'accueil","Les annonces du skipper, le compte à rebours et les raccourcis. Touche ce que tu veux.",[]],
    ["Le programme et la carte","Trois jours, avec les nuits au mouillage et le port.",["#goB"]],
    ["Les idées et les votes","Chacun propose et vote. Le skipper ajoute au programme ce qui plaît.",["#goCrew"]],
-   ["Les jeux et les badges","Le quiz du bord, le classement et les badges à gagner.",["#goCrew",'#crT [data-cg="jeu"]']],
+   ["Les jeux et les badges","Le quiz du bord, le classement et les badges à gagner.",["#goJeux",'#rubB [data-page="classement"]']],
    ["Le carnet de bord","La météo et les souvenirs de chaque jour.",["#goB","#infoB",'#itabs [data-t="carnet"]']]]},
   nap:{dates:"2 → 3 août 2025 · baie de Naples",titre:"Deux jours dans la baie de Naples",etapes:[
    ["Naples, un voyage passé","Le voyage est fini : l'accueil le raconte. Touche ce que tu veux.",[]],

@@ -117,6 +117,9 @@ function vyMemoire(o){
       col(v,"demandes")["d-"+moi.mel.replace(/[^a-z0-9]/g,"-")]={a:moi.mel};ecrits++;return fait()},
     async demandes(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();return liste(v,"demandes").map(d=>({id:d.id,a:d.a,n:d.n||""}))},
     async refuser(v,id){const r=reseau()||panne();if(r)return r;if(!ici(v)||!proprio(v))return refus();delete col(v,"demandes")[id];ecrits++;return fait()},
+    /* désignations sans lien (#551), données par l'essai */
+    async mesCroisieres(){return window.VY_ATTENDUS||[]},
+    async embarquer(){return window.VY_EMBARQUE||(LS.set("ion27:gg","1"),{ok:true})},
     async tousAcces(){const r=reseau();if(r)return r;return Object.keys(db.acces).filter(id=>db.acces[id].p===moi.uid&&ici(db.acces[id].v)).map(id=>({id,v:db.acces[id].v,a:db.acces[id].a,s:db.acces[id].s||"equipier",n:db.acces[id].n||""}))},
     async designer(v,m,s,n){const r=reseau()||panne();if(r)return r;const a=voyAdresse(m).a;if(!ici(v)||!proprio(v)||["retrait","retire"].indexOf(V(v).fiche.etat)>=0)return refus();if(!a)return refus("adresse");
       if(!db.acces[v+"_"+a])db.acces[v+"_"+a]=Object.assign({v,a,p:moi.uid,s:s==="invite"?"invite":"equipier"},n?{n}:{});ecrits++;const x=fait();return x===true?v+"_"+a:x},

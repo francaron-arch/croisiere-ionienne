@@ -53,6 +53,8 @@ const MARQUE = JSON.stringify({ p: 'lskipper01' }), HISTL = 'ion27:histl:' + K1,
 const note = (p, k) => p.evaluate(k => localStorage.getItem(k), k), pose = (p, k, v) => p.evaluate((k, v) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v), k, v);
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
 const clic = async (p, s, ms = 500) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+/* tout le menu du skipper, page par page : le texte de chacune, montrée ou non (#583) */
+const menuTout = p => p.$eval('#crB', e => [...e.querySelectorAll(':scope > *')].map(x => x.textContent).join('\n')).catch(() => '');
 async function jusque(f, quoi, ms = 12000) { const fin = Date.now() + ms; for (;;) { const r = await f().catch(() => null); if (r) return r; if (Date.now() > fin) throw new Error('jamais vu : ' + quoi); await sleep(100); } }
 /* une vraie petite image, faite par le navigateur : la copie la réencode pour de bon */
 const image = p => p.evaluate(() => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; const g = c.getContext('2d'); g.fillStyle = '#28a'; g.fillRect(0, 0, 640, 480); g.fillStyle = '#fc5'; g.fillRect(100, 100, 200, 90); return c.toDataURL('image/jpeg', .8); });
@@ -78,7 +80,7 @@ T('E4071', 'Le skipper prépare, voit qui perd l’accès, confirme : l’accuei
   await clic(p, '[data-vy="hi-demande"]', 600); t = await txt(p, '#vyB'); ok(/votes, listes, idées/.test(t) && /lien visiteur est coupé/i.test(t.replace(/\n/g, ' ')), 'confirmation : ' + t); await p.screenshot({ path: SHOTS + '/E4071-confirme.png', fullPage: true });
   ok(await note(p, HISTL) === null, 'marque posée avant le oui'); await clic(p, '[data-vy="hi-oui"]', 200); await jusque(async () => /La croisière est en historique/.test(await txt(p, '#vyB')), 'passage'); ok(JSON.parse(await note(p, HISTL)).p === 'lskipper01', 'marque');
   await p.screenshot({ path: SHOTS + '/E4071-fini.png' }); ok(await trips(p) === avant, 'la croisière a changé en base');
-  await clic(p, '[data-vy="hi-voir"]', 1200); t = await txt(p, '#vyB'); ok(/L.équipage/i.test(t) && /milles à la voile/.test(t), 'voyage relu : ' + t.slice(0, 300)); await p.screenshot({ path: SHOTS + '/E4071-voyage.png', fullPage: true });
+  await clic(p, '[data-vy="hi-voir"]', 1200); t = await txt(p, '#vyB'); ok(/milles à la voile/.test(t), 'voyage relu : ' + t.slice(0, 300)); await clic(p, '#vyB .vyjrs', 600); t = await txt(p, '#vyB'); ok(/L.équipage/i.test(t), 'les jours : ' + t.slice(0, 300)); await p.screenshot({ path: SHOTS + '/E4071-voyage.png', fullPage: true });
   await p.evaluate(() => [...document.querySelectorAll('#vyB [data-vy="jour"]')].find(b => /Dimanche/i.test(b.textContent)).click()); await sleep(600); t = await txt(p, '#vyB'); ok(/Sans photo/.test(t) && /Souvenir/i.test(t), 'mot sans photo : ' + t); await p.screenshot({ path: SHOTS + '/E4071-jour.png', fullPage: true });
   await clic(p, '[data-vy="fermer"]', 600); await p.evaluate(() => history.back()); await jusque(async () => /En historique/.test(await txt(p, '#hiL')), 'accueil'); ok(await p.evaluate(() => document.querySelector('#splash .sbt').firstElementChild.id) === 'goVoy', '« Mes voyages » n’est pas en premier'); await p.screenshot({ path: SHOTS + '/E4071-accueil.png' }); return p;
 });
@@ -94,7 +96,7 @@ T('E4072', 'En historique, le skipper ne modifie plus rien par erreur ; rouvrir 
 T('E4073', 'Équipier, simple code skipper : pas de bouton ; hors ligne ou base muette : refus expliqué, rien de changé, puis ça reprend', async () => {
   const p = await tel(); await ouvre(p, '#k=' + K1, tel1('eq', JPG), 2000); ok(!await p.$('[data-histo]') && !await p.$('[data-skmenu]'), 'bouton chez l’équipier');
   const c = await tel(), db = BASE_K1(JPG); delete db.meta.owner; await ouvre(c, '#k=' + K1, tel1('sk', JPG, { 'ion27:gg': null, ['ion27db:' + K1]: JSON.stringify(db) }), 2000); await c.evaluate(() => localStorage.removeItem('ion27:gg')); await va(c, '#k=' + K1, 2000);
-  await c.evaluate(() => document.querySelector('[data-skmenu]').click()); await sleep(500); ok(!await c.$('[data-histo]') && /connecte d.abord ton compte Google/.test(await txt(c, '#crB')), 'simple code : ' + await txt(c, '#crB'));
+  await c.evaluate(() => document.querySelector('[data-skmenu]').click()); await sleep(500); ok(!await c.$('[data-histo]') && /connecte d.abord ton compte Google/.test(await menuTout(c)), 'simple code : ' + await menuTout(c));
   const s = await skipper(); await pret(s); await clic(s, '[data-vy="hi-demande"]'); await s.setOfflineMode(true); await sleep(200); await clic(s, '[data-vy="hi-oui"]', 900); ok(/réseau/.test(await txt(s, '#vyB')) && /rien n.a changé/.test(await txt(s, '#vyB')) && await note(s, HISTL) === null, 'hors ligne : ' + await txt(s, '#vyB'));
   await s.setOfflineMode(false); await pose(s, 'ion27:histpanne', '1'); await clic(s, '[data-vy="hi-oui"]', 1500); ok(await note(s, HISTL) === null && /rien n.a changé/.test(await txt(s, '#vyB')), 'base muette : ' + await txt(s, '#vyB'));
   await pose(s, 'ion27:histpanne', null); await clic(s, '[data-vy="hi-oui"]', 200); await jusque(async () => /est en historique/.test(await txt(s, '#vyB')), 'reprise'); return s;
@@ -178,10 +180,10 @@ T('E4084', 'Textes changés sur un autre appareil : la copie s’arrête et dema
   const q = await tel(); await ouvre(q, '#k=' + K1, tel1('eq', JPG, { 'ion27:histpanne': 'fb' }), 2500); await q.evaluate(() => window.HIT.st().add('ideas', { t: 'Idée', by: 'paul', at: 1 })); await sleep(400); ok(!await q.$('#hiA') && /Idée/.test(await note(q, 'ion27db:' + K1)), 'croisière arrêtée par un ancien fb.js'); return p;
 });
 T('E4085', 'Croisière rangée : le menu du skipper ne garde que ce qui sert ; aucune méthode de l’appli n’écrit ; rouverte, tout le menu revient', async () => {
-  const p = await skipper(), menu = async () => { await p.evaluate(() => document.querySelector('[data-skmenu]').click()); await sleep(600); return txt(p, '#crB'); };
+  const p = await skipper(), menu = async () => { await p.evaluate(() => document.querySelector('[data-skmenu]').click()); await sleep(600); return menuTout(p); };
   ok(/1/.test(await txt(p, '[data-skmenu]')), 'compte à relire absent avant'); let t = await menu(); ok(/Publier l.annonce/.test(t) && /Lien visiteur/i.test(t) && /Modifier le voyage/.test(t), 'menu ordinaire : ' + t);
   await pose(p, HISTL, MARQUE); await va(p, '#k=' + K1, 2500); ok(!/\d/.test(await txt(p, '[data-skmenu]')), 'compte à relire resté'); t = await menu();
-  ok(!/annonce|visiteur|proches|à relire|Modifier le voyage|Passer en équipier|peux modifier|qui peut lire/i.test(t), 'menu pas allégé : ' + t); ok(/^Skipper\s[\s\S]*?Historique[\s\S]*?Gérer l.historique[\s\S]*?Ce qui sert/i.test(t), 'l’historique n’est pas en premier : ' + t); await p.screenshot({ path: SHOTS + '/E4085-menu.png' });
+  ok(!/annonce|visiteur|proches|à relire|Modifier le voyage|Passer en équipier|peux modifier|qui peut lire/i.test(t), 'menu pas allégé : ' + t); ok(/Gérer l.historique/.test(t) && /Ce qui sert/.test(t) && /Le voyage/.test(await txt(p, '#crB .skl button')), 'l’historique n’est pas en premier : ' + t); await p.screenshot({ path: SHOTS + '/E4085-menu.png' });
   /* propriétaire pas encore connu (réseau lent) : pas de menu ordinaire en attendant */
   await pose(p, 'ion27:noowner', '1'); await va(p, '#k=' + K1, 2000); t = await menu(); ok(!/peux modifier|Se connecter avec Google|Passer en équipier/.test(t) && /Gérer l.historique/.test(t), 'propriétaire inconnu : ' + t); await pose(p, 'ion27:noowner', null); await va(p, '#k=' + K1, 2500); await menu();
   /* toute l'interface de la base, telle qu'elle est branchée dans la page */
@@ -193,7 +195,7 @@ T('E4085', 'Croisière rangée : le menu du skipper ne garde que ce qui sert ; a
 /* ---------- relecture d'ensemble de la 3.0.0 ---------- */
 T('E4086', 'Rouvrir ne remontre pas à l’équipage une photo retirée de la copie : demande à trancher d’abord ; effacée, elle quitte aussi le carnet, après accord', async () => {
   const p = await skipper(), carnet = async () => Object.keys(JSON.parse(await note(p, 'ion27db:' + K1)).carnet).sort().join(); await pret(p); await clic(p, '[data-vy="hi-demande"]'); await clic(p, '[data-vy="hi-oui"]', 200); await jusque(async () => /est en historique/.test(await txt(p, '#vyB')), 'passage');
-  const ouvrir = async () => { await clic(p, '[data-vy="hi-voir"]', 1200); await clic(p, '[data-vy="retraits"]', 900); }, revenir = async () => { for (let n = 0; n < 4 && !await p.$('[data-vy="hi-annuler"]'); n++) { await p.evaluate(() => history.back()); await sleep(700); } await jusque(async () => await p.$('[data-vy="hi-voir"]'), 'copie relue'); };
+  const ouvrir = async () => { await clic(p, '[data-vy="hi-voir"]', 1200); await clic(p, '#vyB .vyrub [data-id="photos"]', 500); await clic(p, '#vyB [data-vy="retraits"]', 900); }, revenir = async () => { for (let n = 0; n < 4 && !await p.$('[data-vy="hi-annuler"]'); n++) { await p.evaluate(() => history.back()); await sleep(700); } await jusque(async () => await p.$('[data-vy="hi-voir"]'), 'copie relue'); };
   await p.evaluate(async () => { const B = window.VYT.base(), id = (await B.liste())[0].id; await B.cacher(id, 'p-c1', true); }); await clic(p, '[data-vy="hi-annuler"]', 2500);
   ok(/attendent ta décision/.test(await txt(p, '#vyB')) && await note(p, HISTL), 'rouverte sans décision : ' + await txt(p, '#vyB')); ok(await carnet() === 'c1,c2', 'carnet touché');
   const etat = () => p.evaluate(async () => (await window.VYT.base().liste())[0].etat); ok(await etat() === 'complet', 'copie restée fermée après l’arrêt : ' + await etat());

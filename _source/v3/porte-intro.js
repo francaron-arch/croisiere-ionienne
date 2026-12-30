@@ -16,7 +16,9 @@ const poColle=cache=>'<form class="pocolle"'+(cache?' hidden':'')+'><input name=
 const poChoix=(a,i,t,x)=>'<button type="button" class="pochoix" data-po="'+a+'"><i aria-hidden="true">'+i+'</i><span><b>'+t+'</b><small>'+x+'</small></span><em aria-hidden="true">›</em></button>';
 /* la dernière page. Sans lien : trois chemins. Avec : « reconnue » seulement quand la base a répondu pour ce voyage, et
    rien sur Google tant qu'on ne sait pas si la porte est allumée. */
-const poEntree=()=>PO.sansLien?'<h2>Quelqu’un a-t-il partagé un voyage avec toi ?</h2>'+(lienDit()?'<p class="ponote" role="status">'+LIENDIT+'</p>':'')+'<p class="ponote">Que souhaites-tu faire ?</p>'+
+const poEntree=()=>PO.proche?'<h2>Tu es invité à regarder</h2><p class="ponote">Connecte-toi avec Google pour entrer. Tu verras le voyage, sans pouvoir le modifier.</p>'+
+    '<p class="ponote popetit">Le skipper voit ton prénom et ton adresse. Aucun mot de passe à créer, et l’appli ne lit ni tes mails ni tes contacts.</p>'
+  :PO.sansLien?'<h2>Quelqu’un a-t-il partagé un voyage avec toi ?</h2>'+(lienDit()?'<p class="ponote" role="status">'+LIENDIT+'</p>':'')+'<p class="ponote">Que souhaites-tu faire ?</p>'+
     poChoix("coller","⛵","Rejoindre le voyage d’un ami","J’ai son lien")+poColle(true)+poChoix("revoir","📸","Revoir un ancien voyage","On m’a désigné : je me connecte")+poChoix("demo","👀","Voir la démo","Un faux voyage, sans compte")+
     '<p class="ponote">'+(navigator.onLine===false?"Il faudra du réseau pour ces trois choix. ":"")+'Rejoindre ou revoir un voyage demande un compte Google, pour savoir qui monte à bord.</p>'
   :'<div class="pook" aria-hidden="true">✓</div><h2>'+(PO.etat==="on"?"Ton invitation est reconnue":"Ton invitation est là")+'</h2>'+

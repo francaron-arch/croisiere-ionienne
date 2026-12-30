@@ -15,6 +15,8 @@
 .addf input{flex:1 1 180px}.addf select{flex:1 1 150px}
 .addf input:focus,.frm input:focus,.frm select:focus,.frm textarea:focus{outline:none;border-color:var(--turq)}
 .btn{font-weight:800;border:0;border-radius:12px;padding:0 16px;min-height:46px;cursor:pointer;background:var(--navy);color:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* orange : l'action principale de l'écran ; bleu nuit pour les autres (#543) */
+.btn.main{background:var(--accent);color:var(--fonce)}
 .btn.s{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .btn.d{background:transparent;color:#b8323d;color:light-dark(#b8323d,#ff8a8f);border:1.5px solid color-mix(in srgb,#d64550 50%,transparent)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:10px}
@@ -692,6 +694,9 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cnleg i{display:inline-block;width:8px;height:8px;margin-right:3px;border-radius:2px}
 i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.cnv3{background:#c0392b}
 .cnmet{margin:0 0 8px;padding:8px 12px;border-left:4px solid;border-radius:0 12px 12px 0;background:var(--panel)}
+/* carte « Météo » d'un voyage passé (#542) : trajets et flèches à la couleur du vent, mêmes teintes que la semaine */
+.vyt.vytv0{stroke:#4f8a9c}.vyt.vytv1{stroke:#2f7d4f}.vyt.vytv2{stroke:#b56d00}.vyt.vytv3{stroke:#c0392b}.vyt.vytn{stroke:#8a9aa6}
+.vyfl{stroke:#fff;stroke-width:1.2;stroke-linejoin:round;pointer-events:none}.vyfl.vytv0{fill:#4f8a9c}.vyfl.vytv1{fill:#2f7d4f}.vyfl.vytv2{fill:#b56d00}.vyfl.vytv3{fill:#c0392b}
 .cnmet.cnv0{border-color:#4f8a9c}.cnmet.cnv1{border-color:#2f7d4f}.cnmet.cnv2{border-color:#b56d00}.cnmet.cnv3{border-color:#c0392b}
 .cnmet .cnwx{margin:2px 0}.cnmet small{color:var(--muted)}
 .cnparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:0 0 8px}
@@ -817,7 +822,11 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .nw{white-space:nowrap}
 .qgo{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0 0 12px}.qgo span{font-size:13px;font-weight:600}
 .outr.bas{justify-content:center;margin-top:28px}
-.skgrp{margin:26px 0 0;padding-top:14px;border-top:3px solid var(--line);font-size:20px}
+/* page Skipper en rubriques et pages (#583) : les mêmes grandes lignes que les listes du voyage (#rubB) */
+.skl{display:flex;flex-direction:column;gap:8px;margin:14px 0}.skl[hidden],.skpg[hidden]{display:none}
+.skl button{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;border:0;border-radius:14px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);text-align:left;cursor:pointer}
+.skl button b{flex:1;min-width:0;font-weight:800}.skl button em{font-style:normal;color:var(--muted)}
+.skl .cnt{min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:var(--accent);color:var(--fonce);font-size:12px;line-height:20px;text-align:center}
 /* couché et très bas (320 points), à bord : le titre cède la place, pour que le bouton principal reste entier */
 @media(orientation:landscape) and (max-height:340px){.spc>h1{display:none}}
 /* couché avec une annonce (#479) : la hauteur manque depuis la barre du bas ; les pastilles attendent « OK, vu »
@@ -922,11 +931,13 @@ body:has(#placeB.on,#coA,#hiA){--tabH:0px}
    Les rangées d'onglets et de pastilles ne se voient plus : on choisit dans le sommaire de l'accueil et dans les
    listes (#rubP, ext/nav.js). Elles restent dans la page, car les panneaux y lisent leur rubrique. */
 #crT,#itabs,#secP .stabs,#voyT>#goProg,#voyT>#goCrew,#voyT>#goInfo,#voyT>#cnB2{display:none!important}
+/* le point vert ne dit rien : on ne montre la connexion que quand elle manque ou attend (#543) */
+#voyT>.dot.ok{display:none}
 /* en haut du programme : le retour, le titre, « Liste / Carte » et le point de synchro */
 #voyT{align-items:center}
 #voyT #navAcc{flex:none;padding:0 10px;text-align:left}
 #voyT .navt{flex:1;color:#fff;font:800 15px var(--fh)}
-#voyT>.dot{position:static;width:9px;height:9px;border-radius:5px;background:#9aa9b3;margin-right:4px}#voyT>.dot.ok{background:#2fa86e}#voyT>.dot.wait{background:#f2a03d}#voyT>.dot.off{display:none}
+#voyT>.dot{position:static;width:9px;height:9px;border-radius:5px;background:#9aa9b3;margin-right:4px}#voyT>.dot.ok{background:#2fa86e}#voyT>.dot.wait{background:#f2a03d}
 #voyT .vic{visibility:visible!important}
 /* la barre du programme ne passe pas par-dessus une page ouverte */
 .dansV:has(#infoP.on,#crewP.on,#usP.on,#rubP.on) #voyT{display:none}
@@ -987,3 +998,74 @@ html.dansV:not(.hiF):has(#rubP.on,#crewP.on,#infoP.on):not(:has(#sheet.on,#usP.o
   /* « Urgences » en bas du menu général, partout sauf sur la page des urgences */
   html.navG body:not(:has(#sheet.on,#infoP.on #urgP.on)) #urgTop,html.navG:has(body) #splash:not(.off)~#urgTop{display:block;left:8px;right:auto;top:auto;bottom:10px;width:88px;padding:9px 4px;font-size:12.5px;z-index:70!important}
 }
+
+/* audit design (#541) : la croix d'une fiche à droite, comme celle des photos */
+#shX{margin-left:auto}
+/* page Skipper au téléphone : son bouton de retour à gauche, « Urgences » est à droite (#584) */
+@media(max-width:899px){body:has(#crewP.on #crT[hidden]) #crewP .px{left:0;right:0;justify-content:flex-start}}
+/* rien ne se lit sous la barre du bas : un fond plein derrière elle, quand une page est ouverte */
+body:has(.panel.on,#vyP.on)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--barH);background:var(--bg);z-index:60;pointer-events:none}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){body:has(.panel.on,#vyP.on)::after{content:none}} /* écrans larges : pas de barre en bas, donc pas de fond */
+/* au doigt sur un téléphone, on zoome à deux doigts : les boutons « Zoom » et « Dézoom » restent aux écrans larges */
+@media(pointer:coarse) and (max-width:899px),(pointer:coarse) and (max-height:500px){#zIn,#zOut{display:none}}
+/* ---------- météo à emporter (#570) ---------- */
+.mtc{background:var(--panel);border-radius:14px;padding:10px 12px;margin:8px 0}
+.mtc h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 4px}
+.mtc p{margin:2px 0}.mtc .btn{display:block;width:100%;margin-top:8px}
+.mtbig{font-size:18px;font-weight:800}
+.mtkn{display:inline-block;border-radius:9px;padding:1px 9px;color:#08212f;font-weight:900}
+.mtavant{font-size:13px;color:var(--muted)}
+.mtvieux{opacity:.55}
+.mtage{margin:4px 0}
+.mtj{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer;min-height:44px}
+.mtj span:last-child{text-align:right}.mtj b{display:inline-block}.mtj b::first-letter{text-transform:uppercase}
+.mtloin{color:var(--muted)}
+.mtgardees summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+.mtgardees .btn{display:block;width:100%;margin:6px 0}
+.mtgardees .btn[aria-current]{border:2px solid var(--navy)}
+.mtcarte svg{display:block;width:100%;height:auto;background:var(--sea);border-radius:12px;margin:8px 0}
+.mtcarte path.terre{fill:var(--land);stroke:var(--coast);stroke-width:1;vector-effect:non-scaling-stroke}
+.mtcarte text{font:800 11px system-ui,sans-serif;fill:#08212f}
+.mtcarte .fleche{fill:var(--ink)}
+.mtheure{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mtheure .btn{display:inline-block;width:auto;margin:0;min-height:44px}
+.mtheure b{text-align:center}.mtheure b::first-letter{text-transform:uppercase}
+.mtlieu{display:block;margin:0 0 10px;font-weight:700}.mtlieu select{width:100%;margin-top:4px}
+
+/* ---------- bleu sombre et petit rappel orange (#586) ----------
+   Les boutons et pastilles sont en bleu sombre (--fort, clair en thème sombre). L'orange ne reste que sous l'onglet ouvert
+   et dans le rond du bouton principal de l'écran (avec le logo). */
+:root{--fort:#0a3b58;--sur-fort:#ffffff}
+@supports (color:light-dark(#000,#fff)){:root{--fort:light-dark(#0a3b58,#cfe4f2);--sur-fort:light-dark(#ffffff,#06202f)}}
+.btn.main,.btn.cnplus,.cnt,.skl .cnt,#rubB .cnt{background:var(--fort);color:var(--sur-fort)}
+.kick{background:var(--navy);color:#fff}
+/* sur la photo, toujours le même bleu, quel que soit le thème */
+.cta{background:#0a3b58;color:#fff;border:1.5px solid rgba(255,255,255,.75);box-shadow:0 8px 24px rgba(4,28,42,.35)}
+.cta .ic{width:28px;height:28px;border-radius:50%;background:#ff6a3d;color:#1d0a02;padding:6px}
+.rond{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#ff6a3d;color:#1d0a02;font-style:normal;font-size:11px;padding-left:2px}
+#accB button.on{background:#0a3b58;color:#fff}
+#accB button.on::after{content:"";position:absolute;bottom:3px;left:50%;width:44px;max-width:70%;height:4px;border-radius:2px;background:#ff6a3d;transform:translateX(-50%)}
+:is(#todoH,#accP) .pas button[data-todo="qui"]{background:#fff;color:#0a3b58}
+/* « Me préparer » : un seul bouton transparent sur la photo */
+#todoH button.prep{display:flex;align-items:center;gap:10px;min-height:64px;padding:6px 18px;border:1.5px solid rgba(255,255,255,.75);border-radius:18px;background:rgba(8,30,45,.28);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#todoH .prep i{font-style:normal;font-size:20px}#todoH .prep b{font-size:19px}#todoH .prep em{font-style:normal;font-size:22px}#todoH .prep .cnt{background:#fff;color:#0a3b58;text-shadow:none;margin:0}
+@media(max-height:600px){#todoH button.prep{min-height:46px}}
+#rubB button b small{display:block;font:600 12.5px/1.3 system-ui,sans-serif;color:var(--muted)}
+html.navG #rubB button.on b small{color:#fff}
+#rubB .navtot{margin:-4px 0 4px;color:var(--muted)}
+/* le grand quiz : la prochaine série en grand, puis l'avancement */
+.qproch{display:flex;flex-direction:column;gap:3px;margin:10px 0 16px;padding:14px 16px;border-radius:18px;background:var(--panel)}
+.qproch small{font-weight:700;color:var(--muted)}.qproch>b{font:900 24px/1.15 var(--fh)}.qproch>span{color:var(--muted)}
+.qproch .btn.qgo{flex-direction:row;justify-content:center;gap:10px;min-height:52px;margin:8px 0 0}
+.qav{margin:0 0 12px}.qav b{font:900 16px var(--fh)}
+.qav progress{display:block;width:100%;height:10px;margin-top:6px;border:0;border-radius:5px;overflow:hidden;background:var(--line);appearance:none;-webkit-appearance:none}
+.qav progress::-webkit-progress-bar{background:var(--line)}.qav progress::-webkit-progress-value{background:var(--turq)}.qav progress::-moz-progress-bar{background:var(--turq)}
+/* mes badges : des ronds, par catégorie ; gagné : cercle doré */
+.bcat h3{display:flex;align-items:center;gap:9px;margin:18px 0 8px;font-size:17px}.bcat h3 small{margin-left:auto;font:600 13px system-ui,sans-serif;color:var(--muted)}.bcat h3 em{font-style:normal;font-weight:800;color:var(--ink)}
+.bgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px 8px}
+.bgr .sgame.sbdg{flex-direction:column;justify-content:flex-start;gap:4px;margin:0;padding:6px 2px;border:0;background:none;text-align:center}
+.bgr .sgame.sbdg b{font-size:13px;line-height:1.15;overflow-wrap:break-word}
+.bgr .sgame.sbdg i{max-width:100%;margin:0;text-align:center;font-size:11.5px}.bgr .sgame.sbdg i>span{white-space:normal}
+.bgr .med{width:64px;height:64px;font-size:30px}
+.bgr .sbdg.ok>.med{border:3px solid #b98500;background:color-mix(in srgb,#ffd23f 45%,var(--bg))}
+#rubX[hidden]{display:none!important}

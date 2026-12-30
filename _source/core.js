@@ -126,7 +126,9 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
+const GENRES_IDEE=["mouillage","plage","resto","bar","rando","visite","autre"]; /* les clés d'ICAT (ext/phases.js), vérifiées par U2240 */
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,catAvant,...i})=>({...i,
+  ...(STOP_T.includes(i.stop)&&GENRES_IDEE.includes(catAvant)?{catAvant}:{}), /* #224 : le genre d'avant l'escale */t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(sansDouble(i.url)),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
@@ -151,18 +153,20 @@ function arbre({phase,joursAvant,vis,ferme}){
   const vols=E("vols","✈️",vis?"Trajet":"Trajet et résas",["voyage","Trajet"],!vis&&["resas","Résas & infos"],!vis&&["budget","Budget"]),
     bateau=E("bateau","⛵","Le bateau",["bateau","Le bateau"]),sac=E("sac","🎒","Mon sac",["sac","Ma liste"],!vis&&["apporte","Qui apporte"]),
     abord=E("abord","🧭","À bord",["meteo","Météo"],["rythme","Mouillages & ports"],["eau","Eau & courses"],!vis&&["carnet","Carnet"]),
-    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Jeux"]);
+    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Le grand quiz"],["manoeuvre","Arriver au quai"],["classement","Classement"],["badges","Mes badges"]);
   const bientot=phase!=="trip"&&phase!=="after"&&joursAvant<=7; /* phase absente ou "prep", "soon" : avant le départ */
   let L=phase==="trip"?[abord,secu,crew,bateau,vols,idees,jeux,sac]:phase==="after"?[abord,crew,vols,bateau,idees,secu,jeux,sac]:[vols,bateau,crew,idees,sac,abord,secu,jeux];
   if(vis)L=(phase==="trip"?[abord,secu,bateau,vols,sac]:[vols,bateau,sac,abord,secu]);
   if(bientot)L=[abord,...L.filter(x=>x!==abord)];
   return L}
-/* Le sommaire de l'accueil (#538) : les rubriques de l'arborescence, avec leurs petits textes. */
-function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv,quiz}){
+/* « Me préparer » (#586) : les rubriques de l'arborescence avec leurs petits textes. Les jeux n'y sont pas : ils ont leur
+   onglet dans la barre du bas. « qui » et « vu » restent sur l'accueil. */
+const libPrep=phase=>phase==="trip"||phase==="after"?"Tout le voyage":"Me préparer";
+function rubriques({phase,joursAvant,vis,qui,sac,votes,equipage,nouv}){
   const R=(k,i,t,s)=>({k,i,t,s:s||""});
-  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",quiz:quiz?"à toi de jouer":"",
+  const sous={secu:"que faire, VHF",crew:equipage?equipage+" à bord":"",
     idees:votes?votes+(votes>1?" votes":" vote")+" à donner":"",sac:sac&&!vis?sac[0]+" sur "+sac[1]:""};
-  const L=arbre({phase,joursAvant,vis}).map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
+  const L=arbre({phase,joursAvant,vis}).filter(e=>e.k!=="quiz").map(e=>R(e.k==="idees"?(votes?"votes":"idee"):e.k,e.i,e.t,sous[e.k]));
   if(vis)return L;
   if(qui)L.unshift(R("qui","👋","Qui es-tu ?"));
   if(nouv&&phase!=="trip")L.push(R("vu","🆕",nouv+(nouv>1?" nouveautés":" nouveauté")));
@@ -320,6 +324,8 @@ const porteurPresent=(who,ids)=>who&&(!ids||ids.includes(who))?who:null;
    Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision touche
    cette nuit ; complete = elle donne le vent à chacune de ses heures (sinon pas de « tout va bien »). */
 const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
+/* la nuit du « date » est finie à 8 h le lendemain, heure du voyage : la même borne que nightRisk (#213) */
+function nuitPassee(date,maintenant){return!!date&&maintenant>Date.parse(date+"T08:00:00"+VOYAGE.decalage)+864e5}
 function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
   let covered=false,worst=null,heures=0;
   ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;
@@ -388,10 +394,22 @@ function voyConnus(v,acces,membres,titres,ecarter){const net=a=>String(a||"").tr
   for(const x of acces||[])ajoute(x.a,x.n,titres&&titres[x.v]);
   for(const m of membres||[])ajoute(m.a,m.n,"Croisière à venir");
   return[...par.values()].sort((x,y)=>(x.n||x.a).localeCompare(y.n||y.a,"fr"))}
+/* Entrer sans lien (#551). Les désignations lues en base (attendus/) → [{k, cle, t, v, p}], celles de ce côté seulement :
+   la recette n'a que les clés « rec_ », la vraie appli jamais. k : la clé de la base ; cle : celle du lien, sans « rec_ ». */
+function attendusMiens(L,rec){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.k==="string"&&/^(rec_)?[A-Za-z0-9-]{1,64}$/.test(x.k)&&/^rec_/.test(x.k)===!!rec&&(x.t==="k"||x.t==="w"))
+  .map(x=>({k:x.k,cle:x.k.replace(/^rec_/,""),t:x.t,v:typeof x.v==="string"?x.v.slice(0,80):"",p:String(x.p||"").slice(0,128)}))}
+/* Les désignations d'une croisière pour son skipper : [{a, n}], sans ceux qui sont déjà entrés (membres) ni les retirés. */
+function attendusRestants(L,k,membres,bannis){const dedans=new Set((membres||[]).concat(bannis||[]).map(x=>x.a));
+  return porteFiches((Array.isArray(L)?L:[]).filter(x=>x&&x.k===k&&!dedans.has(x.a))).sort((a,b)=>(a.n||a.a).localeCompare(b.n||b.a,"fr"))}
 /* Un mail tout prêt, les adresses en copie cachée : personne ne voit celles des autres. */
 function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
+/* Lien des proches (3.6) : « #x=vues/<v> », ou « vues:<v> » tel que le téléphone le garde. Rend <v>, sinon "". Un lien
+   de recette (« rec- ») ne s'ouvre jamais dans la vraie appli. */
+function vueLien(t,rec){const m=/(?:[#&]x=vues(?:\/|%2F)|^vues:)((?:rec-)?[a-z0-9]{24})(?![a-z0-9-])/.exec(String(t||""));return m&&(rec||!/^rec-/.test(m[1]))?m[1]:""}
+/* Le lien des proches en service : le plus récent qui n'est pas coupé. L : [{v, etat, at}] */
+function prochesCourant(L){return(Array.isArray(L)?L:[]).filter(x=>x&&x.etat!=="off"&&x.etat!=="prep").sort((a,b)=>(b.at||0)-(a.at||0))[0]||null}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
    seulement si le serveur a répondu pour tous les dossiers attendus, tous vides, et qu'il n'y a pas de propriétaire.
    Jamais pour un skipper : il peut préparer un voyage neuf. n : fiches par dossier, absent tant que le serveur n'a
@@ -857,7 +875,7 @@ async function dropStale(store,prefix,file,hash,sha,get){
 /* ---------- retours (remarques sur l'appli et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
    la clé du voyage), longueurs bornées. */
-const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
+const masqueCles=s=>String(s==null?"":s).replace(/(vues:)[\w-]+/gi,"$1•••").replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|vues|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
 const masqueJournal=s=>masqueCles(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,"(e-mail)");
 /* Une marque courte du voyage pour ses lignes de journal : la clé elle-même n'y est jamais écrite. */
 const tagVoyage=k=>{let h=5381;for(const c of String(k))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
@@ -928,6 +946,14 @@ function familleIdee(i){const s=i&&i.stop,c=i&&i.cat;
   return g==="resto"||g==="bar"?"manger":g==="plage"?"baigner":g==="rando"||g==="visite"||g==="vue"||g==="terre"?"marcher":g==="mouillage"?"bateau":"autres"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
+/* Le genre d'avant l'escale (#224), à part de « cat » : une escale redevenue simple idée le retrouve.
+   stop et choisi : ce que dit le formulaire ; base : l'idée enregistrée, null pour une neuve. Rend la valeur à écrire
+   dans « catAvant », ou undefined pour ne rien écrire (la base refuse undefined : on n'envoie alors pas le champ).
+   Une idée qui devient escale le retient ; d'une escale à l'autre il ne bouge pas ; redevenue idée, il est vidé.
+   Une idée née escale ne le retient que si un genre a été choisi ou trouvé (« autre » est la case par défaut). */
+function genreGarde(stop,choisi,base){if(!stop)return base&&base.catAvant?"":undefined;
+  if(base)return base.stop?undefined:choisi||"autre";
+  return choisi&&choisi!=="autre"?choisi:undefined}
 
 /* ---------- lieu trouvé, saisie déjà commencée (#327) ---------- */
 /* b : l'idée mise de côté pendant la recherche ; lieu : ce que le résultat propose (note, lien, photo).
@@ -1088,17 +1114,27 @@ function nouveauteAMontrer(de,vu){if(!de)return"rien";
   return verNum(de)>verNum(vu)?"montrer":"rien"}
 /* le journal des versions est dessiné par un script à part (app.html), qui doit les trouver */
 globalThis.grouperJournal=grouperJournal;
-/* Menu du skipper en trois groupes (#476). Chaque fichier ajoute son bloc « <h3>titre</h3>… » à la suite ;
-   ici on les range, une fois le menu complet : un titre par groupe, les blocs un cran dessous. Un bloc au
-   titre inconnu va dans « Le voyage » : rien ne disparaît. Sans le titre « Skipper » (écran des textes du
-   voyage), rien ne change. Les blocs sont à plat et les textes reçus échappés : couper aux <h3> est sûr. */
-const MENU_GROUPES=[["L'équipage",["Annonce à l","Carnet","Lien visiteur"]],["Le voyage",["Le voyage","Historique","Voyages passés","Suivi"]],["Mon compte",["Mode skipper","Mon compte"]]];
-function menuGroupes(h){if(h.indexOf("<h2>Skipper</h2>")<0)return h;const[tete,...B]=h.split(/(?=<h3>)/);
-  const rang=b=>{for(let g=0;g<MENU_GROUPES.length;g++){const i=MENU_GROUPES[g][1].findIndex(t=>b.startsWith("<h3>"+t));if(i>=0)return[g,i]}return[1,99]};
-  /* le bloc qui porte le même nom que son groupe est rebaptisé, pour ne pas lire deux fois le même titre */
-  const AUTRE={"Le voyage":"Textes et photos","Mon compte":"Vérification"};
-  return tete+MENU_GROUPES.map(([nom],g)=>{const L=B.filter(b=>rang(b)[0]===g).sort((a,b)=>rang(a)[1]-rang(b)[1]);
-    return L.length?'<h3 class="skgrp">'+nom+'</h3>'+L.map(b=>b.replace(/^<h3>(.*?)<\/h3>/,(_,t)=>"<h4>"+(AUTRE[t]||t)+"</h4>")).join(""):""}).join("")}
+/* Menu du skipper en rubriques et pages (#583, avant : trois groupes, #476). Chaque fichier ajoute son bloc
+   « <h3>titre</h3>… » à la suite ; ici on range les blocs, une fois le menu complet : [début du titre, rubrique,
+   page]. Un bloc au titre inconnu a sa page dans « Le voyage » : rien ne disparaît. Sans le titre « Skipper »
+   (écran des textes du voyage) : null, rien ne change. Les blocs sont à plat et les textes reçus échappés :
+   couper aux <h3> est sûr. */
+const SK_RUBS=[["annonce","📣","Annonce à l'équipage"],["acces","👥","Accès"],["carnet","📖","Carnet"],["voyage","🗺️","Le voyage"],["sert","📊","Ce qui sert"],["compte","👤","Mon compte"]];
+const SK_BLOCS=[["Annonce à l","annonce","annonce"],["Qui a accès","acces","equipage","L'équipage"],["Retirés","acces","equipage","L'équipage"],["Sans lien","acces","equipage","L'équipage"],["Déjà dans tes","acces","equipage","L'équipage"],["Inviter","acces","equipage","L'équipage"],["Proches","acces","proches","Les proches, lecture seule"],
+  ["Lien visiteur","acces","visiteur","Lien visiteur"],["Ancien lien","acces","visiteur","Ancien lien visiteur"],["Carnet","carnet","carnet"],["Le voyage","voyage","textes","Textes et photos"],
+  ["Historique","voyage","histo","Historique"],["Voyages passés","voyage","passes","Voyages passés : qui peut lire"],["Suivi","sert","sert"],["Mode skipper","compte","compte"],["Mon compte","compte","compte"]];
+function skMenu(h){if(h.indexOf("<h2>Skipper</h2>")<0)return null;const[tete,...B]=h.split(/(?=<h3>)/),R={};
+  for(const b of B){const m=/^<h3>([\s\S]*?)<\/h3>/.exec(b);if(!m)continue;const x=SK_BLOCS.find(x=>m[1].startsWith(x[0]))||["","voyage","autre",m[1]];
+    const rub=R[x[1]]||(R[x[1]]=[]),corps=b.slice(m[0].length),titre=x[3]||SK_RUBS.find(r=>r[0]===x[1])[2],deja=rub.find(p=>p.id===x[2]);
+    /* deux blocs d'une même page (mode skipper et vérification du compte) : à la suite, sous leur sous-titre */
+    if(deja)deja.h+="<h4>"+m[1]+"</h4>"+corps;else rub.push({id:x[2],t:titre,h:x[1]==="compte"?"<h4>"+m[1]+"</h4>"+corps:corps})}
+  return{tete,rubs:SK_RUBS.filter(r=>R[r[0]]).map(([k,i,t])=>({k,i,t,pages:R[k]}))}}
+/* Ce qu'on montre : ni rubrique (le sommaire), une rubrique (sa liste, si elle a plusieurs pages) ou une page.
+   En écran large, le menu reste à côté : il y a toujours une page à l'écran. */
+function skOu(M,r,p,large){let R=M.rubs.find(x=>x.k===r)||null;if(!R&&large)R=M.rubs[0]||null;
+  if(!R)return{r:null,p:null};
+  const P=R.pages.find(x=>x.id===p)||(R.pages.length===1||large?R.pages[0]:null);
+  return{r:R.k,p:P?P.id:null}}
 /* Ponctuation gardée avec son mot (#471) : le mot et son « ? » ou « : » ne se séparent pas en fin de ligne.
    Reçoit un texte DÉJÀ échappé ; le texte lu à l'écran reste le même, au caractère près. */
 function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)/g,'<span class="nw">$1</span>')}
@@ -1106,23 +1142,120 @@ function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)
 /* ---------- à la manœuvre (#240) ----------
    Port vu du dessus, 100 sur 140, quai en bas. s : {x, y, h (cap en degrés, 0 = étrave vers le haut), v, w, l, r} ;
    l et r : moteurs gauche et droit (1 avant, 0 point mort, -1 arrière). Simplifié : ni vent ni courant. */
-const MAN_VOISINS=[[10,98,34,134],[66,98,90,134]];
+const MAN_VOISINS=[[6,98,30,134],[70,98,94,134]];
 function manDepart(){return{x:28,y:35,h:90,v:0,w:0,l:0,r:0}}
 /* un pas de dt secondes : la vitesse et la rotation rejoignent peu à peu ce que demandent les moteurs (inertie).
    Moteur gauche en avant seul : l'étrave part à droite. */
 function manPas(s,dt){const v=s.v+((s.l+s.r)*4-s.v)*dt*.8,w=s.w+((s.l-s.r)*18-s.w)*dt*1.5,h=(s.h+w*dt+360)%360,a=h*Math.PI/180;
   return{x:s.x+Math.sin(a)*v*dt,y:s.y-Math.cos(a)*v*dt,h,v,w,l:s.l,r:s.r}}
-/* les quatre coins de la coque (14 sur 23) */
+/* les quatre coins de la coque (20 sur 32), la taille dessinée à l'écran */
 function manCoins(s){const a=s.h*Math.PI/180,f=[Math.sin(a),-Math.cos(a)],d=[Math.cos(a),Math.sin(a)];
-  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*11.5*i+d[0]*7*j,s.y+f[1]*11.5*i+d[1]*7*j])}
+  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*16*i+d[0]*10*j,s.y+f[1]*16*i+d[1]*10*j])}
 /* "" en route ; "voisin", "quai" (arrivé trop vite), "large" (sorti) ; "ok" : arrière dans la place, droit, moteurs
    coupés et presque arrêté */
 function manFin(s){const C=manCoins(s);
   /* un coin de ma coque chez le voisin, ou un coin du voisin dans ma coque */
-  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<11.5&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<7};
+  const a=s.h*Math.PI/180,dedans=(x,y)=>{const dx=x-s.x,dy=y-s.y;return Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<16&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<10};
   if(MAN_VOISINS.some(([x1,y1,x2,y2])=>C.some(([x,y])=>x>x1&&x<x2&&y>y1&&y<y2)||[[x1,y1],[x2,y1],[x1,y2],[x2,y2]].some(([x,y])=>dedans(x,y))))return"voisin";
   const bas=Math.max(...C.map(c=>c[1]));
   if(bas>134&&Math.abs(s.v)>2||bas>137)return"quai";
   if(C.some(([x,y])=>x<0||x>100||y<0))return"large";
   const droit=Math.min(s.h,360-s.h)<12;
   return droit&&Math.abs(s.x-50)<6&&bas>=124&&!s.l&&!s.r&&Math.abs(s.v)<1.5?"ok":""}
+
+/* ---------- météo à emporter (#570) ----------
+   Fonctions pures. Un lieu : {id, nom, la, lo, jour : « AAAA-MM-JJ » ou ""}. Une prévision gardée :
+   {f : format, t : reçue le (ms), fuseau, l : [{id, nom, p : position, j : {date : 8 tranches de 3 h}}]}.
+   Une tranche : [vent, rafales, direction, vagues, température, ciel] ; null = le service ne l'a pas dit. */
+const MT_FORMAT=1,MT_MAX_LIEUX=40,MT_MAX_GARDEES=5,MT_JOURS=7;
+const mtPos=(la,lo)=>(+la).toFixed(3)+","+(+lo).toFixed(3);
+const mtPlus=(date,n)=>new Date(Date.parse(date+"T12:00Z")+n*864e5).toISOString().slice(0,10);
+/* date et heure « au lieu du voyage » : la réponse du service est dans ce fuseau, pas dans celui du téléphone */
+function mtIci(t,fuseau){let p;try{p=new Intl.DateTimeFormat("en-CA",{timeZone:fuseau,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t))}
+  catch(_){return mtIci(t,"UTC")}
+  const v=k=>(p.find(x=>x.type===k)||{}).value;return{date:v("year")+"-"+v("month")+"-"+v("day"),heure:+v("hour")%24}}
+/* Les lieux à télécharger : un par identifiant, les jours couverts d'abord, puis la suite, jamais les jours passés ;
+   40 au plus, et les autres sont rendus pour être nommés à l'écran. */
+function mtChoisit(lieux,auj,max){const fin=mtPlus(auj,MT_JOURS-1),rang=x=>!x.jour?2:x.jour<auj?3:x.jour<=fin?0:1,vus=new Map();
+  for(const x of lieux){if(!x||typeof x.id!=="string"||!isFinite(x.la)||!isFinite(x.lo))continue;
+    const d=vus.get(x.id);if(!d||rang(x)<rang(d)||(rang(x)===rang(d)&&x.jour<d.jour))vus.set(x.id,x)}
+  const L=[...vus.values()].filter(x=>rang(x)<3).sort((a,b)=>rang(a)-rang(b)||String(a.jour).localeCompare(String(b.jour))),n=max||MT_MAX_LIEUX;
+  return{pris:L.slice(0,n),laisses:L.slice(n)}}
+const mtNombre=(v,min,max)=>typeof v==="number"&&isFinite(v)&&v>=min&&v<=max?v:null;
+/* Heures « AAAA-MM-JJTHH:00 » → jours de 8 tranches. Vent, rafales et vagues : le plus fort de la tranche, pour qu'une
+   pointe d'une heure ne disparaisse pas ; la direction est celle de l'heure du vent le plus fort ; ciel : le pire code. */
+function mtTranches(a,m){const J={},H=a&&a.hourly,M=m&&m.hourly,mer=new Map();if(!H||!Array.isArray(H.time))return J;
+  if(M&&Array.isArray(M.time)&&Array.isArray(M.wave_height))M.time.forEach((t,i)=>mer.set(t,M.wave_height[i]));
+  const de=(k,i)=>Array.isArray(H[k])?H[k][i]:null,haut=(x,y)=>y===null?x:x===null||y>x?y:x;
+  H.time.slice(0,24*16).forEach((t,i)=>{if(typeof t!=="string"||!/^\d{4}-\d\d-\d\dT\d\d/.test(t))return;const d=t.slice(0,10),s=Math.floor(+t.slice(11,13)/3);if(!(s>=0&&s<8))return;
+    const jour=J[d]||(J[d]=[null,null,null,null,null,null,null,null]),x=jour[s]||(jour[s]=[null,null,null,null,null,null]);
+    const v=mtNombre(de("wind_speed_10m",i),0,250),g=mtNombre(de("wind_gusts_10m",i),0,300),dir=mtNombre(de("wind_direction_10m",i),0,360);
+    if(v!==null&&(x[0]===null||Math.round(v)>x[0])){x[0]=Math.round(v);x[2]=dir===null?null:Math.round(dir)}
+    x[1]=haut(x[1],g===null?null:Math.round(g));
+    const w=mtNombre(mer.get(t),0,40);x[3]=haut(x[3],w===null?null:Math.round(w*10)/10);
+    const te=mtNombre(de("temperature_2m",i),-60,60);x[4]=haut(x[4],te===null?null:Math.round(te));
+    const c=mtNombre(de("weather_code",i),0,99);x[5]=haut(x[5],c)});
+  return J}
+/* Réponses du service (un objet pour un seul lieu, une liste pour plusieurs) → la prévision à garder.
+   Rend null si le vent manque pour un seul lieu : c'est tout ou rien. */
+function mtPrevision(lieux,a,m,t,fuseau){const A=Array.isArray(a)?a:[a],M=Array.isArray(m)?m:m?[m]:[];if(A.length!==lieux.length)return null;
+  const l=lieux.map((o,i)=>({id:o.id,nom:String(o.nom||"").slice(0,120),p:mtPos(o.la,o.lo),j:mtTranches(A[i],M[i])}));
+  if(l.some(x=>!Object.values(x.j).some(j=>j.some(s=>s&&s[0]!==null))))return null;
+  return{f:MT_FORMAT,t,fuseau,l}}
+/* à la relecture : un format inconnu ou abîmé ne vaut rien, et chaque valeur repasse par les bornes */
+function mtValide(p){if(!p||p.f!==MT_FORMAT||!(p.t>0)||typeof p.fuseau!=="string"||!Array.isArray(p.l))return null;
+  const bornes=[[0,250],[0,300],[0,360],[0,40],[-60,60],[0,99]],l=[];
+  for(const x of p.l.slice(0,MT_MAX_LIEUX)){if(!x||typeof x.id!=="string"||!x.j||typeof x.j!=="object")continue;const j={};
+    for(const d of Object.keys(x.j).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).slice(0,16)){if(!Array.isArray(x.j[d]))continue;
+      j[d]=Array.from({length:8},(_,i)=>{const s=x.j[d][i];return Array.isArray(s)?bornes.map(([a,b],k)=>mtNombre(s[k],a,b)):null})}
+    l.push({id:x.id,nom:String(x.nom||"").slice(0,120),p:String(x.p||""),j})}
+  return{f:MT_FORMAT,t:p.t,fuseau:p.fuseau.slice(0,40),l}}
+/* une prévision gardée par demi-journée (la dernière remplace), la plus récente d'abord, 5 au plus */
+const mtDemi=p=>{const x=mtIci(p.t,p.fuseau);return x.date+(x.heure<12?"m":"s")};
+function mtGarde(L,p){return[p].concat((L||[]).filter(x=>mtDemi(x)!==mtDemi(p))).sort((a,b)=>b.t-a.t).slice(0,MT_MAX_GARDEES)}
+/* jusqu'à quel jour va le vent (k = 0) ou la mer (k = 3), et les lieux sans mer */
+function mtJusqua(p,k){const fins=p.l.map(x=>Object.keys(x.j).filter(d=>x.j[d].some(s=>s&&s[k]!==null)).sort().pop()).filter(Boolean);return fins.sort()[0]||""}
+const mtSansMer=p=>p.l.filter(x=>!Object.values(x.j).some(j=>j.some(s=>s&&s[3]!==null))).map(x=>x.nom);
+/* le plus fort sur des tranches [date, numéro] : vent, sa direction, rafales, vagues ; null s'il n'y a pas de vent */
+function mtPeriode(lieu,tranches){let r=null,g=null,w=null;
+  for(const[d,i]of tranches){const s=lieu&&lieu.j[d]&&lieu.j[d][i];if(!s)continue;
+    if(s[0]!==null&&(!r||s[0]>r.kn))r={kn:s[0],dir:s[2]};
+    if(s[1]!==null&&(g===null||s[1]>g))g=s[1];if(s[3]!==null&&(w===null||s[3]>w))w=s[3]}
+  return r?{kn:r.kn,dir:r.dir,rafales:g,vague:w}:null}
+/* Les trois réponses de la page : cet après-midi (12 h à 18 h), la nuit (21 h à 9 h), demain (6 h à 21 h). Le soir,
+   l'après-midi est passé ; au petit matin, « cette nuit » est celle qui finit. */
+function mtMoments(now,fuseau){const{date,heure}=mtIci(now,fuseau),demain=mtPlus(date,1),s=(d,a,b)=>Array.from({length:b-a},(_,i)=>[d,a+i]),R=[];
+  if(heure<18)R.push({nom:"Cet après-midi",tranches:s(date,4,6)});
+  R.push({nom:"Cette nuit (21 h – 9 h)",tranches:heure<9?s(date,0,3):s(date,7,8).concat(s(demain,0,3))});
+  R.push({nom:"Demain",tranches:s(demain,2,7)});return R}
+/* le mot à côté du chiffre */
+const mtMot=kn=>kn<11?"faible":kn<17?"modéré":kn<22?"soutenu":kn<34?"fort":"très fort";
+/* un jour au-delà de la prévision : à partir de quand le regarder */
+const mtDes=date=>mtPlus(date,1-MT_JOURS);
+/* les positions à demander, par paquets ; dec : 3 décimales, 2 pour un voyage passé */
+function mtQuery(lieux,fuseau,dec){return"latitude="+lieux.map(o=>(+o.la).toFixed(dec)).join(",")+"&longitude="+lieux.map(o=>(+o.lo).toFixed(dec)).join(",")+"&timezone="+encodeURIComponent(fuseau)+"&forecast_days="+MT_JOURS}
+/* grille de la carte du vent : rectangle des lieux plus une marge, pas d'au moins 0,2°, 80 points au plus */
+function mtGrille(lieux){const L=lieux.filter(o=>isFinite(o.la)&&isFinite(o.lo));if(!L.length)return null;
+  const la=L.map(o=>+o.la),lo=L.map(o=>+o.lo),s=Math.min(...la)-.25,n=Math.max(...la)+.25,o=Math.min(...lo)-.3,e=Math.max(...lo)+.3;
+  let pas=.2;const nb=x=>Math.floor((x.n-x.s)/x.pas+1)*Math.floor((x.e-x.o)/x.pas+1);while(nb({s,n,o,e,pas})>80&&pas<5)pas+=.05;
+  const pts=[];for(let y=s;y<=n+1e-9;y+=pas)for(let x=o;x<=e+1e-9;x+=pas)pts.push({la:Math.round(y*100)/100,lo:Math.round(x*100)/100});
+  return{s,n,o,e,pts}}
+/* La carte du vent : des points en grille, pour chaque date 8 tranches de [vent, direction] par point, au plus fort */
+function mtCarte(pts,a,t,fuseau){const A=Array.isArray(a)?a:[a];if(!pts.length||A.length!==pts.length)return null;const T=A.map(x=>mtTranches(x,null)),j={};
+  for(const d of Object.keys(T[0]))j[d]=Array.from({length:8},(_,i)=>T.map(x=>{const s=x[d]&&x[d][i];return s&&s[0]!==null?[s[0],s[2]]:null}));
+  return Object.keys(j).length?{f:MT_FORMAT,t,fuseau,pts:pts.map(o=>[o.la,o.lo]),j}:null}
+function mtCarteValide(c){if(!c||c.f!==MT_FORMAT||!(c.t>0)||typeof c.fuseau!=="string"||!Array.isArray(c.pts)||!c.pts.length||c.pts.length>100||!c.j)return null;
+  const pts=c.pts.map(p=>[mtNombre(p&&p[0],-90,90),mtNombre(p&&p[1],-180,180)]);if(pts.some(p=>p[0]===null||p[1]===null))return null;const j={};
+  for(const d of Object.keys(c.j).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).slice(0,16))j[d]=Array.from({length:8},(_,i)=>pts.map((_,k)=>{const s=c.j[d]&&c.j[d][i]&&c.j[d][i][k],v=s?mtNombre(s[0],0,250):null;return v===null?null:[v,mtNombre(s[1],0,360)]}));
+  return{f:MT_FORMAT,t:c.t,fuseau:c.fuseau.slice(0,40),pts,j}}
+/* les étapes d'un voyage rangé à partir d'aujourd'hui, comme des lieux à télécharger, à 2 décimales ; toutes : un même
+   lieu revient à chaque passage, pour la liste jour par jour */
+function mtEtapesAVenir(jours,lieux,auj,toutes){const L=[],vus=new Set();
+  for(const d of Object.keys(jours||{}).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d>=auj).sort())for(const e of jours[d].etapes||[]){const l=e&&e.lieu&&lieux&&lieux[e.lieu];
+    if(!l||typeof l.a!=="number"||typeof l.o!=="number"||!isFinite(l.a)||!isFinite(l.o)||(!toutes&&vus.has(e.lieu)))continue;vus.add(e.lieu);
+    L.push({id:String(e.lieu),nom:String(l.nom||e.lieu).slice(0,120),la:Math.round(l.a*100)/100,lo:Math.round(l.o*100)/100,jour:d})}
+  return L}
+/* la mer demandée n'est pas venue alors que la dernière prévision gardée l'a encore pour aujourd'hui : on ne l'écrase pas */
+const mtMerPerdue=(m,L,auj)=>!m&&!!(L&&L[0])&&mtJusqua(L[0],3)>=auj&&mtJusqua(L[0],3)!=="";
+/* le premier jour du voyage (à partir d'aujourd'hui) que la prévision ne couvre pas, ou "" */
+const mtPasPrevu=(p,dates,auj)=>dates.filter(d=>d&&d>=auj&&d>mtJusqua(p,0)).sort()[0]||"";

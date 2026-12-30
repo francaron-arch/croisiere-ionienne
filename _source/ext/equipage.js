@@ -91,14 +91,14 @@ function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à 
    à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
 let CT=null,CTAV=null; /* CTAV : la rubrique quittée pour le menu du skipper, rendue à « Espace équipage » (#363) */
 /* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
-const SEC={tab:"reflex",game:null,rub:"",fam:null}; /* fam : familles de séries ouvertes à l'écran (null : pas encore choisi) */
+const SEC={tab:"reflex",game:null,rub:"",fam:null,page:"quiz"}; /* page : celle de l'onglet Jeux (#586) ; fam : familles de séries ouvertes à l'écran (null : pas encore choisi) */
 const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["docs","crew"]],jeu:["Jeux",["jeu"]]};
 const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
-function openCrew(t){IDF="";if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
-function closeCrew(){if($("crewP").classList.contains("on"))navCede();PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+function openCrew(t){IDF="";if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT!=="jeu"&&CT)||(CTAV!=="jeu"&&CTAV)||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
+function closeCrew(){if($("crewP").classList.contains("on")){navCede();manStop()}PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
    relève donc tous les champs touchés, pas seulement celui sous le doigt. CTD : rubrique dessinée. */
@@ -122,7 +122,7 @@ function dessinCrew(){
   /* « skipper » : le menu du skipper (#363), une rubrique sans onglets ; rôle perdu, on revient à l'équipage */
   if(!CT)CT=rubriqueUtile();if(CT==="skipper"&&!ISSK)CT="crew";
   const sk=CT==="skipper",cg=groupOf(CT);if(cg)LASTSUB[cg]=CT;
-  if(CT!=="jeu"){SEC.game=null;SEC.rub="";manStop()}
+  if(CT!=="jeu"){SEC.game=null;SEC.rub="";manStop()}else if(SEC.page!=="man")manStop();
   const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
   $("crT").innerHTML=sk?'':'<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
     Object.keys(GROUPS).map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
@@ -134,7 +134,7 @@ function dessinCrew(){
   if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
   else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else{try{h=({ideas:tIdeesVotes,bring:tBring,polls:tIdeesVotes,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]();if(sk)h=menuGroupes(h)}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  else{try{h=({ideas:tIdeesVotes,bring:tBring,polls:tIdeesVotes,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]();if(sk)h=skHtml(h)}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   /* relire la présentation (#346) : dans Groupe, sur les deux rubriques */
   if(cg==="groupe"&&TK&&ST)h='<button class="btn s apropos" data-a="apropos">❓ À quoi sert l\'appli ?</button>'+h;
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
@@ -147,7 +147,10 @@ function dessinCrew(){
   updDot()}
 /* Lien d'invitation collé (onglet Équipage et accueil, #272) : on recharge avec lui.
    Autre chose qu'un lien : on le dit, et rien ne change. */
-function rejoindre(v){SS.set("ion27:lienfaux",null);if(coRejoint(v))return;const i=parseInvite(v),vit=i?"":parseVitrine(v);
+function rejoindre(v){SS.set("ion27:lienfaux",null);
+  /* un proche colle son lien (3.6) */
+  const u=vueLien(v,!!window.RECETTE);if(u){location.hash="x=vues/"+u;location.reload();return}
+  if(coRejoint(v))return;const i=parseInvite(v),vit=i?"":parseVitrine(v);
   /* un proche colle son lien visiteur ici : on lui ouvre la vue visiteur (#282) */
   if(vit){location.hash="v="+vit;location.reload();return}
   if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
@@ -155,7 +158,7 @@ function rejoindre(v){SS.set("ion27:lienfaux",null);if(coRejoint(v))return;const
   location.hash="k="+i.k+(i.s?"&s="+i.s:"")+(i.i?"&i="+i.i:"");location.reload()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2>'+(lienDit()?'<p class="note" role="status">'+LIENDIT+'</p>':'')+'<p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
 function tBring(){const ids=crewSur(),L=DATA.bring.map(b=>({...b,who:porteurPresent(b.who,ids)})).sort((a,b)=>(a.at||0)-(b.at||0));
-  return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
+  return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn main">Ajouter</button></form>'+
   (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
 /* « Idées » (#545) : une seule page, les votes en tête tant qu'un vote est ouvert. CT reste « ideas » ou « polls ». */
 function tIdeesVotes(){return DATA.polls.some(p=>!p.closed)?tPolls()+tIdeas():tIdeas()+tPolls()}
@@ -193,7 +196,7 @@ function tCrew(){
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="'+avCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x skm" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
   if(!window.DEMO&&!VIS&&TK)h+='<p class="hint2" id="quiAcces">Qui a accès : les inscrits ci-dessus, et toute personne qui a le lien d\'équipage, car il ouvre aussi l\'appli.</p>';
-  h+=(ISSK?'<p><button class="btn s skm" data-a="skMenu">Menu skipper ›</button></p>':'')+newsBlock()+(window.DEMO?'':'<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>');
+  h+=(ISSK?'<p><button class="btn s skm" data-a="skMenu">Menu skipper ›</button></p>':'')+newsBlock()+(window.DEMO?'':'<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn main" data-a="share">Partager le lien d\'invitation</button>');
   h+=skBlock();
   return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Une remarque sur l\'appli ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 

@@ -12,7 +12,7 @@ function vyChDessine(){if((vyHaut()||{}).vue==="choix")vyDessine()}
 /* les endroits d'un jour et leurs photos : chaque étape, puis « le jour entier » (ce qui n'est rangé nulle part) */
 function vyChBlocs(d){const v=VYE.v,J=voyJournee(v.jours[d],voyPhotosDuJour(v.photos,d),v.lieux);
   return J.etapes.map(x=>({id:x.e.id,nom:x.nom,photos:x.photos})).concat([{id:"",nom:J.etapes.length?"Le jour, sans lieu":"Ce jour",photos:J.reste}])}
-function vyChoixHtml(){const v=VYE.v,C=VYE.ch;if(!v||!C||!v.mien)return"";const T=v.photos.concat(v.retirees||[]),vus=voyCouvVues(v.fiche.vedettes,v.photos);
+function vyChoixHtml(){const v=VYE.v,C=VYE.ch;if(!v||!C||!v.mien||v.copie)return"";const T=v.photos.concat(v.retirees||[]),vus=voyCouvVues(v.fiche.vedettes,v.photos);
   let h='<h1>Choisir les photos</h1><p class="vytxt">« Montrée » : vue des personnes désignées. « Toi seul » : personne d\'autre ne peut la lire.</p>'+
     '<p class="vyres">'+v.photos.filter(p=>p.ouverte).length+' montrées sur '+v.photos.length+' · '+vus.length+' en couverture · '+T.length+' sur '+voyMax().photos+' au plus, '+vyMo(T.reduce((n,p)=>n+(p.po||0),0))+'</p>';
   if(C.msg&&!C.coche)h+='<p class="alr" role="status">'+esc(C.msg)+'</p>';

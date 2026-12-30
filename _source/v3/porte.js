@@ -2,7 +2,7 @@
 //~ Sommaire : écrans · démarrage · connexion · skipper. Côté base : fb/porte.js ; choix de l'écran : porteSuite (core.js).
 
 const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,refusee:false,attente:false,lu:0,tourne:false,suit:false,
-  pos:0,geste:false,sansLien:false,quandMeme:false,su:false};
+  pos:0,geste:false,sansLien:false,quandMeme:false,su:false,proche:false}; /* proche : lien en lecture seule (3.6, proches.js) */
 /* le nom de l'appli, ses deux sens et sa devise (choix de François, 28 et 29/12) : écrits ici seulement ; l'aperçu du
    lien (app.html, icons/partage.png) les reprend, U537 vérifie l'accord */
 const PO_APP={nom:"Kairos",grec:"καιρός",sens:["le moment opportun","le temps qu’il fait"],devise:"Le bon moment, le bon endroit, les bonnes personnes."};
@@ -24,10 +24,10 @@ const porteSansLien=()=>porteIci()&&introSansLien({vis:VIS,tk:TK,me:ME,vu:LS.get
 /* ---------- écrans ---------- */
 /* Porte éteinte ou pas encore posée : rien à demander à Google. La présentation reste, en trois pages (#535, #546). */
 const poLibre=()=>!PO.sansLien&&(PO.etat==="off"||PO.etat==="absente");
-const poGoogle=()=>PO.attente?'<button type="button" class="btn pog" data-po="google" disabled>Connexion en cours…</button>':
+const poGoogle=()=>PO.proche?(PO.prete&&!PO.attente?poBtn("google","Continuer avec Google","pog"):'<button type="button" class="btn pog" data-po="google" disabled>Un instant…</button>'):PO.attente?'<button type="button" class="btn pog" data-po="google" disabled>Connexion en cours…</button>':
   !PO.prete||!ME&&(!PO.etat||poLibre())?'<button type="button" class="btn pog" data-po="google" disabled>Un instant…</button>':poBtn("google",ME?"Continuer avec Google":"S’inscrire avec Google","pog");
 /* les boutons du bas, selon la page */
-function poBas(n){const demo=poBtn("demo","Voir la démo","lnk");
+function poBas(n){const demo=poBtn("demo","Voir la démo","lnk")+(PO.proche?procheRetour():"");
   if(ME)return poGoogle()+demo;
   if(n===4)return PO.sansLien?poBtn("plustard","Plus tard","lnk"):poGoogle()+demo;
   if(n===3&&poLibre())return poBtn("fin","Commencer");
@@ -36,6 +36,9 @@ const PO_VUES={
   messagerie:()=>'<h2>Ouvre la page dans Safari ou Chrome</h2><p class="pon">Depuis cette messagerie, la connexion Google ne marche pas toujours. Touche ••• puis « Ouvrir dans le navigateur ».</p><div class="pob">'+poBtn("copier","Copier le lien")+poBtn("quandmeme","Essayer quand même","s")+poBtn("demo","Voir la démo","s")+(ME?'':poBtn("p3","Revenir à la présentation","lnk"))+'</div>',
   lien:()=>'<h2>Ce lien n\'est plus valable</h2><p class="pon">Demande le nouveau lien au skipper, puis touche-le, ou colle-le ici.</p>'+poColle()+'<div class="pob">'+poBtn("demo","Voir la démo","s")+poBtn("changer","Changer de compte","s")+'</div>',
   adresse:()=>'<h2>Google ne donne pas ton adresse</h2><p class="pon">Ce compte n\'a pas d\'adresse vérifiée. Prends-en un autre.</p><div class="pob">'+poBtn("changer","Changer de compte")+poBtn("demo","Voir la démo","s")+'</div>',
+  /* lien des proches (3.6) : aucun nom de voyage sur ces écrans */
+  procheFin:()=>'<h2>Ce lien n\'est plus actif</h2><p class="pon">Demande un nouveau lien à la personne qui te l\'a envoyé.</p><div class="pob">'+poBtn("demo","Voir la démo")+poBtn("changer","Changer de compte","lnk")+procheRetour()+'</div>',
+  procheNom:()=>'<h2>Comment tu t\'appelles ?</h2><p class="pon">Le skipper voit ton prénom et ton adresse.</p><form class="addf" id="prNomF"><input name="n" maxlength="40" placeholder="Ton prénom" aria-label="Ton prénom" autocomplete="given-name" value="'+esc(PR.prenom)+'" required><button class="btn">Entrer</button></form><div class="pob">'+poBtn("changer","Changer de compte","lnk")+procheRetour()+'</div>',
   refus:()=>'<h2>Ce voyage ne t\'est pas ouvert</h2><p class="pon">Vois avec le skipper si c\'est une erreur.</p><div class="pob">'+poBtn("demo","Voir la démo","s")+poBtn("changer","Changer de compte","s")+'</div>'};
 /* le nombre de pages suit l'état de la porte ; quelqu'un déjà à bord n'a que la dernière */
 const poNb=()=>ME?1:poLibre()?3:4;
@@ -54,7 +57,9 @@ function poArrive(k){PO.vue="p"+(k+1);if(k===3&&!PO.sansLien&&!PO.quandMeme&&dan
 function poMontre(v){let D=$("porte");if(!D){D=document.createElement("div");D.id="porte";D.setAttribute("role","dialog");D.setAttribute("aria-modal","true");document.body.appendChild(D);D.addEventListener("click",poClic);D.addEventListener("submit",poCollage);poGlissable(D)}
   const page=/^p[1-4]$/.test(v),deja=page&&D.classList.contains("intro")&&D.classList.contains("on")&&+D.dataset.n===poNb();
   PO.vue=v;D.setAttribute("aria-label","Entrer à bord");D.classList.toggle("intro",page);D.classList.add("on");document.documentElement.classList.add("aporte");
-  if(!page){D.style.backgroundColor="";D.innerHTML=PO_VUES[v]();D.scrollTop=0;return}
+  /* les écrans des proches gardent le décor de Kairos : fond bleu, mer, voilier */
+  const mer=/^proche/.test(v);D.classList.toggle("kairos",mer);
+  if(!page){D.style.backgroundColor="";D.innerHTML=(mer?poMer():"")+PO_VUES[v]();D.scrollTop=0;return}
   const k=ME?3:Math.min(+v[1],poNb())-1;PO.vue="p"+(k+1);
   if(!deja){poScene(D);PO.pos=ME?0:k}
   poArrive(k);if(PO.vue!=="messagerie"&&deja&&!PO.geste&&Math.round(PO.pos)!==k)poVa(k)}
@@ -79,7 +84,8 @@ async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
   PO.tourne=porteVoit().finally(()=>{PO.tourne=false});return PO.tourne}
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
-    Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);PO.etat=etat;
+    Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);
+  if(etat!=="inconnue"||!PO.etat)PO.etat=etat; /* le réseau coupé ne fait pas oublier une porte connue */
   poMaj(); /* le bouton Google n'attend pas la suite (dix secondes au plus), ni une réponse qui ne vient pas */
   /* page d'ouverture : déjà connecté, ou rien à demander à Google, inutile d'attendre la suite */
   if(etat==="inconnue"||rangee||poLibre()||ST.porte.google())PO.su=true;
@@ -114,8 +120,8 @@ async function poEntrer(){try{await ST.porte.entrer(LS.get("ion27:i:"+TK)||"")}
 /* la présentation est vue : ici, et sous la clé du voyage (celle d'essai en recette), sinon l'ancienne ressortait */
 function poVu(){if(PO.sansLien)LS.set("ion27:pres:sans","1");if(TK)LS.set(presKey(),"1")}
 /* lien collé : rejoindre() juge et recharge ; la marque fait rouvrir sur l'entrée. Elle accepte aussi un lien de voyage passé. */
-function poCollage(e){e.preventDefault();const v=String(e.target.elements.l.value||"").trim(),h=(/#voy\?v=[a-z0-9]+/i.exec(v)||[""])[0],voy=voyLienId(h);
-  if(!voy&&!coLien(v,!!window.RECETTE)&&!parseInvite(v)&&!parseVitrine(v)){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
+function poCollage(e){e.preventDefault();if(e.target.id==="prNomF"){procheEntre(String(e.target.elements.n.value||"").trim());return}const v=String(e.target.elements.l.value||"").trim(),h=(/#voy\?v=[a-z0-9]+/i.exec(v)||[""])[0],voy=voyLienId(h);
+  if(!voy&&!vueLien(v,!!window.RECETTE)&&!coLien(v,!!window.RECETTE)&&!parseInvite(v)&&!parseVitrine(v)){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
   if(navigator.onLine===false){toast("Il faut du réseau pour rejoindre");return}
   if(voy){poVu();location.hash=h;location.reload();return}
   SS.set("ion27:porte-entree","1");rejoindre(v)}
@@ -128,7 +134,8 @@ function poPrenom(){if(ME||!LS.get(porteCle("prenom")))return;
 /* ---------- connexion ---------- */
 function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;
   const D=$("porte");
-  if(a==="suite"){const k=+PO.vue[1];poVa(k);poArrive(k)}
+  if(a==="revoyage")procheRevient();
+  else if(a==="suite"){const k=+PO.vue[1];poVa(k);poArrive(k)}
   else if(a==="retour"){const k=Math.max(0,+PO.vue[1]-2);poVa(k);poArrive(k)}
   else if(a==="passer")poAuBout();
   else if(a==="fin")poFini(false);
@@ -139,9 +146,10 @@ function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.
   else if(a==="revoir"&&!PO.quandMeme&&dansMessagerie(navigator.userAgent))poMontre("messagerie");
   else if(a==="plustard"||a==="revoir"){poVu();poFerme();PO.sansLien=false;if(a==="revoir")vyOuvrir()}
   else if(a==="demo"){if(!navigator.onLine){toast("La démo demande du réseau");return}location.href="demo/"}
-  else if(a==="copier"){copy(crewLink());toast("Lien copié")}
+  else if(a==="copier"){copy(PO.proche?prLien(PR.v):crewLink());toast("Lien copié")}
+  else if(a==="changer"&&PO.proche)procheChange();
   else if(a==="changer")ST.porte.changer().then(()=>{LS.set(porteCle("refus"),null);location.reload()},()=>toast("Il faut du réseau"));
-  else if(a==="google")poConnecte()}
+  else if(a==="google"){if(PO.proche)procheConnecte();else poConnecte()}}
 function poConnecte(){if(PO.occupe)return;if(!PO.prete||!ST){toast("Encore un instant : la connexion se prépare");return}
   if(!navigator.onLine){toast("Il faut du réseau pour se connecter");return}
   PO.occupe=true;
@@ -163,10 +171,35 @@ function porteBloc(){if(!ISSK||OWNER!==UID||!ST||!ST.porte)return"";
   return'<h3>Qui a accès</h3><p class="hint2">Entrés par ton lien. '+(L.length?"":"Personne pour l'instant.")+'</p><ul class="lst">'+
     L.map(m=>'<li><div class="tx"><b>'+esc(m.n||"Sans prénom")+'</b><span>'+esc(m.a)+'</span></div><button type="button" class="btn s sm" data-po="retirer" data-a-mel="'+esc(m.a)+'">Retirer</button></li>').join("")+'</ul>'+
     (PO.bannis&&PO.bannis.length?'<h3>Retirés</h3><ul class="lst">'+PO.bannis.map(x=>'<li><div class="tx"><span>'+esc(x.a||"")+'</span></div><button type="button" class="btn s sm" data-po="remettre" data-id="'+esc(x.id)+'">Remettre</button></li>').join("")+'</ul>':'')+
-    '<p>'+poBtn("envoyer","Envoyer le lien")+' '+poBtn("couper","Couper ce lien","s")+'</p>'+vyInvitBloc()}
+    (prochesEnService()?'<p class="hint2">Le lien d\'équipage permet de modifier ; pour regarder seulement, sers-toi du lien des proches, plus bas.</p>':'')+'<p>'+poBtn("envoyer",prochesEnService()?"Envoyer le lien d'équipage":"Envoyer le lien")+' '+poBtn("couper","Couper ce lien","s")+'</p>'+poSansLienBloc()+vyInvitBloc()}
+/* ---------- désigner sans lien (#551) : la personne se connecte avec Google et embarque depuis « Mes voyages » ---------- */
+/* désigner n'a de sens que porte ouverte, et pour le seul propriétaire */
+function poPeutDesigner(){return!!(ST&&ST.porte&&ISSK&&OWNER===UID&&PO.etat==="on")}
+function poSansLienBloc(){if(PO.etat!=="on")return""; /* porte ouverte à tous : un retrait ne fermerait rien */
+  const L=attendusRestants(PO.att,(window.RECETTE?"rec_":"")+TK.replace(/^rec_/,""),PO.membres,PO.bannis);
+  return'<h3>Sans lien</h3><p class="hint2">Donne son adresse Google : la personne se connecte et trouve la croisière.</p>'+
+    (PO.attRefus?'<p class="alr" role="alert">La base refuse. Les règles Firebase sont-elles à jour ?</p>':"")+
+    (L.length?'<ul class="lst">'+L.map(x=>'<li><div class="tx"><b>'+esc(x.n||x.a)+'</b><span>'+(x.n?esc(x.a)+" · ":"")+'Attendu, pas encore entré</span></div><a class="btn s sm" href="'+esc(poPrevenir(x.a))+'">Prévenir</a><button type="button" class="btn s sm" data-po="oublier" data-a-mel="'+esc(x.a)+'">Retirer</button></li>').join("")+'</ul>':"")+
+    '<form class="addf" id="attF"><input name="m" type="email" autocomplete="off" placeholder="adresse@gmail.com" aria-label="Adresse Google" required><input name="n" maxlength="40" placeholder="Prénom (facultatif)" aria-label="Prénom"><button class="btn">Désigner</button></form>'}
+/* le message à envoyer : l'adresse de l'appli et le compte attendu, sans nom de croisière */
+const poPrevenir=a=>voyMailto([a],"Tu es attendu à bord","Ouvre "+location.origin+location.pathname+" et va dans « Passés » (à la toute première ouverture : « Déjà inscrit ? Se connecter », puis « Revoir un ancien voyage » ; sinon, sans voyage sur ton téléphone, « Retrouver mes voyages avec Google »). Connecte-toi avec Google, avec "+a+" : la croisière t'attend en tête, avec « Embarquer ».");
+let poEnvoi=false;
+async function poDesigner(a,n){const m=voyAdresse(a).a;if(!m){toast("Cette adresse n'a pas la bonne forme : rien n'est enregistré",5000);return false}
+  if(!navigator.onLine){toast("Il faut du réseau : rien n'est enregistré",5000);return false}
+  if(poEnvoi)return false;poEnvoi=true;let ok=false;
+  try{
+    /* les retirés et les inscrits sont relus ici : « Donner un accès » n'a pas forcément ouvert le menu du skipper */
+    const[mm,bb]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);
+    if(porteFiches(mm).some(x=>x.a===m)){toast(m+" est déjà à bord.",5000);poEnvoi=false;return true}
+    if(porteFiches(bb).some(x=>x.a===m)&&!confirm("Tu avais retiré "+m+". La désigner de nouveau ?")){poEnvoi=false;return false}
+    await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:CO?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
+  catch(e){console.warn("désigner",e);toast(e&&e.code==="permission-denied"?"La base refuse : rien n'est enregistré (croisière en historique, ou règles Firebase à mettre à jour).":e&&e.code==="timeout"?"Pas de réponse : on ne sait pas si c'est passé. Rouvre « Qui a accès » avec du réseau.":"Rien n'est enregistré : réessaie avec du réseau",7000)}
+  poEnvoi=false;return ok}
+$("crewP").addEventListener("submit",e=>{if(e.target.id!=="attF")return;e.preventDefault();poDesigner(e.target.elements.m.value,e.target.elements.n.value)});
 let poLit=false;
 async function porteLire(){if(poLit)return;poLit=true;
-  try{const[m,b]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
+  try{const[m,b,a]=await Promise.all([ST.porte.membres(),ST.porte.bannis(),
+      ST.porte.attendus().then(l=>{PO.attRefus=false;return l},e=>{PO.attRefus=!!e&&e.code==="permission-denied";return[]})]);PO.att=a;PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
   catch(e){console.warn("porte",e);if(!Array.isArray(PO.membres)){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
   PO.lu=Date.now();poLit=false;if(CT==="skipper")renderCrew()}
 async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);if(CT==="skipper")renderCrew(); /* le mail préparé porte le lien */toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
@@ -175,9 +208,9 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
   /* « Réessayer » allume aussi la porte, si les règles viennent d'être collées */
   if(a==="relire"){relis();porteDemarre().catch(x=>console.warn("porte",x))}
   else if(a==="envoyer")shareLink(crewLink(),"Rejoins l'équipage : "+VOYAGE.nom);
-  else if(a==="couper"){if(confirm("Couper ce lien ? Il ne fera plus entrer personne. Ceux qui sont déjà entrés restent."))poCouper().catch(rate)}
+  else if(a==="couper"){if(confirm("Couper ce lien ? Il ne fera plus entrer personne. Ceux qui sont déjà entrés restent, et les personnes désignées pourront encore entrer."))poCouper().catch(rate)}
   else if(a==="remettre")ST.porte.remettre(b.dataset.id).then(relis,rate);
-  else if(a==="retirer"){const mel=b.dataset.aMel;if(!confirm("Retirer "+mel+" ? Cette adresse ne pourra plus lire ni écrire. Ce qui est déjà sur son téléphone y reste."))return;
+  else if(a==="retirer"||a==="oublier"){const mel=b.dataset.aMel;if(!confirm("Retirer "+mel+" ? Cette adresse ne pourra plus "+(a==="oublier"?"entrer.":"lire ni écrire. Ce qui est déjà sur son téléphone y reste.")))return;
     ST.porte.retirer(mel).then(async()=>{if(confirm("Couper aussi le lien ? Sinon la personne peut revenir avec un autre compte Google."))
       await poCouper().catch(x=>{console.warn("porte",x);toast("Retiré, mais le lien n'est pas coupé : réessaie avec du réseau",6000)});relis()}).catch(rate)}});
 

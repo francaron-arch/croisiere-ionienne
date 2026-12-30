@@ -170,7 +170,9 @@ function cvOutils(){if(ST.contenu||ST.mode!=="local")return;const refuse=()=>LS.
 /* ---------- visiteur ---------- la vitrine porte le contenu, sans budget ni passages cachés (cvVisiteur) */
 const cvPubData=pubData,cvPubNow=pubNow;
 // eslint-disable-next-line no-func-assign
-pubNow=async function(){return CVOK&&!VIS&&!CV.hors&&(!CV.vu||CO&&(!CO.f||!CV.doc))?PUB_ATTENTE:CVOK&&!VIS&&CV.illisible?"Le voyage en base est illisible par cette version : la vue des proches reste comme elle est":cvPubNow()};
+pubNow=async function(){return cvPubGarde()||cvPubNow()};
+/* pourquoi ne rien publier maintenant ("" : on peut) ; vaut pour la vitrine et pour le lien des proches */
+function cvPubGarde(){return CVOK&&!VIS&&!CV.hors&&(!CV.vu||CO&&(!CO.f||!CV.doc))?PUB_ATTENTE:CVOK&&!VIS&&CV.illisible?"Le voyage en base est illisible par cette version : la vue des proches reste comme elle est":""}
 // eslint-disable-next-line no-func-assign
 pubData=function(){const d=cvPubData();if(!CVOK||VIS||!CV.doc)return d;const v=cvVisiteur(CV.doc.c,CV.doc.rev,CVCTX);if(!v)return d;
   /* une vitrine de plus d'un mégaoctet serait refusée en entier : le programme passe d'abord */

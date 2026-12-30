@@ -4,6 +4,32 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.5.5
 
+## 3.9.0 · 30/12
+- L'accueil est allégé : un seul bouton « Me préparer » ouvre toutes les rubriques.
+- « Jeux » a son onglet en bas de l'écran : le grand quiz, Arriver au quai, le classement et tes badges.
+- Les boutons passent en bleu sombre, avec un petit rappel orange.
+
+## 3.7.1 · 29/12
+- Un voyage passé s'ouvre sur son sommaire, comme la croisière à venir : fini les onglets, « Le bateau » est au menu.
+- Sur grand écran, le voyage passé prend toute la place, avec son menu à gauche.
+- La page Skipper est rangée en six rubriques avec leurs pages, au lieu d'une longue page.
+- Page Skipper au téléphone : le bouton « ‹ Accueil » n'est plus caché par « Urgences ».
+
+## 3.7.0 · 29/12
+- Météo à emporter : un bouton télécharge la météo de tout le voyage, lisible sans réseau, avec « cette nuit » et « demain » en tête et une carte du vent.
+- Les cinq dernières prévisions restent sur le téléphone, pour voir ce qui a changé.
+- Un voyage en cours rangé avec les voyages passés a la même chose dans son onglet Météo, une fois gardé sur le téléphone.
+
+## 3.6.0 · 29/12
+- Un « lien des proches » pour suivre la croisière sans rien pouvoir changer, avec un compte Google ; le skipper voit qui est entré, peut retirer quelqu'un ou fermer le lien.
+- Nouveau jeu « Arriver au quai », météo en couleurs, et le genre d'une idée se choisit mieux.
+- Carte et « retour » sans surprise, et un bouton orange pour l'action principale de chaque écran.
+
+## 3.5.6 · 29/12
+- Croisière à venir sans lien : le skipper désigne une adresse Google, la personne se connecte et touche « Embarquer ».
+- « Donner un accès » est en haut de la page des voyages : un prénom, un statut, puis on coche les voyages, à venir et passés.
+- Invité ou équipier se change avec le bouton « Changer », sans retirer la personne.
+
 ## 3.5.5 · 29/12
 - Plus d'onglets ni de rangées de boutons dans le voyage : on choisit une rubrique dans le sommaire, puis une page dans sa liste, et le retour dit où il mène.
 - Nouvelles rubriques « Trajet et résas », « À bord » (météo, mouillages, eau, carnet) et « Mon sac » ; les votes sont sur la page « Idées ».

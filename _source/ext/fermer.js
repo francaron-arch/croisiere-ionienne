@@ -27,7 +27,8 @@ function mayClose(t){
   /* une autre rubrique de Sécurité efface la fiche du bateau en cours de saisie */
   const sb=t.closest("#secP [data-sec]");if(sb&&sb.dataset.sec!==SEC.tab)return quitPanel($("secP"));
   if(t.closest("#shX"))return quitSheet();
-  if(t.closest("#crX"))return quitPanel($("crewP"));
+  /* dans le menu du skipper, reculer d'une page garde la saisie : rien à demander (#583) */
+  if(t.closest("#crX"))return skNiveau()>0||quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
   if(t.closest('[data-a2="docX"],[data-a2="docE"]'))return quitPanel($("crewP"));
   /* changer de rubrique efface le formulaire affiché (#165) ; retoucher la même, non */
@@ -61,6 +62,8 @@ const shown=id=>!!$(id)&&$(id).style.display!=="none";
 const VZCOUCHE=[()=>!!VZ,()=>vzClose()];
 /* dernière des petites fenêtres : « Mes voyages » range ses écrans juste en dessous (voyages-liste.js) */
 const FONDCOUCHE=[()=>on("fondM"),()=>$("fondM").classList.remove("on")];
+/* le panneau Équipage : « Modifier le voyage » (v3/contenu-ecran.js) range ses crans juste avant */
+const CREWCOUCHE=[()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}];
 const LAYERS=[
   /* les journaux (technique, versions) couvrent tout */
   [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
@@ -78,6 +81,8 @@ const LAYERS=[
   [()=>on("whoM"),()=>{if(presBloque())return;$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&!spotRetour()&&quitSheet())closeSheet()}],
+  /* recherche autour d'un point, lieux sur la carte : « retour » la termine d'abord (#213) */
+  [()=>!!XP.pin&&!on("sheet")&&!on("infoP")&&!on("crewP")&&!on("usP")&&(navLarge()||!on("rubP"))&&$("splash").classList.contains("off"),()=>pinEnd()],
   /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
   [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
   [()=>on("usP"),()=>usFerme()],
@@ -86,8 +91,15 @@ const LAYERS=[
   [()=>on("infoP")&&cnFeuilleVue(),()=>cnRanger()],
   [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
-  [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
+  /* menu du skipper : un cran par niveau avant de fermer le panneau (#583, menu-skipper.js) */
+  [()=>skNiveau()>1,()=>skRecule()],
+  [()=>skNiveau()>0,()=>skRecule()],
+  /* dans une série ou une fiche de série : « retour » revient au grand quiz avant de fermer (#586) */
+  [()=>on("crewP")&&jeuDedans(),()=>jeuRecule()],
+  CREWCOUCHE,
   /* la liste d'une rubrique, sous sa page (#545) ; en large, le menu est toujours là et ne compte pas */
+  /* venue de « Me préparer » : un cran de plus (#586) */
+  [()=>on("rubP")&&!navLarge()&&NAVPREP&&NAVK!=="prep",()=>navRemonte()],
   [()=>on("rubP")&&!navLarge(),()=>goHome()],
   /* tout en bas : la carte ouverte par le bouton principal de l'accueil (#198) */
   [()=>VENU&&$("splash").classList.contains("off"),()=>goHome()],
@@ -113,13 +125,16 @@ addEventListener("popstate",()=>{
      Entrée déjà vue : « retour » après un lien accepté ; on ne rouvre pas l'ancien voyage, on recule encore. */
   if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||coAdresse());history.back()}return}
   /* le lien de son propre voyage, retouché : une page de plus, rien à fermer ni à recharger */
-  if(!history.state){history.replaceState({ion:HN},"");return}
+  /* le navigateur vient d'ajouter une page : on la reprend, sinon le « retour » suivant ne ferait rien (#213) */
+  /* seulement pour le lien d'équipage : un lien de voyage passé ou de rubrique doit garder sa page */
+  if(!history.state){if(/^#k=/.test(location.hash))history.back();else history.replaceState({ion:HN},"");return}
   if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}
   const k=history.state&&history.state.ion||0;
-  if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
+  if(k>HN)HN=k; /* « Avancer » : l'entrée retrouvée sans fenêtre sera retirée par syncHist (#213) */
+  else if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","rubP","usP","whoM","nvM","instM","plusM","fondM","placeB","splash"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","rubP","usP","whoM","nvM","instM","plusM","fondM","placeB","xpB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});

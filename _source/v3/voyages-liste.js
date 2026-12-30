@@ -41,12 +41,12 @@ const vyMsg=code=>code==="reseau"?"Il faut du réseau.":code==="ferme"?"Ce voyag
 /* ---------- panneau, navigation, « retour » ---------- */
 function vyPanneau(){let p=$("vyP");if(p)return p;
   p=document.createElement("aside");p.id="vyP";p.className="panel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","Mes voyages");
-  p.innerHTML='<div class="px"><button data-vy="retour" aria-label="Revenir en arrière">‹</button><button data-vy="fermer" aria-label="Fermer mes voyages">✕</button></div><div id="vyB"></div><div id="vyA" hidden></div><div id="vyZ" hidden></div>';
+  p.innerHTML='<div class="px"><button data-vy="retour" aria-label="Revenir en arrière">‹</button><button data-vy="fermer" aria-label="Fermer mes voyages">✕</button></div><nav id="vyM" aria-label="Le voyage" hidden></nav><div id="vyB"></div><div id="vyA" hidden></div><div id="vyZ" hidden></div>';
   document.body.appendChild(p);
-  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);else if(d.pac)vyPaCocheConnu(t);
+  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);else if(d.pac)vyPaCocheConnu(t);else if(d.pak)vyPaAvenirCoche(t);
     else if(d.ch==="fichiers")vyChFichiers(t);else if(d.ch==="range")vyChRange(d.id,t.value);else if(t.id==="btFichier")btChoisi(t);else if(d.co)vyCoSaisie(t);else if(d.fo)vyFoSaisie(t);else if(d.aj)vyAjNomme(t)});
   p.addEventListener("input",neSaisie);p.addEventListener("change",neSaisie);
-  p.addEventListener("input",e=>{if(e.target.id==="vyPrenom"&&VYE.pa)VYE.pa.prenom=e.target.value;if(e.target.name==="vyst"&&VYE.pa)VYE.pa.statut=e.target.value;if(e.target.name==="vystc"&&VYE.pa)VYE.pa.statutC=e.target.value;if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
+  p.addEventListener("input",e=>{if(e.target.id==="vyPrenom"&&VYE.pa)VYE.pa.prenom=e.target.value;if(e.target.name==="vyst"&&VYE.pa)VYE.pa.statut=e.target.value;if(e.target.name==="vystc"&&VYE.pa)VYE.pa.statutC=e.target.value;if(e.target.name==="vystm"&&VYE.pa)VYE.pa.nouveau=e.target.value;if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
     /* le formulaire d'ajout retient la frappe sans se redessiner */
     if(e.target.dataset.co&&e.target.tagName!=="SELECT")vyCoSaisie(e.target);
     const c=e.target.dataset.fo;if((c==="texte"||c==="nom")&&VYE.fo)VYE.fo[c]=e.target.value});
@@ -57,14 +57,14 @@ function vyOuvrir(){const p=vyPanneau();VYE.pile=[{vue:"liste"}];VYE.msg="";p.cl
 /* à la fermeture, tout est lâché : liste, voyage ouvert, images, carte */
 function vyFermer(){const p=$("vyP");btLache();vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.veut={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
   if(HI.recharge){location.reload();return} /* téléphone vidé pendant que ce panneau était ouvert */
-  vyCarteOte();if(p){p.classList.remove("on");$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
+  vyCarteOte();if(p){p.classList.remove("on");$("vyM").innerHTML="";$("vyM").hidden=true;$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
 /* ouvrir un écran : la place de lecture de celui qu'on quitte est retenue, pour y revenir au même endroit */
 function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
   /* liste, carte de tous les voyages, années : trois façons de voir le même écran, une seule à la fois */
   if((e.vue==="cartes"||e.vue==="annees")&&h&&(h.vue==="cartes"||h.vue==="annees"))VYE.pile.pop();
-  /* carte, jour, carte, jour… : au-delà de six écrans on remplace le dernier, « retour » reste compté juste */
-  if(VYE.pile.length>=6)VYE.pile.pop();
-  vyPaRange();VYE.pile.push(e);if(e.vue==="voyage"){VYE.aj=null}if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
+  /* carte, jour, carte, jour… : au-delà de huit écrans on remplace le dernier, « retour » reste compté juste */
+  if(VYE.pile.length>=8)VYE.pile.pop();
+  vyPaRange();VYE.pile.push(e);if(e.vue==="voyage"&&!e.p){VYE.aj=null}if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
 function vyRetour(){
   if(VYE.photo){vyPhotoFerme();return}
   const h=vyHaut();if(!h)return;
@@ -76,7 +76,7 @@ function vyRetour(){
   if(h.vue==="ajout")VYE.fo=null;
   if(h.vue==="neuf"&&!NE.occ&&!NE.msg)neLache();
   if(h.vue==="choix")VYE.ch=null;
-  if(h.vue==="voyage"){btLache();vyLache();vyGStop();VYE.v=null;VYE.grandes={};VYE.tourV++;VYE.occupe=false}
+  if(h.vue==="voyage"&&!h.p){btLache();vyLache();vyGStop();VYE.v=null;VYE.grandes={};VYE.tourV++;VYE.occupe=false}
   if(h.vue==="lien"){VYE.tourL++;vyLienOte()}
   VYE.pile.pop();if(!vyPaVue())VYE.pa=null;vyPaRange();VYE.groupe=null;VYE.choix=null;vyCarteOte();
   const n=vyHaut();if(!n){vyFermer();return}
@@ -86,11 +86,17 @@ function vyRetour(){
   if(n.vue==="liste"&&(VYE.relire||(!VYE.liste&&!VYE.etat))){VYE.relire=false;vyCharge()}
   else vyCouvReviens()}
 function vyDessine(){const h=vyHaut(),b=$("vyB");if(!h||!b)return;
-  {const r=$("vyP").querySelector('[data-vy="retour"]'),t=h.vue==="voyage"?"‹ Mes voyages":h.vue==="jour"?"‹ Le voyage":"‹";r.hidden=VYE.pile.length<2;r.textContent=t;r.classList.toggle("mot",t!=="‹");r.setAttribute("aria-label",t==="‹"?"Revenir en arrière":t.slice(2))}
-  b.className="vy-"+h.vue+(h.vue==="voyage"?" vyo-"+(VYE.ong||"jours"):"");
-  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?(VYE.v?vyOnglets("carte"):"")+vyCarteHtml():h.vue==="qui"?vyQuiHtml():h.vue==="bateau"?btHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="histo"?hiHtml(h):h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
+  /* le bouton de retour dit où il mène */
+  {const r=$("vyP").querySelector('[data-vy="retour"]'),t=vyRetourNom(h);r.hidden=VYE.pile.length<2;r.textContent=t;r.classList.toggle("mot",t!=="‹");r.setAttribute("aria-label",t==="‹"?"Revenir en arrière":t.slice(2))}
+  b.className="vy-"+h.vue+(h.vue==="voyage"?" vyp-"+(h.p||"som"):"");
+  b.innerHTML=h.vue==="voyage"?vyVoyageHtml(h.p):h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="qui"?vyQuiHtml():h.vue==="bateau"?btHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="histo"?hiHtml(h):h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
+  {const m=$("vyM"),x=vyMenuHtml();if(m.innerHTML!==x)m.innerHTML=x;m.hidden=!x}
   vyAnnulDessine();if(h.vue==="voyage"&&VYE.v){vyGVoir();vyPlusVoir()}
   if(h.vue==="carte")vyCarteApres();if(h.vue==="corriger")vyCoApres();if(h.vue==="bateau")btApres()}
+function vyRetourNom(h){const p=VYE.pile[VYE.pile.length-2];if(!p)return"‹";
+  if(p.vue==="voyage")return p.p?"‹ "+(VY_PAGES[p.p]||"Retour"):"‹ Le voyage";
+  if(p.vue==="jour")return"‹ La journée";
+  return h.vue==="voyage"?"‹ Mes voyages":"‹"}
 /* quelque chose de tapé ou en train de partir : on demande avant de fermer l'écran */
 function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
   if(h==="histo")return hiQuitte();
@@ -113,6 +119,7 @@ async function vyFiche(){if(!ST||!ST.regSkipper||!ST.chefDe)return;
    La clé ne sort pas du téléphone : elle ne va que dans ma propre fiche, où la vraie appli l'écrit déjà. */
 function vyCleVraie(){try{return voyCleVraie(localStorage["ion27:k"])}catch(_){return""}}
 function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)return;const a=t.dataset.vy,id=t.dataset.id;
+  if(t.closest("#vyM")&&a!=="ong"&&a!=="mliste"&&!vyAuSommaire())return;
   if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;if(vyPeutQuitter())vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
   else if(a==="mode"){if(id==="liste"){if(vyHaut().vue!=="liste")history.back()}else if(vyHaut().vue!==id)vyVa({vue:id})}
@@ -124,12 +131,28 @@ function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)retur
   else if(a==="groupe"){VYE.groupe=+id;vyDessine()}
   else if(a==="relire")vyCharge()
   else if(a==="google")vyGoogle()
+  else if(a==="embarquer")vyEmbarquer(id)
   else if(a==="importer"){
     VYE.imp={etat:"choix"};vyVa({vue:"import"})}
   else vyClicVoyage(a,t)}
 async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* son propre verrou : une fenêtre Google restée ouverte ne bloque pas la lecture */
   try{await vyChange(B);await vyCompteVu(B.moi().uid)}catch(_){toast("La connexion Google n'a pas abouti.")}
   VYE.gg=false;vyCharge()}
+
+/* ---------- embarquer, sans lien (#551) ---------- */
+/* les croisières où le skipper m'attend et qui ne sont pas déjà sur ce téléphone */
+const vyAttendus=()=>VYE.etat==="anonyme"?[]:(VYE.att||[]).filter(x=>x.cle!==TK&&x.k!==TK&&x.cle!==coPrincipal().k&&!coListe().some(y=>y.k===x.cle||y.k===x.k));
+const vyAttendusHtml=()=>vyAttendus().map(x=>'<div class="vyatt"><p>Tu es attendu à bord</p><b>'+esc(x.v||"Une croisière")+'</b><button class="btn" data-vy="embarquer" data-id="'+esc(x.k)+'">Embarquer</button></div>').join("");
+async function vyEmbarquer(k){const x=vyAttendus().find(y=>y.k===k),B=vyBase();if(!x||!B||!B.embarquer||VYE.emb)return;
+  if(!navigator.onLine){toast("Il faut du réseau pour embarquer");return}
+  VYE.emb=true;
+  try{const r=await B.embarquer(skReel()&&!(ST&&ST.isGoogle&&ST.isGoogle()));
+    if(r.autre)toast("Ce téléphone est déjà à bord avec "+r.autre+" : embarque avec ce compte-là, ou sur un autre téléphone.",9000);
+    else if(r.garde)toast("Ce téléphone est skipper par code : connecte-le d'abord avec Google dans « Mode skipper ».",9000);
+    else{LS.set("ion27:i:"+x.cle,null);SS.set("ion27:porte-attente","1");SS.set("ion27:porte-entree","1");
+      rejoindre(x.t==="w"?coEcrit({q:"w",k:x.cle,s:""},vyRec()):"#k="+x.cle)}}
+  catch(e){console.warn("embarquer",e);toast("Rien n'a changé : réessaie avec du réseau",5000)}
+  VYE.emb=false}
 
 /* ---------- la liste ---------- */
 /* Lit mes voyages. Un équipier sans compte Google n'interroge rien : il n'a aucun voyage passé à voir, et la
@@ -157,6 +180,10 @@ async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=(
     const uid=B.moi().google?B.moi().uid:"";if(uid!==vyCompteCle())G=[]; /* les copies d'un autre compte ne se montrent pas */
     await vyCompteVu(uid);if(!la())return;
     if(!uid){VYE.etat="anonyme";VYE.liste=null;VYE.couv={};VYE.couvDe={};dessine();return}
+    /* les croisières où l'on m'attend (#551), à part : un refus (règles d'avant) ne prive pas des voyages passés */
+    /* redessiné seulement si la réponse change quelque chose ; les cartes d'un autre compte partent tout de suite */
+    if(VYE.attDe!==uid){VYE.att=[];VYE.attDe=uid}
+    if(B.mesCroisieres)B.mesCroisieres().then(l=>{if(!la())return;const n=attendusMiens(l,vyRec()),neuf=JSON.stringify(n)!==JSON.stringify(VYE.att||[]);VYE.att=n;if(neuf)dessine()},()=>{});
     let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"vide");return}
     if(!la())return;clearTimeout(mi);const change=!doux||JSON.stringify(L)!==JSON.stringify(VYE.liste);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;if(change){VYE.groupe=null;dessine()}
     await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la()){vyVerifie();vyBrVide()}}
@@ -199,7 +226,9 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
     h+='</div>'}
   if(L.length||V.length>1)h+='<div class="vyseg" role="group" aria-label="Façon de voir">'+bt("liste","Liste","☰")+bt("cartes","Carte","🗺️")+bt("annees","Années","📅")+'</div>';
   if(VYE.msg)h+='<p class="alr" role="status">'+esc(VYE.msg)+'</p>';
-  h+=vyBrHtml("");
+  h+=vyBrHtml("")+vyAttendusHtml();
+  /* en haut : le geste du skipper qui donne un accès, sans ouvrir chaque voyage (#563) */
+  if((VYE.etat==="ok"||VYE.etat==="vide")&&(L.some(v=>v.mien)||typeof poPeutDesigner==="function"&&poPeutDesigner()))h+='<button class="btn skm vydonner" data-vy="personnes">Donner un accès</button>';
   /* la croisière en cours, toujours en tête ; elle s'ouvre sans réseau */
   if(vue==="liste"||(vue==="annees"&&TK))h+=coListeHtml();else if(vue==="cartes"&&(V.length||L.length))h+=vyToutesHtml(V.concat(L));
   if(VYE.etat==="charge")h+='<p class="hint2" role="status">Je cherche tes voyages passés…</p>';
@@ -215,7 +244,6 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
     if(L.length){const t=vyTotal(L.filter(v=>v.etat==="complet"));h+='<p class="vytot">'+L.length+(L.length>1?" voyages":" voyage")+' · '+esc(voyMillesTexte(t))+(L.length>1?" en tout":"")+'</p>'}}
   /* seul le skipper importe */
   if(ISSK&&!CO&&B&&moi.google)h+='<button class="btn s skm vyimp" data-vy="importer">Importer un voyage</button>';
-  if(VYE.etat==="ok"&&L.some(v=>v.mien))h+='<button class="btn s vyimp" data-vy="personnes">Partager, par personne</button>';
   if(VYE.etat!=="charge")h+=vyCompteHtml();
   return h}
 /* carte de tous les voyages : un point par endroit ; deux voyages au même endroit se choisissent dans la liste dessous */
@@ -245,7 +273,7 @@ function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   const lien=voyLienId(location.hash);
   /* « retour » d'Android : un cran par écran ouvert, au-dessus de l'appli mais sous les photos, journaux et petites
      fenêtres, qui s'ouvrent par-dessus « Mes voyages » (« Mon profil » de la barre, « Une remarque », #538) */
-  const ecrans=[];for(let k=1;k<=8;k++)ecrans.unshift([()=>vyProf()>=k,()=>vyRetour()]);
+  const ecrans=[];for(let k=1;k<=9;k++)ecrans.unshift([()=>vyProf()>=k,()=>vyRetour()]);
   LAYERS.splice(LAYERS.indexOf(FONDCOUCHE)+1,0,...ecrans);
   /* Échap : comme « retour » */
   addEventListener("keydown",e=>{if(e.key!=="Escape"||!vyProf())return;e.preventDefault();e.stopImmediatePropagation();history.back()},true);

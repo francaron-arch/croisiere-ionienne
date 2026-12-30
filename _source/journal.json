@@ -1,5 +1,8 @@
 [
- {"de": "3.5.0", "titre": "Un nouvel accueil", "lignes": ["L'accueil montre toutes les rubriques du voyage", "En bas : À venir, Passés, Mon profil", "Dans le voyage : plus d'onglets, chaque rubrique a sa liste de pages"]},
+ {"de": "3.9.0", "titre": "Un accueil plus clair", "lignes": ["Un seul bouton « Me préparer » ouvre tout le voyage", "Les jeux ont leur onglet en bas de l'écran", "Classement et badges ont chacun leur page"]},
+ {"de": "3.7.1", "titre": "Les voyages passés comme le reste", "lignes": ["Un voyage passé s'ouvre sur son sommaire, sans onglets", "« Le bateau » est au menu", "La page Skipper est rangée en six rubriques"]},
+ {"de": "3.6.0", "titre": "Les proches à bord", "lignes": ["Un lien pour que les proches suivent, sans rien changer", "La météo du voyage se télécharge pour la mer, avec le vent", "Nouveau jeu « Arriver au quai » ; carte et « retour » plus fiables"]},
+ {"de": "3.5.0", "titre": "Un nouvel accueil", "lignes": ["L'accueil montre toutes les rubriques du voyage", "En bas : À venir, Passés, Mon profil ; dans le voyage, plus d’onglets", "Embarquer sans lien : le skipper désigne ton adresse Google"]},
  {"de": "3.4.0", "titre": "Entrer à bord", "lignes": ["On entre avec le lien du skipper et son compte Google", "L'appli s'appelle Kairos, avec une nouvelle icône", "Voyages passés : demande à les lire depuis leur lien"]},
  {"de": "3.2.0", "titre": "La barre partout", "lignes": ["La même barre en bas sur tous les écrans", "Idées : n'en montrer qu'une famille", "Équipage : les super badges sous chaque prénom"]},
  {"de": "3.1.0", "titre": "Installer et signaler", "lignes": ["Installe l'appli d'un grand bouton sur l'accueil", "Voyages passés : montre plusieurs photos d'un coup", "Un souci ? Ta remarque explique mieux ce qui s'est passé"]},

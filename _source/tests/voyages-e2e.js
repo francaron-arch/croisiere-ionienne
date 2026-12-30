@@ -63,11 +63,19 @@ async function ouvre(p, { sk = true, me = 'fran', moi = SK, graine = null, panne
 const vis = (p, s) => p.$eval(s, e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }).catch(() => false);
 const has = (p, s) => p.$(s).then(Boolean);
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => null);
-const clic = async (p, s, ms = 350) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+/* #582 : un voyage s'ouvre sur son sommaire ; le geste cherché est sur la page d'une rubrique. On y va par ses vrais boutons. */
+const PAGE_DE = { partage: 'acces', qui: 'acces', choix: 'photos', retraits: 'photos', jour: 'jours', exporter: 'gerer', effacer: 'gerer', garder: 'gerer', 'g-ote': 'gerer', 'g-maj': 'gerer', 'g-non': 'gerer', 'g-oui': 'gerer', 'g-rep': 'gerer', alb: 'album' };
+async function va(p, page) {
+  if (await p.evaluate(() => typeof VYT !== 'undefined' && !!VYT.E.v && ['voyage', 'jour', 'carte', 'bateau', 'qui', 'partage', 'choix', 'retraits'].includes((VYT.haut() || {}).vue) && VYT.sommaire())) {
+    const b = await p.$('#vyB .vyrub [data-id="' + page + '"], #vyB [data-vy="ong"][data-id="' + page + '"]'); if (b) { await b.evaluate(e => e.click()); await sleep(350); } }
+}
+const clic = async (p, s, ms = 350) => { const m = /data-vy="([a-z-]+)"/.exec(s); if (m && PAGE_DE[m[1]] && !(await vis(p, s))) await va(p, PAGE_DE[m[1]]); await p.$eval(s, e => e.click()); await sleep(ms); };
 const attend = async (p, f, msg, ms = 20000, ...a) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f, ...a)) return; await sleep(150); } throw new Error('attendu en vain : ' + msg + await p.evaluate(() => typeof VYT === 'undefined' ? '' : ' (écran ' + JSON.stringify([(VYT.haut() || {}).vue, VYT.E.etat, VYT.E.vEtat, VYT.E.lienE, VYT.E.lien.length, VYT.E.occupe]) + ', ' + location.hash.slice(0, 7) + ')').catch(() => '')); };
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/' + n + '.png' }); };
 const sansDebord = async (p, ou) => { const o = await p.evaluate(() => { const b = document.getElementById('vyB'); return Math.max(document.documentElement.scrollWidth - innerWidth, b ? b.scrollWidth - b.clientWidth : 0); }); ok(o <= 1, ou + ' : déborde de ' + o + ' px'); };
 const retour = async p => { await p.evaluate(() => history.back()); await sleep(600); };
+/* d'une page d'un voyage jusqu'à « Mes voyages » : la page, puis le sommaire (#582) */
+const aLaListe = async p => { for (let i = 0; i < 4 && await vue(p) !== 'liste'; i++) await retour(p); };
 /* l'entrée des voyages : « Passés » dans la barre (#538) ; à défaut, le bouton de l'accueil */
 const mesVoyages = async p => { await clic(p, (await vis(p, '#goVoyB')) ? '#goVoyB' : '#goVoy', 700); };
 const etat = p => p.evaluate(() => JSON.parse(JSON.stringify(VYT.base()._etat())));
@@ -200,6 +208,26 @@ T('E4881', 'Bateau : envoi coupé puis abandonné sans réseau ; les images part
   return p;
 });
 
+T('E5820', 'Menu d\'un voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés ; en grand écran, menu à gauche et les jours d\'abord', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('menu')); await fini(p); await clic(p, '[data-vy="retour"]', 900); await attend(p, () => !!document.querySelector('#vyB .vyc[data-vy="ouvrir"]'), 'liste');
+  await clic(p, '#vyB .vyc[data-vy="ouvrir"]', 900); await attend(p, () => !!document.querySelector('#vyB .vyrub'), 'sommaire');
+  ok(!(await has(p, '.vyong')) && await vis(p, '.vysom') && !(await vis(p, '.vysomj')) && !(await vis(p, '#vyM')), 'onglets ou jours sur le sommaire'); await sansDebord(p, 'sommaire');
+  await clic(p, '.vyrub [data-vy="bateau"]', 600); ok(await vue(p) === 'bateau' && await txt(p, '#vyP [data-vy="retour"]') === '‹ Le voyage', 'bateau : ' + await vue(p)); await retour(p);
+  await clic(p, '.vyrub [data-id="acces"]', 500); ok(await p.$$eval('.vyrubl button', b => b.map(x => x.dataset.vy).join()) === 'qui,partage', 'liste des accès');
+  await clic(p, '.vyrubl [data-vy="qui"]', 600); ok(await txt(p, '#vyP [data-vy="retour"]') === '‹ Accès et partage', 'retour : ' + await txt(p, '#vyP [data-vy="retour"]')); await retour(p); await retour(p);
+  await clic(p, '.vyjrs', 500); await clic(p, '#vyB .cnjour', 600); ok(await vue(p) === 'jour' && await txt(p, '#vyP [data-vy="retour"]') === '‹ Les jours', 'journée'); await retour(p); await retour(p);
+  ok(await has(p, '.vyrub'), 'retour au sommaire');
+  await p.setViewport({ width: 320, height: 568, isMobile: true, hasTouch: true }); await sleep(400); await sansDebord(p, 'sommaire 320');
+  await p.setViewport({ width: 1280, height: 800, isMobile: true, hasTouch: true }); await sleep(600);
+  ok(await vis(p, '#vyM') && await vis(p, '.vysomj') && !(await vis(p, '.vysom')), 'grand écran : menu et jours');
+  const bornes = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('#vyM').left, r('#vyM').right, r('#vyB').left, r('#vyP').right, innerWidth, r('#goAcc').right]; });
+  ok(bornes[0] >= bornes[5] - 1 && bornes[2] >= bornes[1] - 1 && bornes[3] >= bornes[4] - 1, 'recouvrement : ' + bornes);
+  await clic(p, '#vyM [data-vy="bateau"]', 600); ok(await vue(p) === 'bateau', 'bateau depuis le menu');
+  await clic(p, '#vyM [data-id="meteo"]', 600); ok(await vue(p) === 'voyage' && await p.evaluate(() => { const P = VYT.E.pile; return P.length - 1 - P.findIndex(e => e.vue === 'voyage' && !e.p); }) === 1, 'le menu empile : ' + await p.evaluate(() => VYT.E.pile.map(e => e.vue + (e.p || '')).join()));
+  await clic(p, '#vyM [data-vy="mliste"]', 900); ok(await vue(p) === 'liste' && !(await vis(p, '#vyM')), 'retour à la liste');
+  return p;
+});
+
 /* =================== LECTURE (ticket 397) =================== */
 T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; « À venir » en sort vers la croisière (#510, #538)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('barre')); await fini(p);
@@ -223,15 +251,17 @@ T('E3971', 'Lecture par le skipper : liste, voyage, journée, photo en grand, pu
   const li = await txt(p, '#vyB'); ok(/Îles Inventées/.test(li) && /2031/.test(li), 'liste : ' + li);
   await sansDebord(p, 'liste'); await shot(p, 'E3971-liste');
   await clic(p, '#vyB .vyc[data-vy="ouvrir"]', 900); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!document.querySelector('#vyB h2'), 'voyage ouvert');
-  const vo = await txt(p, '#vyB'); ok(/Îles Inventées/.test(vo) && /Cinq jours autour/.test(vo), 'voyage : ' + vo.slice(0, 300));
+  const vo = await txt(p, '#vyB'); ok(/Îles Inventées/.test(vo), 'voyage : ' + vo.slice(0, 300));
   await sansDebord(p, 'voyage'); await shot(p, 'E3971-voyage');
+  await clic(p, '#vyB .vyjrs', 500); const lj = await txt(p, '#vyB'); ok(/Cinq jours autour/.test(lj), 'les jours : ' + lj.slice(0, 300)); await sansDebord(p, 'les jours'); await shot(p, 'E3971-jours');
   await clic(p, '#vyB [data-vy="jour"]', 600); ok(await vue(p) === 'jour', 'journée non ouverte');
   const jo = await txt(p, '#vyB'); ok(/Port Factice/.test(jo) && /Anse du Leurre/.test(jo), 'journée : ' + jo.slice(0, 300));
   await sansDebord(p, 'journée'); await shot(p, 'E3971-jour');
   await clic(p, '#vyB .vyph', 900); ok(await vis(p, '#vyZ'), 'photo en grand absente');
   await attend(p, () => { const i = document.querySelector('#vyZ img'); return i && i.naturalWidth > 600; }, 'grande image'); await shot(p, 'E3971-photo');
   await retour(p); ok(!(await vis(p, '#vyZ')) && await vue(p) === 'jour', 'retour 1 : ' + await vue(p));
-  await retour(p); ok(await vue(p) === 'voyage', 'retour 2 : ' + await vue(p));
+  await retour(p); ok(await vue(p) === 'voyage' && await vis(p, '#vyB .cnjour'), 'retour 2 : ' + await vue(p));
+  await retour(p); ok(await vis(p, '#vyB .vyrub'), 'retour au sommaire');
   await retour(p); ok(await vue(p) === 'liste', 'retour 3 : ' + await vue(p));
   await retour(p); ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))), 'retour 4 : panneau encore ouvert');
   ok(await vis(p, '#goB') && await vis(p, '#goVoyB'), 'accueil non revenu'); return p;
@@ -239,12 +269,13 @@ T('E3971', 'Lecture par le skipper : liste, voyage, journée, photo en grand, pu
 T('E3983', 'Carte : chaque numéro est au bout du trait de son lieu (dessin simple) ; sur le fond détaillé, une pastille est accrochée au coin de la carte, pas rangée dessous (#463)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('pastilles')); await fini(p);
   await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!document.querySelector('#vyB h2'), 'voyage ouvert');
+  await clic(p, '#vyB .vyrub [data-id="meteo"]', 500);
   /* dessin simple, dans la page puis en grand : les bouts de chaque trait tombent sur une pastille */
   const bouts = () => p.evaluate(() => [...document.querySelectorAll('#vyB svg.vymap')].map(svg => { const C = [...svg.querySelectorAll('.vypt circle:not(.vyzone)')].map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')]);
     const T = [...svg.querySelectorAll('polyline.vyt')].map(l => l.getAttribute('points').trim().split(/\s+/).map(q => q.split(',').map(Number))), loin = q => Math.min(...C.map(c => Math.hypot(c[0] - q[0], c[1] - q[1])));
     return { points: C.length, traits: T.length, pire: Math.max(0, ...T.flatMap(t => [loin(t[0]), loin(t[t.length - 1])])) }; }));
   const mini = await bouts(); ok(mini.length === 1 && mini[0].points >= 2 && mini[0].traits >= 1 && mini[0].pire < 1, 'carte dans la page : ' + JSON.stringify(mini));
-  await clic(p, '#vyB button[data-vy="carte"]', 900); const gr = await bouts(); ok(gr.length === 1 && gr[0].points >= 2 && gr[0].pire < 1, 'grande carte : ' + JSON.stringify(gr));
+  await retour(p); await clic(p, '#vyB .vyrub [data-vy="carte"]', 900); const gr = await bouts(); ok(gr.length === 1 && gr[0].points >= 2 && gr[0].pire < 1, 'grande carte : ' + JSON.stringify(gr));
   /* fond détaillé : il ne se charge pas dans cet essai (ni réseau ni carte 3D). On pose donc des pastilles comme le fait le moteur
      (classe et décalage) et on vérifie qu'elles partent toutes du coin de la carte : sans la règle, elles se suivaient sous la carte */
   const mk = await p.evaluate(() => { const f = document.querySelector('#vyFond'), c = f.getBoundingClientRect(), P = [[40, 30], [120, 90], [200, 150]];
@@ -393,15 +424,19 @@ T('E3966', 'Double toucher sur « Importer » : un seul import ; quitter l\'écr
 T('E3977', 'Voyage : météo jour par jour en barres comme le carnet, carte du trajet dans la page ; journée : encadré du niveau, carte du jour', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('meteo')); await fini(p);
   await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!document.querySelector('#vyB h2'), 'voyage ouvert');
-  ok(/Eau de mer : \d+ °C/.test(await txt(p, '#vyB')), 'eau de mer absente');
-  await clic(p, '#vyB [data-vy="ong"][data-id="meteo"]', 200);
+  await clic(p, '#vyB .vyjrs', 500); ok(/Eau de mer : \d+ °C/.test(await txt(p, '#vyB')), 'eau de mer absente'); const bj = await p.$$eval('#vyB .cnjour em', L => L.map(e => e.innerText)); ok(bj.some(t => /nd max/.test(t)), 'bandeaux des jours : ' + bj.join('|')); await retour(p);
+  await clic(p, '#vyB .vyrub [data-id="meteo"]', 400);
   const g = await p.evaluate(() => { const B = document.querySelector('#vyB'), c = [...B.querySelectorAll('.vygraf .cnbars button')];
     return { cols: c.length, larg: Math.min(...c.map(b => b.getBoundingClientRect().width)), unLigne: c.every(b => b.querySelector('b').getBoundingClientRect().height < 40), tout: B.innerText, fleches: B.querySelectorAll('.vygraf .cnbars em').length, barres: B.querySelectorAll('.vygraf .cnbars u i').length, hautes: [...B.querySelectorAll('.vygraf .cnbars u i')].filter(i => i.getBoundingClientRect().height > 5).length, leg: (B.querySelector('.vygraf') || {}).innerText || '',
-      mini: !!B.querySelector('.vymini svg .vypt'), avant: !!B.querySelector('.vygraf') && !B.querySelector('.cnjour').offsetParent && !!B.querySelector('.vytraj'), jours: [...B.querySelectorAll('.cnjour em')].map(e => e.innerText) }; });
+      mini: !!B.querySelector('.vymini svg .vypt'), avant: !!B.querySelector('.vygraf') && !B.querySelector('.cnjour') && !!B.querySelector('.vytraj') }; });
   ok(g.cols === 5, 'une colonne par jour attendue : ' + g.cols); ok(g.larg >= 40 && g.unLigne, 'colonnes trop étroites ou jour coupé en lettres : ' + g.larg);
   ok(g.fleches >= 1, 'pas de flèche du vent'); ok(g.barres >= 1 && g.hautes === g.barres, 'barres : ' + g.barres + ' dont visibles ' + g.hautes);
   ok(/calme/.test(g.leg) && /tranquille/.test(g.leg) && /agité/.test(g.leg) && /musclé/.test(g.leg) && /rafales/.test(g.leg), 'légende : ' + g.leg.slice(-200));
-  ok(/météo inconnue/.test(g.leg), 'un jour sans météo doit le dire : ' + g.leg); ok(g.mini, 'pas de carte dans la page'); ok(g.avant, 'l\'onglet Météo montre le graphe puis les trajets, sans les jours'); ok(g.jours.some(t => /nd max/.test(t)), 'bandeaux des jours : ' + g.jours.join('|'));
+  ok(/météo inconnue/.test(g.leg), 'un jour sans météo doit le dire : ' + g.leg); ok(g.mini, 'pas de carte dans la page'); ok(g.avant, 'la page Météo montre le graphe puis les trajets, sans les jours');
+  /* #542 : la carte « Météo » colore chaque trajet à son vent, avec des flèches ; le jour sans météo reste neutre */
+  const v = await p.evaluate(() => { const M = document.querySelector('#vyB .vymini'), T = [...M.querySelectorAll('polyline.vyt')];
+    return { colores: T.filter(t => /vytv[0-3]/.test(t.getAttribute('class'))).length, tous: T.every(t => /vyt(v[0-3]|n)/.test(t.getAttribute('class'))), fleches: M.querySelectorAll('path.vyfl').length, mot: document.querySelector('#vyB .vyvent') && document.querySelector('#vyB .vyvent').textContent }; });
+  ok(v.colores >= 1 && v.tous && v.fleches >= 1 && /couleur de son vent/.test(v.mot || ''), 'carte Météo : ' + JSON.stringify(v));
   await sansDebord(p, 'voyage avec météo'); await shot(p, 'E3977-voyage');
   await clic(p, '#vyB .vymini', 700); ok(await vue(p) === 'carte', 'toucher la carte de la page ouvre la grande carte : ' + await vue(p)); await retour(p);
   await clic(p, '#vyB .vygraf .cnbars button', 700); ok(await vue(p) === 'jour', 'toucher une colonne ouvre sa journée');
@@ -428,9 +463,11 @@ T('E3972', 'Personne désignée : lit le voyage, ne voit que les photos ouvertes
   ok(!(await has(p, '[data-vy="effacer"]')) && !/À vérifier|supposé/i.test(t), 'réservé au propriétaire visible : ' + t);
   const ids = await p.evaluate(() => VYT.E.v.photos.map(x => x.id)); ok(ids.join() === 'p001', 'photos vues : ' + ids);
   ok(!(await has(p, '#vyB .vyph small')), 'cadenas chez un désigné');
+  /* #541 : pas d'ancre du skipper, et la rubrique de gestion porte un autre nom (#582) */
+  const rub = await p.$$eval('#vyB .vyrub b', L => L.map(b => b.textContent).join()); ok(!(await has(p, '#vyB .skm')) && rub === 'La carte,Météo,Qui a accès,Sur ce téléphone', 'désigné : ancre ou rubriques : ' + rub);
   const r = await p.evaluate(async id => { const B = VYT.base(), o = {}; for (const [n, f] of [['grande', () => B.grande(id, 'p003')], ['photo', () => B.photo(id, 'p002')], ['prive', () => B.dossier(id, 'prive')], ['ecrit', () => B.lot(id, [['jours', '2031-05-10', { titre: 'x' }, 'fusion']])]]) try { const x = await f(); o[n] = x === null || (Array.isArray(x) && !x.length) ? 'rien' : 'obtenu'; } catch (e) { o[n] = 'refus'; } return o; }, id);
   ok(Object.values(r).every(x => x !== 'obtenu'), 'un désigné obtient : ' + JSON.stringify(r));
-  await clic(p, '#vyB [data-vy="jour"]', 500); await shot(p, 'E3972-designe'); return p;
+  await clic(p, '#vyB [data-vy="jour"]', 500); ok(await txt(p, '#vyP [data-vy="retour"]') === '‹ Les jours', 'retour nommé'); ok(!(await has(p, '#vyB .skm')), 'ancre dans la journée'); await shot(p, 'E3972-designe'); return p;
 });
 T('E3973', 'Sans droit : désigné ailleurs, compte Google non désigné, équipier sans Google, voyage inachevé d\'un autre : aucun voyage, aucune fuite de titre', async () => {
   const { g, id } = await partage('ailleurs@example.com'); const p = await page();
@@ -495,7 +532,7 @@ T('E3974', 'Petit écran, mode sombre, texte agrandi, paysage : rien ne déborde
     await mesVoyages(p); await listePrete(p); await sansDebord(p, nom + ', liste'); await shot(p, 'E3974-' + nom + '-liste');
     await ouvreVoyage(p); await sansDebord(p, nom + ', voyage'); await shot(p, 'E3974-' + nom + '-voyage');
     await clic(p, '#vyB [data-vy="jour"]', 500); await sansDebord(p, nom + ', journée');
-    await retour(p); await clic(p, '#vyB [data-vy="carte"]', 900); await sansDebord(p, nom + ', carte'); await shot(p, 'E3974-' + nom + '-carte');
+    await retour(p); await sansDebord(p, nom + ', les jours'); await retour(p); await clic(p, '#vyB [data-vy="carte"]', 900); await sansDebord(p, nom + ', carte'); await shot(p, 'E3974-' + nom + '-carte');
     await retour(p); await retour(p); await clic(p, '[data-vy="importer"]'); await choisit(p, await fichier('ecran')); await attend(p, () => VYT.E.imp && VYT.E.imp.etat === 'apercu', 'aperçu'); await sansDebord(p, nom + ', import');
     const petits = await p.$$eval('#vyP button, #vyP label.btn', l => l.filter(e => e.offsetParent && (e.getBoundingClientRect().height < 43 || e.getBoundingClientRect().width < 43)).map(e => (e.textContent || e.className).slice(0, 20)));
     ok(!petits.length, nom + ' : boutons trop petits : ' + petits.join(', '));
@@ -516,7 +553,7 @@ T('E3975', 'Sans réseau : la liste le dit et propose de réessayer, la croisiè
 T('E3976', 'Rien du voyage ne reste dans le téléphone : ni stockage, ni cache, ni journal, après import, lecture et fermeture', async () => {
   const p = await page(); await ouvre(p); const cles0 = await p.evaluate(() => Object.keys(localStorage).sort().join());
   await mesVoyages(p); await importe(p, await fichier('traces')); await fini(p); await clic(p, '[data-vy="ouvrir"]', 900); await clic(p, '#vyB [data-vy="jour"]', 500); await clic(p, '#vyB .vyph', 900);
-  await retour(p); await retour(p); await clic(p, '#vyB [data-vy="carte"]', 900); await clic(p, '#vyP [data-vy="fermer"]', 600);
+  await retour(p); await retour(p); await retour(p); await clic(p, '#vyB [data-vy="carte"]', 900); await clic(p, '#vyP [data-vy="fermer"]', 600);
   const r = await p.evaluate(async () => { const out = { ls: Object.keys(localStorage).sort().join(), tout: JSON.stringify(localStorage) + JSON.stringify(sessionStorage), dbs: indexedDB.databases ? (await indexedDB.databases()).map(d => d.name).join() : '', caches: [], dom: document.getElementById('vyB').innerHTML.length + document.getElementById('vyZ').innerHTML.length, etat: [VYT.E.v, VYT.E.liste, VYT.E.imp, VYT.E.photo].every(x => x === null) && !Object.keys(VYT.E.grandes).length && !Object.keys(VYT.E.couv).length };
     for (const n of await caches.keys()) for (const q of await (await caches.open(n)).keys()) out.caches.push(q.url); return out; });
   ok(r.ls === cles0, 'clés de stockage : ' + cles0 + ' → ' + r.ls);
@@ -684,6 +721,65 @@ T('E3522', 'Croisière à venir : dans « Qui a accès », cocher d\'anciens éq
   ok(!(await has(p, '[data-inv-a="dedans@example.com"]')) && !(await has(p, '[data-inv-a="retire@example.com"]')), 'inscrit ou retiré proposé');
   await clic(p, '#crewP [data-po="couper"]', 900); ok((await p.$eval('#invMail', e => e.getAttribute('href'))) !== h, 'mail resté sur l\'ancien lien'); ok(JSON.stringify((await etat(p)).acces) === avant, 'écrit dans la base'); return p;
 });
+T('E3541', 'Sans lien : le skipper désigne une adresse, la voit « Attendu », la prévient puis la retire (#551)', async () => {
+  const { g } = await partage(null), p = await page();
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', membres: {}, bannis: {} }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await clic(p, '[data-skmenu]', 1200);
+  await attend(p, () => !!document.querySelector('#attF'), 'formulaire'); await clic(p, '#crB .skl [data-skr="acces"]', 400); if (await has(p, '#crB [data-skp="equipage"]')) await clic(p, '#crB [data-skp="equipage"]', 400);
+  ok(await vis(p, '#attF') && !(await has(p, 'section[data-sk$="/autre"]')), 'les accès ne sont pas tous sur la page de l\'équipage');
+  await p.type('#attF [name="m"]', 'Lou@Example.com'); await p.type('#attF [name="n"]', 'Lou'); await clic(p, '#attF button', 1200);
+  let t = await txt(p, '#crewP'); ok(/Lou[\s\S]*lou@example\.com · Attendu, pas encore entré/.test(t), 'attendu : ' + t);
+  const h = await p.$eval('#crewP a[href^="mailto:?bcc=lou"]', e => e.getAttribute('href')); ok(/connecte-toi/i.test(decodeURIComponent(h)) && !/%23k%3D/.test(h), 'message : ' + h);
+  await p.evaluate(() => { document.getElementById('porte') && document.getElementById('porte').classList.remove('on'); document.documentElement.classList.remove('aporte'); const o = document.getElementById('ouv'); if (o) o.remove(); }); await p.$eval('#attF', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E3541-attendu'); await sansDebord(p, 'qui a accès');
+  await clic(p, '#crewP [data-po="oublier"]', 1200);
+  t = await txt(p, '#crewP'); ok(!/Attendu, pas encore entré/.test(t) && /Retirés/.test(t), 'après retrait : ' + t); return p;
+});
+T('E3542', 'Sans lien : la personne désignée voit « Tu es attendu à bord » dans « Mes voyages » et embarque ; rien pour une autre clé de recette (#551)', async () => {
+  const { g } = await partage(), p = await page();
+  await p.evaluateOnNewDocument(() => { window.VY_ATTENDUS = [{ k: 'rec_abc123', t: 'k', v: 'Croisière Inventée', p: 'x' }, { k: 'vraie999', t: 'k', v: 'Jamais ici', p: 'x' }]; window.VY_EMBARQUE = { autre: 'autre@example.com' }; });
+  await comme(p, DESIGNE, g); await mesVoyages(p); await listePrete(p);
+  await attend(p, () => !!document.querySelector('#vyB [data-vy="embarquer"]'), 'carte');
+  const t = await txt(p, '#vyB'); ok(/Tu es attendu à bord[\s\S]*Croisière Inventée/i.test(t) && !/Jamais ici/.test(t), 'carte : ' + t); await shot(p, 'E3542-attendu'); await sansDebord(p, 'attendu');
+  await clic(p, '#vyB [data-vy="embarquer"]', 600); ok(/autre@example\.com/.test(await txt(p, 'body')), 'autre compte pas dit');
+  await p.evaluate(() => { window.VY_EMBARQUE = { ok: true }; }); await clic(p, '#vyB [data-vy="embarquer"]', 2500);
+  ok(/k=abc123/.test(await p.evaluate(() => location.hash + ' ' + (localStorage.getItem('rec:ion27:k') || localStorage.getItem('ion27:k') || ''))), 'clé pas ouverte'); return p;
+});
+T('E3631', 'Donner un accès depuis la page des voyages : bouton en haut, prénom et statut choisis avant de cocher ; la croisière à venir en « Équipier » (#563)', async () => {
+  const { g, id } = await partage(null), p = await page();
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', membres: {}, bannis: {} }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await p.evaluate(() => { const o = document.getElementById('ouv'); if (o) o.remove(); const q = document.getElementById('porte'); if (q) q.classList.remove('on'); document.documentElement.classList.remove('aporte'); });
+  await mesVoyages(p); await listePrete(p);
+  ok(await p.$eval('#vyB [data-vy="personnes"]', e => e.getBoundingClientRect().bottom < innerHeight && /Donner un accès/.test(e.textContent)), 'bouton pas en haut'); await shot(p, 'E3631-liste');
+  await clic(p, '[data-vy="personnes"]', 600); await saisit(p, 'lou@example.com'); await clic(p, '[data-vy="pa-add"]', 900);
+  await attend(p, () => !!document.querySelector('[data-pak]'), 'croisière à venir', 8000);
+  await p.type('#vyPrenom', 'Lou'); await clic(p, 'input[name="vyst"][value="equipier"]', 200);
+  await clic(p, '[data-pav="' + id + '"]', 500); await clic(p, '[data-vy="pa-prev"]', 900);
+  const a = (await etat(p)).acces[id + '_lou@example.com']; ok(a && a.s === 'equipier' && a.n === 'Lou', 'accès : ' + JSON.stringify(a));
+  await clic(p, '[data-pak]', 1500); const t = await txt(p, '#vyB'); ok(/À venir · Équipier · attendu, pas encore entré/.test(t) && /Équipier/.test(t), 'à venir : ' + t);
+  await shot(p, 'E3631-personne'); await sansDebord(p, 'donner un accès'); return p;
+});
+T('E3632', 'Une personne retirée, cochée depuis « Donner un accès » sans avoir ouvert le menu skipper : confirmation demandée (#551)', async () => {
+  const { g } = await partage(null), p = await page(), dits = [];
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
+  await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', membres: {}, bannis: { 'lou@example.com': { a: 'lou@example.com' } } }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2500); await p.evaluate(() => { const o = document.getElementById('ouv'); if (o) o.remove(); const q = document.getElementById('porte'); if (q) q.classList.remove('on'); document.documentElement.classList.remove('aporte'); });
+  await mesVoyages(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 600); await saisit(p, 'lou@example.com'); await clic(p, '[data-vy="pa-add"]', 900);
+  await attend(p, () => !!document.querySelector('[data-pak]'), 'croisière à venir', 8000);
+  p.on('dialog', d => dits.push(d.message())); await clic(p, '[data-pak]', 1500);
+  ok(dits.some(m => /Tu avais retiré lou@example\.com/.test(m)), 'pas de confirmation : ' + JSON.stringify(dits)); return p;
+});
+T('E4040', 'Partager : un redessin pendant la frappe garde le texte et le curseur dans l\'adresse et le prénom', async () => {
+  const { g } = await partage(null), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
+  for (const [s, a, b] of [['#vyMel', 'ami@exam', 'ple.com'], ['#vyPrenom', 'Cami', 'lle']]) {
+    await p.click(s); await p.type(s, a); await p.evaluate(() => VYT.redessine()); await p.keyboard.type(b);
+    const v = await p.$eval(s, e => e.value); ok(v === a + b, s + ' : ' + v);
+  } return p;
+});
 T('E4022', 'Partager sans réseau ou avec une réponse perdue : rien n\'est dit fait à tort, rien ne part en retard', async () => {
   const { g } = await partage(), p = await page(); await dansVoyage(p, SK, g); await clic(p, '[data-vy="partage"]', 600);
   await p.setOfflineMode(true); await saisit(p, 'tard@example.com'); await clic(p, '[data-vy="pa-add"]', 400); ok(/Il faut du réseau : rien n'est partagé/.test(await txt(p, '#vyB')), 'hors ligne : ' + await txt(p, '#vyB')); await p.setOfflineMode(false); await sleep(1200); ok((await acces(p)).length === 1, 'parti en retard');
@@ -710,17 +806,19 @@ T('E4830', 'Statuts : « Invité » proposé avec le prénom ; la personne dési
   await sansDebord(p, 'partager avec statuts'); await shot(p, 'E4830-partager');
   const d = await page(), moi = Object.assign({}, DESIGNE, { mel: 'camille@example.com' }); await dansVoyage(d, moi, E);
   await attend(d, () => VYT.E.plus && VYT.E.plus.statut === 'invite' && !document.querySelector('#vyB [data-vy="ajout"]'), 'un invité ne doit pas pouvoir ajouter', 8000);
-  await clic(d, '#vyB [data-vy="ong"][data-id="gerer"]', 200); await clic(d, '#vyB [data-vy="qui"]', 600);
+  await clic(d, '#vyB .vyrub [data-vy="qui"]', 600);
   const t = await txt(d, '#vyB'); ok(/Camille/.test(t) && /Invité/.test(t) && /Skipper/.test(t) && !/@/.test(t), 'Qui a accès : ' + t); await shot(d, 'E4830-qui'); await sansDebord(d, 'qui a accès');
-  await clic(p, '[data-vy="pa-st"]', 800); E = await etat(p); a = E.acces[id + '_camille@example.com']; ok(a.s === 'equipier' && a.n === 'Camille', 'statut pas changé : ' + JSON.stringify(a));
+  await clic(p, '[data-vy="pa-st"]', 300); ok(await has(p, '[name="vystm"]') && (await etat(p)).acces[id + '_camille@example.com'].s === 'invite', '« Changer » a déjà écrit');
+  await clic(p, '[name="vystm"][value="equipier"]', 200); await clic(p, '[data-vy="pa-st-non"]', 400); ok((await etat(p)).acces[id + '_camille@example.com'].s === 'invite', '« Annuler » a écrit');
+  await clic(p, '[data-vy="pa-st"]', 300); await p.$eval('[name="vystm"][value="equipier"]', e => e.click()); await clic(p, '[data-vy="pa-st-ok"]', 800); E = await etat(p); a = E.acces[id + '_camille@example.com']; ok(a.s === 'equipier' && a.n === 'Camille', 'statut pas changé : ' + JSON.stringify(a));
   const e = await page(); await dansVoyage(e, moi, E); await attend(e, () => VYT.E.plus && VYT.E.plus.statut === 'equipier' && !!document.querySelector('#vyB [data-vy="ajout"]'), 'équipier sans bouton d\'ajout', 8000);
   /* le choix de l'écran l'emporte sur le statut que la personne a sur un autre voyage */
   const E2 = await etat(p); E2.acces['rec-autre_camille@example.com'] = { v: 'rec-autre', a: 'camille@example.com', p: SK.uid, s: 'equipier', n: 'Camille' }; delete E2.acces[id + '_camille@example.com'];
-  const q = await page(); await dansVoyage(q, SK, E2); await clic(q, '#vyB .vyong [data-id="gerer"]', 200); await clic(q, '#vyB [data-vy="partage"]', 600); await saisit(q, 'camille@example.com'); await clic(q, '[data-vy="pa-add"]', 300); if (await has(q, '[data-vy="pa-prev"]')) await clic(q, '[data-vy="pa-prev"]', 800);
+  const q = await page(); await dansVoyage(q, SK, E2); await clic(q, '#vyB [data-vy="partage"]', 600); await saisit(q, 'camille@example.com'); await clic(q, '[data-vy="pa-add"]', 300); if (await has(q, '[data-vy="pa-prev"]')) await clic(q, '[data-vy="pa-prev"]', 800);
   a = (await etat(q)).acces[id + '_camille@example.com']; ok(a && a.s === 'invite' && a.n === 'Camille', 'statut de l\'écran ignoré : ' + JSON.stringify(a));
   /* une copie gardée par un invité, rouverte sans réseau : pas de bouton d'ajout */
   const E3 = await etat(q), h = await page(); await dansVoyage(h, moi, E3); await attend(h, () => VYT.E.plus && VYT.E.plus.statut === 'invite', 'statut lu', 8000);
-  await clic(h, '#vyB .vyong [data-id="gerer"]', 200); await clic(h, '#vyB [data-vy="garder"]', 600); if (await has(h, '#vyB [data-vy="g-oui"]')) await clic(h, '#vyB [data-vy="g-oui"]', 1500); await sleep(1500);
+  await clic(h, '#vyB [data-vy="garder"]', 600); if (await has(h, '#vyB [data-vy="g-oui"]')) await clic(h, '#vyB [data-vy="g-oui"]', 1500); await sleep(1500);
   await clic(h, '#vyP [data-vy="fermer"]', 600); await h.setOfflineMode(true); await h.evaluate(() => { VYT.base().monStatut = () => Promise.reject({ code: 'reseau' }); });
   await mesVoyages(h); await sleep(1500); await ouvreVoyage(h); await sleep(1500);
   ok(await h.evaluate(() => VYT.E.v.copie === true) && !(await has(h, '#vyB [data-vy="ajout"]')), 'un invité hors ligne voit « Ajouter »'); await h.setOfflineMode(false);
@@ -739,22 +837,20 @@ T('E5120', 'Album Google Photos : lien refusé s\'il n\'en est pas un, chiffré 
   const E = await etat(p), C = E.voyages[id].cols; ok(C.equipage.album.c && C.cle.album.k && !JSON.stringify(E).includes('EssaiInvente'), 'lien en clair ou absent : ' + JSON.stringify(C.equipage));
   const d = await page(); await dansVoyage(d, DESIGNE, E); await attend(d, () => !!document.querySelector('#vyAlb a'), 'album absent', 8000);
   ok(await d.$eval('#vyAlb a', a => a.href + ' ' + a.rel) === lien + ' noopener noreferrer', 'lien'); ok(!(await has(d, '#vyAlb [data-vy="alb"]')), 'la personne désignée ne le change pas'); await shot(d, 'E5120-album');
-  await d.setOfflineMode(true); await d.evaluate(() => { dispatchEvent(new Event('offline')); }); await clic(d, '#vyB [data-vy="ong"][data-id="jours"]', 400);
+  await d.setOfflineMode(true); await d.evaluate(() => { dispatchEvent(new Event('offline')); }); await clic(d, '#vyB .vybas [data-id="album"]', 400);
   ok(/demande du réseau/.test(await txt(d, '#vyAlb')), 'hors ligne : ' + await txt(d, '#vyAlb')); await d.setOfflineMode(false);
   await clic(p, '#vyB [data-vy="alb"]', 300); await clic(p, '[data-vy="alb-ote"]', 900); const F2 = (await etat(p)).voyages[id].cols; ok(!(F2.equipage || {}).album && !(F2.cle || {}).album, 'lien pas ôté');
   return p;
 });
-T('E4550', 'Gabarit des voyages passés : « Mes voyages » à gauche, Urgences en haut, onglets Jours, Carte, Météo, Gérer ; journée « Le voyage » (#455)', async () => {
+T('E4550', 'Gabarit des voyages passés : « Mes voyages » à gauche, Urgences en haut, rubriques Carte, Météo, Accès, Ce voyage ; journée « Le voyage » (#455)', async () => {
   const { g } = await partage(), p = await page(); await dansVoyage(p, SK, g);
   const haut = () => p.$$eval('#vyP .px button', L => L.filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return [b.textContent, (r.left + r.right) / 2 / innerWidth]; }));
   let h = await haut(); ok(h.map(x => x[0]).join() === '‹ Mes voyages' && h[0][1] < .3 && await vis(p, '#urgTop'), 'en haut (sur téléphone la barre commune tient lieu de croix) : ' + JSON.stringify(h));
-  ok((await p.$$eval('.vyong button', L => L.map(b => b.textContent))).join() === 'Jours,Carte,Météo,Gérer', 'onglets'); ok(await vis(p, '#accB'), 'barre commune absente'); await sansDebord(p, 'gabarit');
-  await clic(p, '.vyong [data-id="gerer"]', 200); ok(await vis(p, '[data-vy="partage"]') && !(await vis(p, '#vyB .cnjour')), 'Gérer'); await shot(p, 'E4550-gerer');
-  await clic(p, '.vyong [data-id="meteo"]', 200); ok(await vis(p, '#vyB .vygraf') && await vis(p, '#vyB .vytraj'), 'Météo'); await shot(p, 'E4550-meteo');
-  await clic(p, '.vyong [data-id="jours"]', 200); await clic(p, '#vyB .cnjour', 600); h = await haut(); ok(h[0][0] === '‹ Le voyage', 'journée : ' + h[0][0]); await shot(p, 'E4550-jour');
-  /* depuis la carte d'une journée, « Gérer » ramène au voyage, sur Gérer */
-  const g2 = await page(); await dansVoyage(g2, SK, g); await clic(g2, '#vyB .cnjour', 600); await clic(g2, '.vyong [data-id="carte"]', 600); await clic(g2, '.vyong [data-id="gerer"]', 600);
-  ok(await vue(g2) === 'voyage' && await vis(g2, '[data-vy="partage"]'), 'onglet « Gérer » depuis une journée : ' + await vue(g2));
+  const rub = await p.$$eval('#vyB .vyrub b', L => L.map(b => b.textContent).join()); ok(rub === 'La carte,Météo,Ajouter le bateau,Accès et partage,Photos,Ce voyage', 'rubriques : ' + rub); ok(await vis(p, '#accB'), 'barre commune absente'); await sansDebord(p, 'gabarit');
+  await clic(p, '.vyrub [data-id="gerer"]', 300); ok(await vis(p, '#vyG') && !(await vis(p, '#vyB .cnjour')), 'Ce voyage'); await shot(p, 'E4550-gerer'); await retour(p);
+  await clic(p, '.vyrub [data-id="meteo"]', 300); ok(await vis(p, '#vyB .vygraf') && await vis(p, '#vyB .vytraj'), 'Météo'); await shot(p, 'E4550-meteo'); await retour(p);
+  await clic(p, '.vyjrs', 300); await clic(p, '#vyB .cnjour', 600); h = await haut(); ok(h[0][0] === '‹ Les jours', 'journée : ' + h[0][0]); await shot(p, 'E4550-jour');
+  await retour(p); h = await haut(); ok(h[0][0] === '‹ Le voyage', 'les jours : ' + h[0][0]);
   return p;
 });
 T('E4024', 'Lien direct : connecté, on arrive sur le voyage ; l\'adresse est nettoyée, l\'identifiant ne reste nulle part ; « retour » mène à la liste puis à l\'accueil ; touché appli ouverte, il ouvre sans recharger', async () => {
@@ -801,7 +897,7 @@ T('E4029', 'Lien direct sans droit : « Demander au skipper » ; lui voit la dem
   ok(!(await acces(p)).some(a => a.startsWith(DESIGNE.mel)), 'déjà désignée'); await clic(p, '[data-vy="lien-dem"]', 600); ok(/Demande envoyée/.test(await txt(p, '#vyB')) && !/Inventées/.test(await txt(p, '#vyB')), 'envoi : ' + await txt(p, '#vyB')); await shot(p, 'E4029-envoyée');
   const demande = await etat(p); ok(!Object.values(demande.acces).some(a => a.a === DESIGNE.mel), 'la demande a donné un droit');
   await comme(p, SK, demande); await mesVoyages(p); await listePrete(p); await attend(p, () => /1 demande de lecture/.test(document.getElementById('vyB').innerText), 'repère sur la liste');
-  await ouvreVoyage(p); ok(/Partager ce voyage · 1 demande/.test(await p.$eval('#vyB [data-vy="partage"]', e => e.textContent)), 'repère sur le bouton'); await clic(p, '[data-vy="partage"]', 700);
+  await ouvreVoyage(p); ok(/1$/.test(await txt(p, '#vyB .vyrub [data-id="acces"]')), 'repère sur la rubrique'); await clic(p, '#vyB .vyrub [data-id="acces"]', 500); ok(/Partager ce voyage\s*1/.test(await txt(p, '#vyB [data-vy="partage"]')), 'repère sur le bouton'); await clic(p, '[data-vy="partage"]', 700);
   ok(/attendent ta réponse \(1\)/i.test(await txt(p, '#vyB')) && (await txt(p, '#vyB')).includes(DESIGNE.mel), 'demande : ' + await txt(p, '#vyB')); await shot(p, 'E4029-réponse');
   await clic(p, '[data-vy="pa-acc"]', 700); ok((await acces(p)).includes(DESIGNE.mel + ' ' + id) && !/attendent ta réponse/i.test(await txt(p, '#vyB')), 'accepter');
   const apres = await etat(p); await comme(p, DESIGNE, apres, { hash: lienDe(id) }); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!VYT.E.v, 'voyage ouvert'); return p;
@@ -819,15 +915,15 @@ T('E4031', 'Garder : poids avant, avancement, « Complet » ; hors ligne la list
   await clic(p, '[data-vy="g-oui"]'); await attend(p, () => /Complet/.test(document.getElementById('vyG').innerText), 'complet'); await shot(p, 'E4031-complet');
   const c = await copie(p); ok(c.v.join() === DESIGNE.uid + '/' + id && c.i.length === 3, 'copie : ' + c.v + ' ' + c.i.length); ok(!/@example\.com|suppose|cacheePar|proprio|u-skipper/.test(c.t), 'de trop dans la copie');
   await rouvre(p, { g, hors: true }); await mesVoyages(p); await listePrete(p); ok(/Sans réseau/.test(await txt(p, '#vyB')) && /Îles Inventées/.test(await txt(p, '#vyB')) && await has(p, '#vyB .vyci img'), 'liste hors ligne'); await shot(p, 'E4031-hors-ligne');
-  await ouvreVoyage(p); ok(/Copie du téléphone/.test(await txt(p, '#vyB')) && /Complet/.test(await txt(p, '#vyG')), 'voyage hors ligne'); await photoEnGrand(p, 'p003'); ok(await p.evaluate(() => document.querySelector('#vyZ img').naturalWidth > 600), 'grande image hors ligne'); await clic(p, '[data-vy="ret"]'); ok(/Il faut du réseau/.test(await txt(p, '#vyZ')), 'retirer hors ligne'); await retour(p);
-  await clic(p, '#vyB [data-vy="jour"]', 400); ok(/Port Factice/.test(await txt(p, '#vyB')), 'jour hors ligne'); await retour(p); await clic(p, '#vyB [data-vy="carte"]', 500); ok(await has(p, '#vyB svg.vymap .vypt'), 'carte hors ligne'); await p.setOfflineMode(false); return p;
+  await ouvreVoyage(p); ok(/Copie du téléphone/.test(await txt(p, '#vyB')), 'voyage hors ligne'); await clic(p, '#vyB .vyrub [data-id="gerer"]', 300); ok(/Complet/.test(await txt(p, '#vyG')), 'copie hors ligne'); await retour(p); await clic(p, '#vyB .vyjrs', 300); await photoEnGrand(p, 'p003'); ok(await p.evaluate(() => document.querySelector('#vyZ img').naturalWidth > 600), 'grande image hors ligne'); await clic(p, '[data-vy="ret"]'); ok(/Il faut du réseau/.test(await txt(p, '#vyZ')), 'retirer hors ligne'); await retour(p);
+  await clic(p, '#vyB [data-vy="jour"]', 400); ok(/Port Factice/.test(await txt(p, '#vyB')), 'jour hors ligne'); await retour(p); await retour(p); await clic(p, '#vyB [data-vy="carte"]', 500); ok(await has(p, '#vyB svg.vymap .vypt'), 'carte hors ligne'); await p.setOfflineMode(false); return p;
 });
 T('E4032', 'Copie interrompue : « N photos manquent », « Reprendre » ne relit que le reste ; « Ne plus garder » rend la place et le voyage reste lisible', async () => {
   const { g } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g);
   await p.evaluate(() => { const B = VYT.base(), f = B.grande; window.LUES = []; B.grande = async (v, i) => { window.LUES.push(i); if (window.LUES.length === 2 && !window.OK) throw { code: 'unavailable' }; return f(v, i); }; });
   await clic(p, '[data-vy="garder"]', 500); await clic(p, '[data-vy="g-oui"]', 800); let t = await txt(p, '#vyG'); ok(/2 photos manquent/.test(t) && /réseau ne répond plus/.test(t), 'coupé : ' + t); await shot(p, 'E4032-manque');
   await p.evaluate(() => { window.OK = 1; window.LUES = []; }); await clic(p, '[data-vy="g-rep"]', 500); await clic(p, '[data-vy="g-oui"]', 800); ok((await p.evaluate(() => window.LUES.length)) === 2 && /Complet/.test(await txt(p, '#vyG')), 'reprise : ' + await p.evaluate(() => window.LUES.join()));
-  await clic(p, '[data-vy="g-ote"]', 600); const c = await copie(p); ok(!c.v.length && !c.i.length && await has(p, '[data-vy="garder"]') && /Inventées/.test(await txt(p, '#vyB')), 'place pas rendue'); ok(!(await p.evaluate(() => localStorage.getItem('ion27:vyc'))), 'marque restée'); return p;
+  await clic(p, '[data-vy="g-ote"]', 600); const c = await copie(p); ok(!c.v.length && !c.i.length && await vis(p, '[data-vy="garder"]'), 'place pas rendue'); await retour(p); ok(/Inventées/.test(await txt(p, '#vyB')), 'voyage plus lisible'); ok(!(await p.evaluate(() => localStorage.getItem('ion27:vyc'))), 'marque restée'); return p;
 });
 T('E4033', 'Copie et droits : accès retiré, elle s\'efface à la prochaine ouverture avec réseau ; panne, réseau muet, quota ou voyage en cours de remplacement ne l\'effacent pas ; une photo retirée en sort', async () => {
   const { g, id } = await ouvert(), p = await page(), sans = JSON.parse(JSON.stringify(g)), rempl = JSON.parse(JSON.stringify(g)), moins = JSON.parse(JSON.stringify(g)); sans.acces = {}; rempl.voyages[id].fiche.etat = 'import'; moins.voyages[id].cols.photos.p002.cachee = true;
@@ -879,7 +975,7 @@ T('E4045', 'Changer de compte pendant que la fenêtre Google attend, un voyage r
   const { g } = await ouvert(), p = await page(), AUTRE = { uid: 'u-autre', google: true, mel: 'autre@example.com', chef: false }; await dansVoyage(p, DESIGNE, g);
   /* une page dont le voyage a été lu par un autre compte : rien n'est rangé */
   await p.evaluate(() => { VYT.vrai = VYT.E.v.uid; VYT.E.v.uid = 'u-autre'; }); await clic(p, '[data-vy="garder"]', 500); await attend(p, () => !!document.querySelector('[data-vy="g-oui"]'), 'poids'); await clic(p, '[data-vy="g-oui"]', 700);
-  ok(/compte Google a changé/.test(await txt(p, '#vyG')) && !(await copie(p)).v.length, 'voyage d\'un autre compte gardé'); await p.evaluate(() => { VYT.E.v.uid = VYT.vrai; }); await retour(p); await listePrete(p);
+  ok(/compte Google a changé/.test(await txt(p, '#vyG')) && !(await copie(p)).v.length, 'voyage d\'un autre compte gardé'); await p.evaluate(() => { VYT.E.v.uid = VYT.vrai; }); await aLaListe(p); await listePrete(p);
   await p.evaluate(m => { VYT.base().connecter = () => new Promise(o => { window.FIN = () => { VYT.base()._moi(m); o({ ok: true }); }; }); }, AUTRE); await clic(p, '[data-vy="cpt-ch"]', 300); await ouvreVoyage(p); ok(/Îles Inventées/.test(await txt(p, '#vyB')), 'voyage pas rouvert');
   await p.evaluate(() => window.FIN()); await attend(p, () => !VYT.E.v && (VYT.haut() || {}).vue === 'liste', 'voyage de l\'autre compte encore à l\'écran', 5000); ok(!/Inventées/.test(await txt(p, '#vyB')), 'voyage de l\'autre compte visible'); return p;
 });
@@ -890,13 +986,13 @@ T('E4046', 'Effacer un voyage puis en ouvrir un autre avant la fin : l\'autre re
   /* l'effacement attend notre signal ; la lecture du second voyage aussi */
   await p.evaluate(v => { const b = VYT.base(), f = b.fiche.bind(b), d = b.dossier.bind(b), m = b.majFiche.bind(b); window.LENT = new Promise(o => { window.SUITE = o; }); window.PRET = new Promise(o => { window.LIRE = o; });
     b.majFiche = async (...x) => { await window.LENT; return m(...x); }; b.dossier = async (...x) => { if (x[0] === v) await window.PRET; return d(...x); }; b.fiche = f; }, B2);
-  await clic(p, '[data-vy="effacer"]', 300); await attend(p, () => !!VYT.E.eff, 'effacement lancé'); await retour(p); await touche(B2); await sleep(300); ok(await p.evaluate(() => !VYT.E.v && VYT.haut().vue === 'voyage'), 'second voyage pas en chargement');
+  await clic(p, '[data-vy="effacer"]', 300); await attend(p, () => !!VYT.E.eff, 'effacement lancé'); await aLaListe(p); await touche(B2); await sleep(300); ok(await p.evaluate(() => !VYT.E.v && VYT.haut().vue === 'voyage'), 'second voyage pas en chargement');
   await p.evaluate(() => window.SUITE()); await attend(p, () => !VYT.E.eff, 'effacement fini'); await p.evaluate(() => window.LIRE()); await attend(p, () => !!VYT.E.v && VYT.haut().vue === 'voyage', 'second voyage fermé par la fin de l\'effacement', 5000);
-  ok(/Second Inventé/.test(await txt(p, '#vyB')), 'mauvais voyage'); await retour(p); await listePrete(p); await attend(p, v => !document.querySelector('#vyB [data-id="' + v + '"]'), 'voyage effacé encore proposé', 5000, id); await touche(B2); await attend(p, () => !!VYT.E.v, 'liste bloquée', 5000);
+  ok(/Second Inventé/.test(await txt(p, '#vyB')), 'mauvais voyage'); await aLaListe(p); await listePrete(p); await attend(p, v => !document.querySelector('#vyB [data-id="' + v + '"]'), 'voyage effacé encore proposé', 5000, id); await touche(B2); await attend(p, () => !!VYT.E.v, 'liste bloquée', 5000);
   return p;
 });
 T('E4047', '« Se déconnecter » quand le téléphone refuse d\'effacer les copies : l\'appli le dit, et la marque des copies reste', async () => {
-  const { g } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g); await garde(p); await retour(p); await listePrete(p);
+  const { g } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g); await garde(p); await aLaListe(p); await listePrete(p);
   await p.evaluate(() => { IDBObjectStore.prototype.delete = () => { throw new Error('refus'); }; }); await clic(p, '[data-vy="cpt-de"]', 1200);
   ok(/pas pu être effacées/.test(await p.evaluate(() => document.body.innerText)) && await p.evaluate(() => !!localStorage.getItem('ion27:vyc')), 'copies restées sans le dire'); return p;
 });
@@ -905,8 +1001,8 @@ T('E4048', 'Changer de compte avec « Par personne » ouvert : les adresses de l
   const touche = v => p.evaluate(v => document.querySelector('#vyB [data-vy="ouvrir"][data-id="' + v + '"]').click(), v);
   await comme(p, SK, g); await mesVoyages(p); await listePrete(p); await touche(id); await attend(p, () => !!VYT.E.v, 'voyage ouvert');
   await p.evaluate(() => { const b = VYT.base(), m = b.majFiche.bind(b); window.LENT = new Promise(o => { window.SUITE = o; }); b.majFiche = async (...x) => { await window.LENT; return m(...x); }; });
-  await clic(p, '[data-vy="effacer"]', 300); await retour(p); await touche(B2); await attend(p, () => !!VYT.E.v, 'second voyage'); const b = await txt(p, '#vyB .vyeff'); ok(/Un autre voyage s'efface/.test(b), 'le second voyage semble s\'effacer : ' + b);
-  await retour(p); await clic(p, '[data-vy="personnes"]', 500); await clic(p, '[data-vy="pa-qui"]', 300); ok((await p.$$('[data-pav]')).length === 2, 'deux cases au départ');
+  await clic(p, '[data-vy="effacer"]', 300); await aLaListe(p); await touche(B2); await attend(p, () => !!VYT.E.v, 'second voyage'); await clic(p, '#vyB .vyrub [data-id="gerer"]', 300); const b = await txt(p, '#vyB .vyeff'); ok(/Un autre voyage s'efface/.test(b), 'le second voyage semble s\'effacer : ' + b);
+  await aLaListe(p); await clic(p, '[data-vy="personnes"]', 500); await clic(p, '[data-vy="pa-qui"]', 300); ok((await p.$$('[data-pav]')).length === 2, 'deux cases au départ');
   await p.evaluate(() => window.SUITE()); await attend(p, () => !VYT.E.eff, 'effacement fini'); await sleep(300); ok(!(await has(p, '[data-pav="' + id + '"]')) && await has(p, '[data-pav="' + B2 + '"]'), 'voyage effacé encore à cocher');
   ok(await p.evaluate(v => VYT.base().designer(v, 'z@example.com').then(() => false, () => true), id), 'accès donné à un voyage effacé'); await retour(p); await retour(p); await listePrete(p);
   await p.evaluate(m => { VYT.base().connecter = () => new Promise(o => { window.FIN = () => { VYT.base()._moi(m); o({ ok: true }); }; }); }, AUTRE); await clic(p, '[data-vy="cpt-ch"]', 300); await clic(p, '[data-vy="personnes"]', 500);
@@ -917,7 +1013,7 @@ T('E4043', 'Compte refusé par un lien, puis réseau coupé : la copie gardée p
   await rouvre(p, { moi: AUTRE, g, hash: lienDe(id) }); await attend(p, () => VYT.E.lienE === 'refus', 'refus'); await clic(p, '#vyP [data-vy="fermer"]', 500); await p.setOfflineMode(true); await mesVoyages(p); await sleep(900); ok(!/Inventées/.test(await txt(p, '#vyB')), 'copie d\'un autre compte lisible'); await p.setOfflineMode(false); ok((await copie(p)).v.length === 1, 'copie effacée'); return p;
 });
 T('E4044', '« Se déconnecter » chez une personne invitée : demande l\'accord quand un voyage est gardé ; refusé, rien ne change ; accepté, copies effacées et compte fermé', async () => {
-  const { g } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g); await garde(p); await retour(p); await listePrete(p); ok(await p.$eval('[data-vy="cpt-de"]', e => e.getBoundingClientRect().height >= 44), 'bouton trop petit');
+  const { g } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g); await garde(p); await aLaListe(p); await listePrete(p); ok(await p.$eval('[data-vy="cpt-de"]', e => e.getBoundingClientRect().height >= 44), 'bouton trop petit');
   const google = () => p.evaluate(() => VYT.base().moi().google); await p.evaluate(() => { window.confirm = m => { window.DIT = m; return false; }; }); await clic(p, '[data-vy="cpt-de"]', 700); ok(/effacé/.test(await p.evaluate(() => window.DIT)) && (await copie(p)).v.length === 1 && await google(), 'refus pas respecté');
   await p.evaluate(() => { window.confirm = () => true; }); await clic(p, '[data-vy="cpt-de"]', 1500); ok(!(await copie(p)).v.length && !(await google()), 'copie restée ou compte ouvert'); return p;
 });
@@ -946,6 +1042,34 @@ T('E4038', 'Petit écran, paysage et mode sombre : rien ne déborde sur retirer,
   await p.setViewport({ width: 640, height: 320, isMobile: true, hasTouch: true }); await sleep(300); ok(await p.evaluate(() => { const b = document.querySelector('[data-vy="ret-oui"]'); b.scrollIntoView(); return b.getBoundingClientRect().bottom <= innerHeight + 1; }), 'confirmation hors de portée, téléphone couché'); await shot(p, 'E4038-retirer-couche');
   await p.setViewport(PETIT); await clic(p, '[data-vy="ret-oui"]', 600); await vu('annuler'); await retour(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 500); await vu('par personne'); await clic(p, '[data-vy="pa-qui"]', 400); await vu('personne'); await shot(p, 'E4038-personne-sombre'); return p;
 });
+/* =================== MÉTÉO À EMPORTER D'UN VOYAGE RANGÉ PAS FINI (#570) =================== */
+/* le service météo est joué dans la page : une réponse par position demandée, à partir d'aujourd'hui */
+const meteoJouee = p => p.evaluate(() => { window.MT_VU = []; const vrai = window.fetch; window.fetch = (u, o) => { u = String(u); if (!/open-meteo\.com/.test(u)) return vrai(u, o);
+  window.MT_VU.push(u); if (window.MT_COUPE) return Promise.reject(new TypeError('coupé')); const n = new URL(u).searchParams.get('latitude').split(',').length;
+  const h = []; for (let j = 0; j < 7; j++) { const d = new Date(Date.now() + j * 864e5).toISOString().slice(0, 10); for (let i = 0; i < 24; i++) h.push(d + 'T' + String(i).padStart(2, '0') + ':00'); }
+  const un = () => ({ timezone: 'Europe/Athens', hourly: { time: h, wind_speed_10m: h.map(() => 12), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 18), temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), wave_height: h.map(() => .4) } });
+  return Promise.resolve(new Response(JSON.stringify(n === 1 ? un() : Array.from({ length: n }, un)))); }; });
+const meteoGardee = p => p.evaluate(async () => (await (await caches.open('meteo-ion27rec')).keys()).map(k => decodeURIComponent(k.url.split('/meteo/')[1])));
+T('E5701', 'Météo d\'un voyage rangé pas fini : garder d\'abord, télécharger les étapes à venir seulement, « rien n\'a changé » si coupé, lisible hors ligne après relance, effacée avec la copie', async () => {
+  const { g, id } = await ouvert(), J = g.voyages[id].cols.jours, p = await page();
+  /* le voyage inventé est déplacé : un jour passé, deux à venir */
+  const jour = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), anciens = Object.keys(J).sort(), neufs = {};
+  anciens.forEach((d, i) => { neufs[jour(i - 1)] = J[d]; }); g.voyages[id].cols.jours = neufs; Object.assign(g.voyages[id].fiche, { debut: jour(-1), fin: jour(anciens.length - 2) }); Object.values(g.voyages[id].cols.photos).forEach(x => { x.jour = jour(anciens.indexOf(x.jour) - 1); });
+  await dansVoyage(p, DESIGNE, g); await clic(p, '[data-vy="ong"][data-id="meteo"]', 700);
+  ok(/garde d'abord/.test(await txt(p, '#vyMt')) && !(await has(p, '[data-mts="telecharger"]')), 'sans copie : ' + await txt(p, '#vyMt'));
+  await clic(p, '#vyMt [data-id="gerer"]'); await garde(p); await clic(p, '[data-vy="ong"][data-id="meteo"]', 900); await meteoJouee(p);
+  await p.evaluate(() => { window.MT_COUPE = true; }); await clic(p, '[data-mts="telecharger"]', 900); ok(/rien n'a changé/.test(await txt(p, '#vyMt')) && !(await meteoGardee(p)).length, 'coupé : ' + await txt(p, '#vyMt'));
+  await p.evaluate(() => { window.MT_COUPE = false; window.MT_VU = []; }); await clic(p, '[data-mts="telecharger"]', 1500);
+  const t = await txt(p, '#vyMt'); ok(/Prêt pour la mer/.test(t) && /12 nds/.test(t) && /envoyées/.test(t), 'prêt : ' + t);
+  const u = await p.evaluate(() => window.MT_VU); ok(u.length === 3 && u.every(x => { const q = new URL(x).searchParams; return q.get('latitude').split(',').every(v => (v.split('.')[1] || '').length <= 2); }), 'demandes : ' + u.join(' '));
+  ok(await has(p, '#vyMt .mtcarte svg'), 'carte du vent'); await sansDebord(p, 'météo'); await shot(p, 'E5701-meteo');
+  const c = await meteoGardee(p); ok(c.length === 2 && c.every(k => k.startsWith('s:' + DESIGNE.uid + '/' + id)), 'rangé : ' + c.join(' '));
+  await rouvre(p, { g, hors: true }); await mesVoyages(p); await listePrete(p); await ouvreVoyage(p); await clic(p, '[data-vy="ong"][data-id="meteo"]', 900);
+  ok(/Prêt pour la mer/.test(await txt(p, '#vyMt')) && /12 nds/.test(await txt(p, '#vyMt')) && await has(p, '#vyMt .mtcarte svg'), 'hors ligne : ' + await txt(p, '#vyMt'));
+  await p.setOfflineMode(false); await clic(p, '[data-vy="ong"][data-id="gerer"]'); await clic(p, '[data-vy="g-ote"]', 900); ok(!(await meteoGardee(p)).length, 'restée : ' + (await meteoGardee(p)).join(' '));
+  p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e)); return p;
+});
+
 /* =================== CHOISIR, CORRIGER, AJOUTER (tickets 404 à 406) =================== */
 const photo = (p, id, x) => etat(p).then(E => E.voyages[id].cols.photos[x]);
 const sel = async (p, s, v) => { await p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await sleep(400); };
@@ -1094,7 +1218,7 @@ T('E4730', 'Voyage de 21 jours : la frise tient sur une ligne qui défile et mon
   const v = INV.voyage(); v.voyage.fin = '2031-05-30';
   const p = await page(PETIT); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('long', v)); await fini(p);
   const g = await etat(p); await p.ctx.close();
-  const q = await page(PETIT); await dansVoyage(q, SK, g);
+  const q = await page(PETIT); await dansVoyage(q, SK, g); await clic(q, '#vyB .vyrub [data-id="meteo"]', 500);
   const t = await q.$$eval('#vyB .vygraf .cnsans', l => l.map(e => e.textContent));
   ok(t.length > 10 && t.every(x => x === '–') && (await q.$$('#vyB .cnsl')).length === 1, 'météo : ' + t.slice(0, 3));
   await clic(q, '#vyB .vygraf [data-vy="jour"][data-id="2031-05-30"]', 900);
@@ -1118,7 +1242,7 @@ T('E4731', 'Journée d\'un voyage passé : la photo de tête arrive en grand ; s
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
   let rouge = 0;
   const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number); /* une part des essais, les autres sur d'autres machines (ecrans.yml) */
-  for (const t of TESTS.filter((_, i) => i % lots === lot)) { if (ONLY && !t.id.startsWith(ONLY)) continue;
+  for (const t of TESTS.filter((_, i) => i % lots === lot)) { if (ONLY && !ONLY.split(',').some(o => t.id.startsWith(o))) continue;
     const t0 = Date.now(); let p = null;
     try { p = await t.fn(); if (p && p.errs && p.errs.length) throw new Error('erreurs de page : ' + p.errs.join(' | '));
       console.log('✓ ' + t.id + ' ' + t.name + ' (' + (Date.now() - t0) + ' ms)'); }

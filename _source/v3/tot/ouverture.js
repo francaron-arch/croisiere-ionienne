@@ -5,7 +5,7 @@
     /* porteIci (porte.js) */
     const ici=g("ion27:porte-essai")==="1"||!!(c&&c.apiKey&&!window.FIREBASE_EMU&&!new URLSearchParams(location.search).has("local"));
     /* un visiteur : même règle que visKey (core.js) */
-    const vis=!/[#&]k=/.test(h)&&(/[#&](v=|x=pub)/.test(h)||!g("ion27:k")&&!!g("ion27:v"));
+    const vis=!/[#&]k=/.test(h)&&(/[#&](v=|x=pub|x=vues)/.test(h)||!g("ion27:k")&&!!g("ion27:v"));
     /* « secours » (ticket 466) : la 3.0 ne tournera pas, personne ne fermerait la page */
     if(ici&&!vis&&!s("ion27:ouvert")&&s("ion27:secours")==null){root.classList.add("aouv");
       /* filet : tout est lu et l'appli ne l'a pas prise en main, elle ne doit pas rester devant */
