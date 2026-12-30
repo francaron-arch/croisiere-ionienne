@@ -116,17 +116,21 @@ const quizNext=id=>rubOf(nextOf(QUIZ_FAMILLES.flatMap(f=>f.series),id,x=>quizTod
 const quizTop=()=>quizBoard(DATA.quiz,quizIds(),QSER).filter(x=>x.rank<=3);
 function quizPodium(){if(VIS||!ST)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
-  const L=quizBoard(DATA.quiz,quizIds(),QSER),top=quizTop(),me=L.find(x=>x.id===ME),on=quizOpen();
+  const top=quizTop(),on=quizOpen();
+  return(top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'<small>⏱ '+quizTemps(x.t)+'</small></span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
+    quizMaPlace()+
+    (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
+/* Ma place et ce qu'il reste à prendre : sur « Classement », et sous le résultat d'une série. */
+function quizMaPlace(){if(VIS||!ST||UNDECL)return'';
+  const L=quizBoard(DATA.quiz,quizIds(),QSER),me=L.find(x=>x.id===ME),on=quizOpen();
   /* ce qu'il reste à prendre n'est annoncé qu'une fois ses résultats reçus (quizCounts) */
   const rest=quizCounts()?quizReste():null,done=myBadges().mine,ids=quizIds(),
     joues=DATA.quiz.filter(d=>ids.includes(d.id)&&(Object.keys(quizVus(d)).length||Object.keys(d.m||{}).length)).length,
     lignes=meCrew()?quizPlace(L,ME,rest,BREVETS.filter(b=>!done.includes(b.id)).length,on,joues):[];
   /* sans point : d'abord comment entrer au classement, puis, s'il a tout raté, ce qu'il lui reste */
   const entree=me?'':!on?(meCrew()&&(!TK||GOT.crew&&GOT.quiz)?'Tu n\'es pas au classement.':''):!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':Object.keys(quizMine()).length?'Pas encore de points : finis une série.':'Joue une série pour entrer au classement.';
-  return(top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'<small>⏱ '+quizTemps(x.t)+'</small></span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
-    '<div class="qme" id="myRank">'+(entree?'<p>'+entree+'</p>':'')+lignes.map(t=>'<p>'+esc(t)+'</p>').join("")+
-      (me?'<p class="hint2" id="qzOff"'+(navigator.onLine===false?'':' hidden')+'>Hors ligne : place calculée avec les derniers résultats reçus.</p>':'')+'</div>'+
-    (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
+  return'<div class="qme" id="myRank">'+(entree?'<p>'+entree+'</p>':'')+lignes.map(t=>'<p>'+esc(t)+'</p>').join("")+
+    (me?'<p class="hint2" id="qzOff"'+(navigator.onLine===false?'':' hidden')+'>Hors ligne : place calculée avec les derniers résultats reçus.</p>':'')+'</div>'}
 async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTop().map(x=>x.rank+'. '+mName(x.id)+', '+fmtPts(x.pts)+' en '+quizTemps(x.t)).join('\n')+'\n'+(quizOpen()?'À toi de jouer dans l\'appli, onglet Jeux, jusqu\'au '+quizDay()+' !':'Classement final. Bravo !');
   try{if(navigator.share){await navigator.share({text:t});return}}catch(_){return}
   copy(t);toast("Message copié : colle-le dans le groupe")}
@@ -139,7 +143,7 @@ function tJeu(){
   if(SEC.page==="rang")return tRang();
   if(SEC.page==="badges")return tBadges();
   if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
-  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):"")+quizQuand()+quizJouer()+secJeu()}
+  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game)+quizMaPlace():"")+quizQuand()+quizJouer()+secJeu()}
 const quizQuand=()=>VIS||!ST||UNDECL?"":'<p class="hint2" id="qzWhen">'+(quizOpen()?'Le classement est ouvert jusqu\'au '+quizDay()+'.':'Classement final, arrêté au départ. Tu peux toujours jouer pour t\'entraîner.')+'</p>';
 const tRang=()=>'<h2>Classement</h2>'+quizQuand()+quizPodium()+quizJouer();
 const quizMesPoints=()=>{const x=quizBoard(DATA.quiz,quizIds(),QSER).find(y=>y.id===ME);return x?x.pts:0};

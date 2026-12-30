@@ -1068,3 +1068,4 @@ html.navG #rubB button.on b small{color:#fff}
 .bgr .sgame.sbdg i{max-width:100%;margin:0;text-align:center;font-size:11.5px}.bgr .sgame.sbdg i>span{white-space:normal}
 .bgr .med{width:64px;height:64px;font-size:30px}
 .bgr .sbdg.ok>.med{border:3px solid #b98500;background:color-mix(in srgb,#ffd23f 45%,var(--bg))}
+#rubX[hidden]{display:none!important}

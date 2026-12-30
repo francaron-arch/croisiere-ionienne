@@ -69,7 +69,7 @@ let VUO=false; /* liste des nouveautés dépliée */
    skipper d'un voyage vide, ses trois gestes. Tout se dessine d'un coup avec ce que le téléphone sait ; à la réception,
    seules les pastilles et les nouveautés s'ajoutent : rien ne change de place (#420). */
 /* les rubriques de « Me préparer » avec leurs petits textes (rubriques() dans core.js) */
-function prepListe(){const p=PHASE(),recu=!VIS&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c]);
+function prepListe(){const p=PHASE(),recu=!VIS&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c]);
   return rubriques({phase:p,joursAvant:joursAvant(departVoyage(),Date.now()),vis:VIS,votes:recu?votesADonner():0,equipage:GOT.crew?DATA.crew.length:0,
     sac:!VIS&&sansPrenom(ME,GOT.crew,DATA.crew)?null:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]})}
 const votesADonner=()=>PHASE()!=="trip"?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0;
