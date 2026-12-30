@@ -123,6 +123,8 @@ T('E549', 'Voyage encore vide : le skipper voit par quoi commencer, l’équipag
   ok(/Préparer le programme/.test(await lit('#goB')), 'bouton : ' + await lit('#goB'));
   ok(await p.$$eval('#slides img', l => l.length) > 1, 'aucune photo ne défile');
   await p.$eval('[data-todo="photo"]', e => e.click()); await sleep(1500); ok(/Photo de mon téléphone/.test(await lit('#crewP')), 'pas d’explication sur les photos');
+  /* « retour » recule d'un cran dans « Modifier le voyage » au lieu de fermer le panneau (#586) */
+  await p.goBack(); await sleep(900); ok(await p.$eval('#crewP', e => e.classList.contains('on')), '« retour » depuis la photo a fermé tout le panneau');
   await home(); await p.$eval('[data-todo="escales"]', e => e.click()); await sleep(1500); ok(/Nouveau spot sur la carte/.test(await p.$eval('#sheet', e => e.innerText)), 'la journée ne s’ouvre pas en modification');
   await p.goBack(); await sleep(700); await p.goBack(); await sleep(900);
   ok(await p.$eval('#splash', e => !e.classList.contains('off')), '« retour » après « Ajouter des escales » ne ramène pas à l’accueil');

@@ -511,6 +511,9 @@ T('E5455', 'Navigation au téléphone (#545) : chaque page en deux touchers depu
   for (const id of ['jeux', 'manoeuvre', 'classement', 'badges']) { await toucher(p, '#rubB [data-page="' + id + '"]'); const e = await dites(p); ok(e.page && e.retour === '‹ Jeux', id + ' : ' + JSON.stringify(e)); vues.push(id); await toucher(p, '#crX'); }
   /* « retour » depuis la fiche d'une série : le grand quiz, puis Jeux, puis l'accueil */
   await toucher(p, '#rubB [data-page="jeux"]'); await p.$eval('#crB details.qfam', d => { d.open = true; }); await p.$eval('#crB [data-rub]', e => e.click()); await sleep(700);
+  /* le bouton à l'écran fait comme celui du téléphone */
+  ok((await txt(p, '#crX')) === '‹ Le grand quiz', 'retour de la série : ' + await txt(p, '#crX')); await toucher(p, '#crX'); ok(await has(p, '#crB details.qfam') && (await txt(p, '#crX')) === '‹ Jeux', 'bouton : pas la liste du grand quiz');
+  await p.$eval('#crB details.qfam', d => { d.open = true; }); await p.$eval('#crB [data-rub]', e => e.click()); await sleep(700);
   await p.evaluate(() => history.back()); await sleep(800); ok(await has(p, '#crB details.qfam') && await cls(p, '#crewP', 'on'), 'retour : pas la liste du grand quiz');
   await p.evaluate(() => history.back()); await sleep(800); ok(!(await cls(p, '#crewP', 'on')) && await has(p, '#rubB [data-page="badges"]'), 'retour : pas la liste des jeux');
   await p.evaluate(() => history.back()); await sleep(900); ok(!(await cls(p, '#splash', 'off')), 'retour : pas l\'accueil');
@@ -548,6 +551,11 @@ T('E5456', 'Navigation en grand écran (#545) : menu à gauche, sous-menu, la pa
   await toucher(p, '#rubB [data-page="classement"]'); ok(await cls(p, '#goJeux', 'on') && await cls(p, '#rubB [data-page="classement"]', 'on'), 'classement pas surligné'); await shot(p, 'E5456-jeux');
   await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(900); ok((await dites(p)).retour === '‹ Jeux' && /Classement/.test(await txt(p, '#crB h2')), 'debout : ' + JSON.stringify(await dites(p)));
   await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900); ok(await cls(p, '#rubB [data-page="classement"]', 'on'), 'recouchée sur les jeux');
+  /* debout, « Me préparer » puis une rubrique à une page ; couché puis redressé : le retour la retrouve */
+  await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(600); await toucher(p, '#goAcc'); await rub(p, 'bateau'); await sleep(300);
+  await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900); await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(900);
+  ok((await dites(p)).retour === '‹ Me préparer', 'rotation aller-retour : ' + JSON.stringify(await dites(p))); await toucher(p, '#inX'); ok(await has(p, '#rubB [data-rub="bateau"]'), '« Me préparer » perdu en tournant');
+  await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900);
   await toucher(p, '#goAcc'); await toucher(p, '#goB');
   const boite = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(r.right) }; });
   const a = await boite('#rubP'), m = await boite('#app');
