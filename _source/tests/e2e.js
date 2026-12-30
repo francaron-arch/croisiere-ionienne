@@ -5737,6 +5737,34 @@ T('E2401', 'Manœuvres : un réglage changé fait un entraînement, rien n\'est 
   await p.evaluate(() => history.back()); await sleep(600); ok(!(await cls(p, '#manP', 'on')) && await cls(p, '#crewP', 'on'), '« retour » doit revenir à la liste');
   return p;
 });
+T('E2402', 'Manœuvres : ni le bateau ni la consigne ne sont cachés, à l\'arrivée au port, debout et couché ; « À venir » et « Choisir mon prénom » ferment la partie (#585)', async () => {
+  const fait = { 'port-mole:cata:0:30': 1, 'port-mole:etrave:0:30': 1 };
+  const p = await page({ width: 740, height: 360, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW, manoeuvres: { paul: { m: fait } } } }); await jeu(p, 'manoeuvre');
+  /* le bateau est posé près d'un bord du port (b.man) : son centre ne doit être sous aucune commande */
+  const pose = (fx, fy) => p.$eval('#manB', (b, fx, fy) => { const mer = b.ownerSVGElement.querySelector('rect'); Object.assign(b.man, { x: mer.width.baseVal.value * fx, y: mer.height.baseVal.value * fy, u: 0, v: 0, r: 0 }); }, fx, fy);
+  const couvert = () => p.evaluate(() => { const b = document.querySelector('#manB').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    return [...document.querySelectorAll('#manP .mncol, #manP .mnbas button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && x > r.left && x < r.right && y > r.top && y < r.bottom; }).map(e => e.textContent.slice(0, 20)); });
+  for (const bateau of ['cata', 'etrave', 'mono']) {
+    await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(300);
+    await p.$eval('#crB [data-man="port-mole:' + bateau + '"]', e => e.click()); await sleep(600);
+    for (const [w, h] of [[360, 640], [640, 360], [740, 360], [1180, 820]]) {
+      await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(400);
+      for (const [fx, fy] of [[.08, .72], [.92, .72], [.5, .5]]) { await pose(fx, fy); await sleep(150);
+        const c = await couvert(); ok(!c.length, bateau + ' ' + w + '×' + h + ' en ' + fx + ',' + fy + ' : bateau sous ' + c.join(' / ')); }
+      ok(await p.$eval('#manP .mnmsg', e => e.scrollHeight <= e.clientHeight + 1), 'consigne coupée ' + w + '×' + h);
+    }
+    await shot(p, 'E2402_' + bateau); await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(400);
+  }
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(300);
+  await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600); await p.$eval('#manP [data-mn="urg"]', e => e.click()); await sleep(700);
+  await p.$eval('#goAcc', e => e.click()); await sleep(900); ok(!(await cls(p, '#manP', 'on')), 'la partie revient par-dessus l\'accueil'); await p.ctx.close();
+  /* après le départ, sans prénom */
+  const a = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(a, { db: { crew: CREW }, query: '?local&phase=trip' });
+  await ferme(a).catch(() => {}); await crew(a); await ferme(a).catch(() => {}); await jeu(a, 'manoeuvre');
+  await a.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600); await mnGagne(a);
+  await a.$eval('#manP [data-who]', e => e.click()); await sleep(700); ok(!(await cls(a, '#manP', 'on')), 'le choix du prénom reste sous le jeu');
+  return a;
+});
 T('E2240', 'Idée « Resto » devenue escale (port, puis nuit) puis redevenue simple idée : « Resto » est toujours coché (#224)', async () => {
   const p = await page(); const db = DBE(); db.ideas = { r: { t: 'Taverne', cat: 'resto', la: 38.63, lo: 20.78, by: 'lea', at: J } };
   await open(p, { me: 'lea', db, query: '?local&phase=prep' }); await enter(p);

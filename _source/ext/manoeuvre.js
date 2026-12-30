@@ -64,11 +64,22 @@ function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.typ
   mnq(".mnmer").innerHTML=h}
 
 /* ---------- la caméra ---------- */
-/* La vue remplit l'écran, debout comme couché : au moins 56 sur 63 mètres visibles (la marge fait place aux leviers).
-   Plan d'eau plus petit que la vue : centré. Plus grand : la vue suit le bateau. */
+/* ce que les commandes posées sur la mer en cachent, en pixels : [gauche, droite, bas]. Debout, la barre du
+   monocoque compte par le bas ; le reste par les côtés. Mesuré quand la taille de la mer change, pas à chaque image. */
+function mnCache(svg){const R=svg.getBoundingClientRect(),cle=R.width+"x"+R.height;if(MN.cache&&MN.cache.cle===cle)return MN.cache.g;
+  const g=[0,0,0],couche=R.width>R.height;
+  for(const e of $("manP").querySelectorAll(".mncol,.mnbas button")){const r=e.getBoundingClientRect();
+    if(!r.width||r.bottom<=R.top||r.top>=R.bottom||r.right<=R.left||r.left>=R.right)continue;
+    if(!couche&&e.classList.contains("mnb"))g[2]=Math.max(g[2],R.bottom-r.top);
+    else if(r.left+r.width/2<R.left+R.width/2)g[0]=Math.max(g[0],r.right-R.left);else g[1]=Math.max(g[1],R.right-r.left)}
+  MN.cache={cle,g};return g}
+/* La vue remplit l'écran, debout comme couché : au moins 56 sur 63 mètres visibles. Le cadrage se fait sur la partie
+   que les commandes laissent libre : plan d'eau plus petit, centré ; plus grand, la vue suit le bateau, quitte à
+   dépasser le bord du port, pour que ni lui ni sa place ne passent dessous. */
 function mnCamera(){const{partie,s}=MN,svg=mnq(".mnmer"),w=svg.clientWidth||320,h=svg.clientHeight||480,k=Math.min(w/56,h/63),W=w/k,H=h/k,
     suit=(p,long,vue,part,marge)=>long+2*marge<=vue?(long-vue)/2:Math.max(-marge,Math.min(long+marge-vue,p-vue*part));
-  MN.cam=[suit(s.x,partie.l,W,.5,8),suit(s.y,partie.h,H,.4,4)+(MN.B.safran&&h>w?9:0),W,H]; /* debout en monocoque, la barre prend le bas : la mer remonte */
+  const[g,d,bas]=mnCache(svg).map(x=>x/k);
+  MN.cam=[suit(s.x,partie.l,Math.max(12,W-g-d),.5,8)-g,suit(s.y,partie.h,Math.max(20,H-bas),.4,4),W,H];
   svg.setAttribute("viewBox",MN.cam.map(x=>x.toFixed(2)).join(" "))}
 /* derrière un mur, vu du bateau, on ne voit rien */
 function mnOmbres(){const{partie,niv,s}=MN;let h="";if(niv.port){const loin=([x,y])=>[x+(x-s.x)*60,y+(y-s.y)*60];

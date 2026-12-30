@@ -116,21 +116,24 @@ const quizNext=id=>rubOf(nextOf(QUIZ_FAMILLES.flatMap(f=>f.series),id,x=>quizTod
 /* un seul classement pour les Jeux (#585) : quiz et manœuvres additionnés */
 const jeuxL=()=>jeuxBoard(DATA.quiz,DATA.manoeuvres,quizIds(),QSER);
 const quizTop=()=>jeuxL().filter(x=>x.rank<=3);
+/* le classement additionne deux dossiers : tant que l'un manque (hors ligne après une mise à jour), ni podium,
+   ni place, ni partage, qui seraient faux */
 function quizPodium(){if(VIS||!ST)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
+  if(!jeuxRecus(TK,GOT))return'<p class="note" id="podium">Classement en cours de réception.</p>';
   const top=quizTop(),on=quizOpen();
   return(top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'<small>⏱ '+quizTemps(x.t)+'</small></span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
     quizMaPlace()+
     (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
 /* Ma place et ce qu'il reste à prendre : sur « Classement », et sous le résultat d'une série. */
-function quizMaPlace(){if(VIS||!ST||UNDECL)return'';
+function quizMaPlace(){if(VIS||!ST||UNDECL||!jeuxRecus(TK,GOT))return'';
   const L=jeuxL(),me=L.find(x=>x.id===ME),on=quizOpen();
   /* ce qu'il reste à prendre n'est annoncé qu'une fois ses résultats reçus (quizCounts) */
   const rest=quizCounts()&&mnKnown()?quizReste()+mvAPrendre(mnServeur()):null,done=myBadges().mine,ids=quizIds(),
     joues=ids.filter(id=>[...DATA.quiz,...DATA.manoeuvres].some(d=>d.id===id&&(Object.keys(quizVus(d)).length||Object.keys(d.m||{}).length))).length,
     lignes=meCrew()?quizPlace(L,ME,rest,BREVETS.filter(b=>!done.includes(b.id)).length,on,joues):[];
   /* sans point : d'abord comment entrer au classement, puis, s'il a tout raté, ce qu'il lui reste */
-  const entree=me?'':!on?(meCrew()&&(!TK||GOT.crew&&GOT.quiz)?'Tu n\'es pas au classement.':''):!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':Object.keys(quizMine()).length?'Pas encore de points : finis une série ou une manœuvre.':'Joue une série ou une manœuvre pour entrer au classement.';
+  const entree=me?'':!on?(meCrew()?'Tu n\'es pas au classement.':''):!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':Object.keys(quizMine()).length?'Pas encore de points : finis une série ou une manœuvre.':'Joue une série ou une manœuvre pour entrer au classement.';
   return'<div class="qme" id="myRank">'+(entree?'<p>'+entree+'</p>':'')+lignes.map(t=>'<p>'+esc(t)+'</p>').join("")+
     (me?'<p class="hint2" id="qzOff"'+(navigator.onLine===false?'':' hidden')+'>Hors ligne : place calculée avec les derniers résultats reçus.</p>':'')+'</div>'}
 async function quizShare(){const t='🏆 Les Jeux de l\'équipage\n'+quizTop().map(x=>x.rank+'. '+mName(x.id)+', '+fmtPts(x.pts)+' en '+quizTemps(x.t)).join('\n')+'\n'+(quizOpen()?'À toi de jouer dans l\'appli, onglet Jeux, jusqu\'au '+quizDay()+' !':'Classement final. Bravo !');

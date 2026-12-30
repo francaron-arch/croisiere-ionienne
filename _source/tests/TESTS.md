@@ -182,6 +182,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4837 | Manœuvres : ce qui est écrit est relu ; un document gonflé est réduit (#585) | unit |
 | U4838 | Manœuvres : niveaux figés, familles et badges, bateaux débloqués (#585) | unit |
 | U4839 | Manœuvres : pas de temps plafonné ; le quai cogné compte un choc (#585) | unit |
+| U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
 | U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
 | U2240 | Genre d'avant une escale : retenu, gardé, vidé, filtré ; même liste que les boutons (#224) | unit |
@@ -427,6 +428,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
 | E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
 | E2401 | Manœuvres : un réglage changé fait un entraînement ; « retour » ; téléphone couché (#585) | auto |
+| E2402 | Manœuvres : bateau et consigne jamais cachés à l'arrivée au port ; « À venir » et « Choisir mon prénom » ferment la partie (#585) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
 | E3600 | Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré ; sans réseau la copie reste | auto |
 | E3601 | Skipper : lien des proches créé, liste, retirer, remettre, fermer, couper | auto |

@@ -485,6 +485,8 @@ function quizTotal(d,series){let pts=0,t=0;for(const s in series){const b=quizBe
 function quizAPrendre(d,series){let n=0;for(const s in series)n+=Math.max(0,QZ_OK*series[s].length-quizBest(d,s,series[s]).pts);return n}
 /* Classement des équipiers qui ont marqué : points, puis temps total le plus court. Les deux égaux :
    même place (1, 2, 2, 4). series : quizSeries(questions connues). */
+/* le classement des Jeux additionne deux dossiers : sans lien (démo) tout est là ; sinon on attend les trois (#585) */
+const jeuxRecus=(tk,got)=>!tk||!!(got.crew&&got.quiz&&got.manoeuvres);
 /* Ce que « me » lit sous le podium (#178) : sa place, puis ce qu'il peut encore gagner. L = jeuxBoard.
    Les points des autres ne sortent jamais : l'écart n'est donné qu'avec la 3e place (publique), et
    seulement s'il reste assez à prendre. rest : points à prendre, null si on l'ignore encore ;

@@ -1,7 +1,8 @@
 /* Preuve que chaque manœuvre est réussissable (#585) : un pilote cherche, avec le moteur du jeu et aux réglages classés,
    une suite de commandes qui gagne (recherche en faisceau, distance qui contourne les murs et les bateaux).
    node _source/scripts/manoeuvres_essai.js [niveau] [bateau] ; sans argument : tout. Sortie : une ligne par essai.
-   Un échec ne prouve pas l'impossibilité : relancer avec FAISCEAU=600 avant d'adoucir un niveau. */
+   Un échec ne prouve pas l'impossibilité : relancer avec FAISCEAU=600 avant d'adoucir un niveau.
+   Les arrivées au port sont longues à chercher : TIRAGES=1 n'essaie qu'une place par niveau et par bateau. */
 const fs = require('fs'), path = require('path');
 const src = path.join(__dirname, '..');
 /* évalué dans le contexte principal : dans un bac à sable « vm », chaque accès global coûte dix fois plus cher */
@@ -79,6 +80,6 @@ const [, , seul, bat] = process.argv;
 let rates = 0;
 for (const niv of C.MV_NIVEAUX) { if (seul && seul !== 'tout' && !seul.split(',').includes(niv.id)) continue;
   for (const B of C.MV_BATEAUX) { if (bat && B.id !== bat) continue;
-    TIRAGES(niv).forEach((h, i) => { const d = Date.now(); let r; for (const V of VARIANTES) { r = cherche(niv, B, h, V); if (r.ok) break; } if (!r.ok) rates++;
+    TIRAGES(niv).slice(0, +process.env.TIRAGES || 3).forEach((h, i) => { const d = Date.now(); let r; for (const V of VARIANTES) { r = cherche(niv, B, h, V); if (r.ok) break; } if (!r.ok) rates++;
       console.log((r.ok ? 'OK    ' : 'ÉCHEC ') + niv.id + ' ' + B.id + ' t' + i + (r.ok ? ' ' + Math.round(r.t) + ' s, ' + r.chocs + ' choc(s)' : ' reste ' + r.reste) + ' (' + Math.round((Date.now() - d) / 1000) + ' s de calcul)'); }); } }
 process.exitCode = rates ? 1 : 0;
