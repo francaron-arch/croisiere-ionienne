@@ -174,14 +174,46 @@ function secFin(g){const n=g.items.length,serie=!!rubOf(g.id),nx=serie&&quizNext
 function carteBadge(b){const s=rubOf(b.id),gagne=myBadges().mine.includes(b.id),m=s&&ST&&!VIS?quizVu(s):null,net=!!(m&&m.etoile),
   lignes=badgeEtat(gagne,net,m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0);
   return'<button class="sgame sbdg'+(gagne?" ok":"")+(net?" net":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+insec(esc(b.nom))+'</b><i>'+lignes.map((t,i)=>'<span>'+(i&&!net&&m&&m.e?'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(m.e,5))+'</span> ':'')+t+'</span>').join("")+'</i></button>'}
-/* « Mes badges » : les ronds par catégorie ; en toucher un ouvre sa série dans « Le grand quiz ». */
-function tBadges(){const done=myBadges().mine,miens=earned(done),all=miens.length===BREVETS.length,sup=superBadges(CATEGORIES,done),
-  /* nouveau téléphone : tant que l'équipage n'est pas reçu, on ne dit pas « premier badge » à qui en a peut-être */
-  sur=!TK||UNDECL||GOT.crew;
-  return'<h2 id="mesBadges">'+(miens.length?'Mes badges : '+miens.length+' sur '+BREVETS.length:sur?'Gagne ton premier badge':'Mes badges')+'</h2>'+
-  (all?'<p class="sbrevet">Mousse paré !</p>':'')+
-  '<p class="hint2">'+(all?'':'Série : une mauvaise réponse au plus. Épreuve du bord : la finir. ')+'Toute une catégorie donne un super badge'+(miens.length?' ('+sup.filter(c=>c.fini).length+' sur '+sup.length+')':'')+'. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage.':'Tes badges sont gardés sur ce téléphone.')+'</p>'+
-  sup.map(c=>'<section class="bcat" data-cat="'+c.id+'"><h3><span class="med sup'+(c.fini?' on':'')+'" aria-hidden="true">'+c.icone+'</span>'+esc(c.nom)+'<small>'+(c.fini?'<em>Super badge gagné</em> · ':'')+c.n+' sur '+c.total+'</small></h3><div class="bgr">'+c.badges.map(id=>carteBadge(BREVETS.find(b=>b.id===id))).join("")+'</div></section>').join("")+mnBadges()}
+/* ---------- « Mes badges » : tout sur une page ----------
+   Deux sortes, deux formes : « Savoir » (carrés, quiz et épreuves) et « Manœuvres » (ronds avec leur avancement).
+   « Les miens » ou « À bord » (combien d'équipiers ont chaque badge). Toucher un badge remplit la fiche du bas. */
+const mbCle=f=>"man:"+f.nom;
+/* ce que chaque équipier a, quiz et manœuvres mêlés */
+const mbFiches=()=>members().map(m=>({id:m.id,badges:badgesDe(m).map(b=>b.id).concat(mvFamilles(m.id===ME?mnDoc():DATA.manoeuvres.find(d=>d.id===m.id)||{m:{}}).filter(f=>f.fini).map(mbCle))}));
+function tBadges(){const done=myBadges().mine,F=mvFamilles(mnDoc()),miens=earned(done).map(b=>b.id).concat(F.filter(f=>f.fini).map(mbCle)),
+  cles=CATEGORIES.flatMap(c=>c.badges).concat(F.map(mbCle)),total=cles.length,
+  /* « À bord » seulement quand l'équipage est là ; nouveau téléphone : pas de « premier badge » à qui en a peut-être */
+  equipe=!!TK&&!UNDECL&&members().length>0,sur=!TK||UNDECL||GOT.crew,bord=equipe&&SEC.mbv==="bord",
+  par=badgesABord(cles,equipe?mbFiches():[]),n=k=>(par[k]||[]).length,
+  sel=cles.includes(SEC.mbs)?SEC.mbs:bord?badgesRares(cles,par)[0]:cles.find(k=>!miens.includes(k))||cles[0],
+  couverts=l=>l.filter(k=>n(k)).length,
+  attrs=(k,nom)=>' type="button" data-mbk="'+esc(k)+'" aria-pressed="'+(k===sel)+'" aria-label="'+esc(nom+(bord?", "+n(k)+" à bord":miens.includes(k)?", gagné":", à gagner"))+'"',
+  nb=k=>bord?'<em'+(n(k)<=2?' class="rare"':'')+'>'+n(k)+'</em>':'';
+  const quiz=CATEGORIES.flatMap(c=>c.badges),etoiles=ST&&!VIS?quiz.filter(id=>rubOf(id)&&quizVu(rubOf(id)).etoile).length:0;
+  const savoir=CATEGORIES.map(c=>{const fini=c.badges.every(id=>done.includes(id));
+    return'<div class="mbr" data-cat="'+c.id+'"><u'+(!bord&&fini?' class="fini" title="Super badge gagné"':'')+'>'+esc(c.court||c.nom)+(!bord&&fini?' ✓':'')+'</u>'+c.badges.map(id=>{const b=BREVETS.find(x=>x.id===id),a=bord?n(id):done.includes(id);
+      return'<button class="mbt'+(a?" ok":"")+'"'+attrs(id,b.nom)+'><span aria-hidden="true">'+b.icone+'</span>'+nb(id)+'</button>'}).join("")+'</div>'}).join("");
+  const manoeuvres=F.map(f=>{const k=mbCle(f),p=bord?(members().length?n(k)/members().length:0):f.n/f.total;
+    return'<button class="mbo'+((bord?n(k):f.fini)?" ok":"")+'"'+attrs(k,f.nom)+'><i style="--p:'+Math.round(p*100)+'"><span aria-hidden="true">'+mnIco[f.nom]+'</span>'+nb(k)+'</i>'+esc(mnCourt[f.nom]||f.nom)+(bord?'':'<small>'+f.n+'/'+f.total+'</small>')+'</button>'}).join("");
+  return'<div class="mbp"><h2 id="mesBadges">'+(bord?'À bord : '+couverts(cles)+' sur '+total:miens.length?'Mes badges : '+miens.length+' sur '+total:sur?'Gagne ton premier badge':'Mes badges')+'</h2>'+
+    (!bord&&miens.length===total?'<p class="sbrevet">Mousse paré !</p>':'')+
+    (equipe?'<div class="mbsw">'+[["moi","Les miens"],["bord","À bord"]].map(([v,t])=>'<button type="button" data-mbvue="'+v+'" aria-pressed="'+((v==="bord")===bord)+'">'+t+'</button>').join("")+'</div>':'')+
+    '<h3>🧠 Savoir <small>'+(bord?couverts(quiz)+' sur '+quiz.length+' couverts':quiz.filter(id=>done.includes(id)).length+' sur '+quiz.length+(etoiles?' · '+etoiles+' ★':''))+'</small></h3><div class="mbs">'+savoir+'</div>'+
+    '<h3>⚓ Manœuvres <small>'+(bord?couverts(F.map(mbCle))+' sur '+F.length+' couverts':F.filter(f=>f.fini).length+' sur '+F.length)+'</small></h3><div class="mbm">'+manoeuvres+'</div>'+
+    mbFiche(sel,{bord,par,cles,F,done,miens})+'</div>'}
+/* la fiche du badge touché : ce qu'il est, où j'en suis, qui d'autre l'a */
+function mbFiche(k,o){const f=o.F.find(x=>mbCle(x)===k),b=f?{nom:f.nom,icone:mnIco[f.nom]}:BREVETS.find(x=>x.id===k),s=f?null:rubOf(k),m=s&&ST&&!VIS?quizVu(s):null,
+  qui=o.par[k]||[],nom=id=>esc(mName(id)),autres=qui.filter(id=>id!==ME),N=members().length;
+  if(o.bord){const rares=badgesRares(o.cles,o.par),autre=rares.includes(k)&&rares.find(x=>x!==k),
+      titre=x=>{const g=o.F.find(y=>mbCle(y)===x);return g?g.nom:BREVETS.find(y=>y.id===x).nom};
+    return'<div class="mbf" role="status"><b>'+b.icone+' '+esc(b.nom)+' · '+qui.length+' sur '+N+'</b><p>'+(!qui.length?'Personne à bord pour l\'instant.':!autres.length?'Il n\'y a que toi à bord : explique aux autres.':'<s>'+qui.map(id=>id===ME?"toi":nom(id)).join(", ")+'</s>')+'</p>'+(autre&&qui.length<=2?'<p>Aussi rare : '+esc(titre(autre))+'.</p>':'')+'</div>'}
+  const gagne=o.miens.includes(k),c=f?null:superBadges(CATEGORIES,o.done).find(x=>x.badges.includes(k)),
+    etat=f?(gagne?"gagné":f.n+" sur "+f.total+" en catamaran"):badgeEtat(gagne,!!(m&&m.etoile),m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0).join(" · ");
+  return'<div class="mbf" role="status"><b>'+b.icone+' '+esc(b.nom)+'</b><p><s>'+etat+'</s>'+(!gagne&&!f?'. '+(s?'Pour le badge : une mauvaise réponse au plus.':'Pour le badge : finis l\'épreuve.'):'')+'</p>'+
+    (m&&m.joue?'<p>Ton meilleur : <s>'+fmtPts(m.pts)+' en '+quizTemps(m.t)+'</s></p>':'')+
+    (c?'<p>'+(c.fini?'Super badge gagné : ':'Super badge ')+esc(c.nom)+(c.fini?'':' : '+c.n+' sur '+c.total)+'</p>':'')+
+    (N?'<p>'+(autres.length?'Aussi à bord : <s>'+autres.map(nom).join(", ")+'</s>':'Personne d\'autre à bord pour l\'instant.')+'</p>':'')+
+    '<button type="button" class="btn s sm" '+(f?'data-manvoir>Voir les manœuvres':s?'data-rub="'+k+'">Voir la série':'data-play="'+k+'">'+(gagne?'Rejouer':'Jouer'))+'</button></div>'}
 /* « retour » depuis une série ou sa fiche : la liste du grand quiz */
 const jeuDedans=()=>CT==="jeu"&&SEC.page==="quiz"&&!!(SEC.game?!SEC.game.fini:rubOf(SEC.rub)); /* série finie : on est revenu à la liste */
 function jeuRecule(){SEC.game=null;SEC.rub="";renderCrew();$("crewP").scrollTop=0;syncHist()}
@@ -245,6 +277,8 @@ $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
   /* « Rejouer » : un double appui ne doit pas toucher l'épreuve relancée (#285) */
   else if(d.play){const encore=b.closest("#qzEnd");gameStart(d.play);if(encore)quizHold()}
   else if("next" in d){const g=SEC.game;if(g&&!g.fini&&g.items[g.i].pick!=null){gameNext();renderCrew();$("crewP").scrollTop=0}}
+  else if(d.mbk){SEC.mbs=d.mbk;renderCrew()}
+  else if(d.mbvue){SEC.mbv=d.mbvue;SEC.mbs="";renderCrew()}
   else if("qshare" in d)quizShare();
   else if("quit" in d){SEC.game=null;SEC.rub="";renderCrew()}
   else if("k" in d)gamePick(+d.k)});

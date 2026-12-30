@@ -348,11 +348,15 @@ function voyVisibles(L,mien){return L.filter(p=>p.cachee===false&&(mien||p.ouver
 function voyEtapeInconnue(e){return!e||!e.preuve||e.preuve==="aucune"||e.type==="inconnu"}
 function voyPreuveTexte(e){return voyEtapeInconnue(e)?"Étape inconnue":e.preuve==="position"?"D'après la position":e.preuve==="photo"?"D'après une photo":"Saisie par le skipper"}
 function voyEtapeNom(e,lieux){if(voyEtapeInconnue(e))return"Étape inconnue";const l=e.lieu&&lieux[e.lieu];return e.nom||(l&&l.nom)||"Étape sans nom"}
+/* Un point de trajet : un « passage » sans nom ni note. Il ne sert qu'à dessiner la route : ni numéro, ni ligne, ni
+   repère. Il reste dans la journée, et « Corriger cette journée » le montre comme les autres. */
+function voyPointTrajet(e,lieux){const l=e&&e.lieu&&lieux[e.lieu];return!!l&&!voyEtapeInconnue(e)&&e.type==="passage"&&!e.nom&&!l.nom&&!e.note}
 /* Les étapes d'un jour dans l'ordre, chacune avec ses photos ; « reste » : les photos du jour sans étape.
    Une photo va à l'étape qu'elle cite, sinon à la première étape du jour au même lieu. */
 function voyJournee(jour,photosDuJour,lieux){const E=(jour&&jour.etapes||[]).map(e=>({e,nom:voyEtapeNom(e,lieux),preuve:voyPreuveTexte(e),photos:[]})),reste=[];
   for(const p of photosDuJour){const x=E.find(x=>p.etape&&x.e.id===p.etape)||E.find(x=>p.lieu&&x.e.lieu===p.lieu&&!voyEtapeInconnue(x.e));if(x)x.photos.push(p);else reste.push(p)}
-  return{etapes:E,reste}}
+  /* un point de trajet qui porte des photos reste une étape : elles ne doivent pas changer de place */
+  return{etapes:E.filter(x=>x.photos.length||!voyPointTrajet(x.e,lieux)),reste}}
 /* « 18 – 25 octobre 2025 », « 28 août – 4 septembre 2025 », « 29 décembre 2024 – 5 janvier 2025 » */
 function voyMois(){return["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"]}
 function voyPeriode(a,b){if(!voyDateOk(a)||!voyDateOk(b))return"";const M=voyMois(),ja=+a.slice(8),jb=+b.slice(8),ma=M[+a.slice(5,7)-1],mb=M[+b.slice(5,7)-1],ya=a.slice(0,4),yb=b.slice(0,4);
@@ -362,24 +366,29 @@ function voyJourNom(d,court){if(!voyDateOk(d))return"";const n=new Date(d+"T12:0
   return court?J.slice(0,3):J[0].toUpperCase()+J.slice(1)+" "+(j===1?"1er":j)+" "+voyMois()[+d.slice(5,7)-1]}
 
 /* ---------- traits de la carte ----------
-   Repères (une étape située) et traits, jour par jour. Sorte d'un trait : « voile » (trait plein), « autre »
+   Repères (une étape située, hors points de trajet) et traits, jour par jour. Sorte d'un trait : « voile » (trait
+   plein : tracé enregistré, ou tracé à la main par le skipper avec un point de trajet posé à un bout), « autre »
    (tirets : ferry, taxi, marche…, avec ou sans tracé), « estime » (pointillé : à la voile ou moyen inconnu, sans tracé
    enregistré, en ligne droite). Après un jour
    sans étape située, pas de trait : la route s'interrompt. */
-function voyCarte(jours,lieux,dates){const reperes=[],traits=[];let avant=null,trou=false,n=0;
+function voyCarte(jours,lieux,dates,photos){const reperes=[],traits=[];let avant=null,pose=false,trou=false,n=0;
   for(const d of dates){const E=jours[d]&&jours[d].etapes||[];let situe=false;
+    const vues=voyJournee(jours[d],voyPhotosDuJour(photos||[],d),lieux).etapes.map(x=>x.e);
     for(const e of E){const l=!voyEtapeInconnue(e)&&e.lieu&&lieux[e.lieu];
       if(!l){trou=true;continue}
       const ici=[l.a,l.o],t=e.trajet,meme=avant&&avant[0]===ici[0]&&avant[1]===ici[1];situe=true;
+      /* posé à la main : seul un point de trajet « saisi » le dit, un trajet estimé à l'import reste en pointillé */
+      const main=voyPointTrajet(e,lieux)&&e.preuve==="saisi";
       if(avant&&!trou&&!meme){const pts=t&&t.points?t.points.map(p=>[p.a,p.o]):null,moyen=t&&t.moyen||jours[d].moyen||"";
-        traits.push({jour:d,moyen,sorte:moyen==="voilier"?(pts?"voile":"estime"):moyen||pts?"autre":"estime",pts:pts?[avant].concat(pts,[ici]):[avant,ici]})}
+        traits.push({jour:d,moyen,sorte:moyen==="voilier"?(pts||(main||pose)&&!(t&&t.source==="estime")?"voile":"estime"):moyen||pts?"autre":"estime",pts:pts?[avant].concat(pts,[ici]):[avant,ici]})}
       /* le même lieu revient (nuit puis départ) : un seul repère, qui retient ses jours */
+      avant=ici;pose=main;trou=false;
+      if(vues.indexOf(e)<0)continue;
       const deja=reperes.find(r=>r.a===ici[0]&&r.o===ici[1]);
       if(deja){if(deja.jours.indexOf(d)<0)deja.jours.push(d);deja.etapes.push(e.id);
         /* deux lieux différents sur le même point : les deux noms restent lisibles (#431) */
         const nom=voyEtapeNom(e,lieux);if(deja.noms.indexOf(nom)<0){deja.noms.push(nom);deja.nom=deja.noms.join(" · ")}}
-      else reperes.push({n:++n,a:ici[0],o:ici[1],nom:voyEtapeNom(e,lieux),noms:[voyEtapeNom(e,lieux)],jours:[d],etapes:[e.id]});
-      avant=ici;trou=false}
+      else reperes.push({n:++n,a:ici[0],o:ici[1],nom:voyEtapeNom(e,lieux),noms:[voyEtapeNom(e,lieux)],jours:[d],etapes:[e.id]})}
     /* jour inconnu (aucune étape située) : le trait s'interrompt */
     if(!situe)trou=true}
   return{reperes,traits}}

@@ -159,10 +159,10 @@ function vyMeteoHtml(jours,dates){const T=voyMeteoTable(jours,dates);if(!T)retur
     '<p class="cnleg">'+[1,2,3,4].map(n=>'<span><i class="cnv'+(n-1)+'"></i>'+esc(voyNiveauNom(n).toLowerCase())+'</span>').join("")+'</p><p class="cnleg">jour · ciel · houle · vent d\'où il vient · <b>max en nœuds</b> · rafales</p></div>'}
 /* La carte dans la page (dessin simple, sans réseau) : tout le voyage, ou les étapes d'un jour. La toucher ouvre la grande carte. */
 function vyMiniCarte(d,vent){const v=VYE.v,K=vyCarteModele(),R=d?K.reperes.filter(r=>r.jours.indexOf(d)>=0):K.reperes,B=d?K.traits.filter(t=>t.jour===d):K.traits,T=vent?voyTraitsVent(B,v.jours):B;
-  if(!R.length)return"";const cadre=voyCadre(R.map(r=>[r.a,r.o]).concat(...T.map(t=>t.pts)),d?.35:.15);if(!cadre)return"";
+  if(!R.length&&!T.length)return"";const cadre=voyCadre(R.map(r=>[r.a,r.o]).concat(...T.map(t=>t.pts)),d?.35:.15);if(!cadre)return"";
   /* dans une journée, les numéros sont ceux des étapes du jour (1, 2, 3), pas ceux du voyage */
   /* un lieu où l'on passe deux fois dans la journée porte ses deux numéros (« 1·3 ») */
-  const num=r=>{if(!d)return String(r.n);const E=v.jours[d]&&v.jours[d].etapes||[],N=[];for(let k=0;k<E.length;k++)if(r.etapes.indexOf(E[k].id)>=0)N.push(k+1);return N.length?N.join("·"):String(r.n)};
+  const num=r=>{if(!d)return String(r.n);const E=voyJournee(v.jours[d],voyPhotosDuJour(v.photos,d),v.lieux).etapes.map(x=>x.e),N=[];for(let k=0;k<E.length;k++)if(r.etapes.indexOf(E[k].id)>=0)N.push(k+1);return N.length?N.join("·"):String(r.n)};
   return'<div class="vycarte vymini" data-vy="carte" role="button" tabindex="0" aria-label="Ouvrir la grande carte">'+vySvg({cadre,h:d?170:300,points:R.map(r=>({a:r.a,o:r.o,n:num(r),i:K.reperes.indexOf(r),nom:num(r)+". "+r.nom})),traits:T,action:"carte",label:d?"Carte de la journée":"Carte du voyage"})+'</div>'+
     (T.some(t=>t.niv)?'<p class="hint2 vyvent">Chaque trajet a la couleur de son vent'+(T.some(t=>typeof t.cap==="number")?' ; la flèche part du côté d\'où il vient':"")+'.</p>':"")}
 function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);

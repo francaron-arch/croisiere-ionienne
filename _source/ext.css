@@ -1094,12 +1094,21 @@ html.navG #rubB button.on b small{color:#fff}
 .qav{margin:0 0 12px}.qav b{font:900 16px var(--fh)}
 .qav progress{display:block;width:100%;height:10px;margin-top:6px;border:0;border-radius:5px;overflow:hidden;background:var(--line);appearance:none;-webkit-appearance:none}
 .qav progress::-webkit-progress-bar{background:var(--line)}.qav progress::-webkit-progress-value{background:var(--turq)}.qav progress::-moz-progress-bar{background:var(--turq)}
-/* mes badges : des ronds, par catégorie ; gagné : cercle doré */
-.bcat h3{display:flex;align-items:center;gap:9px;margin:18px 0 8px;font-size:17px}.bcat h3 small{margin-left:auto;font:600 13px system-ui,sans-serif;color:var(--muted)}.bcat h3 em{font-style:normal;font-weight:800;color:var(--ink)}
-.bgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px 8px}
-.bgr .sgame.sbdg{flex-direction:column;justify-content:flex-start;gap:4px;margin:0;padding:6px 2px;border:0;background:none;text-align:center}
-.bgr .sgame.sbdg b{font-size:13px;line-height:1.15;overflow-wrap:break-word}
-.bgr .sgame.sbdg i{max-width:100%;margin:0;text-align:center;font-size:11.5px}.bgr .sgame.sbdg i>span{white-space:normal}
-.bgr .med{width:64px;height:64px;font-size:30px}
-.bgr .sbdg.ok>.med{border:3px solid #b98500;background:color-mix(in srgb,#ffd23f 45%,var(--bg))}
+/* « Mes badges » sur une page : une rangée de carrés par famille, les manœuvres en ronds, la fiche du badge touché */
+.mbp h2{margin:2px 0 8px}.mbp h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 5px;font-size:17px}.mbp h3 small{font:700 13px system-ui,sans-serif;color:var(--muted)}
+.mbsw{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-radius:14px;padding:3px}
+.mbsw button{min-height:40px;border:0;border-radius:11px;background:none;color:var(--muted);font:800 14px system-ui,sans-serif;cursor:pointer}.mbsw button[aria-pressed=true]{background:#0a3b58;color:#fff}
+.mbs,.mbm{background:var(--panel);border-radius:16px;border-top:4px solid #e0a800}.mbm{border-top-color:#14a8bd}
+.mbs{padding:4px 8px 8px}.mbr{display:grid;grid-template-columns:minmax(0,66px) repeat(6,minmax(0,1fr));gap:5px;align-items:center;margin-top:5px}
+.mbr u{text-decoration:none;font:700 11.5px/1.15 system-ui,sans-serif;color:var(--muted);overflow-wrap:break-word}.mbr u.fini{color:var(--ink)}
+.mbt{position:relative;width:100%;max-width:44px;aspect-ratio:1;padding:0;border-radius:10px;border:2px dashed var(--muted);background:none;font-size:19px;cursor:pointer}
+.mbt>span,.mbo i>span{filter:grayscale(1);opacity:.55}.mbt.ok{border:2px solid #b98500;background:color-mix(in srgb,#ffd23f 45%,var(--bg))}.mbt.ok>span,.mbo.ok i>span{filter:none;opacity:1}
+.mbt[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.mbt em,.mbo em{position:absolute;right:-5px;bottom:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--ink);color:var(--bg);font:900 11px/17px system-ui,sans-serif;font-style:normal;text-align:center}
+.mbt em.rare,.mbo em.rare{background:#ff6a3d;color:#0c2333}
+.mbm{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 4px 6px}
+.mbo{display:block;padding:0;border:0;background:none;color:var(--muted);font:700 10px/1.2 system-ui,sans-serif;text-align:center;cursor:pointer;overflow-wrap:break-word}.mbo small{display:block;font:inherit}
+.mbo i{position:relative;display:grid;place-items:center;width:100%;max-width:44px;aspect-ratio:1;margin:0 auto 3px;border-radius:50%;background:conic-gradient(#14a8bd calc(var(--p)*1%),var(--line) 0);font-style:normal;font-size:19px}
+.mbo i::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--bg)}.mbo i>span{position:relative}.mbo[aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:1px}
+.mbf{margin-top:9px;border:2px solid var(--line);border-radius:16px;padding:8px 11px}.mbf b{display:block;font-size:16px}.mbf p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}.mbf s{text-decoration:none;color:var(--ink);font-weight:700}.mbf .btn{margin-top:6px}
 #rubX[hidden]{display:none!important}

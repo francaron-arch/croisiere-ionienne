@@ -1130,6 +1130,12 @@ T('E4051', 'Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point
   await sel(p, '[data-co="titre"]', 'Jour corrigé'); await clic(p, '[data-vy="co-ote"][data-id="e02"]'); ok((await noms()).length === 1, 'pas retirée'); await clic(p, '[data-vy="co-undo"]'); ok((await noms()).length === 2, 'pas revenue');
   await p.$eval('#vyCoSvg svg', s => { const r = s.getBoundingClientRect(), o = { clientX: r.left + 30, clientY: r.top + 30, bubbles: true, pointerId: 1 }; s.dispatchEvent(new PointerEvent('pointerdown', o)); s.dispatchEvent(new PointerEvent('pointerup', o)); }); await sleep(400);
   ok((await noms()).length === 3, 'point non ajouté'); ok((await J()).titre === 'Départ', 'écrit avant « Enregistrer »');
+  /* 3.10.2 : un point sans nom se dit « Point de trajet », et les champs prennent toute la largeur */
+  ok(/Point de trajet/.test((await noms())[2]), 'titre du point : ' + (await noms())[2]);
+  const larges = await p.$$eval('#vyCoL .vyco input[data-co="nom"], #vyCoL .vyco textarea[data-co="enote"]', L => L.map(e => Math.round(e.getBoundingClientRect().width)));
+  ok(larges.length && larges.every(w => w > 200), 'champs écrasés : ' + larges);
+  const duo = await p.$$eval('#vyCoL .vyco input[data-co="h"], #vyCoL .vyco input[data-co="tmn"]', L => L.map(e => Math.round(e.getBoundingClientRect().width)));
+  ok(duo.length && duo.every(w => w > 90), 'heure ou milles écrasés : ' + duo);
   await sansDebord(p, 'corriger'); await shot(p, 'E4051-corriger'); await clic(p, '[data-vy="co-ok"]', 1500);
   let j = await J(); ok(j.titre === 'Jour corrigé' && j.etapes.length === 3 && j.rev, 'pas enregistré : ' + JSON.stringify(j).slice(0, 200));
   ok((await etat(p)).voyages[id].fiche.nbEtapes === 10, 'résumé non recalculé : ' + (await etat(p)).voyages[id].fiche.nbEtapes);

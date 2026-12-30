@@ -21,6 +21,9 @@ const vyCoLieu=e=>e&&e.lieu?VYE.co.lieux[e.lieu]||VYE.v.lieux[e.lieu]:null;
 /* le dernier lieu de la veille, d'où part le premier trajet du jour */
 function vyCoVeille(d,jours){let r=null;for(const x of voyDates(VYE.v.fiche.debut,VYE.v.fiche.fin)){if(x>=d)break;const E=jours[x]&&jours[x].etapes;if(E&&E.length)r=E[E.length-1]}return r}
 
+/* le titre d'une étape pendant la correction : un point de trajet se dit, il n'apparaît pas dans la journée */
+function vyCoNom(e){const L=Object.assign({},VYE.v.lieux,VYE.co.lieux);return voyPointTrajet(e,L)?"Point de trajet":voyEtapeNom(e,L)}
+
 /* ---------- écran ---------- */
 const vyCoChamp=(c,lib,val,type,plus)=>'<label class="vych1"><span>'+lib+'</span>'+(type==="zone"?'<textarea rows="2" data-co="'+c+'"'+(plus||"")+' maxlength="600">'+esc(val||"")+'</textarea>':'<input data-co="'+c+'" '+(plus||"")+' type="'+(type||"text")+'"'+(type==="number"?' step="0.1" min="0" inputmode="decimal"':' maxlength="80"')+' value="'+esc(val===undefined?"":String(val))+'">')+'</label>';
 const vyCoChoix=(c,lib,val,L,plus)=>'<label class="vych1"><span>'+lib+'</span><select data-co="'+c+'"'+(plus||"")+'>'+L.map(([k,t])=>'<option value="'+k+'"'+((val||"")===k?" selected":"")+'>'+t+'</option>').join("")+'</select></label>';
@@ -41,7 +44,7 @@ function vyCoListe(){const C=VYE.co,j=C.jour,m=j.meteo||{},E=vyCoEtapes(),dis=C.
   E.forEach((e,i)=>{const t=e.trajet||{},l=vyCoLieu(e),moyen=t.moyen||j.moyen,pl=vyCoLieu(avant),vol=voyVol(pl,l),mn=t.mn!==undefined?t.mn:t.mnEstime,d=' data-e="'+esc(e.id)+'"',
       b=(a,txt,c,off)=>'<button class="btn '+(c||"s")+' sm" data-vy="'+a+'" data-id="'+esc(e.id)+'"'+(off||C.envoi?" disabled":"")+'>'+txt+'</button>';
     const doute=douteux(e),coche=!!C.coches[e.id];
-    h+='<section class="vyet vyco'+(C.sel===e.id?" sel":"")+(coche?" coche":"")+'" data-etape="'+esc(e.id)+'"><h4><i>'+(i+1)+'</i> '+esc(voyEtapeNom(e,Object.assign({},VYE.v.lieux,C.lieux)))+'</h4>'+
+    h+='<section class="vyet vyco'+(C.sel===e.id?" sel":"")+(coche?" coche":"")+'" data-etape="'+esc(e.id)+'"><h4><i>'+(i+1)+'</i> '+esc(vyCoNom(e))+'</h4>'+
       (doute?'<p class="vydoute">⚠ Douteux : '+esc(doute)+'</p>':"")+(E.length>1||doute||coche?'<button class="btn s sm" data-vy="co-coche" data-id="'+esc(e.id)+'" aria-pressed="'+coche+'"'+dis+'>'+(coche?"☑ Coché":"☐ Cocher")+'</button>':"")+
       vyCoChamp("nom","Nom",e.nom!==undefined?e.nom:l&&l.nom,"text",d)+'<div class="vyduo">'+vyCoChoix("type","Type",e.type,[["","(non dit)"],["depart","Départ"],["passage","Passage"],["bain","Baignade"],["port","Port"],["nuit","Nuit"]],d)+vyCoChamp("h","Heure",e.h,"time",d)+'</div>'+vyCoChamp("enote","Note",e.note,"zone",d)+
       (i||avant?'<div class="vyduo">'+vyCoChoix("tmoyen","Trajet pour y arriver",t.moyen,vyCoMoyens(),d)+(moyen==="voilier"?vyCoChamp("tmn","Milles",mn,"number",d):"")+'</div>'+(moyen==="voilier"&&mn===undefined?'<p class="hint2">À vérifier : milles inconnus.'+(vol?' '+b("co-vol","Reprendre "+String(vol).replace(".",",")+" (à vol d'oiseau)"):"")+'</p>':""):"")+
@@ -102,7 +105,7 @@ function vyCoTouche(p){const C=VYE.co;if(!C||C.envoi||!voyNombre(p.a,-90,90)||!v
   if(C.deplace&&vyCoEtape(C.sel)){C.deplace=false;vyCoDeplace(C.sel,p);return}
   if(vyCoEtapes().length>=voyMax().etapes){C.msg="Trop d'étapes ce jour-là.";vyCoMaj();return}
   vyCoPoint();const id="e"+voyMarque(),l="l"+voyMarque();C.lieux[l]={a:p.a,o:p.o,type:"site",preuve:"saisi"};
-  C.jour.etapes=vyCoEtapes().concat([{id,lieu:l,type:"passage",preuve:"saisi"}]);C.sel=id;vyCoMaj();toast("Point ajouté : donne-lui un nom.")}
+  C.jour.etapes=vyCoEtapes().concat([{id,lieu:l,type:"passage",preuve:"saisi"}]);C.sel=id;vyCoMaj();toast("Point ajouté. Sans nom, il ne fait que tracer la route.")}
 /* déplacer : un lieu que d'autres étapes citent n'est pas bougé, l'étape en reçoit un neuf */
 function vyCoDeplace(id,p){const C=VYE.co,e=vyCoEtape(id);if(!e||!voyNombre(p.a,-90,90)||!voyNombre(p.o,-180,180))return;vyCoPoint();
   const ailleurs=e.lieu&&voyCles(VYE.v.jours).some(d=>(d===C.d?vyCoEtapes():VYE.v.jours[d].etapes||[]).some(x=>x.id!==id&&x.lieu===e.lieu));
@@ -126,7 +129,7 @@ function vyCoSaisie(el){const C=VYE.co;if(!C||C.envoi)return;const c=el.dataset.
       if(c==="tmn"){delete t.mnEstime;pose(t,"mn",voyNombre(num,0,400)?num:null);if(t.mn===undefined)delete t.mnSource;else t.mnSource="saisi"}
       if(voyCles(t).length)e.trajet=t;else delete e.trajet}}
   if(el.tagName==="SELECT")vyCoMaj();
-  else{vyCoBoutons();if(c==="nom"){const h=el.closest(".vyco").querySelector("h4");h.lastChild.textContent=" "+voyEtapeNom(e,Object.assign({},VYE.v.lieux,C.lieux))}}}
+  else{vyCoBoutons();if(c==="nom"){const h=el.closest(".vyco").querySelector("h4");h.lastChild.textContent=" "+vyCoNom(e)}}}
 function vyCoRevient(){const C=VYE.co,h=C.histo.pop();if(!h)return;C.hors={};C.jour=h.e[0];C.lieux=h.e[1];C.mnTape=h.mn;C.sur=h.sur;C.deplace=false;vyCoMaj()}
 
 /* le même changement sur tous les points cochés ; les coches restent, pour enchaîner */
