@@ -60,7 +60,7 @@ function gameStart(id){if(rubOf(id)&&!quizGate(id))return;const g={id,i:0,msg:""
   if(!g.items||!g.items.length)return;
   /* une série qui peut encore rapporter des points : la rejouer pour rien ne compte ni comme commencée ni comme finie */
   if(rubOf(id)&&quizCounts()&&quizTodo(rubOf(id))){g.compte=true;usage("quiz")}
-  SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
+  SEC.page="quiz";SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
 /* Fin d'un passage de série : erreurs et temps, puis le passage est écrit s'il fait mieux (quizNouveau).
    Une série quittée en route n'écrit rien. */
 function quizFin(g){const qk=QSER[g.id],n=g.items.length,t=quizSec(g.ms),r={n,e:g.err,t,pts:quizPtsPassage(n,g.err),garde:quizKnown(),ouvert:quizOpen()};
@@ -232,7 +232,7 @@ $("crB").addEventListener("click",e=>{const s=e.target.closest("details.qfam>sum
   if(performance.now()<qzHold){e.preventDefault();return}
   const d=s.parentElement,id=d.dataset.fam,o=famOpen();SEC.fam=d.open?o.filter(x=>x!==id):[...o,id]});
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||(performance.now()<qzHold&&!("quit" in b.dataset)))return;const d=b.dataset;
-  if("rub" in d||d.play)SEC.page="quiz";
+  if("rub" in d)SEC.page="quiz";
   if("rub" in d){if(d.rub)SEC.fam=[...new Set([...famOpen(),famOf(d.rub).id])];SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   /* « Rejouer » : un double appui ne doit pas toucher l'épreuve relancée (#285) */
   else if(d.play){const encore=b.closest("#qzEnd");gameStart(d.play);if(encore)quizHold()}

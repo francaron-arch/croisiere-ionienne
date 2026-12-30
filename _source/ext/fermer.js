@@ -62,6 +62,8 @@ const shown=id=>!!$(id)&&$(id).style.display!=="none";
 const VZCOUCHE=[()=>!!VZ,()=>vzClose()];
 /* dernière des petites fenêtres : « Mes voyages » range ses écrans juste en dessous (voyages-liste.js) */
 const FONDCOUCHE=[()=>on("fondM"),()=>$("fondM").classList.remove("on")];
+/* le panneau Équipage : « Modifier le voyage » (v3/contenu-ecran.js) range ses crans juste avant */
+const CREWCOUCHE=[()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}];
 const LAYERS=[
   /* les journaux (technique, versions) couvrent tout */
   [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
@@ -94,7 +96,7 @@ const LAYERS=[
   [()=>skNiveau()>0,()=>skRecule()],
   /* dans une série ou une fiche de série : « retour » revient au grand quiz avant de fermer (#586) */
   [()=>on("crewP")&&jeuDedans(),()=>jeuRecule()],
-  [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
+  CREWCOUCHE,
   /* la liste d'une rubrique, sous sa page (#545) ; en large, le menu est toujours là et ne compte pas */
   /* venue de « Me préparer » : un cran de plus (#586) */
   [()=>on("rubP")&&!navLarge()&&NAVPREP&&NAVK!=="prep",()=>navRemonte()],

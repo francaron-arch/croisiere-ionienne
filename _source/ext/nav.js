@@ -103,7 +103,7 @@ function navRetour(){
   for(const [id,qui] of [["inX","info"],["crX","crew"]]){
     /* « Urgences » posé sur une page de l'équipage : on revient à elle */
     const dessous=qui==="info"&&$("crewP").classList.contains("on")?(CT==="skipper"?"Menu skipper":navPageCrew()):qui==="crew"?skDessous():"";
-    const n=dessous||(liste?liste.t:FROMHOME===qui?"Accueil":qui==="crew"&&CT==="skipper"&&SKRET?"L'équipage":"Programme"),t="‹ "+n,b=$(id);
+    const n=dessous||(qui==="crew"&&!navLarge()&&jeuDedans()?"Le grand quiz":liste?liste.t:FROMHOME===qui?"Accueil":qui==="crew"&&CT==="skipper"&&SKRET?"L'équipage":"Programme"),t="‹ "+n,b=$(id);
     if(b.textContent!==t){b.textContent=t;b.setAttribute("aria-label","Revenir : "+n)}}}
 $("rubB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.rub)navOuvre(b.dataset.rub);
@@ -119,9 +119,12 @@ if(isStandalone()&&Math.min(screen.width,screen.height)<600&&screen.orientation&
   new MutationObserver(redit).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
   $("infoP").addEventListener("click",redit);APRES_CREW.push(redit);APRES_ONGLET.push(redit);
   setTimeout(redit);
+  /* dans une série ou sa fiche, le bouton de retour remonte d'un cran, comme celui du téléphone (#586) */
+  $("crX").addEventListener("click",e=>{if(!navLarge()&&jeuDedans()){e.stopImmediatePropagation();jeuRecule()}},true);
   matchMedia("(min-width:1000px) and (min-height:600px) and (orientation:landscape)").addEventListener("change",()=>{
     /* la liste du téléphone et le menu large sont le même panneau : la rubrique suit la rotation, dans les deux sens */
     const p=navPage(),e=p&&navDe(p);
-    if(!navLarge()){if(p)NAVK=e&&e.pages.length>1&&FROMHOME===null?e.k:null;$("rubP").classList.toggle("on",!!NAVK&&$("splash").classList.contains("off"));document.documentElement.classList.remove("navG")}
-    else if(NAVK&&!p&&$("rubP").classList.contains("on")){const x=navArbre().find(y=>NAVK==="prep"?y.k!=="quiz":y.k===NAVK);if(x){NAVK=x.k;NAVPREP=false;ouvrePage(x.pages[0].id)}}
+    if(!navLarge()){/* la liste « Me préparer » restée dessous survit à la rotation */
+      if(p&&NAVK!=="prep")NAVK=e&&e.pages.length>1&&FROMHOME===null?e.k:null;$("rubP").classList.toggle("on",!!NAVK&&$("splash").classList.contains("off"));document.documentElement.classList.remove("navG")}
+    else if(NAVK&&!p&&$("rubP").classList.contains("on")){const x=navArbre().find(y=>NAVK==="prep"?y.k!=="quiz":y.k===NAVK);if(x){if(NAVK!=="prep")NAVK=x.k;ouvrePage(x.pages[0].id)}}
     navDessine()})}

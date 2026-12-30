@@ -52,7 +52,7 @@ $("goVoyB").hidden=!window.DEMO;
 /* la barre dit où l'on est (voyage, passés, profil), les onglets du haut la rubrique du voyage */
 function barreEtat(){
   const on=id=>!!$(id)&&$(id).classList.contains("on"),accueil=!$("splash").classList.contains("off"),
-    enJeux=on("crewP")&&CT==="jeu"||on("rubP")&&NAVK==="quiz",k=on("plusM")?"goPlus":on("vyP")?"goVoyB":enJeux?"goJeux":"goAcc",
+    enJeux=on("crewP")&&CT==="jeu"||on("rubP")&&NAVK==="quiz"&&!navLarge(),k=on("plusM")?"goPlus":on("vyP")?"goVoyB":enJeux?"goJeux":"goAcc",
     t=on("vyP")?"":on("infoP")?"goInfo":on("crewP")?"goCrew":on("usP")||on("rubP")&&!navLarge()||accueil?"":"goProg",
     marque=(n,la)=>n.querySelectorAll("button").forEach(b=>{const oui=b.id===la;b.classList.toggle("on",oui);if(oui)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   $("goJeux").hidden=!navArbre().some(e=>e.k==="quiz");

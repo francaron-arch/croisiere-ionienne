@@ -183,6 +183,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - **Programme** : « ‹ Accueil », le point de synchro et « Liste / Carte » en haut.
 - **Tablette couchée et ordinateur** (à partir de 1000 × 600, paysage) : « À venir · Passés · Mon profil » à gauche, le menu du voyage à côté, la page à droite, sans fenêtre flottante ; « Urgences » en bas à gauche.
 
+- L'appli installée pivote sur tablette ; un téléphone reste debout.
+- Page d'ouverture : « Dans chronos il y a kairos, et dans kairos il y a peu de chronos. » (Hippocrate, Préceptes, chap. 1 ; choix de François), sauf téléphone couché.
+
 ### Accueil « Me préparer » et onglet Jeux (#586)
 🧪 v3.9.0, remplace ci-dessus le sommaire de l'accueil, la barre à trois onglets et les jeux parmi les rubriques.
 - L'accueil montre un seul bouton, « Me préparer » (« Tout le voyage » pendant et après), avec une pastille quand un vote attend. Restent : « Qui es-tu ? », les nouveautés, les gestes du skipper d'un voyage vide, « Une remarque », « Installer l'appli » et le bouton principal.
@@ -190,8 +193,6 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Barre du bas : À venir · Passés · Jeux · Mon profil. Pas d'onglet Jeux pour un visiteur, ni avant d'être entré.
 - Onglet Jeux : sa liste, avec « Ton total », puis quatre pages. Le grand quiz (prochaine série, avancement, familles, questions maudites) ; Arriver au quai (le jeu démarre aussitôt) ; Classement (podium, ma place, envoyer le podium) ; Mes badges (des ronds par catégorie, un toucher ouvre la série). Sa place s'affiche aussi sous le résultat d'une série.
 - Couleurs : boutons en bleu sombre (clairs en thème sombre) ; l'orange reste sous l'onglet ouvert et dans le rond du bouton principal.
-- L'appli installée pivote sur tablette ; un téléphone reste debout.
-- Page d'ouverture : « Dans chronos il y a kairos, et dans kairos il y a peu de chronos. » (Hippocrate, Préceptes, chap. 1 ; choix de François), sauf téléphone couché.
 
 ## Programme et carte
 
