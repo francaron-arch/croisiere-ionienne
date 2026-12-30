@@ -514,6 +514,12 @@ T('E5455', 'Navigation au téléphone (#545) : chaque page en deux touchers depu
   /* le bouton à l'écran fait comme celui du téléphone */
   ok((await txt(p, '#crX')) === '‹ Le grand quiz', 'retour de la série : ' + await txt(p, '#crX')); await toucher(p, '#crX'); ok(await has(p, '#crB details.qfam') && (await txt(p, '#crX')) === '‹ Jeux', 'bouton : pas la liste du grand quiz');
   await p.$eval('#crB details.qfam', d => { d.open = true; }); await p.$eval('#crB [data-rub]', e => e.click()); await sleep(700);
+  /* la série jouée jusqu'au résultat : on est revenu à la liste, le bouton mène à Jeux (#586) */
+  await p.$eval('#crB [data-play]', e => e.click()); await sleep(800);
+  /* une mauvaise réponse garde la même question : on prend le premier choix pas encore essayé */
+  for (let i = 0; i < 60 && await has(p, '#crB [data-k]'); i++) { await p.evaluate(() => { const n = document.querySelector('#crB [data-next]'), k = document.querySelector('#crB [data-k]:not([disabled])'); (n || k).click(); }); await sleep(900); }
+  ok(!(await has(p, '#crB [data-k]')) && await has(p, '#crB details.qfam') && (await txt(p, '#crX')) === '‹ Jeux', 'série finie : ' + await txt(p, '#crX') + ' | ' + (await txt(p, '#crB')).slice(0, 300));
+  await p.$eval('#crB details.qfam', d => { d.open = true; }); await p.$$eval('#crB [data-rub]', l => l[1].click()); await sleep(900);
   await p.evaluate(() => history.back()); await sleep(800); ok(await has(p, '#crB details.qfam') && await cls(p, '#crewP', 'on'), 'retour : pas la liste du grand quiz');
   await p.evaluate(() => history.back()); await sleep(800); ok(!(await cls(p, '#crewP', 'on')) && await has(p, '#rubB [data-page="badges"]'), 'retour : pas la liste des jeux');
   await p.evaluate(() => history.back()); await sleep(900); ok(!(await cls(p, '#splash', 'off')), 'retour : pas l\'accueil');
@@ -5704,6 +5710,10 @@ T('E2400', 'À la manœuvre : les deux moteurs pilotent le bateau ; choc dit, «
   ok(/bateau voisin/.test(await txt(p, '#crB')), 'choc non dit'); await va('go');
   await p.$eval('#manB', e => { Object.assign(e.man, { x: 50, y: 118, h: 0 }); }); await sleep(400);
   ok(/Geste fait/.test(await txt(p, '#crB')), 'arrivée non dite : ' + await txt(p, '#crB'));
+  /* une manœuvre relancée s'arrête d'elle-même si le panneau n'est plus à l'écran (#586) */
+  await p.evaluate(() => { const s = window.setInterval, c = window.clearInterval; window.__man = new Set(); window.setInterval = (f, ms) => { const i = s(f, ms); if (ms === 50) window.__man.add(i); return i; }; window.clearInterval = i => { window.__man.delete(i); c(i); }; });
+  await va('go'); ok(await p.evaluate(() => window.__man.size) === 1, 'manœuvre pas relancée');
+  await p.$eval('#crewP', e => e.classList.remove('on')); await sleep(300); ok(await p.evaluate(() => window.__man.size) === 0, 'la manœuvre tourne panneau fermé'); await p.$eval('#crewP', e => e.classList.add('on'));
   await hors(p, '#crX'); await sleep(500); ok(await cls(p, '#rubP', 'on') && await has(p, '#rubB [data-page="manoeuvre"]'), 'retour aux jeux');
   return p;
 });
