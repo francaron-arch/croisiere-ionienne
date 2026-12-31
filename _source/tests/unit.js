@@ -3281,10 +3281,11 @@ test('U537 l’appli s’appelle Kairos partout où le téléphone la nomme (#53
   assert.ok(page.includes('<title>Kairos</title>') && page.includes('name="apple-mobile-web-app-title" content="Kairos"'));
   assert.ok(lis('_source/ext/phases.js').includes('« Installer Kairos »'));
   assert.ok(lis('_source/scripts/build_repo.py').includes("name='Recette · Kairos'"));
-  /* la première page et l'aperçu du lien disent les mêmes deux sens ; la police est dans la page, pour le hors ligne */
-  const porte = lis('_source/v3/porte.js');
-  assert.ok(porte.includes('sens:["le moment opportun","le temps qu’il fait"]'));
-  assert.ok(page.includes('property="og:description" content="Le moment opportun · le temps qu’il fait"'));
+  /* la page d'ouverture ne montre que les deux citations choisies (31/12) ; « le moment opportun » a disparu de la page
+     et de l'aperçu du lien ; la police est dans la page, pour le hors ligne */
+  const porte = lis('_source/v3/porte.js'), servie = lis('index.html');
+  assert.ok(porte.includes('Dans le temps est le kairos ; et dans le kairos un temps bref.') && porte.includes('Les Grecs nommaient kairos l’art de saisir une occasion, au bon moment, et de prendre une décision limpide et assumée.'));
+  assert.ok(!/moment opportun|temps qu(’|')il fait|dans kairos il y a peu/i.test(servie + page));
   assert.ok(fs.existsSync(path.join(racine, 'icons/partage.png')));
   assert.ok(/font-family:KairosDidot[^}]*data:font\/woff2/.test(lis('_source/v3/porte-police.css')));
 });

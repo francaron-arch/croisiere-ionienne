@@ -191,7 +191,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - **Tablette couchée et ordinateur** (à partir de 1000 × 600, paysage) : « À venir · Passés · Mon profil » à gauche, le menu du voyage à côté, la page à droite, sans fenêtre flottante ; « Urgences » en bas à gauche.
 
 - L'appli installée pivote sur tablette ; un téléphone reste debout.
-- Page d'ouverture : « Dans chronos il y a kairos, et dans kairos il y a peu de chronos. » (Hippocrate, Préceptes, chap. 1 ; choix de François), sauf téléphone couché.
+- Page d'ouverture et première page de présentation (🧪 v3.10.3, 31/12) : sous le mot Kairos, en petit, deux citations (Hippocrate, Préceptes ; Sylvain Tesson, Un été avec Homère) et rien d'autre ; choix de François le 31/12. L'aperçu d'un lien partagé ne montre que le mot.
 
 ### Accueil « Me préparer » et onglet Jeux (#586)
 🧪 v3.9.0, remplace ci-dessus le sommaire de l'accueil, la barre à trois onglets et les jeux parmi les rubriques.
@@ -354,7 +354,7 @@ Demandé par François le 28/12. Un lien suffit pour une croisière à venir, à
 
 L'appli s'appelle Kairos, avec une nouvelle icône (choix de François, 28/12).
 
-Première page : « Kairos » dessiné lettre à lettre sous le grec « καιρός », le soleil à la place du « o », les deux sens (« le moment opportun », « le temps qu'il fait ») puis la devise. Police GFS Didot embarquée, lisible hors ligne. Un lien envoyé montre un aperçu avec cette image.
+Première page : « Kairos » dessiné lettre à lettre sous le grec « καιρός », le soleil à la place du « o », puis les deux citations (voir « Page d'ouverture »). Police GFS Didot embarquée, lisible hors ligne. Un lien envoyé montre un aperçu avec le mot dessiné seul.
 
 ## Rejoindre l'équipage
 
