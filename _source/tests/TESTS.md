@@ -652,7 +652,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
-| E387 | Accueil couché très bas (568×320 à 568×350), longue annonce, skipper et équipier, avant et à bord : le bouton principal est entier au-dessus de la barre sans défiler ; l'annonce défile jusqu'au bout et « OK, vu » se touche ; 640×360 garde ses blancs (#387) | auto |
+| E387 | Accueil couché très bas (568×320 à 568×350), longue annonce, skipper et équipier, avant et à bord : le bouton principal est entier au-dessus de la barre sans défiler ; l'annonce défile jusqu'au bout et « OK, vu » se touche ; avec « Programme modifié », la pastille attend « OK, vu » ; 640×360 garde ses blancs (#387) | auto |
 | E521 | Depuis une journée, envoyer une autre idée alors qu’une saisie attend : la première revient (jour, texte), « Annuler » demande, double toucher et hors ligne (#521) | auto |
 | E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E520 | Idée neuve sans jour, sans réseau : « Chercher un lieu » laisse sur l'idée, saisie gardée, et dit que la recherche demande du réseau (#520) | auto |

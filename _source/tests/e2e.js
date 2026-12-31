@@ -5751,6 +5751,17 @@ T('E387', 'Accueil couché très bas : sous une longue annonce, le bouton princi
       ok(!await p.$('#newsS .newsb'), 'annonce toujours là, ' + ou);
     }
   }
+  /* programme modifié en plus de l'annonce : la pastille attend le « OK, vu » */
+  const maj = DBE(); maj.news = une.news; maj.days = { mar: { t: 'Changé', tl: [], maj: Date.now() - 3600e3 } };
+  await p.setViewport({ width: 568, height: 320, isMobile: true, hasTouch: true });
+  for (const sk of [false, true]) {
+    await open(p, { me: 'paul', sk, db: maj, query: '?local&phase=prep' });
+    await p.evaluate(() => localStorage.setItem('ion27:vumaj:demo', '[]')); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    ok(await p.$('#majH button'), 'pastille « Programme modifié » absente');
+    const m = await mesure(); ok(!await vis(p, '#majH') && m.bas <= m.barre + .5, 'bouton principal sous la barre avec la pastille : ' + JSON.stringify(m));
+    await p.$eval('#newsS [data-newsok]', b => b.click()); await sleep(400);
+    ok(await vis(p, '#majH button'), 'pastille pas revenue après « OK, vu »');
+  }
   /* au-delà, rien ne change : les blancs d'avant restent */
   await p.setViewport({ width: 640, height: 360, isMobile: true, hasTouch: true });
   await open(p, { me: 'paul', db: une, query: '?local&phase=prep' });
