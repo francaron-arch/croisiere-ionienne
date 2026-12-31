@@ -113,23 +113,24 @@ svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
 /* la liste n'est redessinée que si elle est encore à l'écran : sinon la fenêtre se rouvrirait seule */
 const xpOpen=()=>!!$("xpF")&&$("sheet").classList.contains("on");
-async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===here;if(!here)return;
+async function runPin(){const here=XP.pin,n=++pinN,g=XP.f&&!PIN_G[XP.f]?XP.f:"",/* le genre demandé à cette recherche */fin=()=>n===pinN&&XP.pin===here;if(!here)return;
   XP.busy=true;XP.err="";XP.part=false;if(xpOpen())renderExplore();pinBar();draw();
   let W=[],O=[],G=[],ok=0,gko=false,rate=false; /* rate : une source en panne, la liste n'est pas sûre */
-  if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05),g=XP.f&&!PIN_G[XP.f]?XP.f:"";
+  if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05);
     /* les deux services sont interrogés chacun de son côté : un muet ne retient pas l'autre (#356) */
     const wiki=async()=>{try{W=await wikiNear(la,lo,"fr");ok++}catch(e){rate=true;console.warn("autour",e)}};
-    const osm=async()=>{let su=!g;
+    const osm=async()=>{let su=!g,muet=false;
       for(const q of(g?[genreQ(g)]:[]).concat("restaurant","beach","bar")){
+        if(muet&&!NOMI.has(nomiUrl(q,box)))continue; /* après un silence, plus rien ne part : seul le gardé est relu (#379) */
         /* la pause d'une seconde ne sert qu'à ce qui part vraiment : pas à une réponse gardée */
         if(!NOMI.has(nomiUrl(q,box))){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now()}
         const genre=g&&q===genreQ(g);
         try{const L=await nomi(q,box);ok++;if(genre){G=L.map(x=>({...x,g}));su=true}else O=O.concat(L)}
-        catch(e){console.warn("autour",e);if(!genre)rate=true;if(abandon(e)){rate=true;break} /* muet : pas dix secondes de plus par demande */}}
+        catch(e){console.warn("autour",e);if(!genre)rate=true;if(abandon(e)){rate=true;muet=true} /* muet : pas dix secondes de plus par demande */}}
       gko=!su};
     await Promise.all([wiki(),osm()])}
   if(!fin())return;
-  if(ok)XP.all=sortByDist(G.concat(W,O),here,PIN_MAX);pinFilter();XP.busy=false;XP.part=!!ok&&rate;if(!ok)XP.err=PIN_ERR;else if(gko)XP.err=PIN_GKO;else if(!XP.res.length&&!rate)usage("recherche");
+  if(ok)XP.all=sortByDist(G.concat(W,O),here,PIN_MAX);pinFilter();XP.busy=false;XP.part=!!ok&&rate;if(!ok)XP.err=PIN_ERR;else if(gko){if(XP.f===g)XP.err=PIN_GKO /* filtre changé pendant la recherche : ce message ne le concerne plus */}else if(!XP.res.length&&!rate)usage("recherche");
   if(xpOpen())renderExplore();pinBar();
   /* premier résultat : on cadre le point et les lieux, sauf si la carte a été bougée entre-temps */
   if(XP.fit){XP.fit=false;if(!xpOpen()){if(!S.touched&&XP.res.length)goV(pinFit([here,...XP.res.map(r=>[r.la,r.lo])]));toast(XP.err||(XP.part?XP_PART:"Fais glisser l'épingle pour la déplacer"),5000)}}

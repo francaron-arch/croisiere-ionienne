@@ -6470,6 +6470,7 @@ T('E379', 'Recherche d\'idées : une réponse de Nominatim réussie n\'est pas r
   await p.evaluateOnNewDocument(() => { const f = window.fetch, rep = j => Promise.resolve(new Response(JSON.stringify(j), { status: 200 }));
     window.fetch = (u, o) => { const s = decodeURIComponent(String(u)); if (!/photon|nominatim|wikipedia|wikimedia/.test(s)) return f(u, o);
       (window.__vus = window.__vus || []).push(s);
+      if (window.__muet && new RegExp(window.__muet).test(s)) return new Promise((_, ko) => { if (o && o.signal) o.signal.addEventListener('abort', () => ko(new DOMException('abandon', 'AbortError'))); });
       if (window.__casse && new RegExp(window.__casse).test(s)) return Promise.reject(new Error('coupé'));
       if (/nominatim/.test(s)) { const [x0, y0, x1, y1] = ((s.match(/viewbox=([^&]+)/) || [])[1] || '20.6,38.5,20.8,38.3').split(',').map(Number); return rep([{ lat: String((y0 + y1) / 2), lon: String((x0 + x1) / 2), name: 'Taverne Essai', display_name: 'Taverne Essai, Kioni', category: 'amenity', type: 'restaurant' }]); }
       return rep(/photon/.test(s) ? { features: [] } : { query: { pages: {} } }); }; });
@@ -6501,6 +6502,12 @@ T('E379', 'Recherche d\'idées : une réponse de Nominatim réussie n\'est pas r
   ok(!/pas pu être cherché/.test(await corps()) && /Taverne Essai/.test(await corps()), '« Restos » : ' + await corps());
   await tape('plongée'); await sleep(3000); ok(/pas pu être cherché/.test(await corps()), 'genre raté, deuxième fois : ' + await corps());
   await tape(''); await sleep(500); ok(!/pas pu être cherché/.test(await corps()) && /Taverne Essai/.test(await corps()), 'champ vidé : ' + await corps());
+  /* genre muet : les restos gardés restent ; « Restos » touché pendant la recherche : pas de message ensuite */
+  await casse(''); await p.evaluate(() => { window.__muet = 'fishing'; }); await tape('fishing'); await sleep(12500);
+  await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(500); ok(/Taverne Essai/.test(await corps()), 'genre muet, « Restos » : ' + await corps());
+  await tape('fishing'); await sleep(2000); await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(11000);
+  ok(!/pas pu être cherché/.test(await corps()) && /Taverne Essai/.test(await corps()), '« Restos » pendant la recherche : ' + await corps());
+  await p.evaluate(() => { window.__muet = ''; });
   /* aucune source : « Il faut du réseau » reste, même en changeant de filtre */
   await casse('wikipedia|nominatim'); await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(150, 260); await sleep(5000); await p.$eval('#xpBL', e => e.click()); await sleep(3000);
   ok(/Il faut du réseau/.test(await corps()), 'aucune source : ' + await corps());
