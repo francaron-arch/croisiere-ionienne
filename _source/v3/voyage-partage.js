@@ -178,7 +178,7 @@ async function vyPaAvenirLit(P){try{const[m,d]=await Promise.all([ST.porte.membr
   if(VYE.pa===P)vyPaDessine()}
 async function vyPaAvenirCoche(c){const P=VYE.pa;if(!P||P.occupe)return;const a=c.dataset.pak;P.occupe=true;vyPaDessine();
   if(c.checked)await poDesigner(a,P.prenom||vyPaChoix(P,a).n);
-  else if(confirm("Retirer "+a+" de la croisière à venir ? Cette adresse ne pourra plus entrer."))try{await ST.porte.retirer(a);PO.membres=null}catch(e){console.warn("porte",e);toast("Rien n'a changé : réessaie avec du réseau",5000)}
+  else if(confirm("Retirer "+a+" de la croisière à venir ? Cette adresse ne pourra plus entrer."))try{await ST.porte.retirer(a);PO.membres=null;P.membres=(P.membres||[]).filter(x=>x.a!==a)}catch(e){console.warn("porte",e);toast("Rien n'a changé : réessaie avec du réseau",5000)}
   P.occupe=false;P.att=undefined;if(VYE.pa===P)vyPaDessine()}
 /* le bouton du champ : on vérifie la forme, puis la faute de frappe courante, avant d'envoyer quoi que ce soit */
 function vyPaAjoute(sur){const P=VYE.pa;if(!P||P.occupe)return;P.msg="";const r=voyAdresse(P.saisie),h=vyHaut();

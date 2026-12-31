@@ -3386,6 +3386,13 @@ test('U5820 menu d’un voyage passé (#582) : chacun ne voit que ses pages ; ba
   assert.deepEqual([...vu({ ...sk, bat: false, etat: 'import' })], ['carte:carte', 'meteo:meteo', 'acces:partage', 'gerer:gerer']);
   assert.deepEqual([...vu({ ...sk, bat: false, etat: 'retrait' })], ['carte:carte', 'meteo:meteo', 'gerer:gerer']);
 });
+test('U6121 équipages à venir : un seul côté (recette ou vraie appli), sans les retirés ni l’historique (#612)', () => {
+  const D = [{ k: 'b', a: 'att@x.com', n: 'Att' }, { k: 'rec_b', a: 'rec@x.com' }, { k: 'c', a: 'vieux@x.com' }];
+  assert.equal(JSON.stringify(C.equipageCles('a', ['b', 'rec_a', '../x'], D)), '["a","b","c"]');
+  assert.equal(JSON.stringify(C.equipageCles('rec_a', ['b', 'rec_c'], D)), '["rec_a","rec_c","rec_b"]');
+  const L = [{ k: 'a', membres: [{ a: 'm@x.com', n: 'M' }, { a: 'r@x.com' }], bannis: ['r@x.com'] }, { k: 'b', membres: [] }, { k: 'c', membres: [{ a: 'h@x.com' }], rangee: true }];
+  assert.equal(JSON.stringify(C.equipageGens(L, D).map(x => x.a)), '["m@x.com","att@x.com"]');
+});
 test('U3541 entrer sans lien : la recette ne lit que les clés « rec_ », la vraie appli jamais ; fiche mal formée écartée', () => {
   const L = [{ k: 'abc123', t: 'k', v: 'A', p: 'u' }, { k: 'rec_abc123', t: 'k', v: 'B' }, { k: '../x', t: 'k' }, { k: 'zz', t: 'autre' }, null];
   assert.equal(JSON.stringify(C.attendusMiens(L, false).map(x => [x.cle, x.v])), JSON.stringify([['abc123', 'A']]));

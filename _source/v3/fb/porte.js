@@ -28,13 +28,13 @@ export function porteApi(db,auth,K){
         if(!deja)tx.set(ref,Object.assign({k:K,t:x.t==="w"?"w":"k",a:x.a,p:u().uid,v:String(x.v||"").slice(0,80)},x.n?{n:String(x.n).slice(0,40)}:{}))},{maxAttempts:1}))},
     /* mes désignations, toutes croisières : attendusRestants trie */
     async attendus(){const s=await delai(getDocsFromServer(query(collection(db,"attendus"),where("p","==",u().uid))));return s.docs.map(d=>d.data())},
-    /* Les équipages à venir (#612) → [{a, n}] : mes désignations, toutes croisières, puis les inscrits de chacune de mes
-       croisières (celle-ci, celles du téléphone, celles des désignations). Une croisière qui n'est pas la mienne est
-       refusée et passée. Les clés gardent le côté d'ici : la recette ne lit que « rec_ ». */
-    async equipages(autres){const rec=/^rec_/.test(K),D=(await this.attendus()).filter(d=>typeof d.k==="string"&&/^rec_/.test(d.k)===rec),
-      cles=[...new Set([K].concat(autres||[],D.map(d=>d.k)))].filter(k=>/^(rec_)?[A-Za-z0-9_-]{1,80}$/.test(k)&&/^rec_/.test(k)===rec),
-      M=await Promise.all(cles.map(k=>delai(getDocsFromServer(collection(db,"portes/"+k+"/membres"))).then(s=>s.docs.map(d=>d.data()),()=>[])));
-      return M.flat().concat(D).map(x=>({a:x.a,n:x.n}))},
+    /* Les équipages à venir (#612) → [{a, n}]. Une croisière qui n'est pas la mienne est refusée et passée ; des
+       désignations illisibles ne privent pas des inscrits. Le tri des clés et des gens est dans core.js. */
+    async equipages(autres){const D=await this.attendus().catch(()=>[]),
+      lire=async(p,f)=>{try{const s=await delai(getDocsFromServer(collection(db,p)));return s.docs.map(f)}catch(_){return[]}},
+      L=await Promise.all(equipageCles(K,autres,D).map(async k=>({k,membres:await lire("portes/"+k+"/membres",d=>d.data()),
+        bannis:await lire("portes/"+k+"/bannis",d=>d.data().a),rangee:!!await lu("histoire/"+await sha(k))})));
+      return equipageGens(L,D)},
     /* propriétaire du voyage : lu en direct, sans attendre que l'appli connaisse mon rôle. null : illisible */
     async proprio(){const d=await lu("trips/"+K+"/meta/owner");return d===undefined?null:!!d&&!!u()&&d.uid===u().uid},
     /* « absente » quand les règles d'avant refusent le chemin, comme pour le propriétaire */
