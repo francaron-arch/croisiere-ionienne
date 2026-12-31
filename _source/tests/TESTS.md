@@ -1252,4 +1252,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.11.6 | Lien du « bon plan » (#378) : U378 et E378 nouveaux (échouent sans la correction) ; U3361, E3361 rejoués ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.6 | Réponses de Nominatim gardées en mémoire, message du genre effacé au changement de filtre (#379) : E379 nouveau (échoue avec l'ancien code) ; E247 et E356 cherchent un mot ou un point neuf pour provoquer leurs pannes. |
 | 31/12/2026 | v3.12.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |
-| 31/12/2026 | v3.12.0 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.12.1 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |
