@@ -781,7 +781,7 @@ T('E4040', 'Partager : un redessin pendant la frappe garde le texte et le curseu
   } return p;
 });
 T('E6121', 'Anciens voyages : l\'équipage à venir, entré ou seulement désigné, est proposé dans « Donner un accès » et « Partager » (#612)', async () => {
-  const { g, id } = await partage(null), p = await page();
+  const { g } = await partage(null), p = await page();
   await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rec:ion27:porte-essai', '1'); } catch (_) { /* page vide */ } });
   await comme(p, SK, g); await clic(p, '[data-skmenu]', 800); await clic(p, '#crB [data-a="skGoogle"]', 2500);
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte = { etat: 'on', code: '', bannis: {}, membres: { x: { uid: 'x', a: 'bord@example.com', n: 'Sacha' } }, attendus: { 'lou@example.com': { a: 'lou@example.com', n: 'Lou' } } }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });

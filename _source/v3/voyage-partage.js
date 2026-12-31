@@ -31,7 +31,7 @@ async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charg
     if((vyHaut()||{}).vue==="partage"&&VYE.v)try{P.dem=porteFiches(await voyAppel(B.demandes(VYE.v.id)))}catch(_){P.dem=[]}
     P.etat="ok";
     /* les équipages à venir arrivent ensuite, sans retenir l'écran ; illisibles : la liste se passe d'eux */
-    if(typeof ST==="object"&&ST&&ST.porte&&ST.porte.equipages)voyAppel(ST.porte.equipages(vyPaCles())).then(m=>{P.membres=porteFiches(m);if(VYE.pa===P)vyPaDessine()},()=>{});if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
+    if(typeof ST==="object"&&ST&&ST.porte&&ST.porte.equipages)voyAppel(ST.porte.equipages(vyPaCles(),equipageCles,equipageGens)).then(m=>{P.membres=porteFiches(m);if(VYE.pa===P)vyPaDessine()},()=>{});if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
   if(VYE.pa===P)vyPaDessine()}
 function vyPaOuvre(e){VYE.pa={tous:null,etat:"charge",msg:"",saisie:"",doute:"",demande:null,remis:null,occupe:false};vyVa(e);vyPaCharge()}
 /* f : le geste, qui rend la nouvelle liste ; vrai : ce qu'on voulait est-il vrai dans une liste relue ? */
