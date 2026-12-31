@@ -145,7 +145,7 @@ for (const b of [base, 'trips/rec_' + K]) {
 for (const b of [base, 'trips/rec_' + K]) {
   const r = { kind: 'souci', t: 'La carte est vide', by: 'paul', at: 1 };
   await setDoc(at(eq, b + '/retours/r1'), r); await setDoc(at(sk, b + '/retours/r2'), r);
-  await setDoc(at(eq, b + '/retours/r1'), r); // le même envoi rejoué passe
+  await assert.doesNotReject(setDoc(at(eq, b + '/retours/r1'), r), 'le même envoi rejoué doit passer');
   for (const [who, qui] of [[eq, 'un équipier'], [sk, 'le skipper']]) {
     await denied(getDoc(at(who, b + '/retours/r1')), 'remarque lue par ' + qui);
     await denied(getDocs(collection(who.db, b + '/retours')), 'remarques listées par ' + qui);
