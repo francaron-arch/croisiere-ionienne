@@ -24,7 +24,7 @@ function vySvg(o){const W=360,H=o.h||300,P=vyProj(o.cadre,W,H),f=p=>P(p[0],p[1])
     h+='<g class="vypt'+(p.on?" on":"")+'" data-vy="'+o.action+'" data-id="'+p.i+'" role="button" tabindex="0" aria-label="'+esc(p.nom)+'"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="20" class="vyzone"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(p.n?10:7)+'"/>'+
       (p.n?'<text x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle">'+esc(p.n)+'</text>':"")+'</g>'}
   return h+'</svg>'}
-function vyCarteModele(){const v=VYE.v,f=v.fiche;return voyCarte(v.jours,v.lieux,voyDates(f.debut,f.fin))}
+function vyCarteModele(){const v=VYE.v,f=v.fiche;return voyCarte(v.jours,v.lieux,voyDates(f.debut,f.fin),v.photos)}
 function vyLegende(K){const S=k=>K.traits.some(t=>t.sorte===k),L=[];
   if(S("voile"))L.push('<span><i class="vyl vyl-voile"></i>à la voile</span>');
   if(S("autre"))L.push('<span><i class="vyl vyl-autre"></i>ferry, taxi, à pied…</span>');

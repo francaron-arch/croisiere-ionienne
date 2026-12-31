@@ -35,6 +35,7 @@ var BARRE_QUITTE=[];
 function barreQuitte(accueil){
   if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP"))||!BARRE_QUITTE.every(f=>f()))return false;
   if(accueil)return true;
+  if(MN)mnFerme(); /* une manœuvre en attente sous « Urgences » */
   if(S.placing)endPlacing();closeSheet();closeCrew();closeInfo();navFerme();usFerme();plusFerme();return true}
 /* « Mon profil » s'ouvre par-dessus l'écran : lui ne quitte rien. Le carnet et le menu du skipper changent d'écran. */
 for(const id of ["accB","voyT","plusM"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");
@@ -43,20 +44,25 @@ for(const id of ["accB","voyT","plusM"])$(id).addEventListener("click",e=>{const
   BARRE_DEPUIS=!!FROMHOME&&($("crewP").classList.contains("on")||$("infoP").classList.contains("on"));
   if(!barreQuitte(b.id==="goAcc")){e.preventDefault();e.stopImmediatePropagation()}},true);
 $("goAcc").onclick=()=>goHome();
+/* « Jeux » (#586) : la liste des jeux, ou en large la première page. Ni pour un visiteur ni avant d'être entré : la même
+   règle que la porte des pages (arbre). */
+$("goJeux").onclick=()=>navOuvre("quiz");
 /* « Passés » : ouvert par v3/voyages-mon-accueil.js, absent de la démo */
 $("goVoyB").onclick=()=>toast("La démonstration n'a pas de voyages passés");
 $("goVoyB").hidden=!window.DEMO;
 /* la barre dit où l'on est (voyage, passés, profil), les onglets du haut la rubrique du voyage */
 function barreEtat(){
   const on=id=>!!$(id)&&$(id).classList.contains("on"),accueil=!$("splash").classList.contains("off"),
-    k=on("plusM")?"goPlus":on("vyP")?"goVoyB":"goAcc",
+    enJeux=on("crewP")&&CT==="jeu"||on("rubP")&&NAVK==="quiz"&&!navLarge(),k=on("plusM")?"goPlus":on("vyP")?"goVoyB":enJeux?"goJeux":"goAcc",
     t=on("vyP")?"":on("infoP")?"goInfo":on("crewP")?"goCrew":on("usP")||on("rubP")&&!navLarge()||accueil?"":"goProg",
     marque=(n,la)=>n.querySelectorAll("button").forEach(b=>{const oui=b.id===la;b.classList.toggle("on",oui);if(oui)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  $("goJeux").hidden=!navArbre().some(e=>e.k==="quiz");
   marque($("accB"),k);marque($("voyT"),t);
   /* les onglets ne sont là que dans le voyage */
   document.documentElement.classList.toggle("dansV",!on("vyP")&&(on("infoP")||on("crewP")||on("usP")||on("rubP")&&!navLarge()||!accueil))}
 {const mo=new MutationObserver(barreEtat),voit=id=>{if($(id))mo.observe($(id),{attributes:true,attributeFilter:["class","hidden"]})};
   ["splash","crewP","infoP","rubP","usP","plusM","goVoyB"].forEach(voit);
+  new MutationObserver(barreEtat).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
   new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.id==="vyP"){voit("vyP");barreEtat()}}))).observe(document.body,{childList:true});
   setTimeout(()=>{voit("goVoyB");barreEtat()})}
 /* « Programme » : la carte et la semaine, comme le bouton principal avant le départ (« retour » ramène ici, #198) */

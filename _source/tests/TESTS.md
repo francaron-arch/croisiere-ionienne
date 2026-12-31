@@ -172,8 +172,28 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3201 | La 3.0 dans la vraie appli (#461) : tous ses fichiers y sont, sans interrupteur ni outil d'essai ; la connexion des voyages ne s'ouvre pas au lancement ; la démo n'en porte rien | unit |
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
-| U2400 | À la manœuvre : sens des moteurs, arrivée, voisin touché, quai trop vite (#240) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
+| U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
+| U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
+| U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
+| U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
+| U4835 | Manœuvres : meilleur passage gardé, après le départ hors classement, données piégées écartées (#585) | unit |
+| U4836 | Classement des Jeux : quiz et manœuvres additionnés (#585) | unit |
+| U4837 | Manœuvres : ce qui est écrit est relu ; un document gonflé est réduit (#585) | unit |
+| U4838 | Manœuvres : niveaux figés, familles et badges, bateaux débloqués (#585) | unit |
+| U4839 | Manœuvres : pas de temps plafonné ; le quai cogné trop vite est une faute (#585) | unit |
+| U4841 | Manœuvres : points et badges de la 3.10 gardés quand un niveau est remplacé (#608) | unit |
+| U4842 | Manœuvres : la jambe sur un bateau qui bouge est une faute (#608) | unit |
+| U4843 | Manœuvres : passer, raccourcir, allonger, fixer, défaire une ligne ; pendille portée ou lâchée (#608) | unit |
+| U4844 | Manœuvres : pare-battages limités ou volant, ancre à 25 m du quai (#608) | unit |
+| U4845 | Manœuvres : suivre la consigne mène à la réussite, neuf niveaux, trois bateaux (#608) | unit |
+| U4846 | Mouillage : suivre la consigne mène à la réussite ; herbier, chaîne courte, limite de chaîne (#600) | unit |
+| U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
+| U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
+| U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
+| U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
+| U5991 | Nœuds : le bout ne saute pas de brin et s'arrête avant un choix (#599) | unit |
+| U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
 | U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
 | U2240 | Genre d'avant une escale : retenu, gardé, vidé, filtré ; même liste que les boutons (#224) | unit |
@@ -275,6 +295,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5722 | importer un voyage à venir : refus dits, et ce qui compte comme « à venir » (#572) | unit |
 | U5723 | position hors du cadre des côtes connues (#572) | unit |
 | U5724 | import à venir : le lieu quitté ne compte pas pour la nuit, brouillon masqué dans les envois, détour absurde non calculé (#572) | unit |
+| U5820 | menu d’un voyage passé (#582) : pages permises selon le rôle, la copie et l’état du voyage | unit |
+| U5859 | « Mes badges », à bord : qui a chaque badge, les moins répandus (3.10.2) | unit |
+| U5860 | point de trajet (passage sans nom) : ni ligne ni repère ; trait plein s'il est posé à la main, pointillé s'il vient d'un fichier (3.10.2) | unit |
+| E5820 | voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés, grand écran avec menu à gauche | auto (voyages-e2e.js) |
+| U476 | menu du skipper (#476, #583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
+| E5830 | page Skipper (#583) : sommaire, pages, retours nommés et « retour » un cran à la fois, saisie gardée, menu à gauche en grand écran, rotation | auto |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
@@ -327,6 +353,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 `python3 _source/tests/controles-test.py` : chaque contrôle de `_source/scripts/controles.py` (secret, même encodé ; dépendance, y compris adresse en morceaux, service appelé depuis app.html et installation inhabituelle ; test retiré ou vidé ; correctif sans test) refuse un cas fautif, et une exception avec raison le laisse passer. Joué par GitHub Actions.
 
 ## Accueil
+
+**Depuis la 3.9.0 (#586)** : l'accueil n'a plus que « Me préparer » et les jeux ont leur onglet. A5, E23, E105, E372, E412, E420, E5455, E5456, E5100, E479, E4791, E533, E538, E150 passent par ce chemin ; Q1 à Q9, I10, E47, E134, E236, E285, E2400 et E475 par les quatre pages de Jeux. E5455 couvre aussi les retours à trois étages et E5456 le menu des jeux en grand écran ; U545 et U538 la liste des pages et « Me préparer ».
 
 | Id | Vérifie | Type |
 |---|---|---|
@@ -415,7 +443,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
-| E2400 | À la manœuvre : on pilote les deux moteurs, on touche, on recommence, on réussit ; petit écran (#240) | auto |
+| E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
+| E2401 | Manœuvres : un réglage changé fait un entraînement ; « retour » ; téléphone couché (#585) | auto |
+| E2402 | Manœuvres : bateau et consigne jamais cachés à l'arrivée au port ; « À venir » et « Choisir mon prénom » ferment la partie (#585) | auto |
+| E2403 | Manœuvres : les boutons gardent leur place dans tous les niveaux, debout, couché, tablette (#608) | auto |
+| E2404 | Manœuvres : passer, fixer, défaire une amarre jusqu'à la réussite ; refusée loin du quai (#608) | auto |
+| E2405 | Manœuvres : alerte rouge, points en moins, 4e faute ; pare-battages visibles (#608) | auto |
+| E2406 | Manœuvres : mouiller, filer, patte d'oie refusée trop tôt (#600, #608) | auto |
+| E2407 | Nœuds : au doigt, de mémoire, démonstration, rien d'enregistré (#599) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
 | E3600 | Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré ; sans réseau la copie reste | auto |
 | E3601 | Skipper : lien des proches créé, liste, retirer, remettre, fermer, couper | auto |
@@ -523,8 +558,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U373 | Escales au mouillage et au port sur l'eau (carte détaillée), chaque trait part et arrive près de son escale (#373) | unit |
 | U471 | La ponctuation reste avec son mot sans changer le texte lu (#471) | unit |
 | U473 | Voyage à venir, en cours, fini ; plus de « Bon vent ! » après le retour (#473) | unit |
-| U476 | Menu du skipper en trois groupes, rien de perdu (#476) | unit |
-| U537 | L'appli s'appelle Kairos : manifeste, titre, aide d'installation, recette (#537) | unit |
+| U537 | L'appli s'appelle Kairos : manifeste, titre, aide d'installation, recette (#537) ; les deux citations, plus « le moment opportun » (#604) | unit |
 | U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
 | U3741 | Escale posée librement autour des 4 endroits : les routes ne mordent aucune côte à cet endroit, sur les deux cartes (#374) | unit |
@@ -583,7 +617,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E533 | L'endroit s'appelle « Jeux » : pastille, onglet, retour de la manœuvre, première ouverture, texte partagé ; « quiz » reste le nom des questions (#533) | auto |
 | E475 | « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la série (#475) | auto |
 | E473 | Carnet : frise sur une ligne, météo manquante en tiret expliqué une fois, plus de « Bon vent ! » (#473) | auto |
-| E476 | « Retirer du programme » dernier bouton ; menu Skipper en trois groupes ; rien pour un équipier (#476) | auto |
+| E476 | « Retirer du programme » dernier bouton ; menu Skipper en six rubriques ; rien pour un équipier (#476) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E326 | Carte couchée (667×375, 640×360, 740×350, 568×320) : recherche autour d'un point, filtre et « Ma position » : chaque bouton se touche, chaque ligne des bandeaux se lit, aucune escale filtrée sous un bouton (#326) | auto |
 | E3261 | Les mêmes gestes debout (320×480, 360×500, 320×568, 390×710) et sur grand écran (950×700) (#326) | auto |
@@ -695,7 +729,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5451 | Intro sur tablette couchée et ordinateur : décor « depuis la mer », l'appli dans un cadre à côté du texte sans le couvrir, boutons touchables, les trois chemins sans lien ; téléphone et tablette debout inchangés (#545) | auto |
 | E5455 | Navigation au téléphone (#545) : depuis l'accueil, chaque page s'atteint en deux touchers, sans onglets ni pastilles ; entrées de 44 px à 360 x 640 sans débordement ; le retour dit où il mène, « retour » d'Android compris ; saisie confirmée ; programme avec retour et « Liste / Carte » ; visiteur : rien de fermé | auto |
 | E5456 | Navigation en grand écran (#545) : menu général, sous-menu et page côte à côte, sans fond ni croix ; la carte reste avec le programme ; « Urgences » dans le menu ; tablette tournée puis recouchée | auto |
-| E5481 | Page d'ouverture : « Entrer » quand tout est chargé, sans minuterie ; hors ligne et réseau muet ; « Urgences » ; une fois par lancement ; l'intro dessous pour un nouveau (#548) | auto |
+| E5481 | Page d'ouverture : « Entrer » quand tout est chargé, sans minuterie ; hors ligne et réseau muet ; « Urgences » ; une fois par lancement ; l'intro dessous pour un nouveau (#548) ; les deux citations vues au-dessus du bouton à trois tailles (#604) | auto |
 | E5482 | Page d’ouverture dessinée avant l’accueil et avant l’appli, voilier et vagues animés (arrêtés si animations réduites), fondu qui ne bloque pas (#548) | auto |
 | E5461 | Sans lien : intro avec trois chemins ; faux lien refusé ; « Plus tard » et « Revoir » ; elle ne revient pas (#546) | auto |
 | E5462 | Sans lien : un lien collé rouvre sur l'invitation ; pas d'intro pour un lien de voyage passé ni pour qui a un voyage (#546) | auto |
@@ -1193,4 +1227,10 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 29/12/2026 | v3.6.0 | Relectures finales : E4024 à E4026, E5440, E5455, E5456 au vert ; lien des proches (B36, U3600, E3600, E3601), audit design (E5410, E5430), « retour » et carte (E5440, U2130), jeu et météo : essais touchés au vert ici, unitaires 304/304 ; toute la suite par GitHub avant la recette |
 | 29/12/2026 | outils (sans version) | Mises en recette : `recette.py` reprend sa propre recette sans attendre (4 essais neufs dans `agentique-test.py`) ; F8 retouche « Voir » tant que le voyage en base n'est pas relu (#566, 10 réussites sur 10) ; F25 dit ce qu'il voit s'il échoue. |
 | 29/12/2026 | v3.7.0 | Météo à emporter (#570) : U5701 à U5709, E5701, E5702 ; essais météo existants rejoués en local, série complète chez GitHub. |
-| 29/12/2026 | v3.8.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |
+| 30/12/2026 | v3.9.0 | Tests unitaires : 315 sur 315. Lint sans nouvelle alerte. Essais de l'accueil, des jeux, de la barre et de la navigation réécrits pour le nouveau chemin, joués avec les suites « second », « voyages », « histoire » et « contenu » : tous passent. La suite complète est jouée par GitHub à la mise en recette. |
+| 30/12/2026 | v3.10.0 | Manœuvres (#585) : unitaires 324 sur 324 ; les 321 essais de bout en bout passés (suite coupée par l'arrêt du serveur d'essai, les 46 restants rejoués) ; faisabilité par calcul : les niveaux sans recherche de place et les deux premiers ports avec les trois bateaux, le reste des ports en partie ou pas vérifié. |
+| 30/12/2026 | v3.10.1 | Liste des manœuvres en volets (#585) : E236, E2400 à E2402 rejoués ici, toute la suite par GitHub. |
+| 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.10.3 | Deux citations sur la page d'introduction (#604) : U537 et E5481 complétés ; unitaires et essais de la porte ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.11.0 | Manœuvres refaites, mouillage et nœuds (#608, #599, #600) : U4841 à U4849, U5990, U5991, E2403 à E2407 nouveaux, U4831 à U4839 et E2400 à E2402 suivent le nouveau barème ; unitaires et essais des Jeux ici, toute la suite par GitHub. Ports complets depuis l'entrée non prouvés par calcul. |
+| 31/12/2026 | v3.12.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |

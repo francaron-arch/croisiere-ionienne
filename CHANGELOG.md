@@ -2,10 +2,42 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.3.10
+Dans la vraie appli : 3.10.3
 
-## 3.8.0 · 30/12
+## 3.12.0 · 31/12
 - Importer un voyage à venir : un fichier qui finit aujourd'hui ou plus tard crée un voyage « À venir » avec ses escales et ses nuits, après un aperçu de ce qui entre.
+
+## 3.11.0 · 31/12
+- Manœuvres : 35 niveaux dans un nouvel ordre. On passe, raccourcit et fixe chaque amarre et chaque pendille ; niveaux de pare-battages et de mouillage. Tes points et tes badges sont gardés.
+- Une seule consigne à la fois, et des boutons toujours à la même place. Une faute coûte 2 points et on continue ; à la 4e, le niveau est perdu.
+- Nouveau jeu des nœuds : huit, chaise et cabestan, au doigt.
+
+## 3.10.3 · 31/12
+- La page d'ouverture et la première page de présentation montrent deux citations sur le kairos, en petit ; l'image d'aperçu du lien n'a plus que le mot Kairos ; téléphone couché compris.
+
+## 3.10.2 · 30/12
+- « Mes badges » tient sur une page, manœuvres comprises (sur 27), avec « À bord » : qui sait quoi.
+- Voyages passés : un point de passage sans nom ne fait que tracer la route, en trait plein quand tu l'as posé à la main.
+- « Corriger cette journée » : des champs lisibles, en pleine largeur.
+
+## 3.10.1 · 30/12
+- Manœuvres : une carte à déplier par famille, comme au quiz.
+
+## 3.10.0 · 30/12
+- Manœuvres de port : 22 niveaux (vent, courant, pendille, ports où l'on ne voit pas, trafic, ancre), en catamaran puis en monocoque.
+- Les leviers se prennent à deux pouces ; le téléphone peut se coucher pendant une manœuvre.
+- Les points s'ajoutent à ceux du quiz au classement, et six badges sont à gagner.
+
+## 3.9.0 · 30/12
+- L'accueil est allégé : un seul bouton « Me préparer » ouvre toutes les rubriques.
+- « Jeux » a son onglet en bas de l'écran : le grand quiz, Arriver au quai, le classement et tes badges.
+- Les boutons passent en bleu sombre, avec un petit rappel orange.
+
+## 3.7.1 · 29/12
+- Un voyage passé s'ouvre sur son sommaire, comme la croisière à venir : fini les onglets, « Le bateau » est au menu.
+- Sur grand écran, le voyage passé prend toute la place, avec son menu à gauche.
+- La page Skipper est rangée en six rubriques avec leurs pages, au lieu d'une longue page.
+- Page Skipper au téléphone : le bouton « ‹ Accueil » n'est plus caché par « Urgences ».
 
 ## 3.7.0 · 29/12
 - Météo à emporter : un bouton télécharge la météo de tout le voyage, lisible sans réseau, avec « cette nuit » et « demain » en tête et une carte du vent.

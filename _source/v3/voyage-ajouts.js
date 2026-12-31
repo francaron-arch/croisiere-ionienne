@@ -27,7 +27,7 @@ function vyBrHtml(v){const L=(VYE.br||[]).filter(b=>!v||b.v===v);if(!L.length)re
 const vyPeutAjouter=()=>!!VYE.v&&!VYE.v.mien&&VYE.v.fiche.etat==="complet"&&(VYE.plus&&VYE.plus.v===VYE.v.id&&VYE.plus.statut||VYE.v.statut)!=="invite"; /* la copie du téléphone garde le statut */
 function vyFoOuvre(d){const v=VYE.v;if(!vyPeutAjouter())return;if(!vyBrMoi())return;
   VYE.fo={v:v.id,uid:vyBrMoi(),titre:v.fiche.titre,d:d||v.fiche.debut,etape:"",nom:VYE.monNom||"",texte:"",imgs:[],msg:"",occupe:false};vyVa({vue:"ajout"})}
-function vyAjoutHtml(){const F=VYE.fo,v=VYE.v;if(!F||!v)return"";const M=voyAjoutMax(),E=v.jours[F.d]&&v.jours[F.d].etapes||[];
+function vyAjoutHtml(){const F=VYE.fo,v=VYE.v;if(!F||!v)return"";const M=voyAjoutMax(),E=(v.jours[F.d]&&v.jours[F.d].etapes||[]).filter(e=>!voyPointTrajet(e,v.lieux)||voyPhotosDuJour(v.photos,F.d).some(p=>p.etape===e.id));
   return'<h1>Ajouter</h1><p class="vytxt">Les personnes du voyage le verront tout de suite, avec ton nom. Le skipper verra aussi ton adresse ; les autres, seulement ton nom.</p>'+(F.msg?'<p class="alr" role="alert">'+esc(F.msg)+'</p>':"")+
     vyCoChoix("jour","Quel jour",F.d,voyDates(v.fiche.debut,v.fiche.fin).map(d=>[d,esc(voyJourNom(d))])).replace("data-co","data-fo")+
     (E.length?vyCoChoix("etape","Où (facultatif)",F.etape,[["","Le jour entier"]].concat(E.map(e=>[esc(e.id),esc(voyEtapeNom(e,v.lieux))]))).replace("data-co","data-fo"):"")+

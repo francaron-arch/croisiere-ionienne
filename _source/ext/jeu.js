@@ -60,7 +60,7 @@ function gameStart(id){if(rubOf(id)&&!quizGate(id))return;const g={id,i:0,msg:""
   if(!g.items||!g.items.length)return;
   /* une série qui peut encore rapporter des points : la rejouer pour rien ne compte ni comme commencée ni comme finie */
   if(rubOf(id)&&quizCounts()&&quizTodo(rubOf(id))){g.compte=true;usage("quiz")}
-  SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
+  SEC.page="quiz";SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
 /* Fin d'un passage de série : erreurs et temps, puis le passage est écrit s'il fait mieux (quizNouveau).
    Une série quittée en route n'écrit rien. */
 function quizFin(g){const qk=QSER[g.id],n=g.items.length,t=quizSec(g.ms),r={n,e:g.err,t,pts:quizPtsPassage(n,g.err),garde:quizKnown(),ouvert:quizOpen()};
@@ -113,34 +113,50 @@ const famOpen=()=>{if(SEC.fam)return SEC.fam;const f=CATEGORIES.find(x=>x.badges
 const quizNext=id=>rubOf(nextOf(QUIZ_FAMILLES.flatMap(f=>f.series),id,x=>quizTodo(rubOf(x))));
 /* Podium : les trois premières places, ex æquo compris. Les places suivantes ne sont montrées
    qu'à la personne concernée. */
-const quizTop=()=>quizBoard(DATA.quiz,quizIds(),QSER).filter(x=>x.rank<=3);
+/* un seul classement pour les Jeux (#585) : quiz et manœuvres additionnés */
+const jeuxL=()=>jeuxBoard(DATA.quiz,DATA.manoeuvres,quizIds(),QSER);
+const quizTop=()=>jeuxL().filter(x=>x.rank<=3);
+/* le classement additionne deux dossiers : tant que l'un manque (hors ligne après une mise à jour), ni podium,
+   ni place, ni partage, qui seraient faux */
 function quizPodium(){if(VIS||!ST)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
-  const L=quizBoard(DATA.quiz,quizIds(),QSER),top=quizTop(),me=L.find(x=>x.id===ME),on=quizOpen();
+  if(!jeuxRecus(TK,GOT))return'<p class="note" id="podium">Classement en cours de réception.</p>';
+  const top=quizTop(),on=quizOpen();
+  return(top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'<small>⏱ '+quizTemps(x.t)+'</small></span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
+    quizMaPlace()+
+    (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
+/* Ma place et ce qu'il reste à prendre : sur « Classement », et sous le résultat d'une série. */
+function quizMaPlace(){if(VIS||!ST||UNDECL||!jeuxRecus(TK,GOT))return'';
+  const L=jeuxL(),me=L.find(x=>x.id===ME),on=quizOpen();
   /* ce qu'il reste à prendre n'est annoncé qu'une fois ses résultats reçus (quizCounts) */
-  const rest=quizCounts()?quizReste():null,done=myBadges().mine,ids=quizIds(),
-    joues=DATA.quiz.filter(d=>ids.includes(d.id)&&(Object.keys(quizVus(d)).length||Object.keys(d.m||{}).length)).length,
+  const rest=quizCounts()&&mnKnown()?quizReste()+mvAPrendre(mnServeur()):null,done=myBadges().mine,ids=quizIds(),
+    joues=ids.filter(id=>[...DATA.quiz,...DATA.manoeuvres].some(d=>d.id===id&&(Object.keys(quizVus(d)).length||Object.keys(d.m||{}).length))).length,
     lignes=meCrew()?quizPlace(L,ME,rest,BREVETS.filter(b=>!done.includes(b.id)).length,on,joues):[];
   /* sans point : d'abord comment entrer au classement, puis, s'il a tout raté, ce qu'il lui reste */
-  const entree=me?'':!on?(meCrew()&&(!TK||GOT.crew&&GOT.quiz)?'Tu n\'es pas au classement.':''):!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':Object.keys(quizMine()).length?'Pas encore de points : finis une série.':'Joue une série pour entrer au classement.';
-  return'<p class="hint2" id="qzWhen">'+(on?'Le classement est ouvert jusqu\'au '+quizDay()+'.':'Classement final, arrêté au départ. Tu peux toujours jouer pour t\'entraîner.')+'</p>'+
-    (top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'<small>⏱ '+quizTemps(x.t)+'</small></span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
-    '<div class="qme" id="myRank">'+(entree?'<p>'+entree+'</p>':'')+lignes.map(t=>'<p>'+esc(t)+'</p>').join("")+
-      (me?'<p class="hint2" id="qzOff"'+(navigator.onLine===false?'':' hidden')+'>Hors ligne : place calculée avec les derniers résultats reçus.</p>':'')+'</div>'+
-    (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
-async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTop().map(x=>x.rank+'. '+mName(x.id)+', '+fmtPts(x.pts)+' en '+quizTemps(x.t)).join('\n')+'\n'+(quizOpen()?'À toi de jouer dans l\'appli, onglet Jeux, jusqu\'au '+quizDay()+' !':'Classement final. Bravo !');
+  const entree=me?'':!on?(meCrew()?'Tu n\'es pas au classement.':''):!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':Object.keys(quizMine()).length?'Pas encore de points : finis une série ou une manœuvre.':'Joue une série ou une manœuvre pour entrer au classement.';
+  return'<div class="qme" id="myRank">'+(entree?'<p>'+entree+'</p>':'')+lignes.map(t=>'<p>'+esc(t)+'</p>').join("")+
+    (me?'<p class="hint2" id="qzOff"'+(navigator.onLine===false?'':' hidden')+'>Hors ligne : place calculée avec les derniers résultats reçus.</p>':'')+'</div>'}
+async function quizShare(){const t='🏆 Les Jeux de l\'équipage\n'+quizTop().map(x=>x.rank+'. '+mName(x.id)+', '+fmtPts(x.pts)+' en '+quizTemps(x.t)).join('\n')+'\n'+(quizOpen()?'À toi de jouer dans l\'appli, onglet Jeux, jusqu\'au '+quizDay()+' !':'Classement final. Bravo !');
   try{if(navigator.share){await navigator.share({text:t});return}}catch(_){return}
   copy(t);toast("Message copié : colle-le dans le groupe")}
 /* La mention « hors ligne » suit le réseau sans redessiner l'écran. */
 ["online","offline"].forEach(t=>addEventListener(t,()=>{const e=$("qzOff");if(e)e.hidden=navigator.onLine!==false}));
-/* Accueil du jeu : podium, ma place, séries, épreuves. */
-function tJeu(){if(MAN)return manHtml();if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
-  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):quizJouer())+quizPodium()+manBouton()+secJeu()}
-/* Le grand bouton du haut (#475) : la première série, dans l'ordre des familles, où il reste à gagner.
-   Tout joué : pas de bouton, les séries restent à rejouer dans la liste. Après une partie, « Série
-   suivante » le remplace. */
+/* Les pages de l'onglet Jeux (#586). Une série ou une épreuve en cours, sa fiche et son résultat vivent dans
+   « Le grand quiz ». */
+function tJeu(){
+  if(SEC.page==="man")return mnListe();
+  if(SEC.page==="noeuds")return tNoeuds();
+  if(SEC.page==="rang")return tRang();
+  if(SEC.page==="badges")return tBadges();
+  if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
+  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game)+quizMaPlace():"")+quizQuand()+quizJouer()+secJeu()}
+const quizQuand=()=>VIS||!ST||UNDECL?"":'<p class="hint2" id="qzWhen">'+(quizOpen()?'Le classement est ouvert jusqu\'au '+quizDay()+'.':'Classement final, arrêté au départ. Tu peux toujours jouer pour t\'entraîner.')+'</p>';
+const tRang=()=>'<h2>Classement</h2>'+quizQuand()+quizPodium()+quizJouer();
+const quizMesPoints=()=>{const x=jeuxL().find(y=>y.id===ME);return x?x.pts:0};
+/* Ta prochaine série (#475) : la première, dans l'ordre des familles, où il reste à gagner. Tout joué : rien, les séries
+   restent à rejouer dans la liste. */
 function quizJouer(){const s=QUIZ_FAMILLES.flatMap(f=>f.series).map(rubOf).find(x=>x&&quizTodo(x));
-  return s?'<button class="btn main qgo" data-play="'+s.id+'"><b>▶ Jouer la série suivante</b><span>'+s.icone+' '+esc(s.nom)+'</span></button>':''}
+  return s?'<div class="qproch"><small>Ta prochaine série</small><b>'+s.icone+' '+esc(s.nom)+'</b><span>'+s.quiz.length+' questions'+(quizCounts()?' · '+fmtPts(QZ_OK*s.quiz.length-quizBest(quizDoc(),s.id,QSER[s.id]).pts)+' à prendre':'')+'</span><button class="btn main qgo" data-play="'+s.id+'"><i class="rond" aria-hidden="true">▶</i>Jouer</button></div>':''}
 /* Le badge en grand, avec son nom : le moment où on le gagne doit se voir (#181). */
 function badgeGagne(g){const b=BREVETS.find(x=>x.id===g.id);
   return'<div class="bwin'+(g.res&&!g.res.e?' net':'')+'"><span class="med" aria-hidden="true">'+b.icone+'</span><b>'+(g.deja?'Badge déjà gagné':!g.inconnu?'Badge gagné':(rubOf(g.id)?'Série':'Épreuve')+' réussie')+' : '+esc(b.nom)+'</b>'+(g.sup?'<p class="bsup"><span class="med sup on" aria-hidden="true">'+g.sup.icone+'</span><b>Super badge gagné : '+esc(g.sup.nom)+'</b></p>':'')+'</div>'}
@@ -155,23 +171,64 @@ function secFin(g){const n=g.items.length,serie=!!rubOf(g.id),nx=serie&&quizNext
   return'<div class="note" id="qzEnd" role="status">'+(g.badge?badgeGagne(g):'')+(!serie&&!g.libre?rejouer:
     (serie?qzBilan(g):g.ok+' sur '+n+' trouvées du premier coup.')+
     (g.libre||g.badge?'':myBadges().mine.includes(g.id)?' Ton badge reste gagné.':' Une mauvaise réponse au plus pour le badge : tu peux rejouer tout de suite.')+rejouer)+'</div>'}
+/* rond plein : gagné ; rond vide en pointillé : à gagner. L'état est aussi écrit, pour qui ne voit pas le rond. */
+function carteBadge(b){const s=rubOf(b.id),gagne=myBadges().mine.includes(b.id),m=s&&ST&&!VIS?quizVu(s):null,net=!!(m&&m.etoile),
+  lignes=badgeEtat(gagne,net,m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0);
+  return'<button class="sgame sbdg'+(gagne?" ok":"")+(net?" net":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+insec(esc(b.nom))+'</b><i>'+lignes.map((t,i)=>'<span>'+(i&&!net&&m&&m.e?'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(m.e,5))+'</span> ':'')+t+'</span>').join("")+'</i></button>'}
+/* ---------- « Mes badges » : tout sur une page ----------
+   Deux sortes, deux formes : « Savoir » (carrés, quiz et épreuves) et « Manœuvres » (ronds avec leur avancement).
+   « Les miens » ou « À bord » (combien d'équipiers ont chaque badge). Toucher un badge remplit la fiche du bas. */
+const mbCle=f=>"man:"+f.nom;
+/* ce que chaque équipier a, quiz et manœuvres mêlés */
+const mbFiches=()=>members().map(m=>({id:m.id,badges:badgesDe(m).map(b=>b.id).concat(mvFamilles(m.id===ME?mnDoc():DATA.manoeuvres.find(d=>d.id===m.id)||{m:{}}).filter(f=>f.fini).map(mbCle))}));
+function tBadges(){const done=myBadges().mine,F=mvFamilles(mnDoc()),miens=earned(done).map(b=>b.id).concat(F.filter(f=>f.fini).map(mbCle)),
+  cles=CATEGORIES.flatMap(c=>c.badges).concat(F.map(mbCle)),total=cles.length,
+  /* « À bord » seulement quand l'équipage est là ; nouveau téléphone : pas de « premier badge » à qui en a peut-être */
+  equipe=!!TK&&!UNDECL&&members().length>0,sur=!TK||UNDECL||GOT.crew,bord=equipe&&SEC.mbv==="bord",
+  par=badgesABord(cles,equipe?mbFiches():[]),n=k=>(par[k]||[]).length,
+  sel=cles.includes(SEC.mbs)?SEC.mbs:bord?badgesRares(cles,par)[0]:cles.find(k=>!miens.includes(k))||cles[0],
+  couverts=l=>l.filter(k=>n(k)).length,
+  attrs=(k,nom)=>' type="button" data-mbk="'+esc(k)+'" aria-pressed="'+(k===sel)+'" aria-label="'+esc(nom+(bord?", "+n(k)+" à bord":miens.includes(k)?", gagné":", à gagner"))+'"',
+  nb=k=>bord?'<em'+(n(k)<=2?' class="rare"':'')+'>'+n(k)+'</em>':'';
+  const quiz=CATEGORIES.flatMap(c=>c.badges),etoiles=ST&&!VIS?quiz.filter(id=>rubOf(id)&&quizVu(rubOf(id)).etoile).length:0;
+  const savoir=CATEGORIES.map(c=>{const fini=c.badges.every(id=>done.includes(id));
+    return'<div class="mbr" data-cat="'+c.id+'"><u'+(!bord&&fini?' class="fini" title="Super badge gagné"':'')+'>'+esc(c.court||c.nom)+(!bord&&fini?' ✓':'')+'</u>'+c.badges.map(id=>{const b=BREVETS.find(x=>x.id===id),a=bord?n(id):done.includes(id);
+      return'<button class="mbt'+(a?" ok":"")+'"'+attrs(id,b.nom)+'><span aria-hidden="true">'+b.icone+'</span>'+nb(id)+'</button>'}).join("")+'</div>'}).join("");
+  const manoeuvres=F.map(f=>{const k=mbCle(f),p=bord?(members().length?n(k)/members().length:0):f.n/f.total;
+    return'<button class="mbo'+((bord?n(k):f.fini)?" ok":"")+'"'+attrs(k,f.nom)+'><i style="--p:'+Math.round(p*100)+'"><span aria-hidden="true">'+mnIco[f.nom]+'</span>'+nb(k)+'</i>'+esc(mnCourt[f.nom]||f.nom)+(bord?'':'<small>'+f.n+'/'+f.total+'</small>')+'</button>'}).join("");
+  return'<div class="mbp"><h2 id="mesBadges">'+(bord?'À bord : '+couverts(cles)+' sur '+total:miens.length?'Mes badges : '+miens.length+' sur '+total:sur?'Gagne ton premier badge':'Mes badges')+'</h2>'+
+    (!bord&&miens.length===total?'<p class="sbrevet">Mousse paré !</p>':'')+
+    (equipe?'<div class="mbsw">'+[["moi","Les miens"],["bord","À bord"]].map(([v,t])=>'<button type="button" data-mbvue="'+v+'" aria-pressed="'+((v==="bord")===bord)+'">'+t+'</button>').join("")+'</div>':'')+
+    '<h3>🧠 Savoir <small>'+(bord?couverts(quiz)+' sur '+quiz.length+' couverts':quiz.filter(id=>done.includes(id)).length+' sur '+quiz.length+(etoiles?' · '+etoiles+' ★':''))+'</small></h3><div class="mbs">'+savoir+'</div>'+
+    '<h3>⚓ Manœuvres <small>'+(bord?couverts(F.map(mbCle))+' sur '+F.length+' couverts':F.filter(f=>f.fini).length+' sur '+F.length)+'</small></h3><div class="mbm">'+manoeuvres+'</div>'+
+    mbFiche(sel,{bord,par,cles,F,done,miens})+'</div>'}
+/* la fiche du badge touché : ce qu'il est, où j'en suis, qui d'autre l'a */
+function mbFiche(k,o){const f=o.F.find(x=>mbCle(x)===k),b=f?{nom:f.nom,icone:mnIco[f.nom]}:BREVETS.find(x=>x.id===k),s=f?null:rubOf(k),m=s&&ST&&!VIS?quizVu(s):null,
+  qui=o.par[k]||[],nom=id=>esc(mName(id)),autres=qui.filter(id=>id!==ME),N=members().length,
+  /* trois noms au plus : la fiche et son bouton doivent tenir au-dessus de la barre du bas */
+  liste=l=>l.length>4?l.slice(0,3).join(", ")+" et "+(l.length-3)+" autres":l.join(", ");
+  if(o.bord){const rares=badgesRares(o.cles,o.par),autre=rares.includes(k)&&rares.find(x=>x!==k),
+      titre=x=>{const g=o.F.find(y=>mbCle(y)===x);return g?g.nom:BREVETS.find(y=>y.id===x).nom};
+    return'<div class="mbf" role="status"><b>'+b.icone+' '+esc(b.nom)+' · '+qui.length+' sur '+N+'</b><p>'+(!qui.length?'Personne à bord pour l\'instant.':!autres.length?'Il n\'y a que toi à bord : explique aux autres.':'<s>'+liste(qui.map(id=>id===ME?"toi":nom(id)))+'</s>')+'</p>'+(autre&&qui.length<=2?'<p>Aussi rare : '+esc(titre(autre))+'.</p>':'')+'</div>'}
+  const gagne=o.miens.includes(k),c=f?null:superBadges(CATEGORIES,o.done).find(x=>x.badges.includes(k)),
+    etat=f?(gagne?"gagné":f.n+" sur "+f.total+" en catamaran"):badgeEtat(gagne,!!(m&&m.etoile),m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0).join(" · ");
+  return'<div class="mbf" role="status"><button type="button" class="btn s sm" '+(f?'data-manvoir>Voir':s?'data-rub="'+k+'">Voir la série':'data-play="'+k+'">'+(gagne?'Rejouer':'Jouer'))+'</button><b>'+b.icone+' '+esc(b.nom)+'</b><p><s>'+etat+'</s>'+(!gagne&&!f?'. '+(s?'Pour le badge : une mauvaise réponse au plus.':'Pour le badge : finis l\'épreuve.'):'')+'</p>'+
+    (m&&m.joue?'<p>Ton meilleur : <s>'+fmtPts(m.pts)+' en '+quizTemps(m.t)+'</s></p>':'')+
+    (c?'<p>'+(c.fini?'Super badge gagné : ':'Super badge ')+esc(c.nom)+(c.fini?'':' : '+c.n+' sur '+c.total)+'</p>':'')+
+    (N?'<p>'+(autres.length?'Aussi à bord : <s>'+liste(autres.map(nom))+'</s>':'Personne d\'autre à bord pour l\'instant.')+'</p>':'')+'</div>'}
+/* « retour » depuis une série ou sa fiche : la liste du grand quiz */
+const jeuDedans=()=>CT==="jeu"&&SEC.page==="quiz"&&!!(SEC.game?!SEC.game.fini:rubOf(SEC.rub)); /* série finie : on est revenu à la liste */
+function jeuRecule(){SEC.game=null;SEC.rub="";renderCrew();$("crewP").scrollTop=0;syncHist()}
 function secJeu(){const g=SEC.game,done=myBadges().mine;
   if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));
   /* une fois qu'on sait qui joue et ce qu'il a répondu, la famille ouverte d'office ne change plus toute seule */
   if(!SEC.fam&&(quizCounts()||!TK||UNDECL||!quizOpen()))SEC.fam=famOpen();
-  if(!g||g.fini){const miens=earned(done),all=miens.length===BREVETS.length,sup=superBadges(CATEGORIES,done),dur=VIS?[]:quizHard(DATA.quiz,quizIds(),ME,5);
-    /* rond plein : gagné ; rond vide en pointillé : à gagner. L'état est aussi écrit, pour qui ne voit pas le rond. */
-    const carte=b=>{const s=rubOf(b.id),gagne=done.includes(b.id),m=s&&ST&&!VIS?quizVu(s):null,net=!!(m&&m.etoile),
-      lignes=badgeEtat(gagne,net,m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0);
-      return'<button class="sgame sbdg'+(gagne?" ok":"")+(net?" net":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+insec(esc(b.nom))+'</b><i>'+lignes.map((t,i)=>'<span>'+(i&&!net&&m&&m.e?'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(m.e,5))+'</span> ':'')+t+'</span>').join("")+'</i></button>'};
-    /* nouveau téléphone : tant que l'équipage n'est pas reçu, on ne dit pas « premier badge » à qui en a peut-être */
-    const sur=!TK||UNDECL||GOT.crew;
-    return'<h3 id="mesBadges">🎖️ '+(miens.length?'Mes badges : '+miens.length+' sur '+BREVETS.length:sur?'Gagne ton premier badge':'Mes badges')+'</h3>'+
-    (all?'<p class="sbrevet">Mousse paré !</p>':'')+
-    '<p class="hint2">'+(all?'':'Série : une mauvaise réponse au plus. Épreuve du bord : la finir. ')+'Toute une catégorie donne un super badge'+(miens.length?' ('+sup.filter(c=>c.fini).length+' sur '+sup.length+')':'')+'. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage.':'Tes badges sont gardés sur ce téléphone.')+'</p>'+
-    /* une ligne par catégorie : son super badge, ses badges, et les séries où il reste à jouer */
+  if(!g||g.fini){const sup=superBadges(CATEGORIES,done),dur=VIS?[]:quizHard(DATA.quiz,quizIds(),ME,5),series=QUIZ_FAMILLES.flatMap(f=>f.series),
+      jouees=ST&&!VIS?series.filter(id=>quizVu(rubOf(id)).joue).length:0;
+    /* une ligne par catégorie : son super badge, ses séries, et ce qu'il y reste à jouer */
+    return(ST&&!VIS?'<div class="qav"><b>'+jouees+' série'+(jouees>1?'s':'')+' sur '+series.length+' jouée'+(jouees>1?'s':'')+'</b><progress max="'+series.length+'" value="'+jouees+'" aria-label="Séries jouées"></progress></div>':'')+
     sup.map(c=>{const r=c.badges.filter(badgeTodo).length,quiz=!!rubOf(c.badges[0]);
-      return'<details class="qfam" data-fam="'+c.id+'"'+(famOpen().includes(c.id)?' open':'')+'><summary><span class="med sup'+(c.fini?' on':'')+'" aria-hidden="true">'+c.icone+'</span><span class="cat"><b>'+esc(c.nom)+'</b><span>'+(c.fini?'<em>Super badge gagné</em> · ':'')+c.n+' sur '+c.total+' badge'+(c.total>1?'s':'')+'</span><i>'+(r?r+" sur "+c.total+" à jouer":quiz?"✓ tout joué":"✓ tout gagné")+'</i></span></summary>'+c.badges.map(id=>carte(BREVETS.find(b=>b.id===id))).join("")+'</details>'}).join("")+
+      return'<details class="qfam" data-fam="'+c.id+'"'+(famOpen().includes(c.id)?' open':'')+'><summary><span class="med sup'+(c.fini?' on':'')+'" aria-hidden="true">'+c.icone+'</span><span class="cat"><b>'+esc(c.nom)+'</b><span>'+(c.fini?'<em>Super badge gagné</em> · ':'')+c.n+' sur '+c.total+' badge'+(c.total>1?'s':'')+'</span><i>'+(r?r+" sur "+c.total+" à jouer":quiz?"✓ tout joué":"✓ tout gagné")+'</i></span></summary>'+c.badges.map(id=>carteBadge(BREVETS.find(b=>b.id===id))).join("")+'</details>'}).join("")+
     (dur.length?'<h3>Nos questions maudites</h3><button class="sgame" data-play="maudites"><span>😈</span><b>Celles que l\'équipage rate le plus</b><i>sans points</i></button>':'')}
   const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les séries</button><p class="hint2">'+(g.i+1)+' sur '+g.items.length+(it.key?'':' · Exercice : seule la réussite est notée.')+'</p>';
   if(it.key)return head+quizView(g,it);
@@ -212,12 +269,20 @@ $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
    navigateur bascule le volet, d'où l'état inversé. Un double appui sur « Voir le résultat » est ignoré. */
 $("crB").addEventListener("click",e=>{const s=e.target.closest("details.qfam>summary");if(!s)return;
   if(performance.now()<qzHold){e.preventDefault();return}
-  const d=s.parentElement,id=d.dataset.fam,o=famOpen();SEC.fam=d.open?o.filter(x=>x!==id):[...o,id]});
+  const d=s.parentElement;
+  /* les volets des manœuvres ont leur propre liste d'ouverts */
+  if("mnfam" in d.dataset){const l=[...$("crB").querySelectorAll("details[data-mnfam][open]")].map(x=>x.dataset.mnfam),n=d.dataset.mnfam;SEC.mnf=d.open?l.filter(x=>x!==n):[...l,n];return}
+  const id=d.dataset.fam,o=famOpen();SEC.fam=d.open?o.filter(x=>x!==id):[...o,id]});
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||(performance.now()<qzHold&&!("quit" in b.dataset)))return;const d=b.dataset;
+  if("rub" in d)SEC.page="quiz";
   if("rub" in d){if(d.rub)SEC.fam=[...new Set([...famOpen(),famOf(d.rub).id])];SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   /* « Rejouer » : un double appui ne doit pas toucher l'épreuve relancée (#285) */
   else if(d.play){const encore=b.closest("#qzEnd");gameStart(d.play);if(encore)quizHold()}
   else if("next" in d){const g=SEC.game;if(g&&!g.fini&&g.items[g.i].pick!=null){gameNext();renderCrew();$("crewP").scrollTop=0}}
+  else if(d.mbk){SEC.mbs=d.mbk;renderCrew();
+    /* dix ronds : sur un petit téléphone, la fiche passe sous la barre du bas ; sans ça, toucher un badge ne montrait rien */
+    const f=$("crB").querySelector(".mbf");if(f)f.scrollIntoView({block:"nearest"})}
+  else if(d.mbvue){SEC.mbv=d.mbvue;SEC.mbs="";renderCrew()}
   else if("qshare" in d)quizShare();
   else if("quit" in d){SEC.game=null;SEC.rub="";renderCrew()}
   else if("k" in d)gamePick(+d.k)});

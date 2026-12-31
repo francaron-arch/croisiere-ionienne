@@ -1,4 +1,4 @@
-# Importer un voyage à venir (v3.8.0)
+# Importer un voyage à venir (v3.12.0)
 
 Demandé par François le 29/12/2026 : importer un voyage à venir avec son programme.
 

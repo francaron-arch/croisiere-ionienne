@@ -21,7 +21,7 @@ function voyCouvBascule(vedettes,photos,id){const V=voyCouvVues(vedettes,photos)
   if(V.length>=3)return{erreur:"Trois couvertures au plus : retires-en une d'abord."};
   return{vedettes:V.concat([id])}}
 /* les endroits d'un jour où ranger une photo : le jour entier, puis chaque étape */
-function voyRangements(jour,lieux){return[{id:"",nom:"Le jour entier"}].concat((jour&&jour.etapes||[]).map(e=>({id:e.id,lieu:e.lieu||"",nom:voyEtapeNom(e,lieux)})))}
+function voyRangements(jour,lieux,photos){const vues=voyJournee(jour,photos||[],lieux).etapes.map(x=>x.e.id);return[{id:"",nom:"Le jour entier"}].concat((jour&&jour.etapes||[]).filter(e=>vues.indexOf(e.id)>=0).map(e=>({id:e.id,lieu:e.lieu||"",nom:voyEtapeNom(e,lieux)})))}
 
 /* ---------- corrections d'une journée (405) ---------- */
 /* avant/après : les étapes d'un jour. Une étape dont le départ (l'étape d'avant) ou la position change n'a plus ni

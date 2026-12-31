@@ -133,7 +133,7 @@ if(EQ){document.documentElement.classList.add("isEq");
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
 /* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
    mais l'appli ne les lit plus. */
-const DATA={boatPh:{},crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],wx:{},bord:{},ici:[],notes:[],boat:{},quiz:[]};
+const DATA={boatPh:{},crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],wx:{},bord:{},ici:[],notes:[],boat:{},quiz:[],manoeuvres:[]};
 /* dossiers reçus au moins une fois depuis l'ouverture (copie du téléphone comprise) */
 const GOT={};
 let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se redessine que si elle change (#299) */
@@ -278,7 +278,7 @@ const enAttente=()=>Object.values(SYNC.pending).some(Boolean)||!!(SUPP&&SUPP.att
    Le lien ouvert est-il bon ? Une fiche ou un propriétaire lus sur le serveur : oui. Tout vide, confirmé par le serveur
    (lienVide, core.js) : il a été coupé. On remet le voyage d'avant s'il y en avait un, sinon on redemande le lien.
    Hors ligne on ne sait rien, donc on ne dit rien. LIENV : 0 pas encore su, 1 on revérifie, 2 bon. */
-const DOSSIERS=["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"];
+const DOSSIERS=["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes","manoeuvres"];
 /* la phrase, sur l'accueil et dans l'espace équipage : ici, car les deux se dessinent dès l'ouverture */
 const LIENDIT="<b>Ce lien ne mène à aucun voyage.</b> Il a sans doute été coupé : copie-le en entier, ou redemande-le au skipper.";
 const lienDit=()=>SS.get("ion27:lienfaux")==="seul";
@@ -337,7 +337,7 @@ async function initStore(){if(window.DBG)DBG.ev("démarrage, version "+window.AP
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
   DOSSIERS.forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
-    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!lienAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
+    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="manoeuvres"?cleanMan(l):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!lienAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot();apRetour()}

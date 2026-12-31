@@ -27,7 +27,8 @@ function mayClose(t){
   /* une autre rubrique de Sécurité efface la fiche du bateau en cours de saisie */
   const sb=t.closest("#secP [data-sec]");if(sb&&sb.dataset.sec!==SEC.tab)return quitPanel($("secP"));
   if(t.closest("#shX"))return quitSheet();
-  if(t.closest("#crX"))return quitPanel($("crewP"));
+  /* dans le menu du skipper, reculer d'une page garde la saisie : rien à demander (#583) */
+  if(t.closest("#crX"))return skNiveau()>0||quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
   if(t.closest('[data-a2="docX"],[data-a2="docE"]'))return quitPanel($("crewP"));
   /* changer de rubrique efface le formulaire affiché (#165) ; retoucher la même, non */
@@ -41,6 +42,7 @@ addEventListener("click",e=>{if(e.target.closest&&!mayClose(e.target)){e.prevent
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   /* plein écran : Échap la ferme, et elle seule */
   if(VZ||$("feuille")){e.preventDefault();e.stopImmediatePropagation();if(VZ)vzClose();else frClose();return}
+  if(MN&&!on("infoP")){e.preventDefault();e.stopImmediatePropagation();mnFerme();return}
     /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
     if(on("fondM")){e.preventDefault();e.stopImmediatePropagation();$("fondM").classList.remove("on");return}
     if(on("nvM")){e.preventDefault();e.stopImmediatePropagation();$("nvM").classList.remove("on");return}
@@ -61,6 +63,8 @@ const shown=id=>!!$(id)&&$(id).style.display!=="none";
 const VZCOUCHE=[()=>!!VZ,()=>vzClose()];
 /* dernière des petites fenêtres : « Mes voyages » range ses écrans juste en dessous (voyages-liste.js) */
 const FONDCOUCHE=[()=>on("fondM"),()=>$("fondM").classList.remove("on")];
+/* le panneau Équipage : « Modifier le voyage » (v3/contenu-ecran.js) range ses crans juste avant */
+const CREWCOUCHE=[()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}];
 const LAYERS=[
   /* les journaux (technique, versions) couvrent tout */
   [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
@@ -68,6 +72,8 @@ const LAYERS=[
   [()=>!!CNV,()=>{CNV=null;cnView()}],
   /* photo en grand et feuille de route : plein écran, par-dessus la fiche ou le panneau */
   VZCOUCHE,
+  /* une manœuvre en plein écran (#585) : « retour » revient à la liste, sauf sous « Urgences » */
+  [()=>!!MN&&!on("infoP"),()=>mnFerme()],
   [()=>!!$("feuille"),()=>frClose()],
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("nvM"),()=>$("nvM").classList.remove("on")],
@@ -88,8 +94,15 @@ const LAYERS=[
   [()=>on("infoP")&&cnFeuilleVue(),()=>cnRanger()],
   [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
-  [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
+  /* menu du skipper : un cran par niveau avant de fermer le panneau (#583, menu-skipper.js) */
+  [()=>skNiveau()>1,()=>skRecule()],
+  [()=>skNiveau()>0,()=>skRecule()],
+  /* dans une série ou une fiche de série : « retour » revient au grand quiz avant de fermer (#586) */
+  [()=>on("crewP")&&jeuDedans(),()=>jeuRecule()],
+  CREWCOUCHE,
   /* la liste d'une rubrique, sous sa page (#545) ; en large, le menu est toujours là et ne compte pas */
+  /* venue de « Me préparer » : un cran de plus (#586) */
+  [()=>on("rubP")&&!navLarge()&&NAVPREP&&NAVK!=="prep",()=>navRemonte()],
   [()=>on("rubP")&&!navLarge(),()=>goHome()],
   /* tout en bas : la carte ouverte par le bouton principal de l'accueil (#198) */
   [()=>VENU&&$("splash").classList.contains("off"),()=>goHome()],

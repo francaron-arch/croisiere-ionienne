@@ -22,11 +22,11 @@
 
   /* la première page et la page d'ouverture : le mot en grand, au centre */
   html #porte .pocles,html #ouv .pocles{grid-template-columns:repeat(6,min(112px,13vh));font-size:min(104px,12vh)}
-  /* le mot et ses deux sens restent devant le soleil et les îles de la page d'ouverture */
-  html #ouv .pomot,html #ouv .posens{position:relative;z-index:3}
+  /* le mot et les citations restent devant le soleil et les îles de la page d'ouverture */
+  html #ouv .pomot{position:relative;z-index:3}
   html #porte .pomot,html #ouv .pomot{margin-top:2vh}
-  html #porte .posens,html #ouv .posens{font-size:min(34px,4.4vh);line-height:1.4;text-shadow:0 2px 12px #04202f99}
-  html #porte.intro .popage[data-p="1"] .posens span,html #ouv .posens span{color:#d9f6ff}
+  html #porte .pocits,html #ouv .pocits{max-width:560px;margin-top:min(30px,3vh);text-shadow:0 2px 12px #04202f}
+  html #porte .pocit p,html #ouv .pocit p{font-size:clamp(14px,2.4vh,20px)}
 
   /* pages 2 et 3 : le texte à gauche, sans cartes ni icônes ; l'appli à droite */
   html #porte .popage[data-p="2"],html #porte .popage[data-p="3"]{padding:max(72px,11vh) 0 0 56px;width:40%;right:auto;z-index:1;overflow:visible}

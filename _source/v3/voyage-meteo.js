@@ -19,7 +19,7 @@ async function vyMtCharge(v){const uid=vyCompteCle();if(VYMT.v!==v.id)Object.ass
   if(VYMT.v!==v.id)return;Object.assign(VYMT,{cle,L,copie});if(VYMT.vu>=L.length)VYMT.vu=0;vyMtDessine()}
 function vyMtDedans(v){if(VYMT.v!==v.id||VYMT.copie===null)return"";
   let h='<h3>Météo à emporter</h3>';
-  if(!VYMT.copie)return h+'<p class="hint2">Pour la lire sans réseau, garde d\'abord ce voyage sur ce téléphone.</p><button class="btn s vybc" data-vy="ong" data-id="gerer">Aller dans « Gérer »</button>';
+  if(!VYMT.copie)return h+'<p class="hint2">Pour la lire sans réseau, garde d\'abord ce voyage sur ce téléphone.</p><button class="btn s vybc" data-vy="ong" data-id="gerer">Aller le garder</button>';
   const C=mtChoisit(vyMtLieux(v),mtIci(Date.now(),vyMtFuseau()).date),tous=C.pris,fuseau=vyMtFuseau();if(!tous.length)return"";
   const o=tous.find(x=>x.id===VYMT.lieu)||tous[0],g=VYMT.L[VYMT.vu],l=emportLieuDe(g,o),auj=mtIci(Date.now(),fuseau).date;
   if(VYMT.vu>0&&g)h+='<div class="note mtancien">Tu lis une prévision ancienne, '+esc(emportQuand(g.t))+'. <button class="btn s sm" data-mts="voir" data-i="0">Revenir à la dernière</button></div>';
