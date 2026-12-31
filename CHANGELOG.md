@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.5.5
+Dans la vraie appli : 3.10.3
 
 ## 3.10.3 · 31/12
 - La page d'ouverture et la première page de présentation montrent deux citations sur le kairos, en petit ; l'image d'aperçu du lien n'a plus que le mot Kairos ; téléphone couché compris.
