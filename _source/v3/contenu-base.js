@@ -142,6 +142,8 @@ function cvRecoit(d){if(!CV.vu&&!VIS)schedPub(); /* une publication a pu être r
   CV.vu=true;CV.secours=false;CV.neuve=!!d&&d.format>cvMax().lu;CV.deux=!!d&&d.format===2;
   /* converti ou remis comme avant depuis un autre appareil (4.0) : ce téléphone change de chemin */
   if(CO&&CO.principal&&(!d||d.format===1)){CVMEM.set(CVK+":non",null);CV.doc=null;CV.illisible="";cnvQuitte(d&&d.rev||"aucun");return}
+  /* conversion annulée avant que ce téléphone se soit rouvert : la copie convertie ne servira pas */
+  if(!CO&&!VIS&&(!d||d.format===1))cnvOublie(TK);
   /* second voyage sans contenu : pas encore créé jusqu'au bout, ou lien faux. Rien à montrer à la place, on garde ce qu'on a. */
   if(!d&&CO){coEcran();cvLigne();return}
   if(!d){CV.doc=null;CV.illisible="";CVMEM.set(CVK+":non","1");if(CV.etat==="base"||cvGet("")){cvOublie();if(CV.etat==="base")cvNouveau("aucun")}cvLigne();return}
@@ -257,7 +259,9 @@ function cvDefaire(id){const g=CV.gestes.find(x=>x.id===id);if(!g||!cvActif()||p
 
 /* Une page du code que cvPrendre ne sait pas lire ne doit jamais empêcher l'appli de s'ouvrir : elle marche alors sans
    la base, avec son propre contenu. */
-if(CVOK)try{cvDemarre()}catch(e){console.warn("v3 contenu",e);CV.hors=true}
+if(CVOK)try{cvDemarre()}catch(e){console.warn("v3 contenu",e);CV.hors=true;
+  /* converti (4.0) : cette copie est écartée et l'on rouvre comme avant la conversion */
+  if(CO&&CO.principal){const d=cvLu("");if(d)cvSet(":ko",d.rev);cnvQuitte()}}
 if(CVOK&&!CV.hors){
   if(VIS){if(PUBV)setTimeout(cvPub)}else cvBranche();
   /* la base se tait et rien n'a jamais été reçu ici : dire que c'est la copie du code */

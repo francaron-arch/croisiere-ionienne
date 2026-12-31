@@ -34,7 +34,7 @@ if(CO&&!CO.f){coEcran();const tard=()=>coEcran(navigator.onLine?"Ce voyage ne r�
    Converti (4.0), le principal part du même point : son contenu redonne ensuite le nom du bateau et les canaux (cnvPropres). */
 const coFitPts=fitPts,coMcons=mcons;
 if(CO){
-  document.title=(window.RECETTE?"Recette · ":"")+(CO.f?CO.f.nom:"Voyage");
+  if(coAutre())document.title=(window.RECETTE?"Recette · ":"")+(CO.f?CO.f.nom:"Voyage");
   /* sans trajet au programme, la carte se cadre sur la base (l'Ionienne en a toujours) */
   // eslint-disable-next-line no-func-assign
   fitPts=function(pts,pad,haut){const b=VOYAGE.roles&&BY[VOYAGE.roles.base];return pts.length||!b?coFitPts(pts,pad,haut):coFitPts([[b.la-.12,b.lo-.15],[b.la+.12,b.lo+.15]],pad,haut)};
@@ -55,10 +55,10 @@ if(CO){
 /* Ce que « Mes voyages » en montre : le principal (si le téléphone a son lien ; un visiteur, seulement s'il a un second voyage), puis les seconds. id : « p » ou « s<rang> »,
    jamais la clé, qui n'a rien à faire dans la page. */
 function coAVenir(){const p=coPrincipal(),L=coListe(),R=[];
-  if(CO?p.k||p.v:TK||(VIS&&L.length))R.push({id:"p",ici:!CO,titre:COP.nom,debut:COP.jours[0].le,fin:COP.jours[COP.jours.length-1].le,centre:{a:COP.la,o:COP.lo},ph:COP.ph,vis:CO?!p.k:VIS,hist:p.k?hiDe(p.k):""});
+  if(CO?p.k||p.v:TK||(VIS&&L.length))R.push({id:"p",ici:!coAutre(),titre:COP.nom,debut:COP.jours[0].le,fin:COP.jours[COP.jours.length-1].le,centre:{a:COP.la,o:COP.lo},ph:COP.ph,vis:coAutre()?!p.k:VIS,hist:p.k?hiDe(p.k):""});
   L.forEach((x,i)=>{const f=x.f,ici=!!CO&&!CO.ap&&coId(x)===coId(CO);R.push({id:"s"+i,ici,titre:f?f.nom:"Voyage pas encore ouvert",debut:f?f.jours[0].le:"",fin:f?f.jours[f.jours.length-1].le:"",centre:f?{a:f.base.la,o:f.base.lo}:null,ph:"",vis:x.q==="x",hist:x.q==="w"?hiDe(x.k):""})});
   /* le programme en base peut avoir changé le nom ou les dates de l'Ionienne ouverte */
-  if(!CO&&R.length&&R[0].id==="p")Object.assign(R[0],{titre:VOYAGE.nom,debut:VOYAGE.jours[0].le,fin:VOYAGE.jours[VOYAGE.jours.length-1].le});
+  if(!coAutre()&&R.length&&R[0].id==="p")Object.assign(R[0],{titre:VOYAGE.nom,debut:VOYAGE.jours[0].le,fin:VOYAGE.jours[VOYAGE.jours.length-1].le});
   return R}
 function coCarte(v){return'<div class="coV"><button class="vyc vyav" data-vy="aller" data-id="'+v.id+'"><span class="vyci">'+(v.ph&&img(v.ph)?'<img src="'+esc(img(v.ph))+'" alt="">':"")+'</span><span class="vyct">'+(v.ici?"<i>Ouvert</i>":"")+"<b>"+esc(v.titre)+"</b><span>"+esc(v.debut?voyPeriode(v.debut,v.fin):"")+(v.vis?" · en visiteur":"")+"</span>"+(v.ici?"":"<em>Ouvrir ›</em>")+"</span></button>"+
     (v.id==="p"?"":'<button class="btn s sm" data-vy="aller-ote" data-id="'+v.id+'">Retirer de ce téléphone</button>')+"</div>"}

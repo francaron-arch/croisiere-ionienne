@@ -86,7 +86,8 @@ async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
   PO.tourne=porteVoit().finally(()=>{PO.tourne=false});return PO.tourne}
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
 /* retiré par le skipper, dit par le serveur : ce téléphone ne garde plus ni contenu, ni programme, ni photos du voyage (4.0) */
-function poRefuse(){LS.set(porteCle("refus"),"1");copiesOte();poMontre("refus")}
+function poRefuse(){LS.set(porteCle("refus"),"1");copiesOte();
+  setTimeout(()=>{if(LS.get(porteCle("refus")))copiesOte()},8000);poMontre("refus")} /* deux fois : la copie Firebase a pu réécrire le programme entre-temps */
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
     Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);
   if(etat!=="inconnue"||!PO.etat)PO.etat=etat; /* le réseau coupé ne fait pas oublier une porte connue */

@@ -70,6 +70,6 @@ export function connect() {
 export const revivre = (_, v) => v && typeof v === 'object' && Object.keys(v).length === 2 && Number.isInteger(v._seconds) && Number.isInteger(v._nanoseconds) && v._seconds >= -62135596800 && v._seconds <= 253402300799 && v._nanoseconds >= 0 && v._nanoseconds < 1e9 ? new Timestamp(v._seconds, v._nanoseconds) : v;
 /* message d'erreur sans chemin de document : un chemin contient la clé du voyage */
 export function fail(e) {
-  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|vues|voyages|acces|histoire|declares)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));
+  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|vues|voyages|acces|histoire|declares|createurs|skippers|portes|attendus|comptes)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));
   process.exit(1);
 }

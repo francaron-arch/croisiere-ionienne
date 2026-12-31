@@ -920,10 +920,10 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 ### Convertir le voyage livré avec l'appli en voyage ordinaire (#574)
 🧪 v4.0.0, 31/12/2026. Fichiers `v3/contenu-converti.js`, `contenu-format.js`, `tot/choix.js` ; plan : `_source/plans/2026-12-31-ionienne-ordinaire.md`. Règles Firestore à recoller avant l'essai.
-- Quand je suis skipper et que je touche « Convertir ce voyage » dans « Modifier le voyage », les trajets, les photos, le dessin du vol et les photos du bateau partent dans la base. L'écran compte les photos envoyées. Rien ne change à l'écran, ni pour moi ni pour l'équipage.
+- Quand je suis skipper et que je touche « Convertir ce voyage » dans « Modifier le voyage », les trajets, les photos, le dessin du vol et les photos du bateau partent dans la base. L'écran compte les photos envoyées. Rien ne change à l'écran, ni pour moi ni pour l'équipage, sauf deux textes, désormais ceux de tout voyage : l'exemple de la recherche d'idées et le message d'invitation, qui prend le nom du voyage.
 - Quand l'envoi est coupé ou refusé, rien n'a changé et je peux recommencer ; les photos déjà parties ne repartent pas. Sans les nouvelles règles, l'appli s'arrête avant d'envoyer quoi que ce soit.
 - Quand je touche « Annuler la conversion », les textes changés depuis me sont nommés, puis l'original revient tel quel. Les fiches et journées modifiées restent.
-- Quand un équipier ouvre l'appli, son téléphone range les photos, puis passe au voyage converti à l'ouverture suivante. Hors ligne ensuite, tout s'affiche.
+- Quand un équipier ouvre l'appli, son téléphone passe au voyage converti à l'ouverture suivante, puis range les photos ; celles livrées avec l'appli servent en attendant. Hors ligne, tout s'affiche.
 - Quand la copie du téléphone est abîmée ou sa mémoire pleine, le voyage livré avec l'appli s'ouvre comme avant, et l'accueil le dit.
 - Une version 3.x ouverte après la conversion garde sa dernière copie et ne montre pas les changements faits depuis.
 - Visiteurs et proches : rien ne change en 4.0.0. Voyage en historique, équipier, hors ligne : pas de conversion.

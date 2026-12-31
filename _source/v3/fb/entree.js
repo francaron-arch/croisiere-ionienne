@@ -144,8 +144,9 @@ export async function makeFire(cfg,K,emu,name){
       /* Le droit de créer (4.0) : createurs/<moi>, posé une fois par le chef d'une croisière de la liste ; il vaut ensuite depuis
          n'importe quel voyage. Refusé (règles d'avant, ou fiche qui nomme un autre voyage) : la fiche est remise d'accord, comme avant. */
       const cre="createurs/"+uid,droit=async()=>{if(await lu(cre))return true;try{await pose(cre,{at:serverTimestamp()});return true}catch(e){if(!non(e))throw e;return false}};
-      if(!await droit()&&ici){await pose("skippers/"+uid,{k:vrai});await droit()}
-      try{await pose("declares/"+h,{p:uid,at:serverTimestamp()})}catch(e){if(!await lu("declares/"+h))throw non(e)?{code:"pas-chef"}:e}}
+      const declare=async()=>{try{await pose("declares/"+h,{p:uid,at:serverTimestamp()});return true}catch(e){if(await lu("declares/"+h))return true;if(!non(e))throw e;return false}};
+      /* la fiche n'est réécrite qu'après un refus : avec les règles d'avant, celle d'une croisière de la liste suffisait */
+      await droit();if(!await declare()){if(!ici)throw{code:"pas-chef"};await pose("skippers/"+uid,{k:vrai});await droit();if(!await declare())throw{code:"pas-chef"}}}
     if(!await lu(b+"skdev/"+uid)){try{await pose(b+"meta/skkey",{code})}catch(e){if(!non(e))throw e} /* déjà posé : il ne se relit pas, l'étape suivante dira si c'est le mien */
       try{await pose(b+"skdev/"+uid,{code})}catch(e){if(!await lu(b+"skdev/"+uid))throw non(e)?{code:"pris"}:e}}
     const o=await lu(b+"meta/owner");if(o&&o.uid!==uid)throw{code:"pris"};

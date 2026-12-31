@@ -310,11 +310,16 @@ const conv574 = p => p.evaluate(() => { const r = {}; for (const k of Object.key
 const photos574 = (p, n = 45) => attend(p, n => Object.values(CVT.photos()).filter(u => /^blob:/.test(u)).length >= n, 'photos de la base', 15000, n);
 async function convertit574(p) { await menu(p); await cv(p, 'va', 'acc'); await cv(p, 'convertir'); await attend(p, () => window.CVT && CVT.CV.etat === 'base' && !!CVT.CV.c.traces, 'voyage converti', 30000); await sleep(1300); }
 
+/* une étape ajoutée au bout du monde : son trajet ne doit pas disparaître après la conversion. « Mes voyages » : ouvert, et le toucher ne recharge pas. */
+const LOIN574 = { prog: { 'c-loin': { name: 'Loin essai', type: 'nuit', la: 43.2, lo: 5.3, day: 'mar', at: 1 } }, days: { mar: { seq: ['c-loin'], at: 1 } } };
+async function mes574(p) { const r = { titre: await p.title(), trajets: await p.evaluate(() => { const [A, L] = CVT.routes(); return JSON.stringify(Object.keys(A).filter(k => k.includes('~')).sort().map(k => [k, L[k]])); }), choix: await p.evaluate(() => JSON.stringify(CVT.choixPhotos())) };
+  ok(r.trajets.includes('c-loin'), 'trajet lointain absent : ' + r.trajets); await p.evaluate(() => CVT.voyages()); await sleep(500); r.liste = await txt(p, '.vyav[data-id="p"]'); p.charges = 0; await clic(p, '.vyav[data-id="p"]', 1200); ok(!p.charges, 'rechargé en touchant le voyage ouvert'); await rouvre(p); return r; }
+
 T('E5741', 'Convertir le voyage : les mêmes écrans avant et après, pour le skipper et un équipier ; ce que lit une version d\'avant n\'a pas bougé', async () => {
-  const p = await tel(); await ouvre(p, { base: await copiee() }); await rouvre(p); const a = await releve574(p), n0 = await conv574(p); await rouvre(p);
+  const p = await tel(); await ouvre(p, { base: Object.assign(await copiee(), LOIN574) }); await rouvre(p); const a = await releve574(p), m0 = await mes574(p), n0 = await conv574(p); await rouvre(p);
   await menu(p); await cv(p, 'va', 'acc'); await shot(p, 'E5741-avant'); await sansDebord(p, 'avant');
   await rouvre(p); await convertit574(p); const d = (await base(p)).voyage; ok(d.contenu.format === 2 && d.avant.doc.format === 1 && Object.keys(d.contenu.c.photos).length === 45, 'base');
-  await photos574(p); pareil(a, await releve574(p), 'converti'); const n1 = await conv574(p);
+  await photos574(p); pareil(a, await releve574(p), 'converti'); const m1 = await mes574(p); for (const k in m0) ok(m0[k] === m1[k], k + ' : ' + m0[k] + ' ≠ ' + m1[k]); ok(/Ouvert/.test(m0.liste), 'le test ne prouve rien'); const n1 = await conv574(p);
   ok(n1['ion27:cv:rec_demo'] === n0['ion27:cv:rec_demo'] && n1['ion27:voys'] === n0['ion27:voys'] && n1['ion27:conv:demo'] && n1['ion27:cv2:rec_demo'], 'notes : ' + Object.keys(n1));
   await rouvre(p); await menu(p); await cv(p, 'va', 'acc'); await sansDebord(p, 'après'); ok(await has(p, '#crB [data-cv="deconvertir"]') && !await has(p, '#crB [data-cv="origine"]'), 'boutons'); await shot(p, 'E5741-apres');
   ok((await p.evaluate(() => location.hash)).startsWith('#k=demo'), 'adresse changée');
@@ -355,13 +360,21 @@ T('E5744', 'Copie convertie abîmée, téléphone plein, entrée retirée : jama
   await q.evaluate(() => { for (const k of ['ion27:conv:demo', 'ion27:cv2:rec_demo']) localStorage.removeItem(k); });
   await q.evaluateOnNewDocument(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/ion27:cv2:/.test(k)) throw new Error('plein'); return f.call(this, k, v); }; });
   await rouvre(q, 3000); ok(await q.evaluate(() => window.COT.etat() === null && CVT.CV.plein && document.querySelectorAll('#cards .card').length > 3), 'téléphone plein'); ok(/pleine/.test(await txt(q, '#cvS')), 'pas dit');
-  /* entrée retirée par le skipper */
-  await photos574(p); await p.evaluate(() => CVT.refuse()); await sleep(600);
+  /* la mise en place de départ échoue : retour à l'ancien chemin, sans y repasser pour cette version */
+  const z = await tel(), h = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), mot = 'CV0=cvDepart('; ok(h.includes(mot), 'repère perdu'); await ouvre(z, { role: 'eq', base: { voyage: (await base(p)).voyage } }); await rouvre(z);
+  z.page = h.replace(mot, 'CV0=essaiPanne('); z.charges = 0; await rouvre(z, 4500); ok(z.charges <= 3 && await z.evaluate(() => window.COT.etat() === null && document.querySelectorAll('#cards .card').length > 3), 'panne au départ : ' + z.charges);
+  /* conversion annulée ailleurs avant la réouverture : la copie convertie ne ressort pas */
+  const w = await tel(), av = (await copiee()).voyage; await ouvre(w, { role: 'eq', base: { voyage: av } }); await rouvre(w); await clic(w, '#goB'); const conv = (await base(p)).voyage.contenu;
+  await w.evaluate(d => CVT.recoit(d), conv); ok((await conv574(w))['ion27:conv:demo'], 'le test ne prouve rien'); await w.evaluate(d => CVT.recoit(d), av.contenu); ok(!(await conv574(w))['ion27:conv:demo'], 'copie annulée gardée');
+  /* entrée retirée par le skipper, pendant qu'une photo arrive ; la copie Firebase réécrit le programme juste après */
+  await p.evaluate(async () => { for (const r of await (await caches.open('photos-ion27rec')).keys()) await (await caches.open('photos-ion27rec')).delete(r); }); await rouvre(p, 100);
+  await p.evaluate(() => { const S = CVT.st(), f = S.photo; S.photo = async id => { await new Promise(r => setTimeout(r, 1500)); return f.call(S, id); }; }); await sleep(2300);
+  await p.evaluate(() => CVT.refuse()); await sleep(300); await p.evaluate(() => localStorage.setItem(CVT.cleSnap(), '{}')); await sleep(8600);
   const r = await p.evaluate(async () => [Object.keys(localStorage).filter(k => /ion27:(cv|cv2|conv|snap):/.test(k) && !/voys/.test(k)), (await (await caches.open('photos-ion27rec')).keys()).length]);
   ok(!r[0].length && !r[1], 'gardé après le retrait : ' + r);
 });
 T('E5745', 'Retour à une version d\'avant : elle garde sa dernière copie du voyage et s\'ouvre comme avant, sans rien montrer du nouveau format', async () => {
-  const p = await tel(); await ouvre(p, { base: await copiee() }); await rouvre(p); const a = await releve574(p); await rouvre(p); await convertit574(p); if (!process.env.AVANT) return;
+  const p = await tel(); await ouvre(p, { base: await copiee() }); await rouvre(p); const a = await releve574(p); await rouvre(p); await convertit574(p); if (!process.env.AVANT) { console.log('  E5745 SAUTÉ pour la version d\'avant : donner AVANT=<recette 3.12 construite>'); return; }
   p.page = fs.readFileSync(path.join(process.env.AVANT, 'index.html')); await rouvre(p, 2500); ok(await p.evaluate(() => CVT.CV.etat === 'base' && /plus récente/.test(CVT.CV.illisible)), 'version d\'avant');
   const L = ['accueil', 'slides', 'jours', 'page voyage', 'page bateau', 'donnees STOPS', 'donnees DAYS'], b = await (async () => { const R = await releve(p); return R; })(); for (const k of L.filter(k => /donnees/.test(k))) ok(a[k] === b[k], 'version d\'avant : ' + k);
   p.page = null; await rouvre(p, 2500); ok(await p.evaluate(() => !!CVT.CV.c.traces), 'pas repris au retour de la 4.0');

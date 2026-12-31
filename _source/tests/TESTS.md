@@ -865,10 +865,10 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4417 | L'Ionienne en base : une photo livrée avec l'appli a changé depuis la copie : la nouvelle image porte son crédit, pas celui gardé en base (#478) | auto (contenu-e2e.js) |
 | E4415 | L'Ionienne en base : la pastille « Le voyage a changé » laisse libres « Placer ici » et les boutons d'une fiche en cours de saisie (#440) | auto (contenu-e2e.js) |
 | E4416 | L'Ionienne en base : une page Infos du code que la copie ne sait pas lire : l'appli s'ouvre quand même, avec son contenu (#440) | auto (contenu-e2e.js) |
-| E5741 | Convertir le voyage : mêmes écrans avant et après, pour le skipper et un équipier ; ce que lit une version d'avant n'a pas bougé (#574) | auto (contenu-e2e.js) |
+| E5741 | Convertir le voyage : mêmes écrans avant et après (« Mes voyages », trajet lointain et choix de photos compris), pour le skipper et un équipier ; ce que lit une version d'avant n'a pas bougé (#574) | auto (contenu-e2e.js) |
 | E5742 | Annuler la conversion : l'original revient tel quel ; un texte changé depuis est nommé avant ; un refus ne change rien (#574) | auto (contenu-e2e.js) |
 | E5743 | Conversion coupée pendant l'envoi des photos, ou refusée : rien ne change, on recommence ; sans copie en base au départ, l'annulation rend le voyage de l'appli (#574) | auto (contenu-e2e.js) |
-| E5744 | Copie convertie abîmée, téléphone plein, entrée retirée : jamais de page vide ni de rechargement sans fin, plus rien de gardé après un retrait (#574) | auto (contenu-e2e.js) |
+| E5744 | Copie convertie abîmée, panne au départ, téléphone plein, conversion annulée ailleurs, entrée retirée pendant qu'une photo arrive : jamais de page vide ni de rechargement sans fin, plus rien de gardé après un retrait (#574) | auto (contenu-e2e.js) |
 | E5745 | Retour à une version d'avant : elle garde sa dernière copie et s'ouvre comme avant (#574 ; `AVANT=<recette 3.12 construite>`, sinon sauté) | auto (contenu-e2e.js) |
 | E3511 | Second voyage : badges, sac et propositions : à part dans l'autre voyage, retrouvés en revenant, les anciennes notes intactes (#351) | auto (second-e2e.js) |
 | E3512 | Second voyage : mise à jour en ouvrant d'abord un autre voyage : les anciens badges restent à l'Ionienne (#351) | auto (second-e2e.js) |

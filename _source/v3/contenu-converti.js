@@ -28,7 +28,7 @@ function cpAdresse(k,id){return"photos-voyage/"+encodeURIComponent(k)+"/"+id}
 async function cnvId(img){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(img));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,24)}
 function cnvImgOk(s){return typeof s==="string"&&s.length<=341000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s)}
 var CP=null;
-function cpE(){return CP||(CP={noms:{},u:{},run:false,d:0,t:0})} /* u : empreinte → adresse de l'image dans cette page */
+function cpE(){return CP||(CP={noms:{},u:{},run:false,d:0,t:0,fini:false})} /* u : empreinte → adresse de l'image dans cette page */
 function cnvPhotos(c){if(!CO||!c.photos)return;const E=cpE();E.noms=c.photos;
   for(const n in c.photos)PHOTOS[n]=E.u[c.photos[n]]||PHOTOS[n]||PHOTOS.fond;
   if(!E.t)E.t=setTimeout(()=>{addEventListener("online",cpCharge);cpCharge()},1500)}
@@ -36,23 +36,24 @@ async function cpCache(){try{return window.caches?await caches.open(cpNom()):nul
 /* une image : du téléphone, sinon de la base ; une image qui n'est pas celle annoncée n'est ni montrée ni gardée */
 async function cpUne(C,id){const a=cpAdresse(CO.k,id);try{const r=C&&await C.match(a);if(r)return await r.blob()}catch(_){/* copie illisible : on redemande */}
   if(!ST||!ST.photo||navigator.onLine===false)return null;const d=await ST.photo(id);if(!d||!cnvImgOk(d.img)||await cnvId(d.img)!==id)return null;
-  const b=await(await fetch(d.img)).blob();if(C)try{await C.put(a,new Response(b,{headers:{"content-type":"image/jpeg"}}))}catch(_){/* mémoire pleine : montrée quand même */}return b}
+  const b=await(await fetch(d.img)).blob();if(C&&!cpE().fini)try{await C.put(a,new Response(b,{headers:{"content-type":"image/jpeg"}}))}catch(_){/* mémoire pleine : montrée quand même */}return b}
 /* trois à la fois, celles de l'accueil et du programme d'abord ; ce qui manque se redemande, de moins en moins souvent */
-async function cpCharge(){const E=cpE();if(E.run||!CV.c||!CV.c.photos)return;E.run=true;let manque=0;const C=await cpCache(),c=CV.c,
+async function cpCharge(){const E=cpE();if(E.run||E.fini||!CV.c||!CV.c.photos)return;E.run=true;let manque=0;const C=await cpCache(),c=CV.c,
     L=[...new Set(c.slides.concat(c.jours.map(d=>d.ph),c.stops.map(o=>o.ph),Object.keys(c.photos)))].filter(n=>c.photos[n]&&!E.u[c.photos[n]]
       &&(C||PHOTOS[n]===PHOTOS.fond)); /* rien ne se garde ici (navigation privée) : on ne redemande pas à chaque ouverture ce que l'appli a déjà */
-  const un=async()=>{for(let n;(n=L.shift());){let b=null;try{b=await cpUne(C,c.photos[n])}catch(_){/* pas de réponse */}if(b)cpPose(n,b);else manque++}};
-  await Promise.all([un(),un(),un()]);E.run=false;
+  const un=async()=>{for(let n;!E.fini&&(n=L.shift());){let b=null;try{b=await cpUne(C,c.photos[n])}catch(_){/* pas de réponse */}if(b)cpPose(n,b);else manque++}};
+  await Promise.all([un(),un(),un()]);E.run=false;if(E.fini)return;
   if(manque){E.d=Math.min(6e5,(E.d||2500)*2);setTimeout(cpCharge,E.d)}}
 /* change l'image partout où elle est déjà dessinée, sans redessiner l'écran */
 function cpPose(n,b){const E=cpE(),av=PHOTOS[n],u=E.u[E.noms[n]]=URL.createObjectURL(b);PHOTOS[n]=u;
   if(av!==PHOTOS.fond)document.querySelectorAll("img").forEach(i=>{if(i.getAttribute("src")===av)i.src=u});else{cvSlides();schedRefresh()}
   const x=BPH.find(y=>y.slot===n);if(x){x.src=u;posePhotos()}else document.querySelectorAll('#boatGal img[data-nom="'+n+'"]').forEach(i=>{i.src=u})}
-async function cpOte(k){const C=await cpCache();if(!C)return;const p=new URL(cpAdresse(k,""),location.href).href;try{for(const r of await C.keys())if(r.url.startsWith(p))await C.delete(r)}catch(_){/* rien n'y est */}}
+/* voyage ouvert : plus rien ne se télécharge ensuite, une photo en route n'est pas gardée */
+async function cpOte(k){if(CO&&k===CO.k)cpE().fini=true;const C=await cpCache();if(!C)return;const p=new URL(cpAdresse(k,""),location.href).href;try{for(const r of await C.keys())if(r.url.startsWith(p))await C.delete(r)}catch(_){/* rien n'y est */}}
 
 /* ---------- changer de chemin ---------- */
 /* Un contenu converti est arrivé, ce téléphone ouvre encore le voyage à l'ancienne : on range la copie et le résumé, puis on
-   repart. Rien n'est ôté de ce que lit une version d'avant. Un téléphone qui ne garde rien reste sur l'ancien chemin, avec
+   repart ; les photos arrivent après, les fichiers de l'appli servent en attendant (à revoir avant de les ôter, 4.2). Rien n'est ôté de ce que lit une version d'avant. Un téléphone qui ne garde rien reste sur l'ancien chemin, avec
    les textes de l'appli : il le dit. */
 function cnvBascule(d){const c=coCopie2(TK),f=coResumeDe(d.c,d.voy,true),t=JSON.stringify({format:2,voy:d.voy,rev:d.rev,c:d.c});
   if(!f||COL.lit(c+":ko")===d.rev){CV.ko=true;return}
@@ -61,8 +62,8 @@ function cnvBascule(d){const c=coCopie2(TK),f=coResumeDe(d.c,d.voy,true),t=JSON.
   CV.plein=false;if(CV.attend!==d.rev)cvNouveau(d.rev)}
 /* le voyage n'est plus converti (rev), ou sa copie ne s'ouvre pas ici (sans rev : on repart tout de suite). « :ko » reste :
    la même copie ne sera pas réessayée. */
-function cnvQuitte(rev){const c=coCopie2(CO.k);COL.pose(coConvCle(CO.k),null);if(COL.lit(coConvCle(CO.k))!=null)return;
-  ["",":av",":es",":non"].forEach(s=>COL.pose(c+s,null));if(rev)cvNouveau(rev);else location.reload()}
+function cnvOublie(k){const c=coCopie2(k);COL.pose(coConvCle(k),null);if(COL.lit(coConvCle(k))!=null)return false;["",":av",":es",":non"].forEach(s=>COL.pose(c+s,null));return true}
+function cnvQuitte(rev){if(!cnvOublie(CO.k))return;if(rev)cvNouveau(rev);else location.reload()}
 
 /* ---------- convertir ---------- geste du skipper, avec du réseau. Les photos partent d'abord, chacune relue et comparée ;
    le contenu change ensuite en une fois, l'original rangé dans « voyage/avant ». Coupé en route : rien n'a changé pour

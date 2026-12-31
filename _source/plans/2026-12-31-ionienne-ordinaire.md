@@ -8,7 +8,7 @@ Le voyage livré avec l'appli porte encore dans le code ses trajets, ses photos,
 ## Ce qui change
 - **Contenu** (`v3/contenu-format.js`) : format 2 = format 1 + trajets, photos (nom → empreinte), vol, photos et nom du bateau, canaux du coin. L'appli lit les deux ; la vitrine et le lien des proches restent au format 1.
 - **Base** : `trips/<clé>/photos/<empreinte>` (une photo par fiche), `trips/<clé>/voyage/avant` (l'original, pour annuler), `createurs/<compte>` (droit de créer un voyage, qui ne dépend plus du voyage ouvert).
-- **Appli** (`v3/contenu-converti.js`) : « Modifier le voyage » propose « Convertir ce voyage », puis « Annuler la conversion ». Une fois le contenu converti reçu, relu et ses photos rangées, le téléphone ouvre le voyage par le chemin des seconds voyages (`CO.principal`).
+- **Appli** (`v3/contenu-converti.js`) : « Modifier le voyage » propose « Convertir ce voyage », puis « Annuler la conversion ». Une fois le contenu converti reçu, relu et rangé, le téléphone ouvre le voyage par le chemin des seconds voyages (`CO.principal`) ; ses photos se rangent ensuite, celles de l'appli servent en attendant.
 - **Règles** : à recoller une fois. **Sauvegarde** : `photos` et `createurs` copiés ; `restaurer.yml` à recopier dans le dépôt privé.
 
 ## Ce qui pourrait casser
