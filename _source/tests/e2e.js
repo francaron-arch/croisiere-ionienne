@@ -5728,6 +5728,47 @@ T('E329', 'Accueil couché : en faisant défiler, « Urgences » ne passe jamais
   return p;
 });
 
+/* ---------- accueil : couché très bas, le bouton principal sous la barre (#387) ---------- */
+T('E387', 'Accueil couché très bas : sous une longue annonce, le bouton principal est entier au-dessus de la barre sans défiler ; l\'annonce se lit et « OK, vu » se touche (#387)', async () => {
+  const long = ('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. ').repeat(4).slice(0, 400);
+  const une = DBE(); une.news = { a: { t: long, by: 'skipper', at: J } };
+  const p = await page();
+  const mesure = () => p.evaluate(() => { const g = document.querySelector('#goB').getBoundingClientRect(), b = document.querySelector('#accB').getBoundingClientRect();
+    return { haut: g.top, bas: g.bottom, barre: b.top, h: g.height }; });
+  for (const [w, h] of [[568, 320], [568, 350]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+    for (const phase of ['prep', 'trip']) for (const sk of [false, true]) {
+      const ou = w + '×' + h + ' ' + phase + (sk ? ' skipper' : ' équipier');
+      await open(p, { me: 'paul', sk, db: une, query: '?local&phase=' + phase });
+      ok(await p.$('#newsS .newsb'), 'annonce absente, ' + ou);
+      const m = await mesure(); ok(m.h >= 44 && m.haut >= 0 && m.bas <= m.barre + .5, 'bouton principal sous la barre, ' + ou + ' : ' + JSON.stringify(m));
+      await noOverflow(p, ou);
+      if (h === 320) await shot(p, 'E387-' + phase + (sk ? '-sk' : ''));
+      ok(await p.$eval('#newsS .newsb p', e => { e.scrollTop = e.scrollHeight; return e.clientHeight >= 58 && e.scrollTop + e.clientHeight >= e.scrollHeight - 1; }), 'annonce illisible, ' + ou);
+      /* « OK, vu » : entier, non recouvert, et il retire l'annonce */
+      await p.$eval('#newsS [data-newsok]', b => b.scrollIntoView({ block: 'center' }));
+      await p.click('#newsS [data-newsok]'); await sleep(400);
+      ok(!await p.$('#newsS .newsb'), 'annonce toujours là, ' + ou);
+    }
+  }
+  /* programme modifié en plus de l'annonce : la pastille attend le « OK, vu » */
+  const maj = DBE(); maj.news = une.news; maj.days = { mar: { t: 'Changé', tl: [], maj: Date.now() - 3600e3 } };
+  await p.setViewport({ width: 568, height: 320, isMobile: true, hasTouch: true });
+  for (const sk of [false, true]) {
+    await open(p, { me: 'paul', sk, db: maj, query: '?local&phase=prep' });
+    await p.evaluate(() => localStorage.setItem('ion27:vumaj:demo', '[]')); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    ok(await p.$('#majH button'), 'pastille « Programme modifié » absente');
+    const m = await mesure(); ok(!await vis(p, '#majH') && m.bas <= m.barre + .5, 'bouton principal sous la barre avec la pastille : ' + JSON.stringify(m));
+    await p.$eval('#newsS [data-newsok]', b => b.click()); await sleep(400);
+    ok(await vis(p, '#majH button'), 'pastille pas revenue après « OK, vu »');
+  }
+  /* au-delà, rien ne change : les blancs d'avant restent */
+  await p.setViewport({ width: 640, height: 360, isMobile: true, hasTouch: true });
+  await open(p, { me: 'paul', db: une, query: '?local&phase=prep' });
+  ok(await p.$eval('#newsS .newsb p', e => getComputedStyle(e).marginTop === '4px' && getComputedStyle(e.closest('.newsb')).paddingTop === '6px'), '640×360 a bougé');
+  return p;
+});
+
 /* #316 : bas de chaque journée en liste */
 const jours = p => p.$$eval('#cards .jour', l => l.map(e => e.dataset.j).join());
 const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
