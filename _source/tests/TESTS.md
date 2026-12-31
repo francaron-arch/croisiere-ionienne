@@ -140,6 +140,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U378 | « Le bon plan » : apostrophe au milieu d'une adresse gardée, autour elle reste du texte ; des milliers de signes collés ne figent rien (#378) | unit |
+| U484 | Résas : seuls les champs que j'ai changés partent ; un même champ changé des deux côtés est signalé ; ce que le formulaire montre autrement que la base ne compte pas (#484) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
 | U385 | « Https:// » reconnu, adresse impossible à garder signalée, lien Navily à apostrophe gardé (#385) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
@@ -429,6 +430,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
 | E3361 | Lien d'une idée sur la fiche de l'escale : touchable (escale déjà au programme ou retenue à l'instant), nouvel onglet, texte inchangé, rien d'autre touchable, visiteur compris (#336) | auto |
 | E378 | Le bon plan : adresse à apostrophe entière ; hors ligne « il faut du réseau » sous le texte, qui part au retour sans rouvrir la fiche ; rien sans lien ; texte absurde sans blocage (#378) | auto |
+| E484 | Résas : le changement d'un autre n'est plus écrasé ; même champ changé des deux côtés : sa version montrée, garder la sienne ou écraser, et l'avertissement revient s'il rechange (#484) | auto |
 | E380 | Idée déjà enregistrée ou saisie avec un lien à apostrophe : « Voir le lien » est là et pointe la bonne page (#380) | auto |
 | E385 | Idée, fiche du skipper, réservation : « Https:// » gardé, refus avec message et saisie intacte (#385) | auto |
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
@@ -1242,3 +1244,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.11.4 | #344 et #521 remis après la livraison de la 3.11.3 (retrait annulé), sans nouveau code. |
 | 31/12/2026 | v3.11.5 | Bouton principal sous la barre, couché 568×320 (#387) : E387 nouveau (échoue sans la correction) ; accueil (E305, E322, E329, E506) ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.6 | Lien du « bon plan » (#378) : U378 et E378 nouveaux (échouent sans la correction) ; U3361, E3361 rejoués ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.11.7 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |

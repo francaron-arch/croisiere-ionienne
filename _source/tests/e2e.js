@@ -5670,6 +5670,38 @@ T('E159', 'Deux skippers : la journée changée ailleurs n\'est pas écrasée sa
   return p;
 });
 
+T('E484', 'Résas : le changement d\'un autre n\'est plus écrasé ; le même champ changé des deux côtés est demandé (#484)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, docs: { d1: { cat: 'taxi', t: 'Taxi', ref: 'A1', note: 'Porte 3', who: 'parti', url: 'exemple.org', by: 'paul', at: 1 } } } }); await enter(p);
+  const F = '#crB form[data-f="doc"]';
+  const doc = async () => (await DB(p)).docs.d1;
+  const modifie = async () => { await p.$eval('#crB [data-a2="docE"][data-id="d1"]', e => e.click()); await sleep(400); };
+  const ecrire = async (n, v) => p.$eval(F + ' [name="' + n + '"]', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+  const envoyer = async () => { await p.$eval(F, f => f.requestSubmit()); await sleep(600); };
+  await crew(p, 'docs'); await modifie(); await ecrire('note', 'Porte 4');
+  await arrive(p, db => { db.docs.d1.ref = 'B2'; });
+  await envoyer();
+  let d = await doc(); ok(d.note === 'Porte 4' && d.ref === 'B2', 'champ non touché renvoyé : ' + JSON.stringify(d));
+  ok(d.who === 'parti' && d.url === 'exemple.org' && !(await has(p, F)), 'champs non touchés réécrits, ou formulaire resté : ' + JSON.stringify(d));
+  /* le même champ des deux côtés : rien n'est écrit avant le choix, ma saisie reste */
+  await modifie(); await ecrire('note', 'La mienne'); await ecrire('tel', '+30 1');
+  await arrive(p, db => { db.docs.d1.note = 'La sienne'; });
+  await envoyer();
+  d = await doc(); ok(d.note === 'La sienne' && !d.tel && /La sienne/.test(await txt(p, '#docC')), 'écrasée sans avertir : ' + JSON.stringify(d));
+  ok(await p.$eval(F + ' [name="note"]', e => e.value) === 'La mienne', 'ma saisie a disparu');
+  await shot(p, 'E484-conflit');
+  await p.$eval('#crB [data-a2="docSienne"]', e => e.click()); await sleep(600);
+  d = await doc(); ok(d.note === 'La sienne' && d.tel === '+30 1' && !(await has(p, F)), '« Garder la sienne » : ' + JSON.stringify(d));
+  /* « Écraser » ; changée encore entre-temps, l'avertissement revient */
+  await modifie(); await ecrire('note', 'La mienne');
+  await arrive(p, db => { db.docs.d1.note = 'Deux'; }); await envoyer();
+  await arrive(p, db => { db.docs.d1.note = 'Trois'; });
+  await p.$eval('#crB [data-a2="docMienne"]', e => e.click()); await sleep(600);
+  ok((await doc()).note === 'Trois' && /Trois/.test(await txt(p, '#docC')), 'second changement écrasé : ' + (await doc()).note);
+  await p.$eval('#crB [data-a2="docMienne"]', e => e.click()); await sleep(600);
+  d = await doc(); ok(d.note === 'La mienne' && d.ref === 'B2' && !(await has(p, F)), '« Écraser » : ' + JSON.stringify(d));
+  return p;
+});
+
 /* ---------- accueil : une annonce coupée le dit (#322) ---------- */
 T('E322', 'Accueil, petit téléphone debout : sous une annonce trop longue, une ombre dit qu\'il y a une suite ; courte, rien de plus (#322)', async () => {
   const db = t => { const n = DBE(); n.news = { a: { t, by: 'skipper', at: J } }; return n; };

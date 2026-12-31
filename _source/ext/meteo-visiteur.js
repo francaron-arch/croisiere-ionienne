@@ -245,8 +245,15 @@ function visBlock(){if(!ISSK||window.DEMO)return""; /* la démo (#345) n'a pas d
 /* ---------- résas & infos pratiques ---------- */
 const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
 /* null : la liste seule ; {} : ajouter ; une fiche : la modifier (#472). garde : fiche supprimée par un autre pendant la
-   saisie, à ne pas perdre. */
+   saisie, à ne pas perdre. En modification (#484) : base, la fiche à l'ouverture ; vu, ce que le formulaire montrait ;
+   conflit, les champs changés des deux côtés, en attente d'un choix. */
 let DOCE=null;
+/* Une personne retirée de l'équipage n'est plus dans la liste « Pour qui », qui montre alors « Tout le monde ». */
+function docOuvre(d){const vu=docChamps(d);if(!members().some(m=>m.id===vu.who))vu.who="";if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(vu.when))vu.when=""; /* une date illisible laisse la case vide */return{...d,base:{...d},vu}}
+const DNOM={cat:"Type",who:"Pour qui",t:"Quoi",when:"Quand",ref:"N° de réservation",tel:"Téléphone",url:"Lien",note:"Note"};
+/* L'avertissement (#484) : sa version des seuls champs en cause, et les deux choix. */
+function conflitResa(c){const val=k=>{const x=c.sienne[k];return!x?"(vide)":k==="cat"?(DCAT[x]||DCAT.autre)[1]:k==="who"?mName(x):k==="when"?x.replace(/^(\d+)-(\d\d)-(\d\d)T(\d\d):(\d\d).*$/,"$3/$2/$1 à $4 h $5"):x};
+  return'<div class="note" id="docC" role="alert"><b>Quelqu\'un d\'autre vient aussi de changer cette info.</b><br>Sa version :'+c.cles.map(k=>'<br>'+DNOM[k]+' : '+esc(val(k))).join("")+'</div><div class="acts"><button type="button" class="btn s" data-a2="docSienne">Garder la sienne</button><button type="button" class="btn" data-a2="docMienne">Écraser avec la mienne</button></div>'}
 /* rubrique quittée ou rouverte : on revient à la liste, sauf si une saisie s'y trouve encore */
 function docRange(){if(DOCE&&!DOCE.garde&&!dirtyForms($("crB")).some(f=>f.dataset.f==="doc"))DOCE=null}
 function tDocs(){const ms=members(),L=triResas(DATA.docs);
@@ -257,7 +264,7 @@ function tDocs(){const ms=members(),L=triResas(DATA.docs);
     '<div class="r2"><label>Quand<input name="when" type="datetime-local" value="'+esc(e.when||"")+'"></label><label>N° de réservation<input name="ref" maxlength="40" value="'+esc(e.ref||"")+'"></label></div>'+
     '<div class="r2"><label>Téléphone<input name="tel" inputmode="tel" maxlength="30" value="'+esc(e.tel||"")+'" placeholder="+30 …"></label><label>Lien<input name="url" inputmode="url" value="'+esc(e.url||"")+'" placeholder="https://…"></label></div>'+
     '<label>Note<textarea name="note" rows="2" maxlength="400" placeholder="Terminal, point de rendez-vous, bagages…">'+esc(e.note||"")+'</textarea></label>'+
-    '<div class="acts"><button type="button" class="btn s" data-a2="docX">Annuler</button><button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
+    (e.conflit?conflitResa(e.conflit):'<div class="acts"><button type="button" class="btn s" data-a2="docX">Annuler</button><button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div>')+'</form>';
   let liste="";
   if(L.length){liste='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
     return'<li><span class="ib2">'+c[0]+'</span><div class="tx"><b>'+esc(d.t)+'</b><span>'+esc([w&&!isNaN(w)?w.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"",d.who?"pour "+mName(d.who):"tout le monde",d.ref?"réf. "+d.ref:""].filter(Boolean).join(" · "))+'</span>'+(d.note?'<span>'+esc(d.note)+'</span>':'')+
@@ -270,11 +277,13 @@ function tDocs(){const ms=members(),L=triResas(DATA.docs);
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
   if(a==="vis")makeVisLink();else if(a==="ap")voirCommeProches();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
-  else if(a==="docE"){DOCE={...DATA.docs.find(d=>d.id===id)};renderCrew();$("crewP").scrollTop=0}
+  else if(a==="docE"){DOCE=docOuvre(DATA.docs.find(d=>d.id===id));renderCrew();$("crewP").scrollTop=0}
   else if(a==="docN"){DOCE={};renderCrew();const f=$("crB").querySelector('form[data-f="doc"]');const h=f.previousElementSibling;
     h.style.scrollMarginTop=Math.max(0,$("crT").getBoundingClientRect().bottom-$("crewP").getBoundingClientRect().top)+8+"px"; /* les onglets restent collés en haut : ne pas glisser dessous */
     h.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}
   else if(a==="docX"){DOCE=null;renderCrew()}
+  else if((a==="docSienne"||a==="docMienne")&&DOCE&&DOCE.conflit){ /* changée encore entre-temps : l'avertissement revient */
+    DOCE.base=DOCE.conflit.cur;if(a==="docSienne")DOCE.laisse=DOCE.conflit.cles;DOCE.conflit=null;t.closest("form").requestSubmit()}
   else if(a==="docD"){if(confirm("Supprimer cette info ?"))ST.del("docs",id)}
   else if(a==="explore")openExplore(t.dataset.near||"")},true);
 $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="news"&&k!=="doc")return;e.preventDefault();e.stopImmediatePropagation();const fd=new FormData(f);
@@ -284,5 +293,13 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
     /* supprimée par quelqu'un d'autre pendant que je l'écrivais : elle ne renaît pas toute seule, ma saisie
        reste dans le formulaire, qui propose de l'ajouter (#159) */
     if(DOCE&&DOCE.id&&!DATA.docs.some(x=>x.id===DOCE.id)){DOCE={...d,garde:true};toast("Quelqu'un vient de la supprimer : « Ajouter » pour la recréer",6000);renderCrew();return}
-    if(DOCE&&DOCE.id)ST.set("docs",DOCE.id,d,true);else ST.add("docs",{...d,by:ME,at:now()});DOCE=null;crbReset("doc");toast("Enregistré");renderCrew()})},true);
+    let msg="Enregistré";
+    if(DOCE&&DOCE.id){
+      /* seuls les champs que j'ai changés partent (#484) : les autres gardent ce qu'un autre a pu y mettre */
+      const cur=DATA.docs.find(x=>x.id===DOCE.id),r=docFusion(DOCE.base,cur,DOCE.vu,d),laisse=DOCE.laisse||[];DOCE.laisse=null;
+      laisse.forEach(k=>delete r.patch[k]);if(laisse.length)msg="Sa version est gardée";
+      const cles=r.conflits.filter(k=>!laisse.includes(k));
+      if(cles.length){DOCE.conflit={cles,cur:{...cur},sienne:docChamps(cur)};renderCrew();$("docC").scrollIntoView({block:"center"});return}
+      if(Object.keys(r.patch).length)ST.set("docs",DOCE.id,r.patch,true)}
+    else ST.add("docs",{...d,by:ME,at:now()});DOCE=null;crbReset("doc");toast(msg);renderCrew()})},true);
 

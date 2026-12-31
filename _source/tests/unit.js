@@ -3205,6 +3205,22 @@ test('U526 résas : les lignes datées d\'abord par heure, les sans date ensuite
   assert.deepEqual(plain(C.triResas(l)).map(d => d.id), ['vol', 'taxi', 'base', 'loc', 'note']);
   assert.deepEqual(l.map(d => d.id), avant, 'la liste reçue n\'est pas modifiée');
 });
+test('U484 résas : seuls mes champs changés partent ; un champ changé des deux côtés est signalé (#484)', () => {
+  const base = { cat: 'taxi', who: '', t: 'Taxi', when: '2027-08-21T09:00', ref: 'A1', tel: '', url: '', note: 'Porte 3' };
+  const f = (cur, mien, vu = base) => plain(C.docFusion(base, cur, vu, mien));
+  /* l'autre a changé le numéro, moi la note : ma note part, son numéro reste */
+  assert.deepEqual(f({ ...base, ref: 'B2' }, { ...base, note: 'Porte 4' }), { patch: { note: 'Porte 4' }, conflits: [] });
+  /* le même champ des deux côtés : signalé ; la même valeur des deux côtés : rien à dire ni à envoyer */
+  assert.deepEqual(f({ ...base, note: 'Hall B' }, { ...base, note: 'Porte 4' }), { patch: { note: 'Porte 4' }, conflits: ['note'] });
+  assert.deepEqual(f({ ...base, note: 'Porte 4' }, { ...base, note: 'Porte 4' }), { patch: {}, conflits: [] });
+  /* un champ vidé est un changement ; rien de touché : rien ne part */
+  assert.deepEqual(f(base, { ...base, ref: '' }), { patch: { ref: '' }, conflits: [] });
+  assert.deepEqual(f({ ...base, t: 'Navette' }, base), { patch: {}, conflits: [] });
+  /* ce que le formulaire montre autrement que la base (personne retirée, type vide, adresse sans https) n'est pas « changé par moi » */
+  const vieux = { ...base, cat: '', who: 'parti', url: 'exemple.org', note: 'a\r\nb ' };
+  assert.deepEqual(plain(C.docFusion(vieux, vieux, { ...vieux, who: '' }, { ...vieux, cat: 'autre', who: '', url: 'https://exemple.org', note: 'a\nb' })), { patch: {}, conflits: [] });
+});
+
 /* U534 (#534) : d'une connexion Google ratée, le journal ne garde que le code */
 test('U5351 entrée avec Google (#535) : on ne ferme que sur une réponse de la base ; retiré, connexion, inscription', () => {
   const f = o => C.porteSuite({ porte: 'on', google: true, membre: true, banni: false, proprio: false, ...o });
