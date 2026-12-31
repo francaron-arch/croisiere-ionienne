@@ -670,6 +670,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3163 | Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; « Ajouter au programme » le reprend (#316) | auto |
 | E247 | Recherche d'idées : un programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre, autour d'un point (#247) | auto |
 | E356 | Recherche d'idées : une source muette ou en panne n'arrête pas l'autre ; « Liste incomplète » après un seul délai ; « À voir » garde les autres escales ; hors ligne dit tout de suite (#356) | auto |
+| E379 | Recherche d'idées : un mot ou un genre déjà cherché n'est pas redemandé à Nominatim, une demande ratée repart, hors ligne dit tout de suite ; le message du genre raté part avec le filtre, « Il faut du réseau » reste (#379) | auto |
 | E245 | Deux touchers rapprochés : « Je prends », un vote, un 👍 restent ; plus tard on peut annuler ; 👎 juste après un 👍 pris en compte (#245) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
@@ -1247,4 +1248,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.11.4 | #344 et #521 remis après la livraison de la 3.11.3 (retrait annulé), sans nouveau code. |
 | 31/12/2026 | v3.11.5 | Bouton principal sous la barre, couché 568×320 (#387) : E387 nouveau (échoue sans la correction) ; accueil (E305, E322, E329, E506) ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.6 | Lien du « bon plan » (#378) : U378 et E378 nouveaux (échouent sans la correction) ; U3361, E3361 rejoués ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.11.6 | Réponses de Nominatim gardées en mémoire, message du genre effacé au changement de filtre (#379) : E379 nouveau (échoue avec l'ancien code) ; E247 et E356 cherchent un mot ou un point neuf pour provoquer leurs pannes. |
 | 31/12/2026 | v3.12.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |

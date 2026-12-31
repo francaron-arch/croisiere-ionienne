@@ -11,8 +11,16 @@ function osmCat(r){const c=r.category||r.class,t=r.type;if(c==="amenity"&&/resta
 const abandon=e=>!!e&&e.name==="AbortError"; /* pas de réponse à temps : inutile de demander la suite */
 async function lire(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
   try{const r=await fetch(u,{signal:c.signal});return{ok:r.ok,status:r.status,j:r.ok?await r.json():null}}finally{clearTimeout(t)}}
-async function nomi(q,box){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
-  const r=await lire(u);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=r.j;
+/* Les règles d'usage de Nominatim demandent de garder les réponses (#379) : une réponse réussie reste en mémoire
+   tant que l'appli est ouverte, rien n'est écrit sur le téléphone. C'est la demande elle-même qui est gardée, donc
+   deux recherches identiques en même temps n'en envoient qu'une ; ratée ou illisible, elle est oubliée et repartira. */
+const NOMI=new Map();
+const nomiUrl=(q,box)=>"https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
+function nomiBrut(u){let p=NOMI.get(u);
+  if(!p){p=lire(u).then(r=>{if(!r.ok||!Array.isArray(r.j))throw new Error("OpenStreetMap "+r.status);return r.j});NOMI.set(u,p);p.catch(()=>NOMI.delete(u))}
+  return p}
+/* la liste est refaite à chaque fois : les fiches sont complétées après coup (photo, distance) */
+async function nomi(q,box){const L=await nomiBrut(nomiUrl(q,box));
   return L.map(x=>({src:"osm",t:latin((x.namedetails&&x.namedetails.name)||x.name||String(x.display_name||"").split(",")[0]),sub:latin(String(x.display_name||"").split(",").slice(1,3).join(",").trim()),la:+x.lat,lo:+x.lon,cat:osmCat(x),note:osmNote(x.extratags),web:x.extratags&&(x.extratags.website||x.extratags["contact:website"])||"",wp:x.extratags&&x.extratags.wikipedia||"",img:x.extratags&&/^https:\/\/upload\.wikimedia\.org\//.test(x.extratags.image||"")?x.extratags.image:""})).filter(x=>x.t)}
 async function wikiNear(la,lo,lang){const u="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+la+"%7C"+lo+"&ggsradius=10000&ggslimit=20&prop=pageimages%7Cextracts%7Ccoordinates%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=2&exlimit=20";
   const r=await lire(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=r.j;if(j.error)throw new Error("Wikipédia "+j.error.code);const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
@@ -79,6 +87,7 @@ function onXpInput(v){clearTimeout(acT);v=v.trim();if(v.length<3){XP.sug=[];show
    Rien n'est enregistré : le point et les lieux trouvés restent en mémoire tant que la recherche est
    ouverte. Mêmes sources libres que la recherche (Wikipédia, OpenStreetMap), une requête à la fois par service. */
 const PIN_MAX=5,PIN_ERR="Il faut du réseau pour chercher autour de ton point. Le point reste sur la carte : réessaie dès que le réseau revient.";
+const PIN_GKO="Ce genre n’a pas pu être cherché (réseau faible ou service occupé). Réessaie.";
 /* sur téléphone les cartes du bas prennent la moitié de l'écran : on les replie pendant la recherche
    autour d'un point, et on les rouvre à la fin si c'est nous qui les avons repliées */
 let pinMini=false;
@@ -104,22 +113,24 @@ svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
 /* la liste n'est redessinée que si elle est encore à l'écran : sinon la fenêtre se rouvrirait seule */
 const xpOpen=()=>!!$("xpF")&&$("sheet").classList.contains("on");
-async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===here;if(!here)return;
+async function runPin(){const here=XP.pin,n=++pinN,g=XP.f&&!PIN_G[XP.f]?XP.f:"",/* le genre demandé à cette recherche */fin=()=>n===pinN&&XP.pin===here;if(!here)return;
   XP.busy=true;XP.err="";XP.part=false;if(xpOpen())renderExplore();pinBar();draw();
   let W=[],O=[],G=[],ok=0,gko=false,rate=false; /* rate : une source en panne, la liste n'est pas sûre */
-  if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05),g=XP.f&&!PIN_G[XP.f]?XP.f:"";
+  if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05);
     /* les deux services sont interrogés chacun de son côté : un muet ne retient pas l'autre (#356) */
     const wiki=async()=>{try{W=await wikiNear(la,lo,"fr");ok++}catch(e){rate=true;console.warn("autour",e)}};
-    const osm=async()=>{let su=!g;
+    const osm=async()=>{let su=!g,muet=false;
       for(const q of(g?[genreQ(g)]:[]).concat("restaurant","beach","bar")){
-        const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();
+        if(muet&&!NOMI.has(nomiUrl(q,box)))continue; /* après un silence, plus rien ne part : seul le gardé est relu (#379) */
+        /* la pause d'une seconde ne sert qu'à ce qui part vraiment : pas à une réponse gardée */
+        if(!NOMI.has(nomiUrl(q,box))){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now()}
         const genre=g&&q===genreQ(g);
         try{const L=await nomi(q,box);ok++;if(genre){G=L.map(x=>({...x,g}));su=true}else O=O.concat(L)}
-        catch(e){console.warn("autour",e);if(!genre)rate=true;if(abandon(e)){rate=true;break} /* muet : pas dix secondes de plus par demande */}}
+        catch(e){console.warn("autour",e);if(!genre)rate=true;if(abandon(e)){rate=true;muet=true} /* muet : pas dix secondes de plus par demande */}}
       gko=!su};
     await Promise.all([wiki(),osm()])}
   if(!fin())return;
-  if(ok)XP.all=sortByDist(G.concat(W,O),here,PIN_MAX);pinFilter();XP.busy=false;XP.part=!!ok&&rate;if(!ok)XP.err=PIN_ERR;else if(gko)XP.err="Ce genre n’a pas pu être cherché (réseau faible ou service occupé). Réessaie.";else if(!XP.res.length&&!rate)usage("recherche");
+  if(ok)XP.all=sortByDist(G.concat(W,O),here,PIN_MAX);pinFilter();XP.busy=false;XP.part=!!ok&&rate;if(!ok)XP.err=PIN_ERR;else if(gko){if(XP.f===g)XP.err=PIN_GKO /* filtre changé pendant la recherche : ce message ne le concerne plus */}else if(!XP.res.length&&!rate)usage("recherche");
   if(xpOpen())renderExplore();pinBar();
   /* premier résultat : on cadre le point et les lieux, sauf si la carte a été bougée entre-temps */
   if(XP.fit){XP.fit=false;if(!xpOpen()){if(!S.touched&&XP.res.length)goV(pinFit([here,...XP.res.map(r=>[r.la,r.lo])]));toast(XP.err||(XP.part?XP_PART:"Fais glisser l'épingle pour la déplacer"),5000)}}
@@ -144,6 +155,8 @@ function pinFit(pts){const q=pts.map(p=>P(p[0],p[1])),X=q.map(p=>p[0]),Y=q.map(p
 /* les genres trient les lieux déjà trouvés : le point et les distances restent */
 const PIN_G={resto:["resto"],bar:["bar"],plage:["plage","mouillage"],voir:["visite","rando"]};
 function pinFilter(){XP.res=(XP.all||[]).filter(r=>!XP.f||(PIN_G[XP.f]?PIN_G[XP.f].includes(r.cat):r.g===XP.f)).slice(0,30)}
+/* changer de filtre sans rien redemander : le message du genre raté ne vaut plus (#379), « Il faut du réseau » reste */
+function pinTri(f){XP.f=f;if(XP.err===PIN_GKO)XP.err="";pinFilter();renderExplore();draw()}
 /* bandeau sur la carte : il permet de rouvrir la liste après l'avoir fermée pour regarder la carte */
 function pinBar(){const b=$("xpB");$("pinB").hidden=!!XP.pin||!pinOk();b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err&&(XP.err===PIN_ERR||!XP.res.length)?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+(XP.part?" · incomplet":" autour"))}
 function pinMap(){closeSheet();if(XP.pin){S.touched=false;goV(pinFit([XP.pin,...XP.res.map(r=>[r.la,r.lo])]))}draw()}
@@ -216,11 +229,11 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-
   if(t.dataset.xr!=null){if(XP.pin)runPin();else runExplore(true);return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
   else if(t.dataset.xp!=null){startPin()}
-  else if(t.dataset.xc&&XP.pin){XP.f=XP.f===t.dataset.xc?"":t.dataset.xc;if(XP.f&&!PIN_G[XP.f])runPin();else{pinFilter();renderExplore();draw()}}
+  else if(t.dataset.xc&&XP.pin){const f=XP.f===t.dataset.xc?"":t.dataset.xc;if(f&&!PIN_G[f]){XP.f=f;runPin()}else pinTri(f)}
   else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
 /* genre saisi à la main */
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpG")return;e.preventDefault();e.stopImmediatePropagation();
-  const v=String(new FormData(e.target).get("g")||"").trim().slice(0,40);if(!v){if(XP.pin&&XP.f){XP.f="";pinFilter();renderExplore();draw()}return}XP.lib=v;XP.q="";
+  const v=String(new FormData(e.target).get("g")||"").trim().slice(0,40);if(!v){if(XP.pin&&XP.f)pinTri("");return}XP.lib=v;XP.q="";
   if(XP.pin){XP.f="libre";runPin()}else{XP.cat="libre";XP.browse=true;runExplore()}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
 $("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){const v=e.target.value;if(v==="__pin"){startPin();return}if(v==="__ici")return;XP.near=v;XP.q="";XP.browse=true;runExplore()}});
