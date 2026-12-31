@@ -461,6 +461,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - ✅ v3.3.7 (#526) : les lignes datées d'abord, par date et heure ; celles sans date ensuite, dans l'ordre d'ajout.
 - Par ligne : quoi, quand, pour qui, n° de réservation, téléphone, lien, note.
 - Modifier ou supprimer : l'auteur ou le skipper.
+- 🧪 v3.12.1 (#484) : « Enregistrer » n'envoie que les champs que tu as changés (et remet d'aplomb une adresse sans « https:// » ou une personne retirée de l'équipage) ; ce qu'un autre a changé ailleurs entre-temps reste. Si vous avez changé le même champ, l'appli montre sa version et demande : garder la sienne (tes autres changements sont enregistrés) ou écraser avec la tienne. Une ligne supprimée ailleurs sans que ton téléphone le sache encore ne revient pas : l'appli dit que le changement n'a pas été enregistré. Limite : deux téléphones hors ligne ne peuvent pas le voir ; sur un même champ, la dernière écriture arrivée gagne.
 - Jamais de passeport, de carte bancaire ni de mot de passe : tout l'équipage voit la liste.
 
 ## Menu du skipper
@@ -916,6 +917,18 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Visiteurs** : la vue des proches n'est publiée qu'une fois le contenu reçu ; la vitrine porte le contenu sans budget, passages cachés, prix, historique ni photo du téléphone. Lien coupé : la copie quitte le téléphone.
 **Pas modifiable ici** : dates, numéros d'urgence, montants du budget, ajout ou retrait d'un bloc de page Infos.
+
+### Convertir le voyage livré avec l'appli en voyage ordinaire (#574)
+🧪 v4.0.0, 31/12/2026. Fichiers `v3/contenu-converti.js`, `contenu-format.js`, `tot/choix.js` ; plan : `_source/plans/2026-12-31-ionienne-ordinaire.md`. Règles Firestore à recoller avant l'essai.
+- Quand je suis skipper et que je touche « Convertir ce voyage » dans « Modifier le voyage », les trajets, les photos, le dessin du vol et les photos du bateau partent dans la base. L'écran compte les photos envoyées. Rien ne change à l'écran, ni pour moi ni pour l'équipage.
+- Quand l'envoi est coupé ou refusé, rien n'a changé et je peux recommencer ; les photos déjà parties ne repartent pas. Sans les nouvelles règles, l'appli s'arrête avant d'envoyer quoi que ce soit.
+- Quand je touche « Annuler la conversion », les textes changés depuis me sont nommés, puis l'original revient tel quel. Les fiches et journées modifiées restent.
+- Quand un équipier ouvre l'appli, son téléphone range les photos, puis passe au voyage converti à l'ouverture suivante. Hors ligne ensuite, tout s'affiche.
+- Quand la copie du téléphone est abîmée ou sa mémoire pleine, le voyage livré avec l'appli s'ouvre comme avant, et l'accueil le dit.
+- Une version 3.x ouverte après la conversion garde sa dernière copie et ne montre pas les changements faits depuis.
+- Visiteurs et proches : rien ne change en 4.0.0. Voyage en historique, équipier, hors ligne : pas de conversion.
+- Un accès retiré ou un voyage fermé efface aussi les photos gardées sur le téléphone.
+- Créer un voyage : une fois son droit enregistré, le skipper peut en créer depuis n'importe lequel de ses voyages.
 
 ### Un second voyage à venir (#441), badges et sac par voyage (#351)
 ✅ 27/12/2026, dans l'appli de l'équipage depuis la 3.0.8 (écrit en 2.27.17). Fichiers `_source/v3/tot/choix.js`, `second-ecran.js`, `second-creer.js`, posés par `_source/scripts/accroches_v3.py` ; plan : `_source/plans/2026-12-27-second-voyage.md`.

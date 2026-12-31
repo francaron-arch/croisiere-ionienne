@@ -140,6 +140,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U378 | « Le bon plan » : apostrophe au milieu d'une adresse gardée, autour elle reste du texte ; des milliers de signes collés ne figent rien (#378) | unit |
+| U484 | Résas : seuls les champs que j'ai changés partent ; un même champ changé des deux côtés est signalé ; ce que le formulaire montre autrement que la base ne compte pas (#484) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
 | U385 | « Https:// » reconnu, adresse impossible à garder signalée, lien Navily à apostrophe gardé (#385) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
@@ -242,6 +243,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4403 | L'Ionienne en base, 3.0 : textes à balises légères : gras, caché, lien, nom du bateau ; tout le reste s'affiche tel quel (#440) | unit |
 | U4404 | L'Ionienne en base, 3.0 : changer un texte : noté avec son ancienne valeur ; changé ailleurs, rien n'est écrasé ; une valeur refusée ne passe pas (#440) | unit |
 | U4405 | L'Ionienne en base, 3.0 : annuler : pas à pas jusqu'au premier texte, et l'annulation s'annule ; remettre l'origine aussi (#440) | unit |
+| U5740 | Convertir : le contenu porte ses trajets et ses photos, se lit sans les données du code, l'original est gardé entier, l'annulation nomme les textes changés, la vitrine reste au format 1 (#574) | unit |
+| U5741 | Contenu converti abîmé ou piégé (trajet, photo, vol, canal) : refusé en entier (#574) | unit |
 | U4411 | L'Ionienne en base, 3.0 : contenu copié par une version plus ancienne : un lieu, une photo ou un trajet ajoutés ensuite dans le code ne le rendent pas illisible (#440) | unit |
 | U4070 | En historique, 3.0 : la croisière devient un voyage accepté par le filtre, sans rien perdre ni montrer de trop (#407) | unit |
 | U4071 | En historique, 3.0 : météo, noms de document, tracé réduit (#407) | unit |
@@ -433,6 +436,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
 | E3361 | Lien d'une idée sur la fiche de l'escale : touchable (escale déjà au programme ou retenue à l'instant), nouvel onglet, texte inchangé, rien d'autre touchable, visiteur compris (#336) | auto |
 | E378 | Le bon plan : adresse à apostrophe entière ; hors ligne « il faut du réseau » sous le texte, qui part au retour sans rouvrir la fiche ; rien sans lien ; texte absurde sans blocage (#378) | auto |
+| E484 | Résas : le changement d'un autre n'est plus écrasé ; même champ changé des deux côtés : sa version montrée, garder la sienne ou écraser, et l'avertissement revient s'il rechange (#484) | auto |
 | E380 | Idée déjà enregistrée ou saisie avec un lien à apostrophe : « Voir le lien » est là et pointe la bonne page (#380) | auto |
 | E385 | Idée, fiche du skipper, réservation : « Https:// » gardé, refus avec message et saisie intacte (#385) | auto |
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
@@ -861,6 +865,11 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4417 | L'Ionienne en base : une photo livrée avec l'appli a changé depuis la copie : la nouvelle image porte son crédit, pas celui gardé en base (#478) | auto (contenu-e2e.js) |
 | E4415 | L'Ionienne en base : la pastille « Le voyage a changé » laisse libres « Placer ici » et les boutons d'une fiche en cours de saisie (#440) | auto (contenu-e2e.js) |
 | E4416 | L'Ionienne en base : une page Infos du code que la copie ne sait pas lire : l'appli s'ouvre quand même, avec son contenu (#440) | auto (contenu-e2e.js) |
+| E5741 | Convertir le voyage : mêmes écrans avant et après, pour le skipper et un équipier ; ce que lit une version d'avant n'a pas bougé (#574) | auto (contenu-e2e.js) |
+| E5742 | Annuler la conversion : l'original revient tel quel ; un texte changé depuis est nommé avant ; un refus ne change rien (#574) | auto (contenu-e2e.js) |
+| E5743 | Conversion coupée pendant l'envoi des photos, ou refusée : rien ne change, on recommence ; sans copie en base au départ, l'annulation rend le voyage de l'appli (#574) | auto (contenu-e2e.js) |
+| E5744 | Copie convertie abîmée, téléphone plein, entrée retirée : jamais de page vide ni de rechargement sans fin, plus rien de gardé après un retrait (#574) | auto (contenu-e2e.js) |
+| E5745 | Retour à une version d'avant : elle garde sa dernière copie et s'ouvre comme avant (#574 ; `AVANT=<recette 3.12 construite>`, sinon sauté) | auto (contenu-e2e.js) |
 | E3511 | Second voyage : badges, sac et propositions : à part dans l'autre voyage, retrouvés en revenant, les anciennes notes intactes (#351) | auto (second-e2e.js) |
 | E3512 | Second voyage : mise à jour en ouvrant d'abord un autre voyage : les anciens badges restent à l'Ionienne (#351) | auto (second-e2e.js) |
 | E4421 | Second voyage : le skipper prépare un voyage : refus expliqués, port trouvé, un seul voyage créé, ouvert depuis la liste (#441) | auto (second-e2e.js) |
@@ -914,6 +923,12 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | K2 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : équipier et inconnu refusés sur `contenu`, photos et gestes : écrire, changer, supprimer, en lot (#440) | auto (émulateur) |
 | K3 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : deux skippers en même temps : deux textes différents restent, le même texte est signalé (#440) | auto (émulateur) |
 | K4 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : vitrine avec le contenu, lue sans invitation, pas modifiable par un équipier (#440) | auto (émulateur) |
+| V1 | Conversion (`conversion-emu.mjs`), vraies règles : les règles d'avant sont reconnues avant la première photo (#574) | auto (émulateur) |
+| V2 | Conversion, vraies règles : photos relues, contenu et original écrits ensemble, conversion double refusée, annulation à l'identique (#574) | auto (émulateur) |
+| V3 | Conversion, vraies règles : l'équipage lit les photos, le skipper seul écrit, JPEG seulement, taille bornée (#574) | auto (émulateur) |
+| V4 | Droit de créer un voyage (`createurs/`) : accepté, refusé, jamais listé ni pris pour un autre, valable depuis un second voyage (#574) | auto (émulateur) |
+| V5 | Photos du lien des proches : lues par qui est entré, coupées avec le lien (#574) | auto (émulateur) |
+| V6 | Voyage converti passé en historique : photos fermées à l'équipage (#574) | auto (émulateur) |
 | N1 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : le skipper le crée sans recoller les règles ; déclaration, code, appareil, propriétaire, contenu relu bon ; sans Google ou sans être skipper de l'Ionienne, refusé (#441) | auto (émulateur) |
 | N2 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : coupé après chacune des cinq étapes, la reprise finit ; un programme déjà écrit reste (#441) | auto (émulateur) |
 | N3 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : deux appels à la fois : un seul voyage, complet (#441) | auto (émulateur) |
@@ -1250,3 +1265,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.11.6 | Lien du « bon plan » (#378) : U378 et E378 nouveaux (échouent sans la correction) ; U3361, E3361 rejoués ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.6 | Réponses de Nominatim gardées en mémoire, message du genre effacé au changement de filtre (#379) : E379 nouveau (échoue avec l'ancien code) ; E247 et E356 cherchent un mot ou un point neuf pour provoquer leurs pannes. |
 | 31/12/2026 | v3.12.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |
+| 31/12/2026 | v3.12.1 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |
+| 31/12/2026 | v4.0.0 | L'Ionienne convertie en voyage ordinaire (#574) : U5740, U5741, E5741 à E5745, V1 à V6 nouveaux ; U2821, U4075, E4414 et N7 suivent le nouveau code ; contenu, seconds voyages, historique, sauvegarde et droits rejoués ici, toute la suite par GitHub. |

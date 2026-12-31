@@ -4,6 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.0.0 · 31/12
+- Skipper : dans « Modifier le voyage », « Convertir ce voyage » range dans la base ses trajets et ses photos. Rien ne change à l'écran, et cela s'annule.
+
+## 3.12.1 · 31/12
+- « Résas & infos » : modifier une ligne n'efface plus ce qu'un autre vient d'y changer. Si vous avez changé la même chose, l'appli demande laquelle garder.
+
 ## 3.12.0 · 31/12
 - Importer un voyage à venir : un fichier qui finit aujourd'hui ou plus tard crée un voyage « À venir » avec ses escales et ses nuits, après un aperçu de ce qui entre.
 - Sur un tout petit téléphone couché, le bouton principal de l'accueil reste entier au-dessus de la barre du bas, même sous une longue annonce.
