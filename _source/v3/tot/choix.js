@@ -32,7 +32,7 @@ function coResume(f){const t=(v,n)=>typeof v==="string"&&v.length>0&&v.length<=n
   if(!o||!t(o.voy,64)||!/^[A-Za-z0-9_-]+$/.test(o.voy)||o.voy==="ionienne"||!t(o.nom,80)||!b||!t(b.id,64)||!/^[A-Za-z0-9_-]+$/.test(b.id)||!t(b.nom,120)||!t(b.court,60))return null;
   if(!(typeof b.la==="number"&&Math.abs(b.la)<=90&&typeof b.lo==="number"&&Math.abs(b.lo)<=180))return null;
   if(!Array.isArray(J)||J.length<2||J.length>40||new Set(J.map(j=>j&&j.id)).size!==J.length||!J.every((j,i)=>j&&/^[a-z0-9]{3}$/.test(j.id)&&/^20\d\d-\d\d-\d\d$/.test(j.le)&&!isNaN(Date.parse(j.le))&&(!i||Date.parse(j.le)-Date.parse(J[i-1].le)===864e5)))return null;
-  if(![o.depart,o.retour].every(x=>/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(x)&&!isNaN(Date.parse(x)))||o.depart>=o.retour||!/^[+-]\d\d:\d\d$/.test(o.decalage)||!t(o.fuseau,60))return null;
+  if(![o.depart,o.retour].every(x=>/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(x)&&!isNaN(Date.parse(x)))||o.depart>=o.retour||!/^[+-](0\d|1[0-4]):[0-5]\d$/.test(o.decalage)||!t(o.fuseau,60))return null;
   try{new Intl.DateTimeFormat("fr",{timeZone:o.fuseau})}catch(_){return null}
   return{voy:o.voy,nom:o.nom,jours:J.map(j=>({id:j.id,le:j.le})),base:{id:b.id,la:b.la,lo:b.lo,nom:b.nom,court:b.court},depart:o.depart,retour:o.retour,fuseau:o.fuseau,decalage:o.decalage}}
 /* le même résumé, tiré d'un contenu vérifié */

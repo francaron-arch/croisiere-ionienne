@@ -53,9 +53,11 @@ const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
    (bouton de l'accueil selon la phase, boutons de la carte détaillée) sera à redessiner à ce moment-là. Pas de
    « const X=…VOYAGE… » en tête de fichier (U435 le vérifie). Des « function » et non des constantes :
    app/infos.js s'en sert avant que ce fichier-ci ne soit déroulé. */
-/* date d'un moment « AAAA-MM-JJTHH:MM », à l'heure du téléphone. Découpé à la main : « new Date(texte) » a
-   longtemps varié d'un navigateur à l'autre. */
-function voyageLe(t){const[a,m,j,h,n]=t.split(/\D/).map(Number);return new Date(a,m-1,j,h,n)}
+/* Heure du voyage (#344) : un moment « AAAA-MM-JJTHH:MM » est l'heure sur place (VOYAGE.decalage), et le jour
+   qu'il est se lit dans VOYAGE.fuseau (dateVoyage). Jamais à l'heure du téléphone : resté à l'heure de Paris,
+   il changeait de jour une heure après les autres. Le décalage est toujours écrit dans le texte lu. */
+function voyageLe(t){return new Date(Date.parse(t+":00"+VOYAGE.decalage))}
+function dateVoyage(t){return mtIci(t,VOYAGE.fuseau).date}
 function departVoyage(){return voyageLe(VOYAGE.depart).getTime()}
 function finVoyage(){return voyageLe(VOYAGE.retour).getTime()}
 /* identifiants des jours du voyage, dans l'ordre, et de ceux ouverts aux escales (ni l'arrivée ni le départ) */
@@ -67,10 +69,10 @@ function joursLongs(){return VOYAGE.roles.longues||[]}
 function dateDuJour(day){const j=VOYAGE.jours.find(x=>x.id===day);return j?j.le:""}
 function dateNuit(day){return day===VOYAGE.roles.dernier?"":dateDuJour(day)}
 /* nom d'un jour d'après sa date (« vendredi »), et les jours où une escale se propose (« du dimanche au vendredi ») (#113) */
-function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][voyageLe(t+"T12:00").getDay()]:""}
+function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date(t+"T12:00Z").getUTCDay()]:""}
 function plageEscale(){const J=joursEscale();return J.length>1?"du "+nomJour(J[0])+" au "+nomJour(J[J.length-1]):J.length?"le "+nomJour(J[0]):"entre l'arrivée et le départ"}
-/* jour du voyage à une date du téléphone, qui change à minuit ; le carnet, lui, attend 4 h (cnJour) */
-function jourLe(d){const n=x=>String(x).padStart(2,"0"),le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
+/* jour du voyage à un instant, qui change à minuit sur place ; le carnet, lui, attend 4 h (cnJour) */
+function jourLe(d){const le=dateVoyage(d.getTime()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
 /* « 21 – 28 août 2027 », « 28 août – 4 septembre 2027 », « 30 décembre 2027 – 2 janvier 2028 » (#315, #448) */
 function periode(a,b,sep){const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
   const[A,B]=[a,b].map(t=>t.split("-").map(Number)),an=A[0]!==B[0];
@@ -930,9 +932,9 @@ function errGate(etat,m,jour){
   return s.includes(sig)||s.length>=5?null:{j:jour,s:[...s,sig]}}
 
 /* ---------- accueil (#124, #105) ---------- */
-/* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
+/* Jours calendaires avant le départ (dates sur place, #344), pas des tranches de 24 h :
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
-function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
+function joursAvant(depart,maintenant){const j=t=>Date.parse(dateVoyage(t)+"T00:00Z");return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";if(n>0)return"J − "+n;if(n===0)return"C'est le jour J !";return retour?"Jour "+(1-n)+" sur "+(joursAvant(retour,depart)+1):"Bon vent !"}
 /* Où en est un voyage, d'après ses dates « AAAA-MM-JJ » (#473) : « avenir », « encours » (jour du retour
    compris) ou « fini ». Sans dates (voyage pas encore ouvert) : « avenir ». */
@@ -1161,7 +1163,7 @@ const mtPos=(la,lo)=>(+la).toFixed(3)+","+(+lo).toFixed(3);
 const mtPlus=(date,n)=>new Date(Date.parse(date+"T12:00Z")+n*864e5).toISOString().slice(0,10);
 /* date et heure « au lieu du voyage » : la réponse du service est dans ce fuseau, pas dans celui du téléphone */
 function mtIci(t,fuseau){let p;try{p=new Intl.DateTimeFormat("en-CA",{timeZone:fuseau,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t))}
-  catch(_){return mtIci(t,"UTC")}
+  catch(_){return fuseau==="UTC"?{date:"",heure:0}:mtIci(t,"UTC")} /* date illisible : pas de rappel sans fin (#344) */
   const v=k=>(p.find(x=>x.type===k)||{}).value;return{date:v("year")+"-"+v("month")+"-"+v("day"),heure:+v("hour")%24}}
 /* Les lieux à télécharger : un par identifiant, les jours couverts d'abord, puis la suite, jamais les jours passés ;
    40 au plus, et les autres sont rendus pour être nommés à l'écran. */
