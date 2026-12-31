@@ -5809,12 +5809,13 @@ T('E2404', 'Manœuvres : passer une amarre, la fixer, la défaire ; refusée loi
   await p.$eval('#crB [data-man="amarre-une:cata"]', e => e.click()); await sleep(600);
   const b = a => '#manP [data-lg="ab"] [data-a="' + a + '"]', cas = () => p.$eval('#manP [data-lg="ab"]', e => e.className);
   ok(/Recule doucement/.test(await txt(p, '#manP .mnmsg')), 'première consigne : ' + await txt(p, '#manP .mnmsg'));
-  await p.tap(b('passer')); await sleep(200); ok(/Trop loin du quai/.test(await txt(p, '#manP .mnmsg')) && !/passee/.test(await cas()), 'amarre passée de loin');
+  await p.tap(b('passer')); await sleep(450); ok(/Trop loin du quai/.test(await txt(p, '#manP .mnmsg')) && !/passee/.test(await cas()), 'amarre passée de loin');
   await p.$eval('#manB', e => Object.assign(e.man, { x: 15.5, y: 52 - 11.74 / 2 - 1, h: 0, u: 0, v: 0, r: 0, alerte: null })); await sleep(200);
   ok(/Passer/.test(await txt(p, '#manP .mnmsg')), 'consigne à quai : ' + await txt(p, '#manP .mnmsg'));
-  await p.tap(b('passer')); await sleep(200); ok(/passee/.test(await cas()) && await vis(p, b('fixer')), 'amarre non passée'); await shot(p, 'E2404_passee');
-  await p.tap(b('fixer')); await sleep(200); ok(/fixee/.test(await cas()), 'amarre non fixée');
-  await p.tap(b('defaire')); await sleep(200); ok(/passee/.test(await cas()), 'amarre non défaite');
+  await p.tap(b('passer')); await sleep(450); ok(/passee/.test(await cas()) && await vis(p, b('fixer')), 'amarre non passée'); await shot(p, 'E2404_passee');
+  await p.tap(b('fixer')); await sleep(450); ok(/fixee/.test(await cas()), 'amarre non fixée');
+  /* un double appui ne touche pas le bouton qui prend la place */
+  await p.$eval(b('defaire'), e => { const t = () => e.closest('.mncase').querySelector('button:not([hidden])').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); t(); t(); }); await sleep(450); ok(/passee/.test(await cas()), 'amarre non défaite'); ok(await p.$eval('#manP [data-lg="ab"] b', e => / : 2,3 m/.test(e.textContent)), 'le double appui a raccourci l\'amarre');
   await p.tap(b('fixer')); await sleep(2700); ok(/Réussi/.test(await txt(p, '#manP .mnfin')), 'fin : ' + await txt(p, '#manP .mnfin'));
   return p;
 });

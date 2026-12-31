@@ -1376,7 +1376,7 @@ const MV_NIVEAUX=(()=>{const X=MV_PLACES[1],Q=MV_SCENE.quai,A="Vent de la gauche
  am("amarre-vent","Au vent d'abord",["ab","at"],vent(10),auVent,A+" : recule. Passe et fixe d'abord l'amarre au vent, puis l'autre.")]),
  ...G("Tenir et pivoter",[
  am("tenir-une","Tenir avec une amarre et le moteur",["ab"],vent(12),auVent,A+". Passe et fixe l'amarre au vent, puis un moteur en avant doucement : tiens le bateau droit 8 secondes.",
-  {occupe:[],tenir:true,astuce:"L'amarre retient l'arrière, le moteur sous le vent (tribord ici) en avant la tend et ramène le nez face au vent. En monocoque : marche avant douce, un peu de barre."}),
+  {occupe:[],tenir:true,astuce:"L'amarre retient l'arrière, le moteur sous le vent (tribord ici) en avant la tend et ramène le nez face au vent. En monocoque : marche avant à 60 %, barre du côté du vent."}),
  am("bouee","Pivoter jusqu'à la bouée",["ab"],vent(8),{x:X,y:Q-8,h:0},"L'amarre au vent est fixée. Va toucher la bouée avec l'avant : en poussant contre l'amarre, le bateau pivote autour d'elle.",
   {occupe:[],prise:true,bouee:[X-5.5,Q-14.5],astuce:"L'arrière est retenu, c'est le nez qui tourne. Catamaran : moteur tribord en avant. Monocoque : marche avant, barre pour aider."}),
  am("tenir-deux","Deux amarres tendues, deux moteurs",["ab","at"],vent(12),auVent,"Passe et fixe les deux amarres. Puis les deux moteurs en avant, tribord plus fort : amarres tendues, tiens 8 secondes.",
@@ -1534,6 +1534,8 @@ function mvMouille(s,g,P,B){if(s.fin||!P.niv.mouil)return s;const non=t=>mvAlert
   if(d<2&&n<=haut+1)return mvAlerte({...s,ancre:null,out:0,croc:0,liens:[],partie:true},"Ancre remontée, elle est à poste.");
   return s.out-n<.4?non("Chaîne tendue : avance un peu au moteur."):{...s,out:n,alerte:null}}
 /* ---------- la consigne en cours : toujours le geste suivant, un seul ---------- */
+/* « tenir droit » : écart de cap permis, en degrés ; plus large en monocoque, le vent y garde le nez un peu de côté */
+const mvDroit=B=>B.safran?25:18;
 const mvM=x=>Math.max(1,Math.round(x))+" m";
 function mvEtape(s,cmd,P,B){const N=P.niv;
   if(s.alerte&&s.t-s.alerte.t<4)return s.alerte.texte;
@@ -1568,7 +1570,7 @@ function mvEtape(s,cmd,P,B){const N=P.niv;
     if(quai>4)return"Reviens à 2-3 m du quai ("+ar+"), puis « Point mort ».";
     if(mvEmbraye(k,cmd,B))return"Moteur"+mvBord(k,B)+" au point mort avant de prendre la pendille.";
     return"Touche « Prendre » sur "+nom(k)+"."}
-  const fini=am.every(n=>lien(n).fixe);
+  const fini=am.every(n=>lien(n)&&lien(n).fixe); /* une amarre peut manquer : rien n'oblige à commencer par bâbord */
   if(pd.length){k=pd.find(n=>!lien(n).fixe);
     if(k)return fini&&molle(k)?"Reprends le mou à l'avant : « − 1 m » sur "+nom(k)+".":"Touche « Fixer » sur "+nom(k)+".";
     k=pd.find(molle);
@@ -1585,14 +1587,17 @@ function mvEtape(s,cmd,P,B){const N=P.niv;
   if(N.bouee){const pousse=mvPousse(B.safran?cmd.l:cmd.r)>0;
     return B.safran?(pousse?"Ajuste avec la barre et le moteur jusqu'à toucher la bouée.":"Marche avant ("+av+") : le bateau va pivoter vers la bouée."):
       pousse?"Le nez tourne autour de l'amarre. Plus de puissance s'il n'avance plus.":"Pousse le moteur tribord (manette de droite) vers AVANT : le nez part vers la bouée."}
-  if(N.tenir){if(s.calme>0)return"Bien ! Ne touche plus, encore "+Math.max(1,Math.ceil(8-s.calme))+" s.";
+  /* en monocoque, au ralenti, le vent emporte le nez quoi que fasse la barre (essayé) : il faut 60 % */
+  if(N.tenir){if(B.safran&&cmd.l<.55)return(enAv?"Encore un cran de moteur":"Marche avant, trois crans")+" ("+av+"), barre du côté du vent.";
+    if(s.calme>0)return"Bien ! Ne touche plus, encore "+Math.max(1,Math.ceil(8-s.calme))+" s.";
     /* deux moteurs : on ramène d'abord le nez avec tribord seul (au vent, il fait seul tourner le bateau), puis on ajoute bâbord */
     if(N.deux&&!B.safran){if(cap>=8)return"Nez parti à droite : moteur tribord nettement plus fort (60 %), bâbord au point mort ou au ralenti.";
       if(!enAv)return"Touche "+av+" une fois.";
       if(!(mvPousse(cmd.l)>0))return"Le nez est droit : ajoute un peu de moteur bâbord, en gardant tribord plus fort.";
       if(!(mvPousse(cmd.r)>0))return"Remets le moteur tribord en avant.";return"Laisse le bateau se stabiliser."}
-    if(!enAv)return B.safran?"Marche avant douce ("+av+").":"Pousse le moteur tribord (manette de droite) un peu vers AVANT.";
-    if(Math.abs(cap)>=18)return B.safran?"Redresse avec la barre.":"Nez parti à "+(cap>0?"droite : un peu plus de moteur tribord.":"gauche : un peu plus de moteur bâbord.");
+    if(!enAv)return"Pousse le moteur tribord (manette de droite) un peu vers AVANT.";
+    /* au ralenti, le safran seul ne ramène pas le nez contre le vent : il faut plus de moteur */
+    if(Math.abs(cap)>=mvDroit(B))return B.safran?"Nez parti à "+(cap>0?"droite : barre à gauche":"gauche : barre à droite")+(cmd.l<.75?" et un cran de moteur de plus ("+av+").":", garde ce moteur."):"Nez parti à "+(cap>0?"droite : un peu plus de moteur tribord.":"gauche : un peu plus de moteur bâbord.");
     return"Laisse le bateau se stabiliser."}
   k=V.find(molle);if(k)return nom(k)+" molle : « Défaire » puis « − 1 m ».";
   return"Tout est fixé : « Point mort » et laisse le bateau s'arrêter."}
@@ -1625,11 +1630,14 @@ function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;dt=Math.min(dt
   if(!MV_CHOCS[r.fin])return r;
   /* repoussé d'un mètre à l'opposé de ce qu'on a touché (moins si un autre obstacle est derrière), et arrêté. Une seule
      faute par contact : tant qu'on reste dessus, et 2 secondes après, on bloque sans recompter */
-  if(s.t<s.immune)return{...s,u:0,v:0,r:0,t:r.t,immune:r.t+2,mob:r.mob};
-  let dx=0,dy=-1;if(r.fin!=="quai"){const p=mvProche(r,P,B,3);if(p){const x=s.x-p[0],y=s.y-p[1],d=Math.hypot(x,y)||1;dx=x/d;dy=y/d}}
+  /* l'élan des moteurs est gardé, borné : arrêté net à chaque image, le bateau ne se dégagerait jamais contre un courant */
+  const borne=x=>Math.max(-.5,Math.min(.5,x));
   const autour=mvAutour(s,P),place=k=>({...s,x:s.x+dx*k,y:s.y+dy*k}),
-    libre=e=>{const C=mvCoins(e,B);return C.every(([x,y])=>x>=0&&x<=P.l&&y>=0&&y<=P.h&&!(P.quai&&y>P.q))&&!autour.some(c=>mvChoc(C,c))},
-    k=[1,.6,.3,.1].find(d=>libre(place(d)))||0;
+    libre=e=>{const C=mvCoins(e,B);return C.every(([x,y])=>x>=0&&x<=P.l&&y>=0&&y<=P.h&&!(P.quai&&y>P.q))&&!autour.some(c=>mvChoc(C,c))};
+  /* et il glisse le long de l'obstacle, s'il a la place */
+  if(s.t<s.immune)return{...s,...[{y:r.y},{x:r.x}].find(e=>libre({...s,...e})),u:borne(r.u),v:borne(r.v),r:0,t:r.t,immune:r.t+2,mob:r.mob};
+  let dx=0,dy=-1;if(r.fin!=="quai"){const p=mvProche(r,P,B,3);if(p){const x=s.x-p[0],y=s.y-p[1],d=Math.hypot(x,y)||1;dx=x/d;dy=y/d}}
+  const k=[1,.6,.3,.1].find(d=>libre(place(d)))||0;
   return mvFaute({...place(k),u:0,v:0,r:0,t:r.t,fin:"",immune:r.t+2},MV_CHOCS[r.fin])}
 /* le bateau avance, touche ou non, et la place est tenue ou non. fin : aussi "quai", "voisin", "digue", "trafic", "coque" */
 function mvInstant(s,cmd,P,dt,reg,B,env){const but=P.niv.but;let n=mvPas(s,cmd,env,dt,reg,B,P.abris),ici=mvLocal(n,env,P.abris,B).env,g=mvFond(n,ici);
@@ -1684,7 +1692,7 @@ function mvTourLignes(r,s,cmd,P,dt,B,env){if(r.fin)return r;const N=P.niv;
   const vit=Math.hypot(...mvFond(r,mvLocal(r,env,P.abris,B).env)),lien=k=>mvLgLien(k,r);let bon,duree=2;
   if(N.tenir){duree=8;const cap=Math.abs(((r.h+540)%360)-180);
     /* le moteur reste embrayé : on tient une position, on ne s'arrête pas */
-    bon=N.lignes.every(k=>lien(k)&&lien(k).fixe&&(!N.deux||lien(k).long-mvLgDist(k,r,P,B)<.6))&&cap<18&&Math.abs(r.x-P.place)<3.5&&P.q-(r.y+B.long/2)<6&&
+    bon=N.lignes.every(k=>lien(k)&&lien(k).fixe&&(!N.deux||lien(k).long-mvLgDist(k,r,P,B)<.6))&&cap<mvDroit(B)&&Math.abs(r.x-P.place)<4.5&&P.q-(r.y+B.long/2)<6&&
       B.moteurs[N.deux?"every":"some"](m=>mvPousse(cmd[m.c])>0)&&vit<.35}
   else bon=mvVoulues(P,B).every(k=>lien(k)&&lien(k).fixe&&!mvLgMolle(k,r,P,B))&&(N.but.type!=="amarre"||mvRaide(r,B))&&
       B.moteurs.every(m=>!mvPousse(cmd[m.c]))&&!cmd.etr&&vit<.3&&!(N.besoin||[]).some(k=>!r.pb[k]);
@@ -1757,8 +1765,8 @@ function noQuestion(k,S,X,pos,choisis){const c=X.find(c=>!choisis.has("c"+c.j)&&
     if(!choisis.has("b"+p.e)&&p.x>x&&p.x<x+l&&p.y>y&&p.y<y+h)return{j,cle:"b"+p.e,z:p.z>0?1:-1}}
   return null}
 /* le bout suit le doigt le long du chemin, sans sauter d'un brin à l'autre : on ne regarde que juste devant, et il
-   s'arrête avant un choix pas encore fait (jusqua) */
-function noTire(S,pos,p,jusqua){let but=-1,mieux=9;const max=Math.min(S.length-1,pos+10,jusqua===undefined?Infinity:Math.max(pos,jusqua-2));
+   n'avance que pour se rapprocher du doigt et s'arrête avant un choix pas encore fait (jusqua) */
+function noTire(S,pos,p,jusqua){const ici=S[pos];let but=-1,mieux=Math.min(9,Math.hypot(ici.x-p.x,ici.y-p.y));const max=Math.min(S.length-1,pos+10,jusqua===undefined?Infinity:Math.max(pos,jusqua-2));
   for(let i=pos+1;i<=max;i++){const d=Math.hypot(S[i].x-p.x,S[i].y-p.y);if(d<mieux){mieux=d;but=i}}return but<0?pos:but}
 /* ---------- manœuvres : points et classement ----------
    Dossier « manoeuvres », un document par équipier, m : passages réussis "niveau:bateau:fautes:secondes[:h]",

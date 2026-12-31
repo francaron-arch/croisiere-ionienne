@@ -5,7 +5,7 @@
 /* ---------- ce que la personne a réussi ---------- */
 /* var : la page Jeux et le classement peuvent les lire avant ce fichier. MNLOC : réussites qu'on ne peut pas écrire
    (sans prénom, résultats pas encore reçus), gardées le temps de la visite pour débloquer les bateaux. */
-var MN=null,MNLOC={};
+var MN=null,MNLOC={},MNAL=0; /* MNAL : minuteur de l'alerte rouge */
 const mnServeur=()=>DATA.manoeuvres.find(d=>d.id===ME)||{m:{}};
 const mnDoc=()=>({id:ME,m:{...mnServeur().m,...Object.fromEntries(Object.keys(MNLOC).filter(k=>!MNLOC[k]||MNLOC[k]===ME).map(k=>[k,1]))}});
 /* même règle que le quiz : on ne note un passage que si l'on sait qui joue et ce qu'il a déjà fait */
@@ -148,7 +148,7 @@ function mnScore(){const{s,B,essai}=MN,n=s.chocs,perdu=s.fin==="faute",cata=B.id
   if(n>MN.fautes&&!s.fin)mnDanger(s.raison,essai?"Faute "+n+" sur "+(MV_FAUTES-1)+" permises.":cata?"Il te reste "+mvPts("cata",n)+" points.":n===1?"Le bonus est perdu, tu peux finir le niveau.":"Encore "+(MV_FAUTES-n)+" et le niveau est perdu.",
     essai||!cata?"Faute":"− "+(mvPts("cata",n-1)-mvPts("cata",n))+" point"+(mvPts("cata",n-1)-mvPts("cata",n)>1?"s":""));
   MN.fautes=n}
-function mnDanger(raison,suite,titre){const d=mnq(".mndanger");d.innerHTML="<b>"+esc(titre)+"</b>"+esc(raison)+"<br>"+esc(suite);d.hidden=false;clearTimeout(MN.alarme);MN.alarme=setTimeout(()=>d.hidden=true,3000);
+function mnDanger(raison,suite,titre){const d=mnq(".mndanger");d.innerHTML="<b>"+esc(titre)+"</b>"+esc(raison)+"<br>"+esc(suite);d.hidden=false;clearTimeout(MNAL);MNAL=setTimeout(()=>d.hidden=true,3000);
   try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(_){}}
 
 /* ---------- les commandes ---------- */
@@ -238,6 +238,8 @@ function mnEcran(){if($("manP"))return;const P=document.createElement("div");P.i
     if(k==="meteo"){MN.meteo=v;mnMeteo()}else MN.reg[k]=v;
     if(!mvClasse(MN.reg,MN.meteo))MN.essai=true;mnEntete()})}
 function mnAgir(b){if(!MN||MN.s.fin||b.disabled)return;const d=b.dataset,{partie,B,cmd}=MN,c=b.closest("[data-lg]");
+  /* « Passer » cède sa place à « − 1 m » et « Fixer » : un double appui ne doit pas toucher le bouton qui arrive dessous */
+  if(c){const t=performance.now(),u=MN.appui;if(u&&u.c===c&&u.a!==d.a&&t-u.t<350)return;MN.appui={c,a:d.a,t}}
   if(d.pb)MN.s=mvPareb(MN.s,d.pb,partie);
   else if(d.mn==="pm")mnPM();
   else if(d.mn==="avt"||d.mn==="arr")mnDeux(d.mn==="avt"?1:-1);
@@ -254,7 +256,7 @@ function mnDepart(){const niv=MN.niv,P=MN.partie=mvPartie(niv),mono=!!MN.B.safra
   MN.essai=!mvClasse(MN.reg,MN.meteo);
   const E=$("manP");E.classList.toggle("mono",mono);mnq(".mnl b").textContent=mono?"Moteur":"Bâbord";mnq('[data-mnl="l"]').setAttribute("aria-label",mono?"Moteur":"Moteur bâbord (gauche)");
   mnq(".mnr").hidden=mono;mnq(".mnb").hidden=!mono;mnq(".etr").hidden=!MN.B.etrave;mnq('[data-mn="avt"]').textContent=mono?"Moteur ▲":"Les deux ▲";mnq('[data-mn="arr"]').textContent=mono?"Moteur ▼":"Les deux ▼";
-  mnq(".mnfin").hidden=mnq(".mndanger").hidden=true;mnPM();mnBarre(0);mnMeteo();mnEntete();mnMsg(niv.consigne);mnq(".mnastuce").textContent=niv.astuce;mnDecor();mnPose();mnFlux()}
+  clearTimeout(MNAL);mnq(".mnfin").hidden=mnq(".mndanger").hidden=true;mnPM();mnBarre(0);mnMeteo();mnEntete();mnMsg(niv.consigne);mnq(".mnastuce").textContent=niv.astuce;mnDecor();mnPose();mnFlux()}
 /* Comme au quiz : tant que le classement est ouvert, il faut un prénom et ses résultats déjà reçus. */
 function mnGate(go){if(!TK||VIS||UNDECL||!quizOpen()||mnKnown())return go();
   if(!ST||!GOT.crew||!GOT.manoeuvres)return toast("Il faut du réseau une première fois sur ce téléphone pour jouer au classement",5000);

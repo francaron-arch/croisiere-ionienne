@@ -28,8 +28,9 @@ function noDessin(){const{k,S,pos,debut}=NO,trait=(a,b,l,c,bout)=>'<path d="M'+a
 function noDit(){const{k,erreurs,rate}=NO,e=noEtape(),n=k.etapes.length;
   return e>=n?"✅ "+k.fin+(NO.vu?"":erreurs?" "+erreurs+" erreur"+(erreurs>1?"s":"")+".":" Sans erreur !"):noAttend()?"👉 "+rate+"Ici ça croise : par-dessus ou par-dessous ?":
     "👉 "+(e+1)+"/"+n+" · "+(NO.memoire&&!NO.demo?"Guide le point orange, de mémoire.":k.etapes[e].d)}
+const noFait=()=>Math.round(100*(NO.pos-NO.debut)/(NO.S.length-1-NO.debut));
 /* redessine sans refaire la page : le doigt reste sur le bout */
-function noMaj(){const s=$("noS");if(!s)return;s.innerHTML=noDessin();s.setAttribute("aria-valuenow",Math.round(100*(NO.pos-NO.debut)/(NO.S.length-1-NO.debut)));
+function noMaj(){const s=$("noS");if(!s)return;s.innerHTML=noDessin();s.setAttribute("aria-valuenow",noFait());
   const t=noDit(),z=$("noD");if(z.textContent!==t)z.textContent=t;for(const b of document.querySelectorAll("[data-noz]"))b.disabled=!noAttend()}
 
 /* ---------- la page ---------- */
@@ -39,7 +40,7 @@ function tNoeuds(){if(!NO)noNeuf("huit");const q=!noAttend();
     /* de mémoire, les deux réponses sont au-dessus du dessin : on le voit en choisissant, même sur un petit téléphone */
     (NO.memoire?'':'<p class="hint2">'+esc(NO.k.nom)+' : '+esc(NO.k.sert)+'.</p>')+'<p class="nodit" id="noD" role="status">'+esc(noDit())+'</p>'+
     (NO.memoire?'<div class="nob">'+[[1,"Par-dessus"],[-1,"Par-dessous"]].map(([z,t])=>'<button type="button" class="btn" data-noz="'+z+'"'+(q?' disabled':'')+'>'+t+'</button>').join("")+'</div>':'')+
-    '<svg class="nod" id="noS" viewBox="0 0 100 132" tabindex="0" role="slider" aria-label="Le bout : suis le chemin avec le doigt, ou les flèches" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'+noDessin()+'</svg>'+
+    '<svg class="nod" id="noS" viewBox="0 0 100 132" tabindex="0" role="slider" aria-label="Le bout : suis le chemin avec le doigt, ou les flèches" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+noFait()+'">'+noDessin()+'</svg>'+
     '<div class="nob"><button type="button" class="btn s" data-novoir>Montre-moi</button><button type="button" class="btn s" data-nore>Recommencer</button></div>'+
     '<p class="hint2">Pour apprendre le geste. À bord, refais-le avec un vrai bout.</p>'}
 
@@ -63,6 +64,6 @@ $("crB").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
 /* ---------- la démonstration ---------- */
 /* le nœud se fait tout seul ; elle s'arrête si l'on quitte la page */
 function noMontre(){if(NO.demo)return;const M=NO;noNeuf(M.k.id,M.memoire);const N=NO;N.vu=true;let der=0;
-  const pas=t=>{if(NO!==N)return;if(!$("noS")){noNeuf(N.k.id,N.memoire);return}
+  const pas=t=>{if(NO!==N)return;if(navPage()!=="noeuds"){noNeuf(N.k.id,N.memoire);return}
     if(t-der>45){der=t;N.pos++}if(N.pos>=N.S.length-1){N.pos=N.S.length-1;N.demo=0}else N.demo=requestAnimationFrame(pas);noMaj()};
   N.demo=requestAnimationFrame(pas)}

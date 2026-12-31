@@ -3534,19 +3534,24 @@ test('U4844 manœuvres : pare-battages en nombre limité, volant en 2 secondes ;
   s = C.mvAncre({ ...s, y: 20 }, 'mouiller', P, cata); assert.ok(s.ancre); s = C.mvAncre(s, 'reprendre', P, cata); assert.equal(s.liens.length, 1);
 });
 /* un équipier qui fait exactement ce que dit la consigne et tient son cap comme un barreur moyen */
-const mvSuit = (id, B, vise) => { const P = C.mvPartie(mvNiv(id), () => .1); let s = C.mvDepart(P, B), m = 0, att = 0, der = ''; const N = P.niv, vu = [];
+const mvSuit = (id, B, vise) => { const P = C.mvPartie(mvNiv(id), () => .1); let s = C.mvDepart(P, B), m = 0, att = 0, der = '', duo = null; const N = P.niv, vu = [];
   if (N.volant) s = C.mvPareb(s, 'tri', P);
   while (s.t < 200 && !s.fin) { let but = 0, loin = 0; if (vise && !s.ancre) { const dx = N.but.x - s.x, dy = N.but.y + B.long / 2 + .5 - s.y; loin = Math.hypot(dx, dy); if (loin > 1 && dy < 0) but = Math.atan2(dx, -dy) * 180 / Math.PI; }
-    const cap = ((s.h - but + 540) % 360) - 180, k = Math.max(-.3, Math.min(.3, cap / 40 + s.r)), cmd = B.safran ? { l: m, r: 0, barre: Math.max(-1, Math.min(1, (-cap / 15 - s.r * 4) * (s.u < 0 ? -1 : 1))), etr: B.etrave && m && Math.abs(cap) > 6 ? -Math.sign(cap) : 0 } : { l: m ? m - k : 0, r: m ? m + k : 0 };
+    const cap = ((s.h - but + 540) % 360) - 180, k = Math.max(-.3, Math.min(.3, cap / 40 + s.r)), cmd = B.safran ? { l: m, r: 0, barre: Math.max(-1, Math.min(1, (-cap / 15 - s.r * 4) * (s.u < 0 ? -1 : 1))), etr: B.etrave && m && Math.abs(cap) > 6 ? -Math.sign(cap) : 0 } : duo ? { l: duo[0], r: duo[1] } : { l: m ? m - k : 0, r: m ? m + k : 0 };
     const e = C.mvEtape(s, cmd, P, B); if (e !== der) { der = e; vu.push(e); att = .5; }
     if ((att -= .1) < 0) { att = .5; const nom = Object.keys(C.MV_LIGNES).find(x => e.includes(C.MV_LIGNES[x].nom)), g = a => { s = C.mvLigne(s, nom, a, cmd, P, B); }, mo = a => { s = C.mvMouille(s, a, P, B); };
       if (/Sors le pare/.test(e)) s = C.mvPareb(s, /bâbord/.test(e) ? 'bab' : /tribord/.test(e) ? 'tri' : 'ar', P);
       else if (N.mouil) { if (/^Avance/.test(e)) m = loin > 8 ? .5 : .3; else if (/Point mort/.test(e)) m = 0; else if (/^Coup de marche arr|^Marche arrière|^Trop haut/.test(e)) m = -.3; else if (/« ▼ Mouiller/.test(e)) mo('mouiller'); else if (/Filer/.test(e)) { m = N.env.vent ? 0 : -.18; mo('filer'); } else if (/^Pose/.test(e)) mo('patte'); }
+      else if (N.tenir && /^Marche avant, trois|^Encore un cran/.test(e)) { m = Math.min(1, m + .2); if (m > .5) m = .6; }
       else if (/Point mort »\.$|au point mort avant/.test(e) && !/puis « Point/.test(e) || /laisse le bateau/.test(e)) m = 0;
       else if (/^Recule|^Reviens|Encore/.test(e)) m = C.mvAuQuai(s, P, B) > 5 ? -.4 : -.18;
       else if (/Coup de marche avant/.test(e)) m = .18;
+      else if (N.tenir && /^Pousse le moteur tribord|^Touche « Les deux ▲/.test(e)) m = .25;
       else if (/« Passer »|« Prendre »/.test(e)) g('passer'); else if (/Défaire/.test(e)) { g('defaire'); g('moins'); }
       else if (/« − 1 m »/.test(e)) g('moins'); else if (/« \+ 1 m »/.test(e)) g('plus'); else if (/« Fixer »/.test(e)) g('fixer'); }
+    /* deux moteurs différents, comme demandé */
+    if (/tribord nettement plus fort/.test(e)) duo = [0, .6]; else if (/ajoute un peu de moteur bâbord/.test(e)) duo = [.25, .6];
+    if (B.safran && s.liens.length && N.tenir && /un cran de moteur/.test(e)) m = Math.min(.8, m + .02);
     for (let i = 0; i < 2 && !s.fin; i++) s = C.mvTour(s, cmd, P, .05, C.MV_REG, B); }
   return { s, vu }; };
 test('U4845 manœuvres : suivre la consigne affichée, geste après geste, mène à la réussite : pare-battages, amarres, pendilles (#608)', () => {
@@ -3597,4 +3602,17 @@ test('U5991 nœuds : chaque croisement a un dessus et un dessous ; le bout ne sa
     pos = S.findIndex(p => p.e >= 0); const faits = new Set(); let q, tours = 0; while (pos < S.length - 1 && tours++ < 999) { q = C.noQuestion(k, S, X, pos, faits); if (q && pos >= q.j - 2) { assert.ok(q.z === 1 || q.z === -1); faits.add(q.cle); continue; } pos = Math.min(S.length - 1, pos + 1, q ? Math.max(pos, q.j - 2) : Infinity); }
     assert.equal(pos, S.length - 1, k.id); assert.equal([...faits].filter(f => f[0] === 'c').length, new Set(X.map(c => c.j)).size, k.id); if (k.barre) assert.ok([...faits].some(f => f[0] === 'b')); }
   const S = C.noCourbe(C.NOEUDS[0]); assert.equal(C.noTire(S, 20, S[60]), 20, 'le bout a sauté'); assert.equal(C.noTire(S, 20, S[26], 24), 22);
+});
+test('U4847 manœuvres : amarres passées dans n’importe quel ordre, la consigne répond toujours (relecture de la 3.11)', () => {
+  for (const niv of C.MV_NIVEAUX.filter(n => n.lignes && n.but.type === 'lignes')) for (const B of C.MV_BATEAUX) { let { P, s } = mvQuai(niv.id, B, 1.5); s.pb = { bab: true, tri: true, ar: true };
+    for (const k of [...C.mvVoulues(P, B)].filter(k => k[0] === 'a').reverse()) { s = C.mvLigne(s, k, 'passer', { l: 0, r: 0 }, P, B); assert.ok(C.mvEtape(s, { l: 0, r: 0 }, P, B), niv.id); s = C.mvLigne(s, k, 'fixer', { l: 0, r: 0 }, P, B); assert.ok(C.mvEtape(s, { l: 0, r: 0 }, P, B), niv.id); } }
+});
+test('U4848 manœuvres : plaqué contre un voisin par le courant, le moteur dégage le bateau (relecture de la 3.11)', () => {
+  const [cata] = C.MV_BATEAUX, P = C.mvPartie(mvNiv('voisins')), v = P.voisins[2], env = { courant: { vers: 90, nd: 1.2 } };
+  let s = { ...C.mvDepart(P, cata), pb: { bab: false, tri: false, ar: false }, x: v.x - v.large / 2 - cata.large / 2 - .02, y: v.y - 4, h: 0, u: 0, v: .4, r: 0 };
+  for (let i = 0; i < 50; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, env); assert.equal(s.chocs, 1); const y = s.y;
+  for (let i = 0; i < 400; i++) s = C.mvTour(s, { l: .6, r: .6 }, P, .02, C.MV_REG, cata, env); assert.ok(y - s.y > 3, 'resté collé : ' + (y - s.y));
+});
+test('U4849 manœuvres : « Tenir », la consigne suivie mène à la réussite avec les trois bateaux (relecture de la 3.11)', () => {
+  for (const id of ['tenir-une', 'tenir-deux']) for (const B of C.MV_BATEAUX) { const { s, vu } = mvSuit(id, B); assert.equal(s.fin, 'ok', id + ' ' + B.id + ' : ' + (s.fin || 'pas fini') + ' ' + vu.slice(-4).join(' / ')); }
 });
