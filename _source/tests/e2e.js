@@ -608,11 +608,18 @@ T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hor
   const p = await page(); await lance(p, { porte: 'off', me: 'paul' });
   ok(await ouv(p) && /Kairos/.test(await txt(p, '#ouv')) && await vis(p, '#urgTop'), 'pas de page d\'ouverture');
   /* les deux citations et rien d'autre (31/12), à la taille des petits téléphones comprise, sans passer sous le bouton */
-  for (const [width, height] of [[390, 844], [320, 568], [932, 430]]) {
+  for (const [width, height] of [[390, 844], [320, 568], [932, 430], [667, 375], [568, 320]]) {
     await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await sleep(300);
     const c = await p.evaluate(() => { const q = [...document.querySelectorAll('#ouv .pocit')], b = document.querySelector('#ouv .btn').getBoundingClientRect();
       return { n: q.length, t: q.map(e => e.textContent).join(' '), vues: q.every(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom <= b.top; }) }; });
     ok(c.n === 2 && c.vues && /Hippocrate/.test(c.t) && /Tesson/.test(c.t) && !/opportun|qu.il fait/.test(await txt(p, '#ouv')), width + 'x' + height + ' : ' + JSON.stringify(c)); }
+  /* téléphone neuf sans réseau : le message reste lisible, devant la mer et au-dessus du bouton */
+  await lance(p, { porte: 'on' }); await p.setOfflineMode(true); await sleep(500);
+  for (const [width, height] of [[320, 568], [667, 375], [568, 320]]) {
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await sleep(300);
+    ok(await p.evaluate(() => { const m = document.querySelector('#ouv .poveille'), r = m.getBoundingClientRect(), b = document.querySelector('#ouv .btn').getBoundingClientRect();
+      return /bon réseau/.test(m.textContent) && r.bottom <= b.top && document.elementFromPoint(r.left + r.width / 2, r.bottom - 4) === m; }), width + 'x' + height + ' hors ligne : message caché'); }
+  await p.setOfflineMode(false); await lance(p, { porte: 'off', me: 'paul' });
   await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   ok(await ouvB(p) === 'Entrer', 'bouton : ' + await ouvB(p)); await shot(p, 'E5481-ouverture');
   await sleep(3000); ok(await ouv(p), 'partie sans qu\'on touche');

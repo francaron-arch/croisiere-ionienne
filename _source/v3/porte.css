@@ -72,7 +72,7 @@ html:not(.aouv) #ouv:not(.part){display:none}
 #ouv .pocles [data-soleil]{position:relative}
 #ouv .pocles [data-soleil]::after{content:"";position:absolute;left:50%;top:58%;width:.52em;height:.52em;border-radius:50%;background:#ff6a3d;transform:translate(-50%,-50%)}
 #ouv .pobateau{transform:translateX(var(--pobx,18px))}
-#ouv .poveille{margin-top:22px;font:400 15px/1.4 var(--fh);color:#d5e8ef}
+#ouv .poveille{position:relative;z-index:3;text-shadow:0 1px 8px #04202f;margin-top:22px;font:400 15px/1.4 var(--fh);color:#d5e8ef}
 /* ça charge : une roue dans le bouton grisé, immobile si le téléphone réduit les animations */
 #ouv .btn[disabled]{opacity:.55}#ouv .btn[disabled]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;border-radius:50%;border:2px solid #0c2333;border-right-color:transparent;animation:pocharge .8s linear infinite}
 @keyframes pocharge{to{transform:rotate(360deg)}}
@@ -82,6 +82,13 @@ html:not(.aouv) #ouv:not(.part){display:none}
 @media (max-height:700px){#ouv{--mer:104px;padding-top:calc(env(safe-area-inset-top,0px) + 62px)}#ouv .pobateau{width:62px;height:54px}}
 @media (max-height:460px){#ouv{--mer:0px}#ouv .pomer{display:none}#ouv .pob{bottom:10px}}
 @media (max-height:700px){#ouv .pocits{margin-top:14px}#ouv .pocit+.pocit{margin-top:10px}#ouv .pocit p{font-size:14px}#ouv .pocit cite{font-size:11px;margin-top:2px}}
+/* téléphone couché ou fenêtre basse : le mot se réduit et les citations se mettent côte à côte, au-dessus du bouton */
+@media (max-height:520px){#porte .pocles,#ouv .pocles{grid-template-columns:repeat(6,min(40px,12vw));font-size:min(30px,9vw)}
+  #porte .pocles .t,#ouv .pocles .t{margin:2px 0}#porte .pomot,#ouv .pomot{margin-top:0}#porte .pocits,#ouv .pocits{margin-top:8px}
+  #ouv .pomer{display:none}#ouv .pob{bottom:10px}#ouv .poveille{margin-top:6px;font-size:13px}}
+@media (max-height:520px) and (min-width:540px){#ouv{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}#porte.intro .popage[data-p="1"]{padding-top:calc(env(safe-area-inset-top,0px) + 44px)}
+  #porte .pocits,#ouv .pocits{display:flex;align-items:flex-start;gap:18px;max-width:720px}#porte .pocit,#ouv .pocit{flex:1}
+  #porte .pocit+.pocit,#ouv .pocit+.pocit{margin-top:0}#porte .pocit p,#ouv .pocit p{font-size:13px}}
 /* lien des proches (3.6) : les écrans hors pages gardent le décor, et le texte reste au-dessus de la mer */
 #porte.kairos{--mer:150px;background:#0a3b58;color:#fff;padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--mer) + 100px)}
 #porte.kairos .pon{color:#d5e8ef}#porte.kairos>:not(.pomer){position:relative;z-index:2}#porte.kairos .pob{margin-top:8px}
