@@ -650,6 +650,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
+| E521 | Depuis une journée, envoyer une autre idée alors qu’une saisie attend : la première revient (jour, texte), « Annuler » demande, double toucher et hors ligne (#521) | auto |
 | E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E520 | Idée neuve sans jour, sans réseau : « Chercher un lieu » laisse sur l'idée, saisie gardée, et dit que la recherche demande du réseau (#520) | auto |
 | E526 | Résas : les lignes sans date viennent après les datées, et une ligne qu'on date prend sa place aussitôt (#526) | auto |
@@ -1228,3 +1229,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.10.3 | Deux citations sur la page d'introduction (#604) : U537 et E5481 complétés ; unitaires et essais de la porte ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.0 | Manœuvres refaites, mouillage et nœuds (#608, #599, #600) : U4841 à U4849, U5990, U5991, E2403 à E2407 nouveaux, U4831 à U4839 et E2400 à E2402 suivent le nouveau barème ; unitaires et essais des Jeux ici, toute la suite par GitHub. Ports complets depuis l'entrée non prouvés par calcul. |
+| 31/12/2026 | v3.11.1 | Saisie en attente gardée à l’envoi d’une autre idée (#521) : E521 nouveau (échoue avec l’ancien code) ; E316, E3163, E3164, E327, E330, E520 et unitaires rejoués ici, toute la suite par GitHub. |

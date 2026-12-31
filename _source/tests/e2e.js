@@ -6070,6 +6070,34 @@ T('E330', 'Chercher un lieu depuis une idée sans jour : la saisie en attente d\
   ok((await val('day')) === '' && (await val('note')) !== 'Ma note', 'ancienne saisie mêlée : jour ' + await val('day'));
   return p;
 });
+T('E521', 'Envoyer une autre idée depuis une journée alors qu\'une saisie attend : la première revient, rien n\'est perdu (#521)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(400);
+  const questions = []; let oui = false; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); oui ? d.accept() : d.dismiss(); });
+  const val = n => p.$eval('#ideaF [name="' + n + '"]', e => e.value);
+  const jour = async j => { await p.click('#dayBar [data-d="' + j + '"]'); await sleep(600); await ajoute(p, j); };
+  /* « Glace » commencée lundi, un point posé sur la carte : la saisie attend */
+  const attend = async () => {
+    await jour('lun'); await p.type('#ideaF [name="t"]', 'Glace'); await p.type('#ideaF [name="note"]', 'Ma note');
+    await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
+    await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(1200);
+    /* « retour » d'Android retire le point : la liste revient, la saisie attend toujours */
+    await p.evaluate(() => history.back()); await sleep(800); ok(await cls(p, '#app', 'liste') && !(await cls(p, '#sheet', 'on')), 'liste pas revenue');
+  };
+  await attend(); await jour('mar'); await p.type('#ideaF [name="t"]', 'Taverne'); await envoie(p);
+  ok(await has(p, '#ideaF') && (await val('t')) === 'Glace' && (await val('note')) === 'Ma note' && (await val('day')) === 'lun', 'la première saisie n\'est pas revenue');
+  ok(/attendait/.test(await txt(p, '#toast')), 'pas de message : ' + await txt(p, '#toast'));
+  /* « Annuler » redemande, et « non » la garde */
+  await p.$eval('#ideaF [data-a="ideaCancel"]', e => e.click()); await sleep(500); ok(questions.length === 1 && await has(p, '#ideaF'), 'abandonnée sans question');
+  await envoie(p); ok(!(await cls(p, '#sheet', 'on')), 'fenêtre restée ouverte');
+  await p.click('#dayBar [data-d="lun"]'); await sleep(600); ok(/Glace/.test(await bloc(p, 'lun')), 'Glace absente de lundi : ' + await bloc(p, 'lun'));
+  await p.click('#dayBar [data-d="mar"]'); await sleep(600); ok(/Taverne/.test(await bloc(p, 'mar')), 'Taverne absente de mardi');
+  /* un second toucher sur « Proposer » juste après l'envoi n'envoie pas la saisie revenue ; hors ligne aussi */
+  await attend(); await jour('mar'); await p.type('#ideaF [name="t"]', 'Crêpes'); await p.setOfflineMode(true); await sleep(300);
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  ok(await has(p, '#ideaF') && (await val('t')) === 'Glace', 'double toucher : saisie envoyée'); ok(/retour du réseau/.test(await txt(p, '#toast')), 'hors ligne : ' + await txt(p, '#toast'));
+  await p.setOfflineMode(false); await sleep(600); ok(!(await p.$eval('#ideaF .acts .btn:not(.s)', e => e.disabled)), '« Proposer » resté éteint');
+  return p;
+});
 T('E520', 'Chercher un lieu sans réseau depuis une idée neuve sans jour : on reste sur l\'idée, la saisie est gardée et le message dit pourquoi (#520)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p);
   const questions = []; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); d.accept(); });

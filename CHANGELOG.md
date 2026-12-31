@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.0
 
+## 3.11.1 · 31/12
+- Une idée commencée et mise de côté pour chercher un lieu n'est plus perdue quand tu en proposes une autre : elle revient à l'écran.
+
 ## 3.11.0 · 31/12
 - Manœuvres : 35 niveaux dans un nouvel ordre. On passe, raccourcit et fixe chaque amarre et chaque pendille ; niveaux de pare-battages et de mouillage. Tes points et tes badges sont gardés.
 - Une seule consigne à la fois, et des boutons toujours à la même place. Une faute coûte 2 points et on continue ; à la 4e, le niveau est perdu.
