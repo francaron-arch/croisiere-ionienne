@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.10.3
 
+## 3.11.0 · 31/12
+- Manœuvres : 35 niveaux dans un nouvel ordre. On passe, raccourcit et fixe chaque amarre et chaque pendille ; niveaux de pare-battages et de mouillage. Tes points et tes badges sont gardés.
+- Une seule consigne à la fois, et des boutons toujours à la même place. Une faute coûte 2 points et on continue ; à la 4e, le niveau est perdu.
+- Nouveau jeu des nœuds : huit, chaise et cabestan, au doigt.
+
 ## 3.10.3 · 31/12
 - La page d'ouverture et la première page de présentation montrent deux citations sur le kairos, en petit ; l'image d'aperçu du lien n'a plus que le mot Kairos ; téléphone couché compris.
 

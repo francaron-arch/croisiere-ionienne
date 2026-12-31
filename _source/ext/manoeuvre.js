@@ -1,6 +1,6 @@
-//~ Manœuvres de port (3.10, #585) : la liste des niveaux (page « Manœuvres » des Jeux) et l'écran de jeu en plein écran.
-//~ Contenu : points gardés · liste · dessin · caméra · commandes (leviers, barre, propulseur, gestes, clavier) · une partie.
-/* Le moteur (bateaux, ports, chocs, points) est dans core.js, testé à part. Ici : ce qui se voit et se touche. */
+//~ Manœuvres (3.10, #585 ; refaites en 3.11, #608) : la liste des niveaux (page « Manœuvres » des Jeux) et l'écran de jeu en plein écran.
+//~ Contenu : points gardés · liste · dessin · caméra · commandes (leviers, barre, propulseur, boutons, clavier) · alerte et points · une partie.
+/* Le moteur (bateaux, ports, lignes, mouillage, fautes, points) est dans core.js, testé à part. Ici : ce qui se voit et se touche. */
 
 /* ---------- ce que la personne a réussi ---------- */
 /* var : la page Jeux et le classement peuvent les lire avant ce fichier. MNLOC : réussites qu'on ne peut pas écrire
@@ -10,14 +10,14 @@ const mnServeur=()=>DATA.manoeuvres.find(d=>d.id===ME)||{m:{}};
 const mnDoc=()=>({id:ME,m:{...mnServeur().m,...Object.fromEntries(Object.keys(MNLOC).filter(k=>!MNLOC[k]||MNLOC[k]===ME).map(k=>[k,1]))}});
 /* même règle que le quiz : on ne note un passage que si l'on sait qui joue et ce qu'il a déjà fait */
 const mnKnown=()=>!!(ST&&!UNDECL&&meCrew()&&GOT.crew&&GOT.manoeuvres);
-const mnIco={"Les bases":"🕹️","La pendille":"🪢","Ports à l'aveugle":"🙈","Le marinero":"🚤","Ça circule":"🔁","Sur ancre":"⚓"};
+const mnIco={"Prise en main":"🕹️","Pare-battages":"🛡️","Amarres à quai":"🪢","Tenir et pivoter":"🎯","Pendilles":"🪝","Ancre et chaînes":"⛓️","Ports à l'aveugle":"🙈","Le marinero":"🚤","Ça circule":"🔁","Mouillage":"⚓"};
 const mnNom=id=>({cata:"Catamaran",etrave:"Monocoque avec propulseur",mono:"Monocoque sans propulseur"})[id];
 const mnBat=id=>MV_BATEAUX.find(b=>b.id===id);
 
 /* ---------- la liste des niveaux ---------- */
 function mnListe(){const d=mnDoc(),tot=mvTotal(d).pts,F=mvFamilles(d);
   const pastille=(n,B)=>{const b=mvBest(d,n.id,B.id,true),ouvert=mvOuvert(d,n.id,B.id),cata=B.id==="cata",txt=cata?(b.joue?b.pts:MV_PTS):"+"+MV_BONUS,
-      fait=b.pts>0,etat=fait?"gagné":b.joue?"réussi avec un choc, bonus à prendre":ouvert?"à jouer":"pas encore débloqué";
+      fait=b.pts>0,etat=fait?"gagné":b.joue?"réussi avec une faute, bonus à prendre":ouvert?"à jouer":"pas encore débloqué";
     return'<button type="button" class="mnp'+(fait?" ok":"")+'" data-man="'+n.id+':'+B.id+'"'+(ouvert?"":" disabled")+' aria-label="'+esc(n.nom+", "+mnNom(B.id)+", "+txt+" points, "+etat)+'">'+txt+'</button>'};
   const joue=n=>mvBest(d,n.id,"cata",true).joue,proche=MV_NIVEAUX.find(n=>!joue(n)),jouees=MV_NIVEAUX.filter(joue).length,
     ouvertes=SEC.mnf||(proche?[proche.groupe]:[]);
@@ -30,7 +30,7 @@ function mnListe(){const d=mnDoc(),tot=mvTotal(d).pts,F=mvFamilles(d);
         L.map(n=>'<li><span>'+(MV_NIVEAUX.indexOf(n)+1)+'. '+esc(n.nom)+'</span>'+MV_BATEAUX.map(B=>pastille(n,B)).join("")+'</li>').join("")+'</ol></details>'}).join("")+'</div>'+
     '<p class="hint2">Simplifié, et réglé à la main : à bord, c\'est le skipper qui décide.</p>'}
 /* noms courts, sous les ronds de « Mes badges » */
-const mnCourt={"La pendille":"Pendille","Ports à l'aveugle":"Aveugle","Le marinero":"Marinero"};
+const mnCourt={"Prise en main":"Manettes","Pare-battages":"Défenses","Amarres à quai":"Amarres","Tenir et pivoter":"Pivoter","Ancre et chaînes":"Chaînes","Ports à l'aveugle":"Aveugle","Le marinero":"Marinero"};
 
 /* ---------- le dessin ---------- */
 /* Un catamaran vu de dessus, étrave en haut, centré sur 0, dessiné dans 20 sur 32 puis mis à la taille des chocs. */
@@ -47,21 +47,24 @@ function mnCoque(large,long,cata,roof){if(cata)return'<g transform="scale('+larg
 const mnq=s=>$("manP").querySelector(s);
 const mnNb=(x,d)=>x.toFixed(d).replace(".",",");
 /* ce qui ne bouge pas pendant la partie : l'eau (hors du plan d'eau, on reste sur le fond grisé), murs, voisins */
-function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.type==="amarre",voir=but.type!=="port"||s.annonce;
+function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.type==="amarre",voir=but.type!=="port"||s.annonce,pend=(niv.lignes||[]).includes("pb");
   let h='<rect width="'+partie.l+'" height="'+partie.h+'" fill="#bfe3f2" stroke="#8fc3da" stroke-width=".25"/><g class="mnflux" stroke="#fff" stroke-linecap="round" fill="none"></g>';
+  /* le mouillage : la plage en haut, les taches d'herbier où l'ancre ne tient pas */
+  if(niv.mouil)h+='<rect width="'+partie.l+'" height="'+MV_MOUIL.plage+'" fill="#e8d29a"/>'+(niv.herbiers||[]).map(([x,y,a,b])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="#2f6b57" opacity=".7"/>').join("");
   if(but.type==="zone")h+='<circle cx="'+but.x+'" cy="'+but.y+'" r="'+but.rayon+'" fill="none" stroke="#1f7a52" stroke-width=".35" stroke-dasharray="1 .8"/>';
   else if(voir)h+='<rect x="'+(partie.place-4.3)+'" y="'+(Q-12.6)+'" width="8.6" height="12.6" fill="none" stroke="#1f7a52" stroke-width=".3" stroke-dasharray="1 .8"/>';
   /* les voisins et leurs chaînes (foncée : haute, près de l'étrave) */
   for(const v of partie.voisins){if(niv.chaines||ancre)h+='<path d="M'+v.x+' '+v.haut[0][1]+'V'+v.chaine[1][1]+'" stroke="#5d7b8c" stroke-width=".2" stroke-dasharray=".5 .5"/><path d="M'+v.x+' '+v.haut[0][1]+'V'+v.haut[1][1]+'" stroke="#3d352c" stroke-width=".5" stroke-dasharray=".7 .3"/>';
-    if(but.type==="pendille"||but.pendille)h+='<path d="M'+v.haut[0]+'v-5" stroke="#7d5ba6" stroke-width=".25" stroke-dasharray=".6 .3"/>';
+    if(pend)h+='<path d="M'+v.haut[0]+'v-5" stroke="#7d5ba6" stroke-width=".25" stroke-dasharray=".6 .3"/>';
     h+='<g class="manvois" transform="translate('+v.x+' '+v.y+')">'+mnCoque(v.large,v.long,v.cata,v.cata?"#c65b45":"#d9a441")+'</g>'}
   h+=partie.mobiles.map(m=>{const t=MV_TYPES[m.type];return'<g class="mob">'+mnCoque(t.large,t.long,false,m.type==="annexe"?"#e0662f":"#4c8c5a")+'</g>'}).join("");
   h+='<polyline class="mnsil" fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray=".3 .9" stroke-linecap="round"/><g class="mnombre" opacity=".88"></g>';
   /* les murs se voient toujours : ce sont eux qui cachent le reste */
   for(const[a,b,c,d]of partie.abris.murs)h+='<rect x="'+a+'" y="'+b+'" width="'+(c-a)+'" height="'+(d-b)+'" fill="#8d8173" stroke="#6b6055" stroke-width=".25"/>';
   if(but.type!=="zone"&&voir)h+='<path d="M'+(partie.place-B.large/2-.6)+' '+(Q+1)+'h.8M'+(partie.place+B.large/2-.2)+' '+(Q+1)+'h.8" stroke="#2c2620" stroke-width=".8" stroke-linecap="round"/>';
+  if(niv.bouee)h+='<circle class="mnbouee" cx="'+niv.bouee[0]+'" cy="'+niv.bouee[1]+'" r="1.1" fill="#e8452c" stroke="#fff" stroke-width=".35"/>';
   h+='<g class="mnmar" style="display:none">'+mnCoque(1.7,3.2,false,"#e0662f")+'<circle r=".55" fill="#ffd23f" stroke="#0c2333" stroke-width=".2"/><text y="-2.6" font-size="2.4" font-weight="800" text-anchor="middle" fill="#0c2333" stroke="#fff" stroke-width=".6" paint-order="stroke">Ici !</text></g>';
-  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+'</g>';
+  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+'</g><g class="mnsur"></g>';
   h+='<circle class="mntenu" r="1.6" fill="none" stroke="#1f7a52" stroke-width=".7"/><g class="mnrose" font-size="1.7" font-weight="800" fill="#0c2333" stroke="#bfe3f2" stroke-width=".5" paint-order="stroke"></g>';
   mnq(".mnmer").innerHTML=h}
 
@@ -70,7 +73,7 @@ function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.typ
    monocoque compte par le bas ; le reste par les côtés. Mesuré quand la taille de la mer change, pas à chaque image. */
 function mnCache(svg){const R=svg.getBoundingClientRect(),cle=R.width+"x"+R.height;if(MN.cache&&MN.cache.cle===cle)return MN.cache.g;
   const g=[0,0,0],couche=R.width>R.height;
-  for(const e of $("manP").querySelectorAll(".mncol,.mnbas button")){const r=e.getBoundingClientRect();
+  for(const e of $("manP").querySelectorAll(".mncol,.mnbas>*")){const r=e.getBoundingClientRect();
     if(!r.width||r.bottom<=R.top||r.top>=R.bottom||r.right<=R.left||r.left>=R.right)continue;
     if(!couche&&e.classList.contains("mnb"))g[2]=Math.max(g[2],R.bottom-r.top);
     else if(r.left+r.width/2<R.left+R.width/2)g[0]=Math.max(g[0],r.right-R.left);else g[1]=Math.max(g[1],R.right-r.left)}
@@ -100,6 +103,32 @@ function mnRose(){const{env,partie,s,B,cam}=MN,loc=mvLocal(s,env,partie.abris,B)
     r+='<g transform="translate('+cam[2]*.33+' '+y+')"><path transform="rotate('+cap+')" d="M0 1.6V-1.6M-.8 -.6L0 -1.6L.8 -.6" fill="none" stroke="#0c2333" stroke-width=".35"/><text x="2.2" y=".6">'+nom+" "+mnNb(e.nd,e.nd%1?1:0)+" nd"+(e.nd-ici>e.nd*.1?" · ici "+mnNb(ici,q==="vent"?0:1):"")+'</text></g>';y+=4.2}
   r+='<text x="'+cam[2]/2+'" y="'+y+'" text-anchor="middle">'+mnNb(Math.hypot(...mvFond(s,loc))/MV_ND,1)+' nd</text>';
   const g=mnq(".mnrose");g.setAttribute("transform","translate("+cam[0]+" "+cam[1]+")");g.innerHTML=r}
+/* un pare-battage : un boudin dessiné par-dessus le bateau, sinon la coque le cache. Jaune : le volant */
+const mnBoudin=([x,y],cap,coul)=>'<rect class="mnpb" x="-.7" y="-1.35" width="1.4" height="2.7" rx=".7" fill="'+coul+'" stroke="#fff" stroke-width=".28" transform="translate('+x+' '+y+') rotate('+cap+')"/>';
+function mnParebats(){const{niv,B,s}=MN;if(!niv.parebat)return"";const x=B.large/2+.5,y=B.long/2;let h="";
+  for(const[k,c]of[["bab",-1],["tri",1]]){
+    /* le volant : en route vers son bord pendant 2 secondes, puis à poste */
+    if(s.vol&&s.vol.cote===k){const la=s.t-s.vol.t>=2;h+=mnBoudin(mvPoint(s,la?-y*.25:0,c*(la?x:x/2)),s.h,"#ffc400")}
+    else if(s.pb[k])for(const a of[.45,-.05,-.6])h+=mnBoudin(mvPoint(s,a*y,c*x),s.h,"#1b3a78")}
+  if(s.pb.ar)for(const c of[-.5,.5])h+=mnBoudin(mvPoint(s,-y-.55,c*B.large*.55),s.h+90,"#1b3a78");return h}
+/* les lignes : orange passée, verte fixée, en pointillé tant qu'elle est molle. Rend ce qui va sous et sur le bateau */
+function mnLignes(){const{partie,niv,B,s}=MN,trait=(p,coul,w,tirets)=>'<path d="M'+p.join("L")+'" stroke="'+coul+'" stroke-width="'+w+'"'+(tirets?' stroke-dasharray=".9 .5"':'')+'/>';let sous="",sur="";
+  const devant=mvPoint(s,B.long/2,0),pied=k=>[partie.place+MV_LIGNES[k].c*B.large*.4,partie.q];
+  if(s.ancre)sous+=trait([s.ancre,devant],"#3d352c",.35,niv.mouil?mvMou(s,s.ancre,B)<mvPortee(partie,s.out)-.5:!mvRaide(s,B))+'<text x="'+s.ancre[0]+'" y="'+(s.ancre[1]+.8)+'" font-size="2.6" text-anchor="middle">⚓</text>';
+  if(niv.lignes&&(niv.but.type!=="port"||s.annonce)){
+    for(const k of mvVoulues(partie,B)){const f=mvLgFixe(k,partie,B),l=mvLgLien(k,s),av=MV_LIGNES[k].av;
+      sous+='<circle cx="'+f[0]+'" cy="'+f[1]+'" r=".7" fill="'+(av?"#7d5ba6":"#2c2620")+'"/>';
+      if(av&&!l&&s.porte[k]===undefined)sous+=trait([pied(k),f],"#7d5ba6",.3,true);
+      if(l)sous+=trait([mvLgBateau(k,s,B),f],l.fixe?"#127a43":"#e07b00",l.fixe?.65:.45,mvLgMolle(k,s,partie,B))}
+    /* la pendille qui monte : un équipier remonte le bord, la ligne le suit depuis le quai */
+    for(const k in s.porte){const t=Math.min(1,(s.t-s.porte[k])/MV_PORTE),a=mvPoint(s,-B.long/2,MV_LIGNES[k].c*B.large*.4),b=mvLgBateau(k,s,B),m=[0,1].map(i=>a[i]+(b[i]-a[i])*t);
+      sur+=trait([pied(k),a,m],"#7d5ba6",.55)+'<circle cx="'+m[0]+'" cy="'+m[1]+'" r="1.1" fill="#ffd23f" stroke="#2c2620" stroke-width=".35"/>'}
+    const quai=mvAuQuai(s,partie,B);
+    if(quai<20)sur+=mnEcrit(s.x+B.large/2+.6,partie.q-quai/2+.2,"↕ "+mnNb(Math.max(0,quai),1)+" m")}
+  if(niv.mouil){if(s.patte)sur+='<path d="M'+[mvPoint(s,B.long/2-.8,-B.large*.35),mvPoint(s,B.long/2+2,0),mvPoint(s,B.long/2-.8,B.large*.35)].join("L")+'" stroke="#ff6a3d" stroke-width=".4"/>';
+    sur+=mnEcrit(s.x+B.large/2+.8,s.y,(s.ancre?"Chaîne "+Math.round(s.out)+" m":"Ancre à poste")+" · fond "+niv.fond+" m")}
+  return[sous,sur]}
+const mnEcrit=(x,y,t)=>'<text x="'+x+'" y="'+y+'" font-size="1.9" font-weight="800" fill="#0b3a53" stroke="#fff" stroke-width=".45" paint-order="stroke">'+t+'</text>';
 /* tout ce qui bouge */
 function mnPose(){const{partie,niv,B,s}=MN,P=$("manP");mnCamera();mnOmbres();
   mnq('[data-mn="jambe"]').disabled=!!s.fin||!mvProche(s,partie,B);
@@ -107,20 +136,20 @@ function mnPose(){const{partie,niv,B,s}=MN,P=$("manP");mnCamera();mnOmbres();
   if(s.mar){const g=mnq(".mnmar");g.style.display="";g.setAttribute("transform","translate("+s.mar[0].toFixed(2)+" "+s.mar[1].toFixed(2)+")")}
   const b=$("manB");b.setAttribute("transform","translate("+s.x.toFixed(2)+" "+s.y.toFixed(2)+") rotate("+s.h.toFixed(1)+")");b.man=s; /* b.man : l'état du bateau, lu par les essais */
   mnq(".mnsil").setAttribute("points",MN.sillage.join(" "));
-  /* les pare-battages sortis : des ronds le long de la coque */
-  let pb="";if(niv.parebat){const x=B.large/2+.35,y=B.long/2;for(const[k,pts]of[["bab",[[.45*y,-x],[0,-x],[-.6*y,-x]]],["tri",[[.45*y,x],[0,x],[-.6*y,x]]],["ar",[[-y-.35,-x/2],[-y-.35,x/2]]]])if(s.pb[k])for(const[a,l]of pts){const p=mvPoint(s,a,l);pb+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r=".5" fill="#22406b" stroke="#fff" stroke-width=".15"/>'}}
-  /* ma chaîne ou la pendille (molle : pointillée) et mes amarres */
-  let l="";const t0=mvRaide(s,B),devant=mvPoint(s,B.long/2,0),ligne=(a,c,coul,w,tirets)=>'<path d="M'+a+'L'+c+'" stroke="'+coul+'" stroke-width="'+w+'"'+(tirets?' stroke-dasharray=".6 .4"':'')+'/>';
-  if(s.ancre)l+=ligne(s.ancre,devant,"#3d352c",.35,!t0)+'<text x="'+s.ancre[0]+'" y="'+(s.ancre[1]+.8)+'" font-size="2.6" text-anchor="middle">⚓</text>';
-  if(niv.but.type==="pendille"||niv.but.pendille&&s.annonce){const c=mvCorps(partie),q=[partie.place,partie.q];
-    l+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r=".9" stroke="#3d352c" stroke-width=".4"/>';
-    if(!s.prise)l+=ligne(q,c,"#7d5ba6",.3,true);
-    /* portée le long du bord, de l'arrière vers l'avant */
-    else{const main=t0?devant:mvPoint(s,B.long*(s.prise-.5),B.large/2);l+=ligne(c,main,"#7d5ba6",.45,!t0)+'<circle cx="'+main[0]+'" cy="'+main[1]+'" r=".7" fill="#7d5ba6"/>'}}
-  for(const x of s.liens)if(x.nom!=="chaine")l+=ligne(mvPoint(s,x.av,x.lat),[x.x,x.y],"#a5532a",.4);
-  mnq(".mnliens").innerHTML=l+pb;
-  const t=mnq(".mntenu"),c=2*Math.PI*1.6,d=niv.but.type==="amarre"||niv.but.type==="pendille"||niv.but.pendille?3:2;t.setAttribute("transform","translate("+s.x+" "+s.y+") rotate(-90)");t.style.strokeDasharray=Math.min(1,s.tenu/d)*c+" "+c;t.style.display=s.tenu?"":"none";
-  mnRose()}
+  const[sous,sur]=mnLignes();mnq(".mnliens").innerHTML=sous;mnq(".mnsur").innerHTML=mnParebats()+'<g fill="none">'+sur+'</g>';
+  const t=mnq(".mntenu"),c=2*Math.PI*1.6,d=niv.mouil?3:2;t.setAttribute("transform","translate("+s.x+" "+s.y+") rotate(-90)");t.style.strokeDasharray=Math.min(1,s.tenu/d)*c+" "+c;t.style.display=s.tenu?"":"none";
+  mnRose();mnGestes();mnDire();mnScore()}
+/* une seule ligne au-dessus de la mer : le geste suivant ; dans les niveaux sans lignes, la consigne ou le dernier message */
+function mnDire(){const{s,cmd,partie,B}=MN,e=s.fin?"":mvEtape(s,cmd,partie,B),t=(s.fin?"":e?"👉 "+e:MN.msg).replace(/« /g,"«\u00a0").replace(/ »/g,"\u00a0»"),z=mnq(".mnmsg");if(z.textContent!==t)z.textContent=t}
+/* les points encore en jeu, toujours visibles ; une faute de plus : grosse alerte rouge, 3 secondes, et le niveau continue */
+function mnScore(){const{s,B,essai}=MN,n=s.chocs,perdu=s.fin==="faute",cata=B.id==="cata",z=mnq(".mnscore"),
+    t=essai?"Essai":cata?(perdu?0:mvPts("cata",n))+" pts":perdu||n?"0 pt":"+"+MV_BONUS+" pts",c="mnscore"+(n>2?" peu":n?" moins":"");
+  if(z.textContent!==t)z.textContent=t;if(z.className!==c)z.className=c;
+  if(n>MN.fautes&&!s.fin)mnDanger(s.raison,essai?"Faute "+n+" sur "+(MV_FAUTES-1)+" permises.":cata?"Il te reste "+mvPts("cata",n)+" points.":n===1?"Le bonus est perdu, tu peux finir le niveau.":"Encore "+(MV_FAUTES-n)+" et le niveau est perdu.",
+    essai||!cata?"Faute":"− "+(mvPts("cata",n-1)-mvPts("cata",n))+" point"+(mvPts("cata",n-1)-mvPts("cata",n)>1?"s":""));
+  MN.fautes=n}
+function mnDanger(raison,suite,titre){const d=mnq(".mndanger");d.innerHTML="<b>"+esc(titre)+"</b>"+esc(raison)+"<br>"+esc(suite);d.hidden=false;clearTimeout(MN.alarme);MN.alarme=setTimeout(()=>d.hidden=true,3000);
+  try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(_){}}
 
 /* ---------- les commandes ---------- */
 const MN_PAS=[-1,-.8,-.6,-.4,-MV_CRAN,0,MV_CRAN,.4,.6,.8,1];
@@ -136,34 +165,52 @@ function mnBarre(p){p=Math.max(-1,Math.min(1,p));if(Math.abs(p)<.1)p=0;MN.cmd.ba
   e.querySelector(".knob").style.left="calc(50% + "+p+" * (50% - 30px))";e.nextElementSibling.textContent=t;e.setAttribute("aria-valuenow",Math.round(p*100));e.setAttribute("aria-valuetext",t)}
 function mnEtrave(v){MN.cmd.etr=v;$("manP").querySelectorAll("[data-e]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.e===v))}
 function mnPM(){mnLevier("l",0);mnLevier("r",0);mnEtrave(0)}
-/* les boutons du bas : pare-battages et gestes d'amarrage, selon le niveau et ce qui est fait */
-function mnGestes(){const{niv,s}=MN,ancre=niv.but.type==="amarre",pend=niv.but.type==="pendille"||niv.but.pendille&&s.annonce,
-    G=k=>mnq('[data-g="'+k+'"]');
-  for(const k of["bab","ar","tri"]){const b=mnq('[data-pb="'+k+'"]');b.hidden=!niv.parebat;b.setAttribute("aria-pressed",s.pb[k])}
-  G("ancre").hidden=G("reprendre").hidden=!ancre;G("pendille").hidden=!pend;G("bab").hidden=G("tri").hidden=!(ancre||pend);
-  G("ancre").textContent=s.ancre?"Remonter l'ancre":"Mouiller l'ancre";
-  /* un seul bouton pour la pendille : la prendre, puis la raidir */
-  G("pendille").textContent=!s.prise?"Prendre la pendille":s.prise<1?"Elle va à l'avant…":"Reprendre le mou";
-  for(const k of["bab","tri"])G(k).setAttribute("aria-pressed",s.liens.some(x=>x.nom===k))}
-const mnMsg=t=>{mnq(".mnmsg").textContent=t};
+/* un appui monte ou descend les deux leviers d'un cran, en les remettant à égalité */
+const mnCranDe=v=>MN_PAS.reduce((m,p,j)=>Math.abs(p-v)<Math.abs(MN_PAS[m]-v)?j:m,0);
+const mnVoisin=(v,d)=>MN_PAS[Math.max(0,Math.min(MN_PAS.length-1,mnCranDe(v)+d))];
+function mnDeux(d){const mono=!!MN.B.safran,v=mnVoisin(mono?MN.cmd.l:(MN.cmd.l+MN.cmd.r)/2,d);mnLevier("l",v);if(!mono)mnLevier("r",v)}
+/* les boutons du bas gardent leur place dans tous les niveaux : grisés quand ils ne servent pas, jamais retirés.
+   Dans une case, « Passer » laisse la place aux réglages, puis à « Défaire ». Appelé à chaque image : on ne touche
+   qu'à ce qui change */
+function mnGestes(){const{niv,s,partie,B}=MN,pose=(e,k,v)=>{if(e[k]!==v)e[k]=v},att=(e,k,v)=>{if(e.getAttribute(k)!==String(v))e.setAttribute(k,v)},
+    ancre=niv.but.type==="amarre",mouil=!!niv.mouil,V=niv.lignes&&(niv.but.type!=="port"||s.annonce)?mvVoulues(partie,B):[];
+  for(const k of["bab","ar","tri"]){const b=mnq('[data-pb="'+k+'"]'),fixe=niv.volant&&k==="ar",nom={bab:"bâbord",ar:"arrière",tri:"tribord"}[k];
+    pose(b,"disabled",!!s.fin||!niv.parebat||!!fixe);att(b,"aria-pressed",!!(niv.parebat&&(s.pb[k]||s.vol&&s.vol.cote===k)));
+    pose(b,"textContent",niv.volant?fixe?"Arrière fixe":"Volant "+nom:"Pare-bat. "+nom)}
+  for(const c of $("manP").querySelectorAll("[data-lg]")){const k=c.dataset.lg,L=MV_LIGNES[k],l=mvLgLien(k,s),sert=V.includes(k),porte=s.porte[k]!==undefined;
+    pose(c,"hidden",L.av?ancre||mouil:mouil);pose(c,"className","mncase"+(!sert?" vide":l?l.fixe?" fixee":" passee":""));
+    pose(c.firstChild,"textContent",(l&&l.fixe?"✓ ":"")+L.nom+(l?" : "+mnNb(l.long,1)+" m":""));
+    for(const b of c.querySelectorAll("button")){const a=b.dataset.a;pose(b,"hidden",a==="passer"?!!l:a==="defaire"?!(l&&l.fixe):!l||l.fixe);pose(b,"disabled",!!s.fin||!sert||porte);
+      if(a==="passer")pose(b,"textContent",porte?"Elle va à l'avant…":L.av?"Prendre":"Passer")}}
+  pose(mnq(".mnancre"),"hidden",!ancre&&!mouil);pose(mnq(".mnpatte"),"hidden",!mouil);
+  const A=k=>mnq('[data-an="'+k+'"]');
+  pose(A("mouiller"),"hidden",!!s.ancre);pose(A("filer"),"hidden",!mouil||!s.ancre);pose(A("remonter"),"hidden",!s.ancre);pose(A("reprendre"),"hidden",mouil||!s.ancre);
+  for(const b of $("manP").querySelectorAll("[data-an]"))pose(b,"disabled",!!s.fin);
+  pose(A("patte"),"textContent",s.patte?"Enlever":"Poser");pose(mnq(".mnpatte"),"className","mncase mnlarge mnpatte"+(s.patte?" fixee":""))}
+/* message hors consigne : écrit par mnDire */
+const mnMsg=t=>{MN.msg=t};
 
 /* ---------- l'écran ---------- */
 /* Créé à la première manœuvre, hors des panneaux : plein écran, barre du bas cachée dessous. */
 function mnEcran(){if($("manP"))return;const P=document.createElement("div");P.id="manP";P.setAttribute("role","dialog");P.setAttribute("aria-modal","true");P.setAttribute("aria-label","Manœuvre");
   const manche=(c,nom,aria)=>'<div class="mncol mn'+c+'"><b>'+nom+'</b><div class="lev" data-mnl="'+c+'" role="slider" tabindex="0" aria-label="'+aria+'" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100"><span class="av">AVANT</span><span class="n"></span><span class="ar">ARRIÈRE</span><div class="knob">≡</div></div><div class="etat"></div></div>',
     bt=(a,t)=>'<button type="button" '+a+'>'+t+'</button>';
-  P.innerHTML='<header>'+bt('data-mn="retour"',"‹ Manœuvres")+'<div><b class="mntitre"></b><small class="mnsous"></small></div>'+bt('data-mn="regler" aria-label="Astuce et réglages" aria-expanded="false"',"⚙")+bt('data-mn="urg" class="mnurg"',"🆘 Urgences")+'</header>'+
+  const ligne=k=>'<div class="mncase" data-lg="'+k+'" role="group" aria-label="'+MV_LIGNES[k].nom+'"><b></b><span>'+[["passer","Passer","passer"],["moins","− 1 m","raccourcir d'un mètre"],["plus","+ 1 m","allonger d'un mètre"],["fixer","Fixer","fixer au taquet"],["defaire","Défaire","défaire du taquet"]].map(([a,t,dit])=>bt('data-a="'+a+'" '+(a==="passer"?'':'aria-label="'+t+", "+MV_LIGNES[k].nom.toLowerCase()+" : "+dit+'"'),t)).join("")+'</span></div>';
+  P.innerHTML='<header>'+bt('data-mn="retour" aria-label="Retour aux manœuvres"',"‹")+'<div><b class="mntitre"></b><small class="mnsous"></small></div>'+bt('data-mn="regler" aria-label="Astuce et réglages" aria-expanded="false"',"⚙")+bt('data-mn="re" aria-label="Recommencer"',"↺")+bt('data-mn="urg" class="mnurg"',"🆘 Urgences")+'</header>'+
     '<p class="mnmsg" role="status"></p>'+
     '<div class="mnz"><svg class="mnmer" role="img" aria-label="Le port vu du dessus"></svg>'+
       manche("l","Bâbord","Moteur bâbord (gauche)")+manche("r","Tribord","Moteur tribord (droit)")+
       '<div class="mncol mnb"><b>Barre</b><div class="barre" role="slider" tabindex="0" aria-label="Barre" aria-valuemin="-100" aria-valuemax="100"><div class="knob">≡</div></div><div class="etat"></div><div class="etr">'+bt('data-e="-1" aria-label="Propulseur, étrave à gauche"',"◀")+bt('data-e="1" aria-label="Propulseur, étrave à droite"',"▶")+'</div></div>'+
-      '<div class="mnfin" hidden></div>'+
+      '<b class="mnscore"></b><div class="mndanger" role="alert" hidden></div><div class="mnfin" hidden></div>'+
       '<div class="mnreg" hidden><p class="mnastuce"></p>'+[["erre","Erre",.5,2],["pousse","Moteurs",.5,3],["meteo","Vent, courant",0,2]].map(([k,n,a,b])=>'<label>'+n+' <input type="range" data-reg="'+k+'" min="'+a+'" max="'+b+'" step="0.1"><output></output></label>').join("")+
         '<p class="hint2">Un réglage changé : la partie devient un entraînement, sans points.</p><p class="hint2">Clavier : Z et S, flèches haut et bas pour les moteurs ; en monocoque, flèches gauche et droite pour la barre, Q et D maintenus pour le propulseur. Espace : point mort. R : recommencer.</p></div>'+
     '</div>'+
-    '<div class="mnbas">'+bt('data-g="ancre"',"")+bt('data-g="bab"',"Amarre bâbord")+bt('data-g="reprendre"',"Reprendre le mou")+bt('data-g="pendille"',"")+bt('data-g="tri"',"Amarre tribord")+
-      bt('data-pb="bab"',"Pare-battage bâbord")+bt('data-pb="ar"',"Pare-battage arrière")+bt('data-pb="tri"',"Pare-battage tribord")+
-      bt('data-mn="jambe"',"Pousser à la jambe")+bt('data-mn="pm"',"Point mort")+bt('data-mn="re"',"Recommencer")+'</div>';
+    /* l'ordre suit le bateau cul à quai : bâbord à gauche, pendilles en haut, amarres en bas */
+    '<div class="mnbas">'+["bab","ar","tri"].map(k=>bt('data-pb="'+k+'"',"")).join("")+bt('data-mn="jambe"',"Pousser à la jambe")+
+      bt('data-mn="arr"',"")+bt('data-mn="pm"',"Point mort")+bt('data-mn="avt"',"")+
+      '<div class="mncase mnlarge mnancre" role="group" aria-label="Ancre"><b>Ancre</b><span>'+bt('data-an="mouiller"',"▼ Mouiller")+bt('data-an="filer"',"▼ Filer +5 m")+bt('data-an="remonter"',"▲ Remonter")+bt('data-an="reprendre"',"Reprendre le mou")+'</span></div>'+
+      '<div class="mncase mnlarge mnpatte" role="group" aria-label="Patte d\'oie"><b>Patte d\'oie</b><span>'+bt('data-an="patte"',"")+'</span></div>'+
+      ["pb","pt","ab","at"].map(ligne).join("")+'</div>';
   document.body.appendChild(P);
   /* un doigt par commande : chacune suit son propre pointeur, donc les deux pouces marchent ensemble (#585) */
   const glisseur=(e,suit)=>{let doigt=null;e.addEventListener("pointerdown",ev=>{if(doigt!==null)return;doigt=ev.pointerId;e.setPointerCapture(doigt);suit(ev,e.getBoundingClientRect());ev.preventDefault()});
@@ -176,7 +223,9 @@ function mnEcran(){if($("manP"))return;const P=document.createElement("div");P.i
     for(const t of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(t,()=>{if(MN&&MN.cmd.etr===v)mnEtrave(0)});
     b.addEventListener("keydown",ev=>{if(ev.key===" "||ev.key==="Enter"){mnEtrave(v);ev.preventDefault()}});b.addEventListener("keyup",()=>mnEtrave(0))}
   /* les boutons répondent à l'appui, même si l'autre pouce tient un levier ; au clavier (detail vaut 0), au clic */
-  for(const b of P.querySelectorAll("[data-pb],[data-g],[data-mn=pm],[data-mn=jambe]")){b.addEventListener("pointerdown",()=>mnAgir(b));b.addEventListener("click",e=>{if(!e.detail)mnAgir(b)})}
+  for(const b of P.querySelectorAll(".mnbas button")){b.addEventListener("pointerdown",()=>mnAgir(b));b.addEventListener("click",e=>{if(e.detail)return;mnAgir(b);
+    /* au clavier, le bouton touché peut laisser sa place : le doigt reste dans la même case */
+    if(!b.offsetParent){const v=[...b.parentNode.children].find(x=>x.offsetParent&&!x.disabled);if(v)v.focus({preventScroll:true})}})}
   P.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!MN||performance.now()<MN.attente)return;const a=b.dataset.mn;
     if(a==="retour")mnFerme();
     else if(a==="re")mnDepart();
@@ -188,29 +237,31 @@ function mnEcran(){if($("manP"))return;const P=document.createElement("div");P.i
   P.addEventListener("input",e=>{const k=e.target.dataset.reg;if(!k||!MN)return;const v=+e.target.value;e.target.nextElementSibling.textContent="×"+mnNb(v,1);
     if(k==="meteo"){MN.meteo=v;mnMeteo()}else MN.reg[k]=v;
     if(!mvClasse(MN.reg,MN.meteo))MN.essai=true;mnEntete()})}
-function mnAgir(b){if(!MN||MN.s.fin)return;const d=b.dataset;
-  if(d.pb){MN.s={...MN.s,pb:{...MN.s.pb,[d.pb]:!MN.s.pb[d.pb]}};mnGestes()}
+function mnAgir(b){if(!MN||MN.s.fin||b.disabled)return;const d=b.dataset,{partie,B,cmd}=MN,c=b.closest("[data-lg]");
+  if(d.pb)MN.s=mvPareb(MN.s,d.pb,partie);
   else if(d.mn==="pm")mnPM();
-  else if(d.mn==="jambe"){const r=mvPousser(MN.s,MN.partie,MN.B);MN.s=r.s;mnMsg(r.msg)}
-  else{const r=mvGeste(MN.s,d.g==="pendille"&&MN.s.prise?"reprendre":d.g,MN.partie,MN.B);MN.s=r.s;mnMsg(r.msg);mnGestes()}
-  mnPose()}
+  else if(d.mn==="avt"||d.mn==="arr")mnDeux(d.mn==="avt"?1:-1);
+  else if(d.mn==="jambe"){const r=mvPousser(MN.s,partie,B,MN.env);MN.s=r.msg?mvAlerte(r.s,r.msg):r.s}
+  else if(c)MN.s=mvLigne(MN.s,c.dataset.lg,d.a,cmd,partie,B);
+  else MN.s=partie.niv.mouil?mvMouille(MN.s,d.an,partie,B):mvAncre(MN.s,d.an,partie,B);
+  mnPose();if(MN.s.fin)mnFin()}
 
 /* ---------- une partie ---------- */
 function mnMeteo(){const k=MN.meteo,P=MN.partie;MN.env={abris:P.abris};for(const q of["vent","courant"])if(P.env[q]&&k)MN.env[q]={...P.env[q],nd:P.env[q].nd*k}}
 function mnEntete(){const{niv,B,essai}=MN,i=MV_NIVEAUX.indexOf(niv);mnq(".mntitre").textContent=(i+1)+" · "+niv.nom;
-  mnq(".mnsous").textContent=mnNom(B.id)+" · "+(essai?"entraînement":B.id==="cata"?MV_PTS+" points":"+"+MV_BONUS+" points sans choc")}
-function mnDepart(){const niv=MN.niv,P=MN.partie=mvPartie(niv),mono=!!MN.B.safran;MN.s=mvDepart(P);MN.sillage=[];MN.annonce=false;MN.prise=0;MN.avant=0;MN.der=0;
+  mnq(".mnsous").textContent=mnNom(B.id)+(essai?" · entraînement":"")}
+function mnDepart(){const niv=MN.niv,P=MN.partie=mvPartie(niv),mono=!!MN.B.safran;MN.s=mvDepart(P,MN.B);MN.sillage=[];MN.annonce=false;MN.fautes=0;MN.avant=0;MN.der=0;
   MN.essai=!mvClasse(MN.reg,MN.meteo);
   const E=$("manP");E.classList.toggle("mono",mono);mnq(".mnl b").textContent=mono?"Moteur":"Bâbord";mnq('[data-mnl="l"]').setAttribute("aria-label",mono?"Moteur":"Moteur bâbord (gauche)");
-  mnq(".mnr").hidden=mono;mnq(".mnb").hidden=!mono;mnq(".etr").hidden=!MN.B.etrave;mnq('[data-mn="pm"]').textContent=mono?"Point mort":"Les deux au point mort";
-  mnq(".mnfin").hidden=true;mnPM();mnBarre(0);mnMeteo();mnEntete();mnMsg(niv.consigne);mnq(".mnastuce").textContent=niv.astuce;mnDecor();mnGestes();mnPose();mnFlux()}
+  mnq(".mnr").hidden=mono;mnq(".mnb").hidden=!mono;mnq(".etr").hidden=!MN.B.etrave;mnq('[data-mn="avt"]').textContent=mono?"Moteur ▲":"Les deux ▲";mnq('[data-mn="arr"]').textContent=mono?"Moteur ▼":"Les deux ▼";
+  mnq(".mnfin").hidden=mnq(".mndanger").hidden=true;mnPM();mnBarre(0);mnMeteo();mnEntete();mnMsg(niv.consigne);mnq(".mnastuce").textContent=niv.astuce;mnDecor();mnPose();mnFlux()}
 /* Comme au quiz : tant que le classement est ouvert, il faut un prénom et ses résultats déjà reçus. */
 function mnGate(go){if(!TK||VIS||UNDECL||!quizOpen()||mnKnown())return go();
   if(!ST||!GOT.crew||!GOT.manoeuvres)return toast("Il faut du réseau une première fois sur ce téléphone pour jouer au classement",5000);
   const attend=n=>meCrew()||n>30?go():setTimeout(()=>attend(n+1),100);needMe(()=>attend(0))}
 function mnOuvre(nivId,batId){const niv=MV_NIVEAUX.find(n=>n.id===nivId),B=mnBat(batId);if(!niv||!B||!mvOuvert(mnDoc(),nivId,batId))return;
   mnGate(()=>{mnEcran();const neuf=!MN,reg=MN?MN.reg:{...MV_REG},meteo=MN?MN.meteo:MV_REG.meteo;
-    MN={niv,B,reg:{erre:reg.erre,pousse:reg.pousse},meteo,cmd:{l:0,r:0,barre:0,etr:0},attente:0};
+    MN={niv,B,msg:"",reg:{erre:reg.erre,pousse:reg.pousse},meteo,cmd:{l:0,r:0,barre:0,etr:0},attente:0};
     const E=$("manP");E.classList.add("on");mnq(".mnreg").hidden=true;mnq('[data-mn="regler"]').setAttribute("aria-expanded","false");
     for(const i of E.querySelectorAll("[data-reg]")){const v=i.dataset.reg==="meteo"?MN.meteo:MN.reg[i.dataset.reg];i.value=v;i.nextElementSibling.textContent="×"+mnNb(+v,1)}
     mnDepart();
@@ -226,12 +277,10 @@ function mnBoucle(ms){const M=MN;if(!M)return;requestAnimationFrame(mnBoucle);
   if(couvert||document.hidden||M.s.fin||!mnq(".mnreg").hidden)return;
   for(let k=0,n=Math.ceil(dt/.02);k<n&&!M.s.fin;k++)M.s=mvTour(M.s,M.cmd,M.partie,dt/n,M.reg,M.B,M.env);
   const s=M.s;
-  /* la pendille arrive à l'avant */
-  if(s.prise>=1&&M.prise<1&&!s.fin){mnMsg("Pendille au taquet, encore molle : avance d'un mètre, reprends le mou, puis recule.");mnGestes()}M.prise=s.prise;
   if(s.t-M.avant>.4){M.avant=s.t;M.sillage.push(s.x.toFixed(1)+","+s.y.toFixed(1));if(M.sillage.length>40)M.sillage.shift()}
-  if(s.annonce&&!M.annonce){M.annonce=true;mnDecor();mnMsg((M.partie.marinero?"Le marinero : « Là ! Place ":"Capitainerie : « Place ")+(M.partie.libre+1)+" en partant de la gauche, "+(M.partie.quai?"au quai du fond":"sur l'épi")+", sur pendille. »");mnGestes();try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(_){}}
+  if(s.annonce&&!M.annonce){M.annonce=true;mnDecor();M.s=mvAlerte(s,(M.partie.marinero?"Le marinero : « Là ! Place ":"Capitainerie : « Place ")+(M.partie.libre+1)+" en partant de la gauche, "+(M.partie.quai?"au quai du fond":"sur l'épi")+", sur pendille. »");try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(_){}}
   mnFlux();mnPose();if(s.fin)mnFin()}
-const MN_FIN={trafic:"Tu as heurté un bateau qui manœuvrait. Laisse-le passer.",pendille:"La pendille est prise dans l'hélice. Pas de marche arrière tant qu'elle n'est pas raide.",digue:"Tu as heurté la digue à l'entrée du port.",quai:"Tu as cogné le quai : trop vite. Un coup dans l'autre sens avant d'arriver.",large:"Tu es sorti du plan d'eau.",voisin:"Tu as heurté un voisin. Au port, on s'approche tout doucement.",chaine:"La chaîne du voisin est prise dans ton hélice. Passe au point mort quand tu es dessus.",croisee:"Ta chaîne passe par-dessus celle d'un voisin : mouille droit devant ta place."};
+const MN_FIN={faute:"4e faute : niveau perdu.",large:"Tu es sorti du plan d'eau.",chaine:"La chaîne du voisin est prise dans ton hélice. Passe au point mort quand tu es dessus.",croisee:"Ta chaîne passe par-dessus celle d'un voisin : mouille droit devant ta place.",cote:"Trop près de la plage : tu touches."};
 /* Fin de partie : ce qui est arrivé, les points, ce qui est gardé, puis la suite proposée. */
 function mnFin(){const{niv,B,s,essai}=MN,ok=s.fin==="ok",bouton=(v,t,plein)=>'<button type="button" class="btn'+(plein?'':' s')+'" data-va="'+v+'">'+t+'</button>';
   MN.attente=performance.now()+600;MN.der=0;mnPM();
@@ -244,19 +293,19 @@ function mnFin(){const{niv,B,s,essai}=MN,ok=s.fin==="ok",bouton=(v,t,plein)=>'<b
       /* gardé aussi ici : les bateaux et les badges s'ouvrent sans attendre, ou sans prénom */
       if(cle)MNLOC[cle]=meCrew()?ME:""}
     const gagne=mvFamilles(mnDoc()).find((f,i)=>f.fini&&!avantF[i].fini);
-    h='<b>Réussi en '+quizTemps(t)+'</b><p class="mnpts">'+(essai?"":(B.id==="cata"?pts:"+"+pts)+" point"+(pts>1?"s":"")+" · ")+(n?n+" choc"+(n>1?"s":""):"sans choc")+'</p><p>'+note+'</p>'+
+    h='<b>Réussi en '+quizTemps(t)+'</b><p class="mnpts">'+(essai?"":(B.id==="cata"?pts:"+"+pts)+" point"+(pts>1?"s":"")+" · ")+(n?n+" faute"+(n>1?"s":""):"sans faute")+'</p><p>'+note+'</p>'+
       (gagne?'<p class="mnbadge">'+mnIco[gagne.nom]+' Badge gagné : '+esc(gagne.nom)+'</p>':'');
     const suivant=MV_BATEAUX[MV_BATEAUX.findIndex(x=>x.id===B.id)+1],i=MV_NIVEAUX.indexOf(niv),apres=MV_NIVEAUX[i+1];
     if(suivant&&mvOuvert(mnDoc(),niv.id,suivant.id))h+=bouton(niv.id+":"+suivant.id,"En "+mnNom(suivant.id).toLowerCase(),false);
     if(apres)h+=bouton(apres.id+":cata","Niveau suivant",true)}
-  else h='<b>'+esc(s.fin==="coque"?"Coque marquée "+{bab:"à bâbord",tri:"à tribord",ar:"à l'arrière"}[s.cote]+" : pas de pare-battage de ce côté.":MN_FIN[s.fin]||"Manqué.")+'</b>';
+  else h='<b>'+esc(MN_FIN[s.fin]||"Manqué.")+'</b>'+(s.fin==="faute"?'<p>'+esc(s.raison)+'</p>':'');
   h+='<button type="button" class="btn'+(ok?' s':'')+'" data-mn="re">'+(ok?"Refaire":"Recommencer")+'</button><button type="button" class="btn s" data-mn="retour">Manœuvres</button>';
-  const f=mnq(".mnfin");f.innerHTML=h;f.hidden=false;mnMsg("");
+  const f=mnq(".mnfin");f.innerHTML=h;f.hidden=false;mnq(".mndanger").hidden=true;mnPose();
   if(!ok)try{navigator.vibrate&&navigator.vibrate(120)}catch(_){}
   setTimeout(()=>MN&&!f.hidden&&f.querySelector(".btn").focus({preventScroll:true}),650)}
 /* clavier : un cran par appui */
 addEventListener("keydown",ev=>{if(!MN||$("manP").classList.contains("cache"))return;const k=ev.key.toLowerCase(),t=ev.target,mono=!!MN.B.safran;if(t.tagName==="INPUT")return;
-  const cran=(c,d)=>{let i=MN_PAS.reduce((m,v,j)=>Math.abs(v-MN.cmd[c])<Math.abs(MN_PAS[m]-MN.cmd[c])?j:m,0);mnLevier(c,MN_PAS[Math.max(0,Math.min(MN_PAS.length-1,i+d))])};
+  const cran=(c,d)=>mnLevier(c,mnVoisin(MN.cmd[c],d));
   if(k==="z"||k==="w")cran("l",1);else if(k==="s")cran("l",-1);
   else if(k==="arrowup"||k==="arrowdown")cran(mono||t.dataset.mnl==="l"?"l":"r",k==="arrowup"?1:-1);
   else if(mono&&(k==="arrowleft"||k==="arrowright"))mnBarre(MN.cmd.barre+(k==="arrowleft"?-.25:.25));

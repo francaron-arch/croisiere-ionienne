@@ -5,8 +5,8 @@
    fermer la page la montre de nouveau. En écran large, #rubP reste à gauche et porte tout le menu (nav.css). */
 let NAVK=null; /* rubrique dont la liste est ouverte ; "prep" : la liste « Me préparer » (#586), hors d'arbre() */
 let NAVPREP=false; /* la rubrique ouverte vient de « Me préparer » : « retour » y revient */
-/* les quatre pages de l'onglet Jeux partagent la vue « jeu » : SEC.page dit laquelle */
-const NAVJEU={jeux:"quiz",manoeuvre:"man",classement:"rang",badges:"badges"};
+/* les pages de l'onglet Jeux partagent la vue « jeu » : SEC.page dit laquelle */
+const NAVJEU={jeux:"quiz",manoeuvre:"man",noeuds:"noeuds",classement:"rang",badges:"badges"};
 /* var : closeInfo et closeCrew, lus avant ce fichier, s'en servent. Vrai : le panneau se ferme pour revenir à sa liste ou changer de page. */
 var NAVGARDE=false;
 /* L'appli ferme un panneau elle-même (vers la carte ou une fiche) : la liste restée dessous s'en va aussi. */
@@ -16,7 +16,7 @@ const navLarge=()=>matchMedia("(min-width:1000px) and (min-height:600px) and (or
 const navArbre=()=>arbre({phase:PHASE(),joursAvant:joursAvant(departVoyage(),Date.now()),vis:VIS,ferme:infoFerme()});
 const navDe=p=>navArbre().find(e=>e.pages.some(x=>x.id===p));
 const NAVINFOS=["voyage","budget","bateau","sac","meteo","rythme","eau","carnet","urg"];
-const NAVCREW={resas:"docs",crew:"crew",idees:"ideas",apporte:"bring",jeux:"jeu",manoeuvre:"jeu",classement:"jeu",badges:"jeu"};
+const NAVCREW={resas:"docs",crew:"crew",idees:"ideas",apporte:"bring",jeux:"jeu",manoeuvre:"jeu",noeuds:"jeu",classement:"jeu",badges:"jeu"};
 const NAVSEC={reflex:"reflex",regles:"regles",vhf:"vhf",nbateau:"bateau"};
 /* La page affichée, lue à l'écran : d'autres chemins que ce menu ouvrent aussi les panneaux (lien, notification). */
 function navPage(){

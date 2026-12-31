@@ -153,7 +153,7 @@ function arbre({phase,joursAvant,vis,ferme}){
   const vols=E("vols","✈️",vis?"Trajet":"Trajet et résas",["voyage","Trajet"],!vis&&["resas","Résas & infos"],!vis&&["budget","Budget"]),
     bateau=E("bateau","⛵","Le bateau",["bateau","Le bateau"]),sac=E("sac","🎒","Mon sac",["sac","Ma liste"],!vis&&["apporte","Qui apporte"]),
     abord=E("abord","🧭","À bord",["meteo","Météo"],["rythme","Mouillages & ports"],["eau","Eau & courses"],!vis&&["carnet","Carnet"]),
-    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Le grand quiz"],["manoeuvre","Arriver au quai"],["classement","Classement"],["badges","Mes badges"]);
+    crew=E("crew","👥","Qui vient",["crew","Qui vient"]),idees=E("idees","💡","Idées",["idees","Idées"]),jeux=E("quiz","🎲","Jeux",["jeux","Le grand quiz"],["manoeuvre","Manœuvres"],["noeuds","Nœuds"],["classement","Classement"],["badges","Mes badges"]);
   const bientot=phase!=="trip"&&phase!=="after"&&joursAvant<=7; /* phase absente ou "prep", "soon" : avant le départ */
   let L=phase==="trip"?[abord,secu,crew,bateau,vols,idees,jeux,sac]:phase==="after"?[abord,crew,vols,bateau,idees,secu,jeux,sac]:[vols,bateau,crew,idees,sac,abord,secu,jeux];
   if(vis)L=(phase==="trip"?[abord,secu,bateau,vols,sac]:[vols,bateau,sac,abord,secu]);
@@ -1237,8 +1237,8 @@ const mtMerPerdue=(m,L,auj)=>!m&&!!(L&&L[0])&&mtJusqua(L[0],3)>=auj&&mtJusqua(L[
 /* le premier jour du voyage (à partir d'aujourd'hui) que la prévision ne couvre pas, ou "" */
 const mtPasPrevu=(p,dates,auj)=>dates.filter(d=>d&&d>=auj&&d>mtJusqua(p,0)).sort()[0]||"";
 /* ---------- manœuvres de port (3.10, #585) : le moteur du jeu, sans écran ----------
-   Bateaux, forces, abris, chocs, chaînes, amarres, pendille, ports, niveaux, trafic, marinero, un instant
-   de jeu. Unités : mètres, secondes, degrés. Les ports et les noms de niveaux sont inventés : aucun
+   Bateaux, forces, abris, chocs, ports, trafic, lignes (amarres et pendilles), niveaux, fautes, ancre, mouillage,
+   consigne en cours, un instant de jeu. Unités : mètres, secondes, degrés. Les ports et les noms de niveaux sont inventés : aucun
    contenu de voyage. Essayé d'abord sur maquette avec le skipper. */
 /* Cap 0 = étrave vers le haut de la scène. u : vitesse vers l'avant, v : de côté (vers tribord), r : rotation
    (positive vers la droite). u et v sont comptées par rapport à l'eau : le courant s'ajoute au-dessus.
@@ -1325,8 +1325,6 @@ const MV_PORTS={ /* larges : même plein, un port garde de quoi s'arrêter, atte
  chicane:{l:70,h:100,q:96,annonce:28,x:[12.5,21.5,30.5,39.5,48.5,57.5],depart:{x:56,y:8,h:180,u:.8},murs:[[0,22,42,24],[28,52,70,54]]},
  mole:{l:74,h:100,q:96,annonce:26,x:[8,17,26,51,60,69],depart:{x:56,y:8,h:180,u:.8},murs:[[0,21,38,23],[37,66,40,96]]},
  epi:{l:70,h:90,q:62,annonce:20,x:[9.5,18.5,27.5,36.5],depart:{x:62,y:8,h:270,u:.8},murs:[[0,62,46,65],[0,15,46,17]]}};
-/* les niveaux. but "place" : cul à quai ; "zone" : s'arrêter ; "port" : place annoncée à l'entrée ; "amarre" : sur ancre ;
-   "pendille" : sur la chaîne fixe du port. groupe : le titre dans le menu */
 /* le trafic : chaque bateau va et vient le long de sa route */
 const MV_TRAFIC={
  passe:[{type:"annexe",v:1.6,route:[[8,62],[62,62]]},{type:"voilier",v:.8,route:[[14,36],[14,54],[56,74]]}],
@@ -1337,70 +1335,101 @@ const MV_TYPES={annexe:{large:1.7,long:3.2,cata:false},voilier:{large:3.6,long:1
 function mvMobile(m,d){const R=m.route,T=R.slice(1).map((p,i)=>Math.hypot(p[0]-R[i][0],p[1]-R[i][1])),L=T.reduce((a,b)=>a+b,0);let k=d%(2*L);const retour=k>L;if(retour)k=2*L-k;
   let i=0;while(i<T.length-1&&k>T[i])k-=T[i++];const a=R[i],b=R[i+1],t=k/T[i];
   return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,h:(Math.atan2(b[0]-a[0],a[1]-b[1])*180/Math.PI+(retour?540:360))%360,...MV_TYPES[m.type],type:m.type}}
-const MV_NIVEAUX=[
+/* ---------- les lignes : amarres et pendilles, passées, réglées, fixées une par une (3.11, #608) ----------
+   c : -1 bâbord, +1 tribord. av : à l'avant (pendille), sinon à l'arrière (amarre à quai). */
+const MV_LIGNES={pb:{c:-1,av:true,nom:"Pendille bâbord"},pt:{c:1,av:true,nom:"Pendille tribord"},ab:{c:-1,av:false,nom:"Amarre bâbord"},at:{c:1,av:false,nom:"Amarre tribord"}};
+/* les niveaux, dans l'ordre d'apprentissage. but "place" : cul à quai ; "zone" : s'arrêter ; "lignes" : amarré, lignes
+   fixées ; "amarre" : pareil, sur ancre ; "port" : place annoncée à l'entrée. Identifiants en lettres et tirets
+   seulement, jamais renommés : les points gardés les citent (cleanMan). Un niveau remplacé va dans MV_REPRIS. */
+const MV_NIVEAUX=(()=>{const X=MV_PLACES[1],Q=MV_SCENE.quai,A="Vent de la gauche",
+  /* départ devant la place ; avec du vent, un peu au vent et le nez légèrement vers lui : il ne reste qu'à reculer */
+  devant={x:X,y:Q-13,h:0},auVent={x:X-1.5,y:Q-14,h:348},vent=nd=>({vent:{de:270,nd}}),TOUTES=["pb","pt","ab","at"],
+  am=(id,nom,lignes,env,depart,consigne,plus)=>({id,nom,lignes,env,depart,consigne,occupe:[0,3],but:{type:"lignes",x:X},astuce:"Orange : passée, encore réglable. Verte : fixée au taquet.",...plus}),
+  pb=(id,nom,env,depart,consigne,plus)=>am(id,nom,["ab","at"],env,depart,consigne,{occupe:[0,2],parebat:true,astuce:"On sort les pare-battages avant d'entrer, là où ça va toucher. Devant, l'étrave est déjà protégée.",...plus}),
+  port=(id,nom,port,plus)=>({id,nom,port,parebat:true,lignes:TOUTES,but:{type:"port"},consigne:"Pare-battages dehors, puis avance au ralenti : on t'annonce ta place à l'entrée.",
+    astuce:"Derrière une digue, tu découvres tout au dernier moment. À quai : amarres longues, pendilles tendues en reculant, puis amarres reprises et fixées.",...plus}),
+  mo=(id,nom,fond,env,depart,vise,consigne,plus)=>({id,nom,mouil:true,fond,env,depart,but:{type:"zone",x:vise[0],y:vise[1],rayon:plus&&plus.partir?0:3.5},consigne,
+    astuce:"Arrête le bateau, mouille, file 5 fois la profondeur en reculant, croche doucement, puis patte d'oie.",...plus}),
+  marinero={marinero:true,consigne:"Pare-battages dehors, puis avance : un marinero en annexe te dira ta place au dernier moment.",astuce:"Tant que tu ne sais pas, va lentement et reste là où tu peux encore tourner."},
+  trafic=p=>({mobiles:MV_TRAFIC[p],consigne:"D'autres bateaux manœuvrent. Pare-battages dehors, puis avance au ralenti : on t'annonce ta place.",
+    astuce:"Ils attendent si tu es juste devant eux, mais pas si tu leur coupes la route de côté. Laisse passer, au point mort ou d'un coup d'arrière."}),
+  G=(groupe,L)=>L.map(n=>({...n,groupe}));
+ return[
+ ...G("Prise en main",[
  {id:"manettes",nom:"Les manettes",depart:{x:12,y:18,h:90},env:{},but:{type:"place",x:20},
   consigne:"Entre dans la place en marche arrière et tiens-la 2 secondes.",astuce:"Un moteur en avant, l'autre en arrière : le catamaran tourne sur place. En monocoque, pas de vitesse, pas de virage ; et l'arrière part à gauche en marche arrière."},
  {id:"erre",nom:"L'erre",depart:{x:20,y:14,h:180,u:1.8},env:{},but:{type:"zone",x:20,y:22,rayon:3.5},
   consigne:"Tu arrives lancé. Arrête-toi dans le rond, au point mort.",astuce:"Un bateau n'a pas de frein : au point mort il continue. Un coup d'arrière l'arrête."},
- {id:"vent",nom:"Le vent de travers",depart:{x:10,y:16,h:90},env:{vent:{de:270,nd:12}},but:{type:"place",x:20},
-  consigne:"Vent de la gauche. Entre dans la place et tiens-la 2 secondes.",astuce:"Vise un peu au vent de ta place : le vent te ramène. Le nez tombe plus vite que l'arrière."},
+ {id:"vent",nom:"Le vent de travers",depart:{x:10,y:16,h:90},env:vent(12),but:{type:"place",x:20},
+  consigne:A+". Entre dans la place et tiens-la 2 secondes.",astuce:"Vise un peu au vent de ta place : le vent te ramène. Le nez tombe plus vite que l'arrière."},
  {id:"courant",nom:"Le courant",depart:{x:28,y:16,h:270},env:{courant:{vers:90,nd:.5}},but:{type:"place",x:20},
-  consigne:"Le courant longe le quai vers la droite. Entre dans la place et tiens-la 2 secondes.",astuce:"Le courant emporte tout le bateau, moteurs ou pas : vise en amont."},
- {id:"voisins",nom:"Les voisins",depart:{x:10,y:16,h:90},env:{vent:{de:270,nd:6}},occupe:[0,1,3],but:{type:"place",x:24.5},
-  consigne:"Une seule place libre. Entre sans cogner : un contact très doux passe, les pare-battages sont là.",astuce:"Présente-toi bien dans l'axe avant de reculer : entre deux bateaux, on ne tourne plus."},
+  consigne:"Le courant longe le quai vers la droite. Entre dans la place et tiens-la 2 secondes.",astuce:"Le courant emporte tout le bateau, moteurs ou pas : vise en amont."}]),
+ ...G("Pare-battages",[
+ pb("pareb-entrer","Protéger avant d'entrer",{},{x:X+.8,y:Q-14,h:0},"Place étroite entre deux voisins. Sors les trois pare-battages, recule et passe les amarres.",{besoin:["bab","tri","ar"]}),
+ pb("pareb-cote","Le bon côté, sous le vent",vent(8),{x:X-.8,y:Q-14,h:350},"Deux pare-battages seulement, et le vent vient de la gauche : mets-les là où le bateau va toucher.",{besoin:["tri","ar"],pbMax:2}),
+ pb("pareb-volant","Le pare-battage volant",vent(8),{x:X+.5,y:Q-15,h:355},"L'arrière est protégé. Un équipier tient un pare-battage volant : envoie-le du côté qui va toucher.",{volant:true}),
+ {id:"voisins",nom:"Les voisins",depart:{x:10,y:16,h:90},env:vent(6),occupe:[0,1,3],but:{type:"place",x:24.5},
+  consigne:"Une seule place libre. Entre sans cogner : un contact très doux passe, les pare-battages sont là.",astuce:"Présente-toi bien dans l'axe avant de reculer : entre deux bateaux, on ne tourne plus."}]),
+ ...G("Amarres à quai",[
+ am("amarre-une","Une amarre à quai",["ab"],{},devant,"Recule doucement dans ta place. Passe l'amarre bâbord, puis fixe-la."),
+ am("amarre-regler","Raccourcir et allonger",["ab","at"],{},devant,"Recule dans ta place. Passe les deux amarres, raccourcis jusqu'à tenir l'arrière près du quai, puis fixe.",{mou:true}),
+ am("amarre-vent","Au vent d'abord",["ab","at"],vent(10),auVent,A+" : recule. Passe et fixe d'abord l'amarre au vent, puis l'autre.")]),
+ ...G("Tenir et pivoter",[
+ am("tenir-une","Tenir avec une amarre et le moteur",["ab"],vent(12),auVent,A+". Passe et fixe l'amarre au vent, puis un moteur en avant doucement : tiens le bateau droit 8 secondes.",
+  {occupe:[],tenir:true,astuce:"L'amarre retient l'arrière, le moteur sous le vent (tribord ici) en avant la tend et ramène le nez face au vent. En monocoque : marche avant douce, un peu de barre."}),
+ am("bouee","Pivoter jusqu'à la bouée",["ab"],vent(8),{x:X,y:Q-8,h:0},"L'amarre au vent est fixée. Va toucher la bouée avec l'avant : en poussant contre l'amarre, le bateau pivote autour d'elle.",
+  {occupe:[],prise:true,bouee:[X-5.5,Q-14.5],astuce:"L'arrière est retenu, c'est le nez qui tourne. Catamaran : moteur tribord en avant. Monocoque : marche avant, barre pour aider."}),
+ am("tenir-deux","Deux amarres tendues, deux moteurs",["ab","at"],vent(12),auVent,"Passe et fixe les deux amarres. Puis les deux moteurs en avant, tribord plus fort : amarres tendues, tiens 8 secondes.",
+  {occupe:[],tenir:true,deux:true,astuce:"Position d'attente pour prendre la pendille. Le vent vient de bâbord : il faut plus de tribord que de bâbord."})]),
+ ...G("Pendilles",[
+ am("pendille-une","Une pendille",["pb","ab","at"],vent(8),auVent,"Arrière à 2-3 m : passe les amarres, prends la pendille au vent, fixe-la, recule pour la tendre, reprends les amarres à 1 m."),
+ am("pendille-deux","Les deux pendilles",TOUTES,vent(8),auVent,"Recule, amarres puis pendilles, au vent d'abord. Toutes tendues et fixées. (Monocoque : une seule pendille.)"),
+ am("pendille-entrer","Entrer et s'amarrer",TOUTES,vent(12),{x:X-.5,y:24,h:350},"Recule dans la place, puis amarres et pendilles."),
+ am("pendille-courant","Pendille avec courant",TOUTES,{vent:{de:90,nd:6},courant:{vers:90,nd:.6}},{x:X,y:24,h:0},"Pare-battages dehors, recule en visant en amont du courant, puis amarres et pendilles.",{occupe:[0,2,3],parebat:true})]),
+ ...G("Ancre et chaînes",[
  {id:"chaines",nom:"Les chaînes",depart:{x:6,y:30,h:90},env:{vent:{de:90,nd:6}},occupe:[0,2,3],but:{type:"place",x:15.5},chaines:true,
   consigne:"Les voisins sont sur ancre. Près de leur étrave, la chaîne est haute : n'y passe qu'au point mort.",astuce:"Une chaîne prise dans l'hélice immobilise le bateau. Passe au large, ou débraye et laisse courir."},
- {id:"port",nom:"Arrivée au port",depart:{x:20,y:7,h:180,u:.8},env:{},but:{type:"port"},chaines:true,
-  consigne:"Entre dans le port : on va t'annoncer ta place.",astuce:"Avant de savoir où aller, avance doucement et garde de la place pour tourner."},
- {id:"amarrage",nom:"L'amarrage",depart:{x:24.5,y:21,h:0},env:{vent:{de:270,nd:8}},occupe:[0,1,3],but:{type:"amarre",x:24.5},
-  consigne:"Mouille l'ancre à 25 m au moins du quai, recule, passe les deux amarres, puis raidis la chaîne : un mètre en avant, on reprend, on recule.",astuce:"L'amarre au vent d'abord : c'est de ce côté que le vent t'emporte. Puis point mort, la chaîne retient l'avant."}];
-/* les niveaux de port et de pendille, fabriqués sur le même modèle ; la plupart des ports grecs et d'ailleurs ont des pendilles */
-{const A="Trouve ta place. Cul à quai : les deux amarres, puis la pendille.",
-  P="La pendille est un bout relié à une chaîne au fond : on la remonte du quai jusqu'à l'avant : pas de marche arrière pendant ce temps. Puis un mètre en avant, on reprend le mou, on recule.",
-  place=occupe=>MV_PLACES[[0,1,2,3].find(i=>!occupe.includes(i))],
-  quai=(id,nom,env,occupe,plus)=>{const x=place(occupe);return{id:"pendille-"+id,nom,groupe:"La pendille",env,occupe,parebat:true,depart:{x,y:24,h:0},but:{type:"pendille",x},
-    consigne:"Pare-battages dehors, les deux amarres, puis la pendille.",astuce:P,...plus}},
-  port=(id,groupe,nom,port,plus)=>({id,nom,groupe,port,parebat:true,but:{type:"port",pendille:true},consigne:A,
-    astuce:"Sors les pare-battages avant d'entrer. Avance au ralenti : derrière une digue, tu découvres tout au dernier moment.",...plus});
- const digues={id:"port",nom:"Arrivée au port",groupe:"Ports à l'aveugle"};
- Object.assign(MV_NIVEAUX.find(n=>n.id==="port"),digues,{port:"simple",parebat:true,but:{type:"port",pendille:true},chaines:false,consigne:A,astuce:P});
- MV_NIVEAUX.forEach(n=>{if(!n.groupe&&!["port","amarrage"].includes(n.id))n.groupe="Les bases"});
- const ancre=MV_NIVEAUX.splice(MV_NIVEAUX.findIndex(n=>n.id==="amarrage"),1)[0];
- const arrivee=MV_NIVEAUX.pop();
- MV_NIVEAUX.push(quai("calme","Pendille par temps calme",{},[0,1,3]),quai("vent","Pendille, vent de travers",{vent:{de:270,nd:13}},[0,1,3]),
-  quai("courant","Pendille avec courant",{vent:{de:90,nd:6},courant:{vers:90,nd:.6}},[0,2,3]),
-  quai("parebat","Les pare-battages",{vent:{de:270,nd:15}},[0,1,3],{consigne:"Place étroite et vent de travers : protège le côté qui va toucher avant de reculer.",
-    astuce:"Un côté sans pare-battage ne pardonne rien. Sous le vent, c'est là qu'on touche. N'oublie pas l'arrière, côté quai."}),
-  arrivee,
-  ...[["passe","La passe"],["chicane","La chicane"],["mole","Derrière le môle"],["epi","Le long de l'épi"]].map(([p,n])=>port("port-"+p,"Ports à l'aveugle",n,p)),
-  ...[["passe","Le marinero à la passe"],["chicane","Le marinero dans la chicane"],["mole","Le marinero derrière le môle"]].map(([p,n])=>port("marinero-"+p,"Le marinero",n,p,{marinero:true,
-    consigne:"Avance : un marinero en annexe te dira ta place au dernier moment.",astuce:"Tant que tu ne sais pas, va lentement et reste là où tu peux encore tourner."})),
-  ...[["passe","Ça circule à la passe"],["chicane","Trafic dans la chicane"],["epi","Heure de pointe à l'épi"]].map(([p,n])=>port("trafic-"+p,"Ça circule",n,p,{mobiles:MV_TRAFIC[p],
-    consigne:"D'autres bateaux manœuvrent. "+A,astuce:"Ils attendent si tu es juste devant eux, mais pas si tu leur coupes la route de côté. Laisse passer, au point mort ou d'un coup d'arrière."})),
-  {...ancre,groupe:"Sur ancre",parebat:true})}
+ am("ancre-quai","L'amarrage sur ancre",["ab","at"],vent(8),{x:24.5,y:21,h:0},"Mouille l'ancre à 25 m au moins du quai, recule, passe les amarres, raidis la chaîne, puis fixe.",{occupe:[0,1,3],but:{type:"amarre",x:24.5},parebat:true,
+  astuce:"L'amarre au vent d'abord : c'est de ce côté que le vent t'emporte. Puis point mort, la chaîne retient l'avant."})]),
+ ...G("Ports à l'aveugle",[port("port","Arrivée au port","simple"),port("port-passe","La passe","passe"),port("port-chicane","La chicane","chicane"),port("port-mole","Derrière le môle","mole"),port("port-epi","Le long de l'épi","epi")]),
+ ...G("Le marinero",[port("marinero-passe","Le marinero à la passe","passe",marinero),port("marinero-chicane","Le marinero dans la chicane","chicane",marinero),port("marinero-mole","Le marinero derrière le môle","mole",marinero)]),
+ ...G("Ça circule",[port("trafic-passe","Ça circule à la passe","passe",trafic("passe")),port("trafic-chicane","Trafic dans la chicane","chicane",trafic("chicane")),port("trafic-epi","Heure de pointe à l'épi","epi",trafic("epi"))]),
+ ...G("Mouillage",[
+ mo("mouil-sable","Mouiller sur sable",5,{},{x:20,y:56,h:0},[20,30],"Pas de vent. Monte jusqu'au rond, mouille, recule en filant, croche, pose la patte d'oie."),
+ mo("mouil-vent","Mouiller avec le vent",5,{vent:{de:0,nd:12}},{x:20,y:56,h:0},[20,30],"12 nœuds d'en haut : arrive face au vent, c'est lui qui te fera reculer."),
+ mo("mouil-herbier","Trouver le sable",6,{vent:{de:345,nd:10}},{x:20,y:60,h:0},[13,30],"Les taches sombres sont de l'herbier : l'ancre n'y tient pas. Vise le sable clair.",{herbiers:[[28,30,10,10],[5,45,6,9],[22,12,9,5]]}),
+ mo("mouil-repartir","Repartir",5,{vent:{de:0,nd:12}},{x:20,y:50,h:0},[20,20],"Tu es au mouillage. Avance sur la chaîne, remonte le mou, dérape, puis sors par le bas.",{partir:true})])]})();
+/* niveaux de la 3.10 remplacés, vers celui qui prend la suite : leurs points restent acquis (3.11) */
+const MV_REPRIS={"pendille-calme":"pendille-une","pendille-vent":"pendille-deux","pendille-parebat":"pendille-entrer",amarrage:"ancre-quai"};
+/* le mouillage : eau libre, plus longue, une plage en haut (ordonnée de son bord) */
+const MV_MOUIL={h:84,plage:3};
 /* prépare une partie ; hasard (0 à 1) ne sert qu'aux arrivées au port : place libre, vent, courant */
 function mvPartie(niv,hasard){const h=hasard||Math.random,pt=niv.port&&MV_PORTS[niv.port],P={niv,env:niv.env||{},l:MV_SCENE.l,h:MV_SCENE.h,q:MV_SCENE.quai,murs:[],annonce:0,place:niv.but.x,depart:niv.depart};
   let places=MV_PLACES,occupe=niv.occupe||[];
-  if(pt){Object.assign(P,{l:pt.l,h:pt.h,q:pt.q,murs:pt.murs.slice(),annonce:pt.annonce,depart:pt.depart});places=pt.x}
-  else if(niv.but.type==="port"){P.annonce=17;P.murs=[[0,12.2,13,13.8],[27,12.2,40,13.8]]}
-  if(niv.but.type==="port"){const n=places.length,libre=Math.floor(h()*n)%n,de=h()<.5?270:90,nd=5+Math.round(h()*9),c=h();
+  if(pt){Object.assign(P,{l:pt.l,h:pt.h,q:pt.q,murs:pt.murs.slice(),annonce:pt.annonce,depart:pt.depart});places=pt.x;
+    const n=places.length,libre=Math.floor(h()*n)%n,de=h()<.5?270:90,nd=5+Math.round(h()*9),c=h();
     P.libre=libre;P.place=places[libre];occupe=places.map((_,i)=>i).filter(i=>i!==libre);
-    P.env={vent:{de,nd},courant:pt&&c>.5?{vers:c>.75?90:270,nd:.4}:undefined}}
+    P.env={vent:{de,nd},courant:c>.5?{vers:c>.75?90:270,nd:.4}:undefined}}
   P.voisins=occupe.map(i=>mvVoisin(places[i],i,P.q));P.mobiles=niv.mobiles||[];P.marinero=!!niv.marinero;
+  if(niv.mouil){P.h=MV_MOUIL.h;P.q=500}
   /* le quai du fond ; l'épi, lui, est déjà dans les murs du port */
   P.quai=P.q===P.h-4?[0,P.q,P.l,P.h]:null;
   P.abris={murs:P.quai?[...P.murs,P.quai]:P.murs,bateaux:P.voisins.map(v=>v.boite)};return P}
-function mvDepart(P){return{u:0,v:0,r:0,t:0,tenu:0,chocs:0,fin:"",liens:[],annonce:false,ancre:null,prise:0,mob:P.mobiles.map(()=>0),mar:null,
+/* l'état de départ. chocs : fautes commises ; porte : pendilles qu'un équipier monte à l'avant ; vol : le pare-battage
+   volant ; out, croc, patte : chaîne filée, ancre crochée, patte d'oie */
+function mvDepart(P,B){const N=P.niv;let s={u:0,v:0,r:0,t:0,tenu:0,calme:0,chocs:0,fin:"",liens:[],annonce:false,ancre:null,mob:P.mobiles.map(()=>0),mar:null,porte:{},donne:{},vol:null,alerte:null,immune:0,
+  out:0,croc:0,patte:false,partie:false,
   /* pare-battages : déjà en place dans les niveaux où on ne les gère pas */
-  pb:{bab:!P.niv.parebat,tri:!P.niv.parebat,ar:!P.niv.parebat},...P.depart}}
+  pb:{bab:!N.parebat,tri:!N.parebat,ar:!N.parebat||!!N.volant},...P.depart};
+  if(N.prise)for(const k of N.lignes)s=mvLgPose(s,k,mvLgDist(k,s,P,B||MV_CATA)+1,true,P,B||MV_CATA);
+  if(N.partir)s={...s,ancre:[20,20],out:25,croc:1,patte:true};
+  return s}
 /* quel côté du bateau est au point de contact p : "bab", "tri", "ar" ou "av" */
 function mvCote(s,p,B){const{f,d}=mvAxes(s.h),x=p[0]-s.x,y=p[1]-s.y,av=(x*f[0]+y*f[1])/(B.long/2),lat=(x*d[0]+y*d[1])/(B.large/2);
   return Math.abs(av)>Math.abs(lat)?(av<0?"ar":"av"):lat<0?"bab":"tri"}
-/* la chaîne de la pendille est posée au fond, devant la place, à 19 m du quai */
-const mvCorps=P=>[P.place,P.q-19];
-/* distance entre l'étrave et le point d'attache au fond */
+/* distance entre l'étrave et un point au fond */
 const mvMou=(s,x,B)=>{const p=mvPoint(s,B.long/2,0);return Math.hypot(p[0]-x[0],p[1]-x[1])};
-/* la ligne d'avant est raide (à un demi-mètre près) */
+/* la chaîne de l'ancre est raide (à un demi-mètre près) */
 const mvRaide=(s,B)=>s.liens.some(l=>l.nom==="chaine"&&mvMou(s,[l.x,l.y],B)>l.long-.5);
 /* tout ce qu'on peut toucher : voisins, murs, trafic */
 const mvAutour=(s,P)=>[...P.voisins.map(v=>v.coins),...P.murs.map(mvRect),...P.mobiles.map((m,i)=>{const b=mvMobile(m,(s.mob||[])[i]||0);return mvCoins(b,b)})];
@@ -1412,38 +1441,198 @@ function mvProche(s,P,B,portee){let best=null,min=portee===undefined?1.2:portee;
     for(let i=0;i<c.length;i++)for(const q of coque)essaie(q,vers(q,c[i],c[(i+1)%c.length]));
     for(const q of c)for(let i=0;i<coque.length;i++){const sur=vers(q,coque[i],coque[(i+1)%coque.length]);const d=Math.hypot(q[0]-sur[0],q[1]-sur[1]);if(d<min){min=d;best=q}}}
   return best}
-/* un équipier repousse le bateau d'à côté avec la jambe : un petit élan à l'opposé du contact */
-function mvPousser(s,P,B){const p=mvProche(s,P,B);if(!p)return{s,msg:"Rien à portée de jambe."};
+/* ---------- fautes (barème du skipper, 31/12) : une faute coûte des points et on continue, la 4e perd le niveau ---------- */
+const MV_FAUTES=4;
+function mvFaute(s,raison){const n=(s.chocs||0)+1;return{...s,chocs:n,raison,fin:n<MV_FAUTES?s.fin:"faute"}}
+const mvAlerte=(s,texte)=>({...s,alerte:{t:s.t,texte}});
+/* un équipier repousse le bateau d'à côté avec la jambe : un petit élan à l'opposé du contact. Sur un bateau qui
+   avance ou tourne encore, c'est une faute : la jambe se fait écraser */
+function mvPousser(s,P,B,env){const p=mvProche(s,P,B);if(!p)return{s,msg:"Rien à portée de jambe."};
+  const vite=Math.hypot(...mvFond(s,mvLocal(s,env||P.env,P.abris,B).env))>.3;
+  if(vite||Math.abs(s.r)>.08)return{s:mvFaute(s,"Jamais la jambe sur un bateau qui "+(vite?"avance":"tourne")+" : elle se fait écraser. Casse l'erre d'abord."),msg:""};
   const{f,d}=mvAxes(s.h),x=s.x-p[0],y=s.y-p[1],n=Math.hypot(x,y)||1,ex=x/n,ey=y/n,av=-(x*f[0]+y*f[1]),lat=-(x*d[0]+y*d[1]),X=ex*f[0]+ey*f[1],Y=ex*d[0]+ey*d[1];
   return{s:{...s,u:s.u+X*.35,v:s.v+Y*.45,r:s.r+Math.sign(av*Y-lat*X)*.04},msg:"Poussé à la jambe. En vrai : jamais le pied entre deux coques qui se referment, on pousse avec un pare-battage."}}
-/* gestes d'amarrage. Rend le nouvel état et la phrase à dire */
-function mvGeste(s,g,P,B){const q=P.q,a=B.long/2,l=B.large/2,dire=(e,msg)=>({s:e,msg});
-  if(g==="ancre"){if(s.ancre)return dire({...s,ancre:null,liens:s.liens.filter(x=>x.nom!=="chaine")},"Ancre remontée.");
-    const p=mvPoint(s,a,0);if(q-p[1]<25)return dire(s,"Trop près du quai ("+Math.round(q-p[1])+" m) : la chaîne ne tiendrait pas. Avance encore.");
-    return dire({...s,ancre:p},"Ancre posée à "+Math.round(q-p[1])+" m du quai. Recule doucement, la chaîne file.")}
-  if(g==="pendille"){const p=mvPoint(s,-a,0);if(s.prise)return dire(s,"Tu l'as déjà en main.");
-    if(Math.hypot(P.place-p[0],q-p[1])>4)return dire(s,"La pendille se prend au quai : approche l'arrière.");
-    return dire({...s,prise:.001},"Pendille en main : un équipier la porte à l'avant. Pas de marche arrière.")}
-  /* on ne « tend » ni une pendille ni une chaîne à la main : on reprend le mou, et il en reste toujours un peu.
-     Avancer d'un mètre, reprendre, puis reculer : c'est le bateau qui la raidit */
-  if(g==="reprendre"){const ancre=P.niv.but.type==="amarre";
-    if(ancre&&!s.ancre)return dire(s,"L'ancre n'est pas mouillée.");
-    if(!ancre&&s.prise<1)return dire(s,s.prise?"La pendille n'est pas encore à l'avant.":"Prends d'abord la pendille.");
-    const vieux=s.liens.find(l=>l.nom==="chaine"),x=ancre?s.ancre:mvCorps(P),long=Math.min(vieux?vieux.long:Infinity,mvMou(s,x,B)+.9);
-    const gagne=vieux?vieux.long-long:1;
-    return dire({...s,liens:[...s.liens.filter(l=>l.nom!=="chaine"),{nom:"chaine",av:a,lat:0,x:x[0],y:x[1],long}]},
-      gagne>.2?"Mou repris au taquet. Recule doucement pour la raidir, puis point mort.":"Rien à reprendre : avance d'un mètre, reprends, puis recule.")}
-  const c=g==="bab"?-1:1,nom=g==="bab"?"bâbord":"tribord",p=mvPoint(s,-a,c*l);
-  /* le taquet à quai du même côté que ce coin, quand le bateau est cul à quai */
-  const tx=P.place+c*(l+.2),dist=Math.hypot(tx-p[0],q-p[1]);
-  if(dist>3.5)return dire(s,"Trop loin pour lancer l'amarre "+nom+" ("+Math.round(dist)+" m).");
-  const w=P.env.vent,auVent=!w||(w.de>180)===(c<0),autre=s.liens.some(x=>x.nom==="bab"||x.nom==="tri");
-  return dire({...s,liens:[...s.liens.filter(x=>x.nom!==g),{nom:g,av:-a,lat:c*l,x:tx,y:q,long:dist+1.3}]},
-    "Amarre "+nom+" passée."+(!auVent&&!autre?" En vrai, commence par celle au vent : c'est elle qui t'empêche de partir.":""))}
-/* un instant de jeu. fin : "", "ok", "quai", "large", "voisin", "digue", "chaine", "croisee", "pendille" */
-function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;const but=P.niv.but;
-  /* un pas trop grand (téléphone lent, retour du second plan) ferait sauter le bateau par-dessus les obstacles */
-  dt=Math.min(dt,.05);let n=mvPas(s,cmd,env,dt,reg,B,P.abris),ici=mvLocal(n,env,P.abris,B).env,g=mvFond(n,ici);
+/* ---------- calculs des lignes ---------- */
+/* un monocoque n'a qu'une pendille : celle du côté d'où vient le vent */
+function mvVoulues(P,B){const L=P.niv.lignes||[];if(!B.safran||!(L.includes("pb")&&L.includes("pt")))return L;
+  const garde=P.env.vent&&P.env.vent.de<180?"pt":"pb";return L.filter(k=>!MV_LIGNES[k].av||k===garde)}
+/* où la ligne tient au bateau, où elle tient à terre ou au fond, et la distance entre les deux */
+const mvLgAttache=(k,B)=>[(MV_LIGNES[k].av?.9:-1)*B.long/2,MV_LIGNES[k].c*B.large/2*(MV_LIGNES[k].av?.6:1)];
+const mvLgBateau=(k,s,B)=>mvPoint(s,...mvLgAttache(k,B));
+const mvLgFixe=(k,P,B)=>{const{c,av}=MV_LIGNES[k];return av?[P.place+c*B.large*.4,P.q-19]:[P.place+c*(B.large/2+.2),P.q]};
+const mvLgDist=(k,s,P,B)=>{const a=mvLgBateau(k,s,B),b=mvLgFixe(k,P,B);return Math.hypot(a[0]-b[0],a[1]-b[1])};
+const mvLgLien=(k,s)=>s.liens.find(l=>l.nom===k);
+function mvLgPose(s,k,long,fixe,P,B){const[av,lat]=mvLgAttache(k,B),[x,y]=mvLgFixe(k,P,B);return{...s,liens:[...s.liens.filter(l=>l.nom!==k),{nom:k,av,lat,x,y,long,fixe}]}}
+const mvLgMolle=(k,s,P,B)=>{const l=mvLgLien(k,s);return l.long-mvLgDist(k,s,P,B)>(MV_LIGNES[k].av?.5:1.8)};
+/* distance de l'arrière au quai */
+const mvAuQuai=(s,P,B)=>P.q-(s.y+B.long/2*Math.cos(s.h*Math.PI/180));
+/* longueur la plus courte d'une pendille : celle qui la tend quand l'arrière est à 1 m du quai (plus courte, elle
+   empêcherait de reculer) ; rendu à quai, on peut reprendre tout le mou */
+const mvLgMin=(k,s,P,B)=>{const q=P.q-(s.y+B.long/2);return q<=1.5?mvLgDist(k,s,P,B):mvLgDist(k,{...s,y:s.y+q-1},P,B)+.1};
+const mvBord=(k,B)=>B.safran?"":MV_LIGNES[k].c<0?" bâbord":" tribord";
+/* le moteur du bord de cette ligne est-il embrayé ? (un seul moteur en monocoque) */
+const mvEmbraye=(k,cmd,B)=>mvPousse(B.safran||MV_LIGNES[k].c<0?cmd.l:cmd.r)!==0;
+/* vitesse vers le quai, positive tant que le bateau cule */
+const mvCule=(s,P)=>mvFond(s,P.env)[1];
+/* un geste sur une ligne : passer (ou prendre), moins, plus, fixer, defaire. Un refus se lit dans s.alerte */
+function mvLigne(s,k,g,cmd,P,B){const L=MV_LIGNES[k],non=t=>mvAlerte(s,t);
+  if(s.fin||!L||!mvVoulues(P,B).includes(k)||P.niv.but.type==="port"&&!s.annonce)return s;
+  const l=mvLgLien(k,s),d=mvLgDist(k,s,P,B),pose=(e,long,fixe)=>mvLgPose({...e,alerte:null},k,long,fixe,P,B);
+  if(g==="passer"){if(l||s.porte[k]!==undefined)return s;
+    if(L.av&&mvEmbraye(k,cmd,B))return non("Moteur"+mvBord(k,B)+" au point mort avant de prendre la pendille.");
+    /* tout se prend depuis le quai : il faut y avoir l'arrière */
+    const arr=mvPoint(s,-B.long/2,L.c*B.large/2),loin=Math.hypot(P.place+L.c*(B.large/2+.2)-arr[0],P.q-arr[1]);
+    if(!L.av&&!s.liens.length&&mvCule(s,P)>.25)return non("Arrête d'abord le bateau.");
+    if(loin>4)return non("Trop loin du quai ("+Math.round(loin)+" m) pour "+(L.av?"prendre la ":"lancer l'")+L.nom.toLowerCase()+".");
+    if(L.av)return{...s,alerte:null,porte:{...s.porte,[k]:s.t}};
+    /* niveau « raccourcir » : elle arrive très longue, sinon il n'y aurait rien à reprendre */
+    return pose(s,d+(P.niv.mou?4:1.3),false)}
+  if(!l)return s;
+  if(g==="defaire")return pose(s,l.long,false);
+  if(l.fixe)return non(L.nom+" est fixée : défais-la d'abord.");
+  if(g==="fixer")return pose(s,l.long,true);
+  if(g==="plus")return pose({...s,donne:{...s.donne,[k]:true}},Math.min(60,l.long+1),false);
+  if(g==="moins"){/* on ne hale pas le bateau à la main : on ne reprend que le mou */
+    const n=Math.min(l.long,Math.max(L.av?mvLgMin(k,s,P,B):d,l.long-1));
+    return l.long-n>.15?pose(s,n,false):non(L.nom+(L.av?" : laisse ce mou, elle se tend en reculant.":" : elle est tendue, rapproche d'abord le bateau pour la raccourcir."))}
+  return s}
+/* un pare-battage sorti ou rentré ; nombre limité, ou un seul, volant, qu'un équipier change de bord en 2 secondes */
+function mvPareb(s,k,P){const N=P.niv;if(s.fin||!N.parebat||N.volant&&k==="ar")return s;
+  if(N.volant)return{...s,pb:{...s.pb,bab:false,tri:false},vol:s.vol&&s.vol.cote===k?null:{cote:k,t:s.t}};
+  if(!s.pb[k]&&N.pbMax&&Object.values(s.pb).filter(Boolean).length>=N.pbMax)return mvAlerte(s,"Plus de pare-battage libre : "+N.pbMax+" seulement. Rentres-en un.");
+  return{...s,pb:{...s.pb,[k]:!s.pb[k]}}}
+/* ancre d'un bateau cul à quai : la mouiller, ou reprendre le mou de la chaîne au taquet. On ne « tend » pas une chaîne
+   à la main : c'est le bateau qui la raidit en reculant */
+function mvAncre(s,g,P,B){if(s.fin||P.niv.but.type!=="amarre")return s;const p=mvPoint(s,B.long/2,0);
+  if(g==="mouiller"){if(s.ancre)return s;
+    if(P.q-p[1]<25)return mvAlerte(s,"Trop près du quai ("+Math.round(P.q-p[1])+" m) : la chaîne ne tiendrait pas. Avance encore.");
+    return mvAlerte({...s,ancre:p},"Ancre posée à "+Math.round(P.q-p[1])+" m du quai. Recule doucement, la chaîne file.")}
+  if(g==="remonter")return s.ancre?mvAlerte({...s,ancre:null,liens:s.liens.filter(x=>x.nom!=="chaine")},"Ancre remontée."):mvAlerte(s,"L'ancre est à poste.");
+  if(!s.ancre)return mvAlerte(s,"L'ancre n'est pas mouillée.");
+  const vieux=s.liens.find(l=>l.nom==="chaine"),long=Math.min(vieux?vieux.long:Infinity,mvMou(s,s.ancre,B)+.9);
+  if(vieux&&vieux.long-long<=.2)return mvAlerte(s,"Rien à reprendre : avance d'un mètre, reprends, puis recule.");
+  return{...s,alerte:null,liens:[...s.liens.filter(l=>l.nom!=="chaine"),{nom:"chaine",av:B.long/2,lat:0,x:s.ancre[0],y:s.ancre[1],long}]}}
+/* ---------- le mouillage : chaîne et ancre (#600) ---------- */
+const mvHaut=P=>P.niv.fond+1.5,          /* du davier au fond */
+  mvFiler=P=>P.niv.fond*5,               /* longueur à filer */
+  mvPortee=(P,out)=>Math.sqrt(Math.max(0,out*out-mvHaut(P)**2)), /* à l'horizontale */
+  mvHerbier=(P,p)=>(P.niv.herbiers||[]).some(([x,y,rx,ry])=>((p[0]-x)/rx)**2+((p[1]-y)/ry)**2<=1);
+/* les gestes : mouiller, filer, remonter, patte */
+function mvMouille(s,g,P,B){if(s.fin||!P.niv.mouil)return s;const non=t=>mvAlerte(s,t),haut=mvHaut(P);
+  if(g==="mouiller"){if(s.ancre)return s;if(Math.hypot(s.u,s.v)>.45)return non("Arrête d'abord le bateau, puis mouille.");
+    const p=mvPoint(s,B.long/2,0);return mvAlerte({...s,ancre:p,out:haut,croc:0,partie:false},mvHerbier(P,p)?"L'ancre est dans l'herbier : elle ne tiendra pas. Remonte.":"Ancre au fond.")}
+  if(g==="patte"){if(s.patte)return mvAlerte({...s,patte:false},"Patte d'oie enlevée.");
+    if(!s.ancre||s.croc<1)return non("Croche d'abord l'ancre en marche arrière.");
+    if(s.out<mvFiler(P)-.1)return non("File d'abord "+mvFiler(P)+" m.");return mvAlerte({...s,patte:true},"Patte d'oie posée.")}
+  if(!s.ancre)return non("L'ancre est à poste.");
+  if(s.patte)return non("Enlève d'abord la patte d'oie.");
+  /* au-delà, le bateau sortirait du plan d'eau en reculant sur sa chaîne */
+  if(g==="filer")return s.out>=40?non("Assez de chaîne : "+mvFiler(P)+" m suffisent."):{...s,out:Math.min(40,s.out+5),alerte:null};
+  if(g!=="remonter")return s;
+  /* le guindeau ne reprend que le mou : il ne tire pas le bateau */
+  const d=mvMou(s,s.ancre,B),n=Math.max(haut,Math.hypot(d,haut),s.out-5);
+  if(d<2&&n<=haut+1)return mvAlerte({...s,ancre:null,out:0,croc:0,liens:[],partie:true},"Ancre remontée, elle est à poste.");
+  return s.out-n<.4?non("Chaîne tendue : avance un peu au moteur."):{...s,out:n,alerte:null}}
+/* ---------- la consigne en cours : toujours le geste suivant, un seul ---------- */
+const mvM=x=>Math.max(1,Math.round(x))+" m";
+function mvEtape(s,cmd,P,B){const N=P.niv;
+  if(s.alerte&&s.t-s.alerte.t<4)return s.alerte.texte;
+  if(N.mouil)return mvEtapeMouil(s,cmd,P,B);
+  if(!N.lignes)return"";
+  const port=N.but.type==="port",cap=((s.h+540)%360)-180,quai=mvAuQuai(s,P,B),nom=k=>MV_LIGNES[k].nom,petit=k=>nom(k).toLowerCase(),
+    g=B.safran?[cmd.l]:[cmd.l,cmd.r],enAr=g.some(v=>mvPousse(v)<0),enAv=g.some(v=>mvPousse(v)>0),
+    ar=B.safran?"« Moteur ▼ »":"« Les deux ▼ »",av=B.safran?"« Moteur ▲ »":"« Les deux ▲ »",PM="Touche « Point mort ».",
+    lien=k=>mvLgLien(k,s),molle=k=>mvLgMolle(k,s,P,B),debut=!s.liens.some(l=>l.nom!=="chaine");
+  const oubli=(N.besoin||[]).find(k=>!s.pb[k]);
+  if(oubli)return N.pbMax&&oubli==="tri"&&s.pb.bab?"Mauvais côté : le vent te pousse à tribord. Rentre bâbord, sors tribord.":"Sors le pare-battage "+{bab:"bâbord",tri:"tribord",ar:"arrière (le quai)"}[oubli]+".";
+  if(N.volant&&!s.vol&&s.t<6)return"Envoie le volant du côté où tu vas toucher (« Volant bâbord » ou « Volant tribord »).";
+  if(N.parebat&&!N.besoin&&!N.volant&&!Object.values(s.pb).some(Boolean))return"Sors les pare-battages avant d'approcher.";
+  if(port&&!s.annonce)return N.consigne;
+  if(N.but.type==="amarre"&&!s.ancre){const d=P.q-mvPoint(s,B.long/2,0)[1];return d<25?"Avance : l'ancre se mouille à 25 m au moins du quai.":Math.abs(s.x-P.place)>2?"Mets-toi bien en face de ta place, puis « Mouiller ».":"Touche « Mouiller »."}
+  if(debut&&!Object.keys(s.porte).length&&(Math.abs(s.x-P.place)>3||Math.abs(cap)>35))
+    return(port?"Place "+(P.libre+1)+" en partant de la gauche"+(P.quai?"":", sur l'épi")+" : m":"M")+"ets-toi devant ta place, l'arrière vers le quai, puis recule.";
+  /* approche, commune à tous : reculer, point mort, casser l'erre, point mort, et seulement alors la première amarre */
+  const V=N.tenir||N.bouee?N.lignes:mvVoulues(P,B),am=V.filter(k=>!MV_LIGNES[k].av),pd=V.filter(k=>MV_LIGNES[k].av),chaine=N.but.type==="amarre",longues=pd.length||chaine;
+  let k=am.find(n=>!lien(n)),avant=am.find(n=>lien(n)&&!lien(n).fixe);
+  if(k&&(longues||!avant)){
+    if(debut){if(quai>4.5)return"Recule doucement jusqu'à 2-3 m du quai ("+ar+"). Encore "+mvM(quai-3)+".";
+      if(enAr)return PM;
+      if(mvCule(s,P)>.25)return"Coup de marche avant pour arrêter le bateau ("+av+").";
+      if(enAv)return"Arrêté : touche « Point mort »."}
+    if(quai>4)return"Recule encore un peu ("+ar+"), puis « Point mort ».";
+    if(Math.abs(cap)>25)return"Nez parti à "+(cap>0?"droite":"gauche")+" : redresse avec "+(B.safran?"la barre et un coup de moteur.":"le moteur "+(cap>0?"tribord":"bâbord")+" en avant.");
+    return"Touche « Passer » sur "+nom(k)+(longues?" (on la laisse longue).":".")}
+  /* la pendille : prise moteur de ce bord au point mort, fixée, puis tendue en reculant */
+  k=pd.find(n=>!lien(n));
+  if(k){if(s.porte[k]!==undefined)return"La "+petit(k)+" va à l'avant. Moteur"+mvBord(k,B)+" au point mort, n'y touche pas.";
+    if(quai>4)return"Reviens à 2-3 m du quai ("+ar+"), puis « Point mort ».";
+    if(mvEmbraye(k,cmd,B))return"Moteur"+mvBord(k,B)+" au point mort avant de prendre la pendille.";
+    return"Touche « Prendre » sur "+nom(k)+"."}
+  const fini=am.every(n=>lien(n).fixe);
+  if(pd.length){k=pd.find(n=>!lien(n).fixe);
+    if(k)return fini&&molle(k)?"Reprends le mou à l'avant : « − 1 m » sur "+nom(k)+".":"Touche « Fixer » sur "+nom(k)+".";
+    k=pd.find(molle);
+    if(k&&fini)return"Dernier geste, l'avant est mou : « Défaire » sur "+nom(k)+", puis « − 1 m ».";
+    if(k)return quai>1?"Recule doucement pour tendre la pendille ("+ar+").":nom(k)+" encore molle : « Défaire », « − 1 m », puis « Fixer »."}
+  if(chaine&&!mvRaide(s,B)){const l=s.liens.find(x=>x.nom==="chaine");
+    if(!l||l.long-mvMou(s,s.ancre,B)>1.2)return"Touche « Reprendre le mou » : la chaîne.";
+    return quai>.4?"Recule doucement pour raidir la chaîne ("+ar+").":"Chaîne molle : avance d'un mètre, « Reprendre le mou », puis recule."}
+  if(longues&&!fini){if(quai>1.6)return"Recule encore un peu, jusqu'à 1 m du quai.";if(enAr)return"1 m du quai : touche « Point mort »."}
+  k=am.find(n=>lien(n)&&!lien(n).fixe);
+  if(k){const jeu=lien(k).long-mvLgDist(k,s,P,B);
+    if(N.mou&&!s.donne[k])return jeu>.8?nom(k)+" trop longue : touche « − 1 m » pour la raccourcir.":"Maintenant « + 1 m » sur "+nom(k)+" : c'est donner du mou.";
+    return jeu>(N.mou||longues?.8:1.8)?"Reprends ce mou : « − 1 m » sur "+nom(k)+".":"Touche « Fixer » sur "+nom(k)+"."}
+  if(N.bouee){const pousse=mvPousse(B.safran?cmd.l:cmd.r)>0;
+    return B.safran?(pousse?"Ajuste avec la barre et le moteur jusqu'à toucher la bouée.":"Marche avant ("+av+") : le bateau va pivoter vers la bouée."):
+      pousse?"Le nez tourne autour de l'amarre. Plus de puissance s'il n'avance plus.":"Pousse le moteur tribord (manette de droite) vers AVANT : le nez part vers la bouée."}
+  if(N.tenir){if(s.calme>0)return"Bien ! Ne touche plus, encore "+Math.max(1,Math.ceil(8-s.calme))+" s.";
+    /* deux moteurs : on ramène d'abord le nez avec tribord seul (au vent, il fait seul tourner le bateau), puis on ajoute bâbord */
+    if(N.deux&&!B.safran){if(cap>=8)return"Nez parti à droite : moteur tribord nettement plus fort (60 %), bâbord au point mort ou au ralenti.";
+      if(!enAv)return"Touche "+av+" une fois.";
+      if(!(mvPousse(cmd.l)>0))return"Le nez est droit : ajoute un peu de moteur bâbord, en gardant tribord plus fort.";
+      if(!(mvPousse(cmd.r)>0))return"Remets le moteur tribord en avant.";return"Laisse le bateau se stabiliser."}
+    if(!enAv)return B.safran?"Marche avant douce ("+av+").":"Pousse le moteur tribord (manette de droite) un peu vers AVANT.";
+    if(Math.abs(cap)>=18)return B.safran?"Redresse avec la barre.":"Nez parti à "+(cap>0?"droite : un peu plus de moteur tribord.":"gauche : un peu plus de moteur bâbord.");
+    return"Laisse le bateau se stabiliser."}
+  k=V.find(molle);if(k)return nom(k)+" molle : « Défaire » puis « − 1 m ».";
+  return"Tout est fixé : « Point mort » et laisse le bateau s'arrêter."}
+function mvEtapeMouil(s,cmd,P,B){const N=P.niv,mono=!!B.safran,av=mono?"« Moteur ▲ »":"« Les deux ▲ »",ar=mono?"« Moteur ▼ »":"« Les deux ▼ »",
+    g=mono?[cmd.l]:[cmd.l,cmd.r],enAv=g.some(v=>mvPousse(v)>0),enAr=g.some(v=>mvPousse(v)<0),vit=Math.hypot(s.u,s.v),PM="Touche « Point mort ».";
+  if(N.partir){if(!s.ancre)return s.partie?"Ancre à poste. "+(mono?"Fais demi-tour":"Demi-tour (un moteur en avant, l'autre en arrière)")+" et sors par le bas.":"";
+    if(s.patte)return"Enlève la patte d'oie.";const d=mvMou(s,s.ancre,B);
+    if(d<2)return enAv?"Tu es sur l'ancre : « Point mort ».":vit>.45?"Tu es sur l'ancre : coup de marche arrière.":"Au-dessus de l'ancre : « ▲ Remonter ».";
+    if(s.out-Math.hypot(d,mvHaut(P))>2)return"La chaîne a du mou : « ▲ Remonter ».";
+    return"Avance doucement vers l'ancre ("+av+"), la chaîne te montre où."}
+  if(!s.ancre){const p=mvPoint(s,B.long/2,0);
+    if(p[1]<N.but.y-3.5)return"Trop haut : recule doucement ("+ar+") jusqu'à remettre l'avant dans le rond.";
+    if(Math.hypot(p[0]-N.but.x,p[1]-N.but.y)>3.5)return"Avance doucement ("+av+") jusqu'à mettre l'avant dans le rond"+(N.env.vent?", face au vent.":".");
+    if(enAv)return PM;if(vit>.4)return"Coup de marche arrière pour arrêter le bateau ("+ar+").";if(enAr)return PM;
+    return"Arrêté au bon endroit : « ▼ Mouiller »."}
+  if(mvHerbier(P,s.ancre))return"Ancre dans l'herbier : avance dessus, « ▲ Remonter », et recommence.";
+  if(s.out<mvFiler(P)-.1)return(N.env.vent?"Laisse le vent te reculer":"Recule très doucement")+" et file : « ▼ Filer » ("+Math.round(s.out)+" / "+mvFiler(P)+" m).";
+  /* en marche arrière le nez abat vite : avec du vent, point mort, la chaîne le ramène une fois tendue */
+  if(s.croc<1&&!mono&&N.env.vent&&Math.abs(((s.h+540)%360)-180)>35)return"Le nez a abattu : « Point mort », la chaîne va te remettre face au vent.";
+  if(s.croc<1)return"Marche arrière douce ("+ar+") jusqu'à ce qu'elle croche"+(mono?", en tenant le bateau droit à la barre.":".");
+  if(enAv||enAr)return PM;
+  return s.patte?"Ne touche plus : tes repères à terre ne doivent plus bouger.":"Pose la « Patte d'oie »."}
+/* ---------- un instant de jeu ---------- */
+/* fin : "", "ok", "faute" (la 4e), "large", "chaine", "croisee", "cote" (la plage). Les chocs trop vifs ne finissent plus
+   la partie : le bateau est repoussé, arrêté, et c'est une faute */
+const MV_CHOCS={voisin:"Choc contre un bateau !",trafic:"Choc contre un bateau !",digue:"La digue !",quai:"Le quai, trop vite !",coque:"Coque marquée : pas de pare-battage là."};
+function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;dt=Math.min(dt,.05); /* un pas trop grand (téléphone lent, retour du second plan) ferait sauter le bateau par-dessus les obstacles */
+  const N=P.niv;let r=mvInstant(N.mouil?{...s,liens:s.ancre?[{nom:"chaine",av:B.long/2,lat:0,x:s.ancre[0],y:s.ancre[1],long:Math.max(.5,mvPortee(P,s.out))}]:[]}:s,cmd,P,dt,reg,B,env);
+  if(N.mouil)r=mvTourMouil(r,s,cmd,P,dt,B,env);else if(N.lignes)r=mvTourLignes(r,s,cmd,P,dt,B,env);
+  if(!MV_CHOCS[r.fin])return r;
+  /* repoussé d'un mètre à l'opposé de ce qu'on a touché (moins si un autre obstacle est derrière), et arrêté. Une seule
+     faute par contact : tant qu'on reste dessus, et 2 secondes après, on bloque sans recompter */
+  if(s.t<s.immune)return{...s,u:0,v:0,r:0,t:r.t,immune:r.t+2,mob:r.mob};
+  let dx=0,dy=-1;if(r.fin!=="quai"){const p=mvProche(r,P,B,3);if(p){const x=s.x-p[0],y=s.y-p[1],d=Math.hypot(x,y)||1;dx=x/d;dy=y/d}}
+  const autour=mvAutour(s,P),place=k=>({...s,x:s.x+dx*k,y:s.y+dy*k}),
+    libre=e=>{const C=mvCoins(e,B);return C.every(([x,y])=>x>=0&&x<=P.l&&y>=0&&y<=P.h&&!(P.quai&&y>P.q))&&!autour.some(c=>mvChoc(C,c))},
+    k=[1,.6,.3,.1].find(d=>libre(place(d)))||0;
+  return mvFaute({...place(k),u:0,v:0,r:0,t:r.t,fin:"",immune:r.t+2},MV_CHOCS[r.fin])}
+/* le bateau avance, touche ou non, et la place est tenue ou non. fin : aussi "quai", "voisin", "digue", "trafic", "coque" */
+function mvInstant(s,cmd,P,dt,reg,B,env){const but=P.niv.but;let n=mvPas(s,cmd,env,dt,reg,B,P.abris),ici=mvLocal(n,env,P.abris,B).env,g=mvFond(n,ici);
   /* le trafic avance ; il attend si mon bateau est juste devant lui */
   const mob=P.mobiles.map((mm,i)=>{const d=(s.mob||[])[i]||0,la=mvMobile(mm,d),ap=mvMobile(mm,d+mm.v*dt),pres=Math.hypot(ap.x-n.x,ap.y-n.y);
     return pres<(B.long+la.long)/2+2&&pres<Math.hypot(la.x-n.x,la.y-n.y)?d:d+mm.v*dt});n.mob=mob;
@@ -1453,10 +1642,8 @@ function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;const but=P.ni
     if(vit>.6||Math.abs(n.r)>.25)return{...n,fin:choc[1]};
     /* un côté sans pare-battage : au moindre choc un peu vif, la coque est marquée */
     if(!protege&&vit>.12)return{...n,fin:"coque",cote};
-    /* contact doux : on ne reste jamais collé. On garde ce qui ne touche pas (glisser sans tourner, ou tourner sans
-       avancer) ; à défaut on rebondit ; et si les coques se recouvraient déjà, on s'écarte un peu */
-    /* un choc = un contact qui commence : rester contre le même voisin n'en fait qu'un (une seconde sans toucher avant d'en recompter un) */
-    if(s.tc===undefined||n.t-s.tc>1)n.chocs=(s.chocs||0)+1;n.tc=n.t;
+    /* contact doux, sans faute : on ne reste jamais collé. On garde ce qui ne touche pas (glisser sans tourner, ou tourner
+       sans avancer) ; à défaut on rebondit ; et si les coques se recouvraient déjà, on s'écarte un peu */
     const libre=e=>!autour.some(([c])=>mvChoc(mvCoins(e,B),c)),glisse={...n,h:s.h,r:0},tourne={...n,x:s.x,y:s.y,u:n.u*.5,v:n.v*.5};
     if(libre(glisse))n=glisse;else if(libre(tourne))n=tourne;
     else{const p=choc[0],d=Math.hypot(s.x-p[0],s.y-p[1])||1,k=libre(s)?0:.04;n={...n,x:s.x+(s.x-p[0])/d*k,y:s.y+(s.y-p[1])/d*k,h:s.h,u:-n.u*.3,v:-n.v*.3,r:-n.r*.3}}
@@ -1464,40 +1651,126 @@ function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;const but=P.ni
   let C=mvCoins(n,B),bas=Math.max(...C.map(c=>c[1]));
   if(P.quai&&bas>P.q){if(g[1]>.6)return{...n,fin:"quai"};
     if(!n.pb.ar&&g[1]>.12)return{...n,fin:"coque",cote:"ar"};
-    /* accoster doucement est normal ; au-delà, le quai compte comme un choc */
-    if(g[1]>.35){if(s.tc===undefined||n.t-s.tc>1)n.chocs=(s.chocs||0)+1;n.tc=n.t}
     const{f,d}=mvAxes(n.h),c=mvCourant(ici),ex=g[0]-c[0],ey=Math.min(g[1],0)-c[1];
     n={...n,y:n.y-(bas-P.q),u:ex*f[0]+ey*f[1],v:ex*d[0]+ey*d[1],r:n.r*.9};g=mvFond(n,ici);C=mvCoins(n,B)}
   if(C.some(([x,y])=>x<0||x>P.l||y<0||y>P.h))return{...n,fin:"large"};
-  const helices=B.moteurs.map(m=>({T:mvPousse(cmd[m.c]),p:mvPoint(n,-B.long/2+1.5,m.y)}));
   /* hélice embrayée sur la partie haute d'une chaîne de voisin */
-  if(P.niv.chaines||but.type==="amarre")for(const{T,p}of helices)if(T&&P.voisins.some(v=>mvPres(p,v.haut[0],v.haut[1])<.3))return{...n,fin:"chaine"};
-  /* pendille en main et pas encore raide : la marche arrière l'avale */
-  if(n.prise&&n.prise<1){if(helices.some(h=>h.T<0))return{...n,fin:"pendille"};n.prise=Math.min(1,n.prise+dt/4);
-    /* arrivée à l'avant, elle est tournée au taquet, encore bien molle */
-    if(n.prise===1){const x=mvCorps(P);n.liens=[...n.liens,{nom:"chaine",av:B.long/2,lat:0,x:x[0],y:x[1],long:mvMou(n,x,B)+1.8}]}}
+  if(P.niv.chaines||but.type==="amarre")for(const m of B.moteurs)if(mvPousse(cmd[m.c])&&P.voisins.some(v=>mvPres(mvPoint(n,-B.long/2+1.5,m.y),v.haut[0],v.haut[1])<.3))return{...n,fin:"chaine"};
   /* ma chaîne ne doit pas passer par-dessus celle d'un voisin */
   if(n.ancre&&P.voisins.some(v=>mvCroise(n.ancre,mvPoint(n,B.long/2,0),v.chaine[0],v.chaine[1])))return{...n,fin:"croisee"};
   /* à l'entrée du port, la capitainerie annonce la place (ligne franchie, quelle que soit la route) */
   if(but.type==="port"&&n.y>(P.marinero?P.q-30:P.annonce))n.annonce=true;
   /* le marinero surgit devant et file se poster à côté de la place */
   if(P.marinero&&n.annonce){const vers=[P.place+3.6,P.q-16],de=s.mar||[Math.max(3,Math.min(P.l-3,P.place+(P.place<P.l/2?16:-16))),P.q-18],x=vers[0]-de[0],y=vers[1]-de[1],d=Math.hypot(x,y),k=Math.min(1,3*dt/(d||1));n.mar=[de[0]+x*k,de[1]+y*k]}
-  const vit=Math.hypot(...g),neutre=B.moteurs.every(m=>!mvPousse(cmd[m.c]))&&!cmd.etr,amarre=but.type==="amarre"||but.type==="pendille"||but.pendille;let bon,duree=2;
-  if(but.type==="zone")bon=Math.hypot(n.x-but.x,n.y-but.y)<but.rayon&&vit<.2&&neutre;
-  else if(amarre){bon=["bab","tri"].every(k=>n.liens.some(x=>x.nom===k))&&mvRaide(n,B)&&neutre&&vit<.25;duree=3}
-  else{const poupe=Math.max(...C.map(c=>c[1]));bon=(but.type!=="port"||n.annonce)&&Math.abs(n.x-P.place)<1.2&&Math.min(n.h,360-n.h)<10&&poupe>P.q-2.5&&poupe<P.q+.5&&vit<.45}
-  n.tenu=bon?s.tenu+dt:0;if(n.tenu>=duree)n.fin="ok";return n}
+  if(but.type==="zone"&&!P.niv.mouil||but.type==="place"){const vit=Math.hypot(...g),poupe=Math.max(...C.map(c=>c[1])),
+      bon=but.type==="zone"?Math.hypot(n.x-but.x,n.y-but.y)<but.rayon&&vit<.2&&B.moteurs.every(m=>!mvPousse(cmd[m.c]))&&!cmd.etr:
+        Math.abs(n.x-P.place)<1.2&&Math.min(n.h,360-n.h)<10&&poupe>P.q-2.5&&poupe<P.q+.5&&vit<.45;
+    n.tenu=bon?s.tenu+dt:0;if(n.tenu>=2)n.fin="ok"}
+  return n}
+/* secondes pour porter une pendille de l'arrière à l'avant */
+const MV_PORTE=5;
+/* les lignes pendant cet instant, puis la réussite : tout fixé et tendu, au point mort, arrêté 2 secondes */
+function mvTourLignes(r,s,cmd,P,dt,B,env){if(r.fin)return r;const N=P.niv;
+  if(r.vol&&r.t-r.vol.t>=2&&!r.pb[r.vol.cote])r={...r,pb:{...r.pb,[r.vol.cote]:true}};
+  for(const k in r.porte){const arrive=r.t-r.porte[k]>MV_PORTE,lache=!arrive&&mvEmbraye(k,cmd,B);if(!arrive&&!lache)continue;
+    const porte={...r.porte};delete porte[k];r={...r,porte};
+    r=arrive?mvLgPose(r,k,mvLgDist(k,r,P,B)+.15,false,P,B):mvAlerte(r,"Moteur"+mvBord(k,B)+" embrayé : pendille lâchée, risque dans l'hélice. Point mort, puis « Prendre ».")}
+  /* la pendille est lourde : raide, elle tient le nez contre le vent, mais elle se laisse soulever quand on recule au
+     moteur, jusqu'à la longueur qui amène l'arrière à 1 m du quai */
+  if(B.moteurs.some(m=>mvPousse(cmd[m.c])<0))r={...r,liens:r.liens.map(l=>{if(!MV_LIGNES[l.nom]||!MV_LIGNES[l.nom].av)return l;
+    const long=Math.min(Math.max(l.long,mvLgDist(l.nom,r,P,B)+.15),Math.max(l.long,mvLgMin(l.nom,r,P,B)));return long===l.long?l:{...l,long}})};
+  /* gagné dès que l'avant touche la bouée */
+  if(N.bouee)return mvMou(r,N.bouee,B)<1.6?{...r,fin:"ok"}:r;
+  const vit=Math.hypot(...mvFond(r,mvLocal(r,env,P.abris,B).env)),lien=k=>mvLgLien(k,r);let bon,duree=2;
+  if(N.tenir){duree=8;const cap=Math.abs(((r.h+540)%360)-180);
+    /* le moteur reste embrayé : on tient une position, on ne s'arrête pas */
+    bon=N.lignes.every(k=>lien(k)&&lien(k).fixe&&(!N.deux||lien(k).long-mvLgDist(k,r,P,B)<.6))&&cap<18&&Math.abs(r.x-P.place)<3.5&&P.q-(r.y+B.long/2)<6&&
+      B.moteurs[N.deux?"every":"some"](m=>mvPousse(cmd[m.c])>0)&&vit<.35}
+  else bon=mvVoulues(P,B).every(k=>lien(k)&&lien(k).fixe&&!mvLgMolle(k,r,P,B))&&(N.but.type!=="amarre"||mvRaide(r,B))&&
+      B.moteurs.every(m=>!mvPousse(cmd[m.c]))&&!cmd.etr&&vit<.3&&!(N.besoin||[]).some(k=>!r.pb[k]);
+  const calme=bon?s.calme+dt:0;return{...r,calme,tenu:calme/duree*2,fin:calme>=duree?"ok":""}}
+/* l'ancre croche, chasse ou tient ; réussi quand elle tient, patte d'oie posée, bateau posé dessus 3 secondes */
+function mvTourMouil(r,s,cmd,P,dt,B,env){if(r.fin)return r;const N=P.niv,force=-B.moteurs.reduce((t,m)=>t+Math.min(mvPousse(cmd[m.c]),0),0)/B.moteurs.length;
+  /* en repartant, l'ancre reste où elle est jusqu'à ce qu'on la remonte */
+  if(r.ancre&&!N.partir&&mvMou(r,r.ancre,B)>mvPortee(P,r.out)-.15){const herbe=mvHerbier(P,r.ancre),brutal=r.croc<1&&force>.7;
+    if(herbe||r.out<N.fond*3.5||brutal){
+      /* elle chasse : herbier, chaîne trop courte, ou coup de gaz avant d'avoir croché ; au vent seul, lentement : on a le temps de filer */
+      const p=mvPoint(r,B.long/2,0),k=Math.min(1,dt*(brutal?.5:force>0?.35:.03));r={...r,ancre:[r.ancre[0]+(p[0]-r.ancre[0])*k,r.ancre[1]+(p[1]-r.ancre[1])*k],croc:0};
+      if(force>0)r=mvAlerte(r,brutal?"Trop fort d'un coup : l'ancre laboure. Point mort, puis doucement.":herbe?"Elle chasse dans l'herbier.":"Elle chasse : file encore de la chaîne.")}
+    else if(force>0&&r.out>=mvFiler(P)-.1&&r.croc<1){r={...r,croc:Math.min(1,r.croc+dt/4)};if(r.croc===1)r=mvAlerte(r,"Crochée ! Point mort.")}}
+  if(mvCoins(r,B).some(c=>c[1]<MV_MOUIL.plage))return{...r,fin:"cote"};
+  if(N.partir)return r.partie&&!r.ancre&&r.y>P.h-10?{...r,fin:"ok"}:r;
+  const tenu=r.ancre&&r.croc===1&&r.patte&&B.moteurs.every(m=>!mvPousse(cmd[m.c]))&&Math.hypot(...mvFond(r,env))<.5?s.tenu+dt:0;
+  return{...r,tenu,fin:tenu>=3?"ok":""}}
+/* ---------- les nœuds au doigt (3.11, #599) : tracés et croisements, sans écran ----------
+   Chaque point : [x, y, hauteur]. La plus grande hauteur passe devant : au croisement, c'est elle qui décide. Les trois
+   tracés sont comparés par calcul à un modèle du vrai nœud en volume (U5990) : ne pas changer une hauteur sans lui. */
+const NOEUDS=[
+ {id:"huit",nom:"Nœud en huit",sert:"butée au bout d'une écoute, pour qu'elle ne file pas",
+  depart:[[40,130,1],[40,108,1],[40,95,2]],
+  etapes:[
+   {d:"Fais une boucle : monte, tourne par la droite, redescends à gauche et croise devant le bout.",
+    pts:[[42,82,1],[48,68,0],[62,52,1],[72,34,2],[63,18,1],[46,14,1],[32,24,1],[29,38,1],[36,48,0],[50,63,2],[66,76,1],[72,87,1]]},
+   {d:"Fais le tour par derrière le bout.",pts:[[60,96,0],[40,96,0],[26,90,1],[21,74,1]]},
+   {d:"Entre dans la boucle par devant et ressors par derrière.",pts:[[28,58,1],[38,46,2],[50,39,1],[60,39,0],[72,42,0],[86,46,1],[93,48,1]]}],
+  fin:"Serre en tirant sur les deux brins : on doit voir un 8."},
+ {id:"chaise",nom:"Nœud de chaise",sert:"une boucle qui ne coulisse pas",
+  depart:[[34,2,1],[38,16,1],[44,29,1]],
+  etapes:[
+   {d:"Le puits : fais une petite boucle, et ramène le bout derrière le brin qui descend.",
+    pts:[[50,39,2],[60,46,1],[67,58,1],[63,70,1],[50,75,1],[37,70,1],[33,57,1],[39,47,1],[50,39,0],[60,30,1],[70,24,1]]},
+   {d:"La grande boucle : fais le grand tour et reviens sous le puits.",
+    pts:[[84,30,1],[91,55,1],[90,95,1],[72,120,1],[45,127,1],[20,117,1],[11,97,1],[18,83,1],[31,79,1]]},
+   {d:"Le serpent sort du puits : arrive par derrière et ressors devant, en haut à gauche.",
+    pts:[[39,71,0],[46,61,1],[44,52,1],[40,44,2],[35,34,1],[34,24,1]]},
+   {d:"Il fait le tour de l'arbre : passe derrière, vers la droite, et reviens par devant.",pts:[[40,15,0],[50,15,0],[58,21,2],[61,31,2],[59,39,2]]},
+   {d:"Il rentre dans le puits : redescends devant le bord, puis plonge derrière.",
+    pts:[[57,45,2],[54,55,1],[52,65,1],[49,75,0],[46,86,1],[44,96,1]]}],
+  fin:"Serre le bout et la boucle contre le brin du haut. Le bout finit DANS la grande boucle."},
+ {id:"cabestan",nom:"Nœud de cabestan",sert:"pare-battage sur une filière ou un balcon",barre:[4,48,92,16],
+  depart:[[46,130,1],[45,108,1],[43,86,1]],
+  etapes:[
+   {d:"Monte devant la barre et passe par-dessus.",pts:[[41,66,1],[39,52,1],[37,43,1],[33,40,0]]},
+   {d:"Redescends derrière la barre.",pts:[[28,48,-1],[27,58,-1],[27,70,0],[30,76,1]]},
+   {d:"Remonte en biais devant, en croisant tout, et passe par-dessus la barre.",pts:[[38,70,2],[48,62,2],[58,52,2],[67,43,1],[72,40,0]]},
+   {d:"Redescends derrière la barre.",pts:[[75,48,-1],[74,58,-1],[72,70,-1],[68,76,0]]},
+   {d:"Remonte devant et glisse le bout SOUS la diagonale.",pts:[[62,73,1],[59,66,1],[55,56,1],[49,44,1],[47,30,1],[47,18,1]]}],
+  fin:"Serre : deux tours côte à côte et une diagonale qui coince le bout."}];
+/* courbe lisse (Catmull-Rom) passant par les points ; chaque échantillon garde son étape */
+function noCourbe(k){
+  const P=[...k.depart.map(p=>[...p,-1]),...k.etapes.flatMap((e,i)=>e.pts.map(p=>[...p,i]))],S=[];
+  for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)];
+    for(let j=0;j<8;j++){const t=j/8,f=n=>.5*(2*b[n]+(c[n]-a[n])*t+(2*a[n]-5*b[n]+4*c[n]-d[n])*t*t+(3*b[n]-a[n]-3*c[n]+d[n])*t*t*t);
+      S.push({x:f(0),y:f(1),z:t<.5?b[2]:c[2],e:c[3]})}}
+  return S}
+/* les endroits où le bout se croise : i est passé avant, j après. haut = le nouveau brin (j) est devant */
+function noCroise(S){const X=[];
+  for(let j=1;j<S.length-1;j++)for(let i=0;i<j-3;i++){
+    const a=S[i],b=S[i+1],c=S[j],d=S[j+1],D=(b.x-a.x)*(d.y-c.y)-(b.y-a.y)*(d.x-c.x);if(!D)continue;
+    const t=((c.x-a.x)*(d.y-c.y)-(c.y-a.y)*(d.x-c.x))/D,u=((c.x-a.x)*(b.y-a.y)-(c.y-a.y)*(b.x-a.x))/D;
+    if(t>=0&&t<1&&u>=0&&u<1)X.push({i,j,haut:c.z>a.z,egal:c.z===a.z,x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)})}
+  return X}
+/* ce qu'il y a à choisir juste devant le bout (position pos) : un croisement ou la barre. z : 1 dessus, -1 dessous.
+   choisis : les clés déjà réglées */
+function noQuestion(k,S,X,pos,choisis){const c=X.find(c=>!choisis.has("c"+c.j)&&c.j>=pos&&c.j<=pos+9);if(c)return{j:c.j,cle:"c"+c.j,z:c.haut?1:-1};
+  if(k.barre)for(let j=pos;j<Math.min(S.length,pos+10);j++){const[x,y,l,h]=k.barre,p=S[j];
+    if(!choisis.has("b"+p.e)&&p.x>x&&p.x<x+l&&p.y>y&&p.y<y+h)return{j,cle:"b"+p.e,z:p.z>0?1:-1}}
+  return null}
+/* le bout suit le doigt le long du chemin, sans sauter d'un brin à l'autre : on ne regarde que juste devant, et il
+   s'arrête avant un choix pas encore fait (jusqua) */
+function noTire(S,pos,p,jusqua){let but=-1,mieux=9;const max=Math.min(S.length-1,pos+10,jusqua===undefined?Infinity:Math.max(pos,jusqua-2));
+  for(let i=pos+1;i<=max;i++){const d=Math.hypot(S[i].x-p.x,S[i].y-p.y);if(d<mieux){mieux=d;but=i}}return but<0?pos:but}
 /* ---------- manœuvres : points et classement ----------
-   Dossier « manoeuvres », un document par équipier, m : passages réussis "niveau:bateau:chocs:secondes[:h]",
+   Dossier « manoeuvres », un document par équipier, m : passages réussis "niveau:bateau:fautes:secondes[:h]",
    « h » = après le départ. Une clé par passage, comme le quiz : deux téléphones s'additionnent sans s'écraser.
-   Barème du skipper : 10 points en catamaran, moins 2 par choc sans descendre sous 5 ; 2 de plus en monocoque
-   avec propulseur et 2 de plus sans, seulement sans choc. Seuls les réglages de base comptent. */
+   Barème du skipper : 10 points en catamaran, moins 2 par faute sans descendre sous 5, perdu à la 4e ; 2 de plus en
+   monocoque avec propulseur et 2 de plus sans, seulement sans faute. Seuls les réglages de base comptent. */
 const MV_PTS=10,MV_BONUS=2,MV_KO=2,MV_REG={erre:1,pousse:2,meteo:1};
 const mvClasse=(reg,meteo)=>!!reg&&reg.erre===MV_REG.erre&&reg.pousse===MV_REG.pousse&&meteo===MV_REG.meteo;
 const mvPts=(bateau,chocs)=>bateau==="cata"?Math.max(MV_PTS/2,MV_PTS-MV_KO*chocs):chocs?0:MV_BONUS;
 const mvMax=()=>MV_NIVEAUX.length*(MV_PTS+MV_BONUS*(MV_BATEAUX.length-1));
 /* passages de niveaux et de bateaux inconnus, ou mal formés : ignorés */
-function cleanMan(l){const N=new Set(MV_NIVEAUX.map(n=>n.id)),B=new Set(MV_BATEAUX.map(b=>b.id));
+function cleanMan(l){const N=new Set([...MV_NIVEAUX.map(n=>n.id),...Object.keys(MV_REPRIS)]),B=new Set(MV_BATEAUX.map(b=>b.id));
   return okDocs(l).map(d=>{const g={},s=okVotes(d.m);
     /* un seul passage gardé par niveau, bateau et avant ou après le départ : un document gonflé ne ralentit rien */
     for(const k in s){const x=/^([a-z-]{1,24}):([a-z]{1,8}):(\d{1,2}):(\d{1,5})(:h)?$/.exec(k);
@@ -1505,9 +1778,9 @@ function cleanMan(l){const N=new Set(MV_NIVEAUX.map(n=>n.id)),B=new Set(MV_BATEA
       const c=x[1]+":"+x[2]+(x[5]||""),v={k,pts:mvPts(x[2],+x[3]),t:+x[4]};
       if(!g[c]||v.pts>g[c].pts||(v.pts===g[c].pts&&v.t<g[c].t))g[c]=v}
     return{id:d.id,m:Object.fromEntries(Object.values(g).map(v=>[v.k,1]))}})}
-/* le meilleur passage d'un niveau avec un bateau : les points, puis le temps. tous : avec ceux d'après le départ */
+/* le meilleur passage d'un niveau avec un bateau : les points, puis le temps ; ceux du niveau qu'il remplace comptent. tous : avec ceux d'après le départ */
 function mvBest(d,niv,bateau,tous){let b=null;
-  for(const k in (d&&d.m)||{}){const p=k.split(":");if(p[0]!==niv||p[1]!==bateau||(p[4]&&!tous))continue;
+  for(const k in (d&&d.m)||{}){const p=k.split(":");if(p[0]!==niv&&MV_REPRIS[p[0]]!==niv||p[1]!==bateau||(p[4]&&!tous))continue;
     const x={pts:mvPts(bateau,+p[2]),chocs:+p[2],t:+p[3]};if(!b||x.pts>b.pts||(x.pts===b.pts&&x.t<b.t))b=x}
   return b?{joue:true,...b}:{joue:false,pts:0,chocs:0,t:0}}
 /* clé à écrire après un niveau réussi, ou null s'il n'apporte rien. secondes : le temps du moteur, à virgule */
@@ -1517,10 +1790,12 @@ function mvNouveau(d,niv,bateau,chocs,secondes,horsClassement){const c=Math.min(
 /* un bateau s'ouvre sur un niveau quand le précédent y est réussi ; un passage d'après le départ compte aussi */
 function mvOuvert(d,niv,bateau){const i=MV_BATEAUX.findIndex(b=>b.id===bateau);return i===0||i>0&&mvBest(d,niv,MV_BATEAUX[i-1].id,true).joue}
 /* les familles de niveaux et leur badge : tous les niveaux réussis en catamaran. Calculé, rien d'enregistré :
-   des réussites venues de deux téléphones le donnent aussi */
+   des réussites venues de deux téléphones le donnent aussi. Un badge de la 3.10 ne se perd pas : « Sur ancre » ne
+   demandait que son amarrage, « La pendille » et « Les bases » se retrouvent par leurs niveaux */
 function mvFamilles(d){const F=[];for(const n of MV_NIVEAUX){let f=F.find(x=>x.nom===n.groupe);if(!f)F.push(f={nom:n.groupe,n:0,total:0});
     f.total++;if(mvBest(d,n.id,"cata",true).joue)f.n++}
-  return F.map(f=>({...f,fini:f.n===f.total}))}
+  const ancre=Object.keys((d&&d.m)||{}).some(k=>k.startsWith("amarrage:cata:"));
+  return F.map(f=>({...f,fini:f.n===f.total||ancre&&f.nom==="Ancre et chaînes"}))}
 /* points encore à prendre aux manœuvres */
 const mvAPrendre=d=>mvMax()-mvTotal(d).pts;
 /* total d'un équipier : les meilleurs passages ; un passage qui ne rapporte rien n'ajoute pas son temps */
