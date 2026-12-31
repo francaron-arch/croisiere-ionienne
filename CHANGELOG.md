@@ -2,9 +2,9 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.10.3
+Dans la vraie appli : 3.11.0
 
-## 3.11.1 · 31/12
+## 3.11.3 · 31/12
 - Sur les anciens voyages, « Donner un accès » et « Partager » proposent aussi l'équipage des croisières à venir.
 
 ## 3.11.0 · 31/12
