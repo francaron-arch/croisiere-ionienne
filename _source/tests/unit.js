@@ -2945,7 +2945,7 @@ test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la 
   /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
   const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets.sort(), ['histoire', 'porte', 'proches'], 'objet qui échappe à la lecture seule');
   /* la porte (#535) dit qui entre, elle n'écrit jamais dans la croisière : hors de la lecture seule, mais tenue à ses chemins */
-  assert.deepEqual(Object.keys(S.porte).sort(), ['attendus', 'bannis', 'designer', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
+  assert.deepEqual(Object.keys(S.porte).sort(), ['attendus', 'bannis', 'designer', 'equipages', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
   for (const existe of [() => true, () => false]) { const { S, W } = await vraiAcces(existe); W.length = 0;
     for (const [m, a] of [['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['designer', [{ a: 'camille@example.com', v: 'x', t: 'k' }]], ['remettre', ['a'.repeat(64)]], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
     for (const p of W) assert.match(p, /^(portes\/croisiereessaicle1|comptes\/moi\/voyages\/croisiereessaicle1)(\/|$)|^attendus\/[0-9a-f]{64}_[0-9a-f]{64}$/, 'la porte écrit hors de son dossier : ' + p); }
@@ -3385,6 +3385,13 @@ test('U5820 menu d’un voyage passé (#582) : chacun ne voit que ses pages ; ba
   assert.deepEqual([...vu({ ...sk, copie: true }, 2)], ['carte:carte', 'meteo:meteo', 'bateau:bateau', 'gerer:gerer']);
   assert.deepEqual([...vu({ ...sk, bat: false, etat: 'import' })], ['carte:carte', 'meteo:meteo', 'acces:partage', 'gerer:gerer']);
   assert.deepEqual([...vu({ ...sk, bat: false, etat: 'retrait' })], ['carte:carte', 'meteo:meteo', 'gerer:gerer']);
+});
+test('U6121 équipages à venir : un seul côté (recette ou vraie appli), sans les retirés ni l’historique (#612)', () => {
+  const D = [{ k: 'b', a: 'att@x.com', n: 'Att' }, { k: 'rec_b', a: 'rec@x.com' }, { k: 'c', a: 'vieux@x.com' }];
+  assert.equal(JSON.stringify(C.equipageCles('a', ['b', 'rec_a', '../x'], D)), '["a","b","c"]');
+  assert.equal(JSON.stringify(C.equipageCles('rec_a', ['b', 'rec_c'], D)), '["rec_a","rec_c","rec_b"]');
+  const L = [{ k: 'a', membres: [{ a: 'm@x.com', n: 'M' }, { a: 'r@x.com' }], bannis: ['r@x.com'] }, { k: 'b', membres: [] }, { k: 'c', membres: [{ a: 'h@x.com' }], rangee: true }];
+  assert.equal(JSON.stringify(C.equipageGens(L, D).map(x => x.a)), '["m@x.com","att@x.com"]');
 });
 test('U3541 entrer sans lien : la recette ne lit que les clés « rec_ », la vraie appli jamais ; fiche mal formée écartée', () => {
   const L = [{ k: 'abc123', t: 'k', v: 'A', p: 'u' }, { k: 'rec_abc123', t: 'k', v: 'B' }, { k: '../x', t: 'k' }, { k: 'zz', t: 'autre' }, null];

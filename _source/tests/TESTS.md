@@ -784,6 +784,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4019 | Retour sur l'appli : la liste reste à l'écran pendant la relecture et si le réseau rate ; une relecture ratée d'un voyage ouvert n'empêche pas une photo retirée de partir au retour suivant (#401) | auto (voyages-e2e.js) |
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
 | E4040 | Partager : un redessin pendant la frappe garde texte et curseur (adresse, prénom) | auto (voyages-e2e.js) |
+| E6121 | Équipage à venir proposé dans « Donner un accès » et « Partager » d'un ancien voyage | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
 | E3521 | Partager : les personnes déjà désignées ailleurs se cochent, rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2) | auto (voyages-e2e.js) |
@@ -794,6 +795,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3631 | Donner un accès depuis la page des voyages : prénom et statut avant de cocher, croisière à venir en « Équipier » | auto (voyages-e2e.js) |
 | E3632 | Personne retirée redésignée depuis « Donner un accès » : confirmation demandée | auto (voyages-e2e.js) |
 | U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
+| U6121 | Équipages à venir : un seul côté (recette ou vraie appli), sans retirés ni historique | unit |
 | U3541 | Entrer sans lien : désignations filtrées par côté (recette ou vraie appli), fiche mal formée écartée | unit |
 | U3542 | Désignations du skipper : cette croisière seulement, sans les entrés ni les retirés | unit |
 | E4830 | Statuts et « Qui a accès » : Invité proposé, aucune adresse montrée, invité sans ajout, passage en Équipier (#483) | auto (voyages-e2e.js) |
@@ -1228,3 +1230,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.10.3 | Deux citations sur la page d'introduction (#604) : U537 et E5481 complétés ; unitaires et essais de la porte ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.0 | Manœuvres refaites, mouillage et nœuds (#608, #599, #600) : U4841 à U4849, U5990, U5991, E2403 à E2407 nouveaux, U4831 à U4839 et E2400 à E2402 suivent le nouveau barème ; unitaires et essais des Jeux ici, toute la suite par GitHub. Ports complets depuis l'entrée non prouvés par calcul. |
+| 31/12/2026 | v3.11.3 | Équipage à venir sur les anciens voyages (#612) : U6121, E6121 ; U4075 connaît la lecture ajoutée. |

@@ -21,13 +21,17 @@ function vyPaDessine(){if(!vyPaVue())return;const c=document.activeElement,id=c&
   vyDessine();const n=id&&$(id);if(!n)return;n.focus();
   /* un champ « email » ne dit pas où est le curseur : réécrire le texte le met à la fin */
   n.value="";n.value=v;if(typeof d==="number"&&n.type!=="email")n.setSelectionRange(d,a)}
+/* les clés de mes autres croisières sur ce téléphone, du côté d'ici (#612) */
+const vyPaCles=()=>[coPrincipal()].concat(coListe()).filter(x=>x&&x.k&&x.q!=="x").map(x=>(window.RECETTE?"rec_":"")+x.k);
+/* les personnes d'un équipage à venir qui n'ont encore aucun accès passé, sans moi */
+function vyPaAvenirSeuls(P){const B=vyBase();return voyConnus("",[],P.membres,{},[B&&B.compte?B.compte():""].concat((P.tous||[]).map(x=>x.a))).filter(x=>voyAdresse(x.a).a===x.a)}
 async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charge";P.msg="";vyPaDessine();
   try{if(!B)throw voyErreur("reseau");P.tous=await voyAppel(B.tousAcces());
     /* les demandes reçues par le lien ; illisibles (règles pas encore publiées) : l'écran reste utilisable */
     if((vyHaut()||{}).vue==="partage"&&VYE.v)try{P.dem=porteFiches(await voyAppel(B.demandes(VYE.v.id)))}catch(_){P.dem=[]}
     P.etat="ok";
-    /* les inscrits de la croisière arrivent ensuite, sans retenir l'écran ; illisibles : la liste se passe d'eux */
-    if((vyHaut()||{}).vue==="partage"&&typeof ST==="object"&&ST&&ST.porte)voyAppel(ST.porte.membres()).then(m=>{P.membres=porteFiches(m);if(VYE.pa===P)vyPaDessine()},()=>{});if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
+    /* les équipages à venir arrivent ensuite, sans retenir l'écran ; illisibles : la liste se passe d'eux */
+    if(typeof ST==="object"&&ST&&ST.porte&&ST.porte.equipages)voyAppel(ST.porte.equipages(vyPaCles(),equipageCles,equipageGens)).then(m=>{P.membres=porteFiches(m);if(VYE.pa===P)vyPaDessine()},()=>{});if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
   if(VYE.pa===P)vyPaDessine()}
 function vyPaOuvre(e){VYE.pa={tous:null,etat:"charge",msg:"",saisie:"",doute:"",demande:null,remis:null,occupe:false};vyVa(e);vyPaCharge()}
 /* f : le geste, qui rend la nouvelle liste ; vrai : ce qu'on voulait est-il vrai dans une liste relue ? */
@@ -58,7 +62,7 @@ async function vyPaQui(v,L){try{await vyQuiEcrit(v,L)}catch(_){/* rattrapée plu
 /* Le choix à l'écran l'emporte, sur « Partager » comme sur une personne (#563). Sans choix, la personne garde le prénom
    et le statut qu'elle a ailleurs, sinon « Invité » (#483). */
 function vyPaChoix(P,a){const x=(P.tous||[]).find(y=>y.a===a),h=(vyHaut()||{}).vue,ecran=h==="partage"||h==="personne";
-  return{s:ecran&&P.statut||(h!=="partage"&&x?voyStatut(x.s):"invite"),n:ecran&&P.prenom||x&&x.n||""}}
+  return{s:ecran&&P.statut||(h!=="partage"&&x?voyStatut(x.s):"invite"),n:ecran&&P.prenom||x&&x.n||(h==="personne"&&((P.membres||[]).find(m=>m.a===a&&m.n)||{}).n)||""}}
 /* Donner un accès. Première personne d'un voyage : d'abord le rappel de prévenir celles qu'on voit sur les photos. */
 async function vyPaVeut(v,a,prevenu,q){const P=VYE.pa;if(!P||P.occupe||!P.tous)return;P.msg="";
   q=q||vyPaChoix(P,a);if(!prevenu&&!P.tous.some(x=>x.v===v)){P.demande={v,a,q};vyPaDessine();return}
@@ -152,8 +156,8 @@ function vyPartageHtml(){const v=VYE.v,P=VYE.pa;if(!v||!P||!v.mien||v.copie)retu
 /* ---------- par personne ---------- */
 const vyMiens=()=>(VYE.liste||[]).filter(v=>v.mien&&!v.copie);
 function vyPersonnesHtml(){const P=VYE.pa;if(!P)return"";let h='<h1>Par personne</h1><p class="vytxt">Choisis une personne, puis coche les voyages qu\'elle a faits.</p>'+vyPaTete(P);if(P.etat!=="ok")return h;
-  const G=voyParPersonne(P.tous);
-  return h+G.map(g=>{const n=Object.keys(g.voyages).length;return'<button class="vyan" data-vy="pa-qui" data-id="'+esc(g.a)+'"><b>'+esc(g.a)+'</b><span>'+n+(n>1?" voyages":" voyage")+'</span></button>'}).join("")+(G.length?"":'<p class="hint2">Personne n\'a encore d\'accès.</p>')+'<h3>Une autre personne</h3>'+vyPaChamp(P,"Continuer")}
+  const G=voyParPersonne(P.tous),V=vyPaAvenirSeuls(P);
+  return h+(V.length?'<h3>Équipages à venir</h3>'+V.map(x=>'<button class="vyan" data-vy="pa-qui" data-id="'+esc(x.a)+'"><b>'+esc(x.n||x.a)+'</b><span>'+(x.n?esc(x.a):"Aucun voyage passé")+'</span></button>').join("")+(G.length?'<h3>Déjà un accès</h3>':""):"")+G.map(g=>{const n=Object.keys(g.voyages).length;return'<button class="vyan" data-vy="pa-qui" data-id="'+esc(g.a)+'"><b>'+esc(g.a)+'</b><span>'+n+(n>1?" voyages":" voyage")+'</span></button>'}).join("")+(G.length||V.length?"":'<p class="hint2">Personne n\'a encore d\'accès.</p>')+'<h3>Une autre personne</h3>'+vyPaChamp(P,"Continuer")}
 function vyPersonneHtml(a){const P=VYE.pa;if(!P)return"";let h='<h1>Donner un accès</h1><h2>'+esc(a)+'</h2><p class="vytxt">Choisis le prénom et le statut, puis coche : chaque case est enregistrée tout de suite.</p>'+vyPaTete(P);if(P.etat!=="ok")return h;
   {const c=vyPaChoix(P,a);h+='<p><input id="vyPrenom" maxlength="40" placeholder="Prénom (facultatif)" aria-label="Prénom" value="'+esc(P.prenom||c.n)+'"></p><fieldset class="vyst"><legend>Statut pour les voyages passés que tu coches</legend>'+["invite","equipier"].map(k=>'<label><input type="radio" name="vyst" value="'+k+'"'+(c.s===k?" checked":"")+'><span>'+VY_STATUT[k].join(" ")+'<small>'+VY_QUOI[k]+'</small></span></label>').join("")+'</fieldset>'}
   h+=vyPaAvenir(P,a);
@@ -174,7 +178,7 @@ async function vyPaAvenirLit(P){try{const[m,d]=await Promise.all([ST.porte.membr
   if(VYE.pa===P)vyPaDessine()}
 async function vyPaAvenirCoche(c){const P=VYE.pa;if(!P||P.occupe)return;const a=c.dataset.pak;P.occupe=true;vyPaDessine();
   if(c.checked)await poDesigner(a,P.prenom||vyPaChoix(P,a).n);
-  else if(confirm("Retirer "+a+" de la croisière à venir ? Cette adresse ne pourra plus entrer."))try{await ST.porte.retirer(a);PO.membres=null}catch(e){console.warn("porte",e);toast("Rien n'a changé : réessaie avec du réseau",5000)}
+  else if(confirm("Retirer "+a+" de la croisière à venir ? Cette adresse ne pourra plus entrer."))try{await ST.porte.retirer(a);PO.membres=null;P.membres=(P.membres||[]).filter(x=>x.a!==a)}catch(e){console.warn("porte",e);toast("Rien n'a changé : réessaie avec du réseau",5000)}
   P.occupe=false;P.att=undefined;if(VYE.pa===P)vyPaDessine()}
 /* le bouton du champ : on vérifie la forme, puis la faute de frappe courante, avant d'envoyer quoi que ce soit */
 function vyPaAjoute(sur){const P=VYE.pa;if(!P||P.occupe)return;P.msg="";const r=voyAdresse(P.saisie),h=vyHaut();
