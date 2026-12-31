@@ -62,7 +62,7 @@ Quand la porte est allumée, la base n'ouvre les données de la croisière qu'au
 | Équipier | oui | oui | oui |
 | Invité (proposé d'office) | oui | non | oui |
 
-« Qui a accès » leur montre prénoms et statuts, jamais d'adresse. Un accès donné avant la 3.2 vaut « Équipier ». Avec le lien d'un voyage, on peut « Demander au skipper » : la demande ne donne aucun droit tant qu'il n'a pas accepté. Importer, corriger, partager et passer la croisière en historique sont réservés au skipper. Règles : [SPECS.md](../SPECS.md), « Version 3.0 ».
+« Qui a accès » leur montre prénoms et statuts, jamais d'adresse. Un accès donné avant la 3.2 vaut « Équipier ». Avec le lien d'un voyage, on peut « Demander au skipper » : la demande ne donne aucun droit tant qu'il n'a pas accepté. Importer, corriger, partager et passer la croisière en historique sont réservés au skipper. Depuis la 3.11.3, « Donner un accès » et « Partager » proposent aussi l'équipage des croisières à venir dont l'adresse Google est connue. Règles : [SPECS.md](../SPECS.md), « Version 3.0 ».
 
 ## Les parcours clés
 
