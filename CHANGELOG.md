@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.0
 
+## 3.11.4 · 31/12
+- Une idée commencée et mise de côté pour chercher un lieu n'est plus perdue quand tu en proposes une autre depuis une journée : elle revient à l'écran.
+- Le compte à rebours, « aujourd'hui » et le passage « à bord » suivent l'heure grecque, même sur un téléphone resté à l'heure de Paris.
+
 ## 3.11.3 · 31/12
 - Sur les anciens voyages, « Donner un accès » et « Partager » proposent aussi l'équipage des croisières à venir.
 
