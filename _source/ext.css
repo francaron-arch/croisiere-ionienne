@@ -859,12 +859,12 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #manP.on{display:flex}#manP.cache{display:none}#manP [hidden]{display:none!important}
 #manP button{min-height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:inherit;font:800 12px/1.2 system-ui,sans-serif;padding:0 8px;cursor:pointer;touch-action:none}
 #manP button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#manP button:disabled{opacity:.4}
-#manP header{display:flex;align-items:center;gap:6px}#manP header div{flex:1;min-width:0;line-height:1.2}#manP header b,#manP header small{display:block;font-size:13px}#manP header small{color:var(--muted)}
+#manP header button{min-width:44px}#manP header{display:flex;align-items:center;gap:6px}#manP header div{flex:1;min-width:0;line-height:1.2}#manP header b,#manP header small{display:block;font-size:13px}#manP header small{color:var(--muted);font-size:11.5px}
 #manP .mnurg{background:#b3261e;border-color:#b3261e;color:#fff}
-.mnmsg{margin:0;height:54px;overflow-y:auto;font-weight:600;font-size:13px;line-height:18px}
+.mnmsg{margin:0;height:62px;overflow-y:auto;font-weight:700;font-size:14px;line-height:18px;background:#0b3a53;color:#fff;border-radius:12px;padding:4px 10px;display:flex;align-items:center}
 .mnz{position:relative;flex:1;min-height:0}
 .mnmer{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;background:#96bfd1}
-.mncol{position:absolute;bottom:4px;height:min(60%,340px);min-height:180px;width:clamp(72px,21vw,96px);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12px;color:#0c2333;text-shadow:0 0 3px #fff,0 0 6px #fff}
+.mncol{position:absolute;bottom:4px;height:min(60%,340px);min-height:min(180px,calc(100% - 34px));width:clamp(72px,21vw,96px);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12px;color:#0c2333;text-shadow:0 0 3px #fff,0 0 6px #fff}
 .mnl{left:4px}.mnr{right:4px}.mnb{right:4px;width:min(38vw,190px);height:auto;min-height:0}.mnb .barre{height:64px}#manP .mnb .barre .knob{top:8px;height:48px}
 .lev{position:relative;flex:1;width:100%;border-radius:18px;background:rgba(238,245,248,.6);border:1px solid rgba(12,35,51,.2);touch-action:none;cursor:grab}
 .lev::before{content:"";position:absolute;left:50%;top:14px;bottom:14px;width:8px;margin-left:-4px;border-radius:4px;background:rgba(12,35,51,.15)}
@@ -876,19 +876,41 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .barre::before{content:"";position:absolute;top:50%;left:14px;right:14px;height:8px;margin-top:-4px;border-radius:4px;background:rgba(12,35,51,.15)}
 #manP .barre .knob{left:50%;right:auto;top:12px;height:60px;width:46px;margin:0 0 0 -23px}
 .etr{display:flex;gap:4px;width:100%}#manP .etr button{flex:1;min-height:60px;font-size:20px;text-shadow:none}
-.mnbas{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:flex-end;min-height:92px}#manP .mnbas button{flex:1 1 22%;max-width:180px;min-height:40px;padding:0 3px;font-size:11px}
+/* les boutons à places fixes (#608) : pare-battages et jambe, moteurs, puis les cases des lignes ou de l'ancre */
+.mnbas{display:grid;grid-template:42px 42px 67px 67px/repeat(12,1fr);gap:4px}#manP .mnbas button{min-height:0;padding:0 2px;font-size:12px}#manP .mnbas>[data-mn]:not([data-mn=jambe]){white-space:nowrap}
+.mnbas>[data-pb],.mnbas>[data-mn=jambe]{grid-column:span 3}.mnbas>[data-mn=arr],.mnbas>[data-mn=pm],.mnbas>[data-mn=avt]{grid-column:span 4}
+.mncase{grid-column:span 6;display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-radius:14px;padding:3px;background:var(--bg)}.mncase.mnlarge{grid-column:1/-1}
+.mncase b{font-size:11.5px;line-height:15px;text-align:center;white-space:nowrap}.mncase span{display:flex;gap:3px}#manP .mncase button{flex:1;height:40px;border-radius:10px}
+.mncase.passee{border-color:#e07b00}.mncase.fixee{border-color:#127a43;background:#127a43;color:#fff}#manP .mncase.fixee button{background:#fff;color:#0f6236;border-color:#fff}.mncase.vide{border-style:dashed;opacity:.45}
+.mnscore{position:absolute;top:6px;right:6px;z-index:2;background:#127a43;color:#fff;border-radius:10px;padding:2px 9px;font-size:15px;pointer-events:none}.mnscore.moins{background:#a85400}.mnscore.peu{background:#c81e1e}
+.mndanger{position:absolute;left:4px;right:4px;top:12%;z-index:4;max-width:440px;margin:0 auto;background:#c81e1e;color:#fff;border:4px solid #fff;border-radius:18px;padding:14px;text-align:center;font:800 18px/1.3 system-ui,sans-serif;box-shadow:0 0 0 100vmax rgba(200,30,30,.35);pointer-events:none}.mndanger b{display:block;font-size:32px}
 .mnfin,.mnreg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,360px);max-height:96%;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:3;display:flex;flex-direction:column;gap:8px;text-align:center}
-.mnfin p,.mnreg p{margin:0}.mnpts{font-weight:800;font-size:18px}.mnbadge{font-weight:800}#manP .mnfin .btn{flex:none;margin:0;font-size:15px}#manP .mnfin .btn:not(.s){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mnfin p,.mnreg p{margin:0}.mnpts{font-weight:800;font-size:18px}.mnbadge{font-weight:800}/* le résultat tient sans défiler : les boutons côte à côte */
+.mnfin{flex-flow:row wrap;justify-content:center;padding:10px}.mnfin>:not(.btn){width:100%}#manP .mnfin .btn{flex:1 1 30%;margin:0;font-size:14px}#manP .mnfin .btn:not(.s){background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mnreg label{display:grid;grid-template-columns:100px 1fr 40px;align-items:center;gap:6px;font-weight:700;font-size:13px;text-align:left}.mnreg input{touch-action:pan-x}
 /* couché ou tablette : la mer sur toute la largeur, les boutons posés en bas entre les leviers */
 @media(orientation:landscape),(min-width:700px){
-.mnmsg{height:36px}
+.mnmsg{height:44px}
 .mncol{height:calc(100% - 8px);max-height:440px}.mnb{height:auto;max-height:none}
 /* deux colonnes à côté des leviers : le milieu, où se joue la manœuvre, reste libre */
-.mnbas{position:absolute;left:calc(clamp(72px,21vw,96px) + 16px);right:calc(clamp(72px,21vw,96px) + 16px);bottom:max(8px,env(safe-area-inset-bottom));min-height:0;display:grid;grid-template-columns:clamp(96px,16vw,150px) 1fr clamp(96px,16vw,150px);grid-auto-flow:row dense;align-items:end;pointer-events:none;z-index:2}
-#manP .mnbas button{pointer-events:auto;grid-column:1;max-width:none;min-height:40px}#manP .mnbas :is([data-g=pendille],[data-g=tri],[data-pb=tri],[data-mn=pm],[data-mn=re]){grid-column:3}#manP.mono .mnbas{right:214px}}
+.mnbas{position:absolute;left:calc(clamp(72px,21vw,96px) + 16px);right:calc(clamp(72px,21vw,96px) + 16px);bottom:max(8px,env(safe-area-inset-bottom));display:grid;grid-template:67px 67px 42px 42px/repeat(2,74px) 1fr repeat(2,74px);pointer-events:none;z-index:2}
+/* les points au bout de la consigne : sur la mer, une case les couvrait */
+.mnscore{top:-37px;right:8px}#manP .mnmsg{padding-right:78px}
+.mnfin{width:min(92%,520px)}
+#manP .mnbas button{pointer-events:auto}#manP.mono .mnbas{right:214px}
+.mncase[data-lg=pb],.mncase.mnancre{grid-area:1/1/2/3}.mncase[data-lg=ab],.mncase.mnpatte{grid-area:2/1/3/3}.mncase[data-lg=pt]{grid-area:1/4/2/6}.mncase[data-lg=at]{grid-area:2/4/3/6}
+.mnbas>[data-pb=bab]{grid-area:3/1/4/2}.mnbas>[data-pb=ar]{grid-area:3/2/4/3}.mnbas>[data-pb=tri]{grid-area:3/4/4/5}.mnbas>[data-mn=jambe]{grid-area:3/5/4/6}
+.mnbas>[data-mn=arr]{grid-area:4/1/5/2}.mnbas>[data-mn=pm]{grid-area:4/2/5/3}.mnbas>[data-mn=avt]{grid-area:4/4/5/6}}
+@media(min-width:900px){.mnbas{grid-template-columns:repeat(2,96px) 1fr repeat(2,96px)}}
 /* petit téléphone couché : colonnes et barre plus étroites, pour laisser la mer visible */
-@media(orientation:landscape) and (max-width:699px){.mnb{width:140px}.mnbas{grid-template-columns:90px 1fr 90px}#manP.mono .mnbas{right:154px}#manP .mnbas button{font-size:11px}}
+@media(orientation:landscape) and (max-width:699px){.mncol{width:78px}.mnb{width:140px}.mnbas{left:88px;right:88px;grid-template-columns:repeat(2,62px) 1fr repeat(2,62px)}#manP.mono .mnbas{right:152px}#manP .mnbas button{font-size:11px}.mncase b{font-size:10.5px}#manP .mnbas>[data-mn]{font-size:10px}}
+/* très bas : quatre rangées plus serrées, sinon la case du haut couvre la consigne */
+@media(orientation:landscape) and (max-height:350px){.mnbas{grid-template-rows:54px 54px 36px 36px}#manP .mncase button{height:30px}.mncase b{line-height:13px}}
+@media(orientation:landscape) and (max-height:480px){.nod{height:calc(100dvh - 140px)!important}}
+
+/* le jeu des nœuds (#599) : le dessin prend la place qui reste, les boutons dessous */
+.nod{display:block;width:100%;height:clamp(230px,calc(100dvh - 470px),560px);border-radius:14px;background:#dcecf3;touch-action:none;-webkit-user-select:none;user-select:none}
+.mbsw+.mbsw{margin-top:6px}.nodit{min-height:58px;margin:8px 0;font-weight:700;color:var(--ink)}.nob{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.nob .btn{margin:0;width:100%}.nob .btn:disabled{opacity:.35}
 
 /* ---------- accueil « sommaire » et onglets du voyage (#538) ---------- */
 #marque{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;color:#fff;font:400 27px/1 KairosDidot,serif;letter-spacing:1px;pointer-events:none}
@@ -1096,7 +1118,7 @@ html.navG #rubB button.on b small{color:#fff}
 .qav progress::-webkit-progress-bar{background:var(--line)}.qav progress::-webkit-progress-value{background:var(--turq)}.qav progress::-moz-progress-bar{background:var(--turq)}
 /* « Mes badges » sur une page : une rangée de carrés par famille, les manœuvres en ronds, la fiche du badge touché */
 .mbp h2{margin:2px 0 8px}.mbp h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 5px;font-size:17px}.mbp h3 small{font:700 13px system-ui,sans-serif;color:var(--muted)}
-.mbsw{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-radius:14px;padding:3px}
+.mbsw{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--panel);border-radius:14px;padding:3px}
 .mbsw button{min-height:40px;border:0;border-radius:11px;background:none;color:var(--muted);font:800 14px system-ui,sans-serif;cursor:pointer}.mbsw button[aria-pressed=true]{background:#0a3b58;color:#fff}
 .mbs,.mbm{background:var(--panel);border-radius:16px;border-top:4px solid #e0a800}.mbm{border-top-color:#14a8bd}
 .mbs{padding:4px 8px 8px}.mbr{display:grid;grid-template-columns:minmax(0,66px) repeat(6,minmax(0,1fr));gap:5px;align-items:center;margin-top:5px}
@@ -1106,9 +1128,9 @@ html.navG #rubB button.on b small{color:#fff}
 .mbt[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
 .mbt em,.mbo em{position:absolute;right:-5px;bottom:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--ink);color:var(--bg);font:900 11px/17px system-ui,sans-serif;font-style:normal;text-align:center}
 .mbt em.rare,.mbo em.rare{background:#ff6a3d;color:#0c2333}
-.mbm{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 4px 6px}
+.mbm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px 6px}
 .mbo{display:block;padding:0;border:0;background:none;color:var(--muted);font:700 10px/1.2 system-ui,sans-serif;text-align:center;cursor:pointer;overflow-wrap:break-word}.mbo small{display:block;font:inherit}
 .mbo i{position:relative;display:grid;place-items:center;width:100%;max-width:44px;aspect-ratio:1;margin:0 auto 3px;border-radius:50%;background:conic-gradient(#14a8bd calc(var(--p)*1%),var(--line) 0);font-style:normal;font-size:19px}
 .mbo i::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--bg)}.mbo i>span{position:relative}.mbo[aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:1px}
-.mbf{margin-top:9px;border:2px solid var(--line);border-radius:16px;padding:8px 11px}.mbf b{display:block;font-size:16px}.mbf p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}.mbf s{text-decoration:none;color:var(--ink);font-weight:700}.mbf .btn{float:right;margin:0 0 4px 8px}
+.mbf{scroll-margin-bottom:90px;margin-top:9px;border:2px solid var(--line);border-radius:16px;padding:8px 11px}.mbf b{display:block;font-size:16px}.mbf p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}.mbf s{text-decoration:none;color:var(--ink);font-weight:700}.mbf .btn{float:right;margin:0 0 4px 8px}
 #rubX[hidden]{display:none!important}

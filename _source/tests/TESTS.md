@@ -173,15 +173,26 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
-| U4831 | Manœuvres : 22 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
+| U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
-| U4833 | Manœuvres : un contact qui dure compte un seul choc ; trop vite, la partie s'arrête (#585) | unit |
-| U4834 | Manœuvres : barème, 308 au plus, réglages de base seuls classés (#585) | unit |
+| U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
+| U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
 | U4835 | Manœuvres : meilleur passage gardé, après le départ hors classement, données piégées écartées (#585) | unit |
 | U4836 | Classement des Jeux : quiz et manœuvres additionnés (#585) | unit |
 | U4837 | Manœuvres : ce qui est écrit est relu ; un document gonflé est réduit (#585) | unit |
 | U4838 | Manœuvres : niveaux figés, familles et badges, bateaux débloqués (#585) | unit |
-| U4839 | Manœuvres : pas de temps plafonné ; le quai cogné compte un choc (#585) | unit |
+| U4839 | Manœuvres : pas de temps plafonné ; le quai cogné trop vite est une faute (#585) | unit |
+| U4841 | Manœuvres : points et badges de la 3.10 gardés quand un niveau est remplacé (#608) | unit |
+| U4842 | Manœuvres : la jambe sur un bateau qui bouge est une faute (#608) | unit |
+| U4843 | Manœuvres : passer, raccourcir, allonger, fixer, défaire une ligne ; pendille portée ou lâchée (#608) | unit |
+| U4844 | Manœuvres : pare-battages limités ou volant, ancre à 25 m du quai (#608) | unit |
+| U4845 | Manœuvres : suivre la consigne mène à la réussite, neuf niveaux, trois bateaux (#608) | unit |
+| U4846 | Mouillage : suivre la consigne mène à la réussite ; herbier, chaîne courte, limite de chaîne (#600) | unit |
+| U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
+| U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
+| U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
+| U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
+| U5991 | Nœuds : le bout ne saute pas de brin et s'arrête avant un choix (#599) | unit |
 | U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
 | U5420 | Carte « Météo » d'un voyage passé : niveau de chaque trajet, une flèche par jour, jour sans météo neutre (#542) | unit |
@@ -431,6 +442,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
 | E2401 | Manœuvres : un réglage changé fait un entraînement ; « retour » ; téléphone couché (#585) | auto |
 | E2402 | Manœuvres : bateau et consigne jamais cachés à l'arrivée au port ; « À venir » et « Choisir mon prénom » ferment la partie (#585) | auto |
+| E2403 | Manœuvres : les boutons gardent leur place dans tous les niveaux, debout, couché, tablette (#608) | auto |
+| E2404 | Manœuvres : passer, fixer, défaire une amarre jusqu'à la réussite ; refusée loin du quai (#608) | auto |
+| E2405 | Manœuvres : alerte rouge, points en moins, 4e faute ; pare-battages visibles (#608) | auto |
+| E2406 | Manœuvres : mouiller, filer, patte d'oie refusée trop tôt (#600, #608) | auto |
+| E2407 | Nœuds : au doigt, de mémoire, démonstration, rien d'enregistré (#599) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
 | E3600 | Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré ; sans réseau la copie reste | auto |
 | E3601 | Skipper : lien des proches créé, liste, retirer, remettre, fermer, couper | auto |
@@ -1211,3 +1227,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 30/12/2026 | v3.10.1 | Liste des manœuvres en volets (#585) : E236, E2400 à E2402 rejoués ici, toute la suite par GitHub. |
 | 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.10.3 | Deux citations sur la page d'introduction (#604) : U537 et E5481 complétés ; unitaires et essais de la porte ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.11.0 | Manœuvres refaites, mouillage et nœuds (#608, #599, #600) : U4841 à U4849, U5990, U5991, E2403 à E2407 nouveaux, U4831 à U4839 et E2400 à E2402 suivent le nouveau barème ; unitaires et essais des Jeux ici, toute la suite par GitHub. Ports complets depuis l'entrée non prouvés par calcul. |

@@ -508,7 +508,7 @@ T('E5455', 'Navigation au téléphone (#545) : chaque page en deux touchers depu
   await toucher(p, '#rubX'); ok(!(await cls(p, '#splash', 'off')), 'pas revenu à l\'accueil');
   /* les jeux (#586) : deux touchers par l'onglet */
   await toucher(p, '#goJeux');
-  for (const id of ['jeux', 'manoeuvre', 'classement', 'badges']) { await toucher(p, '#rubB [data-page="' + id + '"]'); const e = await dites(p); ok(e.page && e.retour === '‹ Jeux', id + ' : ' + JSON.stringify(e)); vues.push(id); await toucher(p, '#crX'); }
+  for (const id of ['jeux', 'manoeuvre', 'noeuds', 'classement', 'badges']) { await toucher(p, '#rubB [data-page="' + id + '"]'); const e = await dites(p); ok(e.page && e.retour === '‹ Jeux', id + ' : ' + JSON.stringify(e)); vues.push(id); await toucher(p, '#crX'); }
   /* « retour » depuis la fiche d'une série : le grand quiz, puis Jeux, puis l'accueil */
   await toucher(p, '#rubB [data-page="jeux"]'); await p.$eval('#crB details.qfam', d => { d.open = true; }); await p.$eval('#crB [data-rub]', e => e.click()); await sleep(700);
   /* le bouton à l'écran fait comme celui du téléphone */
@@ -553,7 +553,7 @@ T('E5456', 'Navigation en grand écran (#545) : menu à gauche, sous-menu, la pa
   /* « Me préparer » en large : la première rubrique, le menu à gauche, sans les jeux */
   await toucher(p, '#todoH [data-todo="prep"]'); ok(await cls(p, '#infoP', 'on') && !(await has(p, '#rubB [data-rub="quiz"]')) && await has(p, '#rubB [data-rub="vols"]'), 'Me préparer en large');
   /* l'onglet Jeux a son menu, et la page suit la rotation */
-  await toucher(p, '#goJeux'); ok(await cls(p, '#crewP', 'on') && (await p.$$eval('#rubB [data-page]', l => l.map(e => e.dataset.page).join())) === 'jeux,manoeuvre,classement,badges', 'menu des jeux');
+  await toucher(p, '#goJeux'); ok(await cls(p, '#crewP', 'on') && (await p.$$eval('#rubB [data-page]', l => l.map(e => e.dataset.page).join())) === 'jeux,manoeuvre,noeuds,classement,badges', 'menu des jeux');
   await toucher(p, '#rubB [data-page="classement"]'); ok(await cls(p, '#goJeux', 'on') && await cls(p, '#rubB [data-page="classement"]', 'on'), 'classement pas surligné'); await shot(p, 'E5456-jeux');
   await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(900); ok((await dites(p)).retour === '‹ Jeux' && /Classement/.test(await txt(p, '#crB h2')), 'debout : ' + JSON.stringify(await dites(p)));
   await p.setViewport({ width: 1180, height: 820, isMobile: true, hasTouch: true }); await sleep(900); ok(await cls(p, '#rubB [data-page="classement"]', 'on'), 'recouchée sur les jeux');
@@ -4893,11 +4893,13 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: cr } });
   await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
   const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
-  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 27/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
-  ok((await p.$$('#crB .mbt')).length === 21 && (await p.$$('#crB .mbo')).length === 6 && (await p.$$('#crB .mbt.ok')).length === 1, 'les badges sur la page');
+  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 31/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  ok((await p.$$('#crB .mbt')).length === 21 && (await p.$$('#crB .mbo')).length === 10 && (await p.$$('#crB .mbt.ok')).length === 1, 'les badges sur la page');
+  await shot(p, 'E236_badges');
   await toucher(p, '#crB .mbt[data-mbk="chaine"]'); ok(/La chaîne/.test(await txt(p, '#crB .mbf b')) && /Aussi à bord : Paul/.test(await txt(p, '#crB .mbf')), 'fiche de la chaîne : ' + await txt(p, '#crB .mbf'));
+  ok(await p.$eval('#crB .mbf', e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 8)); }), 'fiche du badge cachée sous la barre');
   await toucher(p, '#crB [data-mbvue="bord"]');
-  ok(/À bord : 7 sur 27/.test(await txt(p, '#mesBadges')) && (await txt(p, '#crB .mbt[data-mbk="annexe"] em')) === '1' && (await p.$$('#crB .mbo em')).length === 6, 'à bord : ' + await txt(p, '#mesBadges'));
+  ok(/À bord : 7 sur 31/.test(await txt(p, '#mesBadges')) && (await txt(p, '#crB .mbt[data-mbk="annexe"] em')) === '1' && (await p.$$('#crB .mbo em')).length === 10, 'à bord : ' + await txt(p, '#mesBadges'));
   await toucher(p, '#crB .mbt[data-mbk="annexe"]'); ok(/L'annexe · 1 sur/.test(await txt(p, '#crB .mbf b')) && /que toi/.test(await txt(p, '#crB .mbf')), 'qui : ' + await txt(p, '#crB .mbf'));
   await noOverflow(p, 'Mes badges à bord'); await shot(p, 'E236-bord');
   await toucher(p, '#crB [data-mbvue="moi"]'); await noOverflow(p, 'Mes badges'); await shot(p, 'E236-ronds'); await jeu(p);
@@ -5724,10 +5726,10 @@ async function mnGagne(p, chocs = 0) {
 }
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
-  ok((await p.$$('#crB .mnfam li')).length === 22, '22 niveaux attendus');
+  ok((await p.$$('#crB .mnfam li')).length === 35, '35 niveaux attendus');
   /* les familles sont des volets comme au quiz : la première à jouer ouverte, les autres se déplient */
-  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 6 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'six volets, un seul ouvert');
-  await p.$eval('#crB details[data-mnfam="Sur ancre"] > summary', s => s.click()); await sleep(200);
+  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 10 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'dix volets, un seul ouvert');
+  await p.$eval('#crB details[data-mnfam="Mouillage"] > summary', s => s.click()); await sleep(200);
   ok((await p.$$('#crB details.qfam[data-mnfam][open]')).length === 2, 'le volet ne s\'ouvre pas'); ok(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled), 'le monocoque doit être fermé'); await noOverflow(p, 'liste des manœuvres'); await shot(p, 'E2400_liste');
   await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
   ok(await cls(p, '#manP', 'on'), 'l\'écran de jeu ne s\'ouvre pas'); await shot(p, 'E2400_jeu');
@@ -5739,10 +5741,10 @@ T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau g
   const v = await p.$$eval('#manP .lev', L => L.map(e => +e.getAttribute('aria-valuenow'))); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   ok(v[0] > 20 && v[1] < -20, 'les deux leviers ne bougent pas ensemble : ' + v);
   await p.$eval('#manP [data-mn="re"]', e => e.click()); await sleep(300); await mnGagne(p);
-  ok(/10 points · sans choc/.test(await txt(p, '#manP .mnfin')), 'résultat : ' + await txt(p, '#manP .mnfin')); await shot(p, 'E2400_reussi');
+  ok(/10 points · sans faute/.test(await txt(p, '#manP .mnfin')), 'résultat : ' + await txt(p, '#manP .mnfin')); await shot(p, 'E2400_reussi');
   const m = Object.keys(((await DB(p)).manoeuvres || {}).paul?.m || {}); ok(m.length === 1 && /^manettes:cata:0:\d+$/.test(m[0]), 'passage non écrit : ' + m);
   await sleep(700); await p.$eval('#manP .mnfin [data-mn="retour"]', e => e.click()); await sleep(500);
-  ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 308/.test(await txt(p, '#mnTot')), 'liste après la partie');
+  ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 490/.test(await txt(p, '#mnTot')), 'liste après la partie');
   ok(!(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled)), 'le monocoque à propulseur reste fermé');
   await jeu(p, 'classement'); ok(/10 points/.test(await txt(p, '#crB')), 'classement : ' + await txt(p, '#crB'));
   return p;
@@ -5756,7 +5758,7 @@ T('E2401', 'Manœuvres : un réglage changé fait un entraînement, rien n\'est 
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(500); await shot(p, 'E2401_couche');
   ok(await p.$$eval('#manP button, #manP .lev', L => L.filter(e => e.getClientRects().length).every(e => { const r = e.getBoundingClientRect(); return r.top >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; })), 'une commande sort de l\'écran couché');
   /* couché, les boutons sont rangés sur les côtés : la place à atteindre reste visible */
-  ok(await p.evaluate(() => { const c = document.querySelector('#manP rect[stroke="#1f7a52"]').getBoundingClientRect(); return [...document.querySelectorAll('#manP .mnbas button')].every(b => { const r = b.getBoundingClientRect(); return r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom; }); }), 'un bouton couvre la place, couché');
+  ok(await p.evaluate(() => { const c = document.querySelector('#manP rect[stroke="#1f7a52"]').getBoundingClientRect(); return [...document.querySelectorAll('#manP .mnbas > *')].every(b => { const r = b.getBoundingClientRect(); return r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom; }); }), 'un bouton couvre la place, couché');
   await p.evaluate(() => history.back()); await sleep(600); ok(!(await cls(p, '#manP', 'on')) && await cls(p, '#crewP', 'on'), '« retour » doit revenir à la liste');
   return p;
 });
@@ -5766,7 +5768,7 @@ T('E2402', 'Manœuvres : ni le bateau ni la consigne ne sont cachés, à l\'arri
   /* le bateau est posé près d'un bord du port (b.man) : son centre ne doit être sous aucune commande */
   const pose = (fx, fy) => p.$eval('#manB', (b, fx, fy) => { const mer = b.ownerSVGElement.querySelector('rect'); Object.assign(b.man, { x: mer.width.baseVal.value * fx, y: mer.height.baseVal.value * fy, u: 0, v: 0, r: 0 }); }, fx, fy);
   const couvert = () => p.evaluate(() => { const b = document.querySelector('#manB').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-    return [...document.querySelectorAll('#manP .mncol, #manP .mnbas button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && x > r.left && x < r.right && y > r.top && y < r.bottom; }).map(e => e.textContent.slice(0, 20)); });
+    return [...document.querySelectorAll('#manP .mncol, #manP .mnbas > *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && x > r.left && x < r.right && y > r.top && y < r.bottom; }).map(e => e.textContent.slice(0, 20)); });
   for (const bateau of ['cata', 'etrave', 'mono']) {
     await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(300);
     await p.$eval('#crB [data-man="port-mole:' + bateau + '"]', e => e.click()); await sleep(600);
@@ -5787,6 +5789,72 @@ T('E2402', 'Manœuvres : ni le bateau ni la consigne ne sont cachés, à l\'arri
   await a.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600); await mnGagne(a);
   await a.$eval('#manP [data-who]', e => e.click()); await sleep(700); ok(!(await cls(a, '#manP', 'on')), 'le choix du prénom reste sous le jeu');
   return a;
+});
+T('E2403', 'Manœuvres : les boutons gardent la même place dans tous les niveaux, debout, couché et sur tablette (#608)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  const places = () => p.$$eval('#manP .mnbas > *', L => Object.fromEntries(L.filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [e.dataset.pb || e.dataset.mn || e.dataset.lg || e.className.replace(' fixee', ''), [r.left, r.top, r.width, r.height].map(Math.round).join()]; })));
+  const vues = {};
+  for (const id of ['manettes', 'pareb-volant', 'amarre-une', 'pendille-deux', 'ancre-quai', 'port', 'mouil-vent']) {
+    await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(200);
+    await p.$eval('#crB [data-man="' + id + ':cata"]', e => e.click()); await sleep(500);
+    for (const [w, h] of [[360, 640], [740, 360], [820, 1180]]) { await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(300);
+      const r = await places(), v = vues[w] = vues[w] || {}; for (const k in r) { ok(!v[k] || v[k] === r[k], id + ' ' + w + ' : ' + k + ' a bougé, ' + v[k] + ' puis ' + r[k]); v[k] = r[k]; }
+      ok(['bab', 'ar', 'tri', 'jambe', 'arr', 'pm', 'avt'].every(k => r[k]), id + ' : un bouton manque'); await shot(p, 'E2403_' + id + '_' + w); }
+    await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(300);
+  }
+  return p;
+});
+T('E2404', 'Manœuvres : passer une amarre, la fixer, la défaire ; refusée loin du quai ; amarré et arrêté, le niveau est gagné (#608)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="amarre-une:cata"]', e => e.click()); await sleep(600);
+  const b = a => '#manP [data-lg="ab"] [data-a="' + a + '"]', cas = () => p.$eval('#manP [data-lg="ab"]', e => e.className);
+  ok(/Recule doucement/.test(await txt(p, '#manP .mnmsg')), 'première consigne : ' + await txt(p, '#manP .mnmsg'));
+  await p.tap(b('passer')); await sleep(450); ok(/Trop loin du quai/.test(await txt(p, '#manP .mnmsg')) && !/passee/.test(await cas()), 'amarre passée de loin');
+  await p.$eval('#manB', e => Object.assign(e.man, { x: 15.5, y: 52 - 11.74 / 2 - 1, h: 0, u: 0, v: 0, r: 0, alerte: null })); await sleep(200);
+  ok(/Passer/.test(await txt(p, '#manP .mnmsg')), 'consigne à quai : ' + await txt(p, '#manP .mnmsg'));
+  await p.tap(b('passer')); await sleep(450); ok(/passee/.test(await cas()) && await vis(p, b('fixer')), 'amarre non passée'); await shot(p, 'E2404_passee');
+  await p.tap(b('fixer')); await sleep(450); ok(/fixee/.test(await cas()), 'amarre non fixée');
+  /* un double appui ne touche pas le bouton qui prend la place */
+  await p.$eval(b('defaire'), e => { const t = () => e.closest('.mncase').querySelector('button:not([hidden])').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); t(); t(); }); await sleep(450); ok(/passee/.test(await cas()), 'amarre non défaite'); ok(await p.$eval('#manP [data-lg="ab"] b', e => / : 2,3 m/.test(e.textContent)), 'le double appui a raccourci l\'amarre');
+  await p.tap(b('fixer')); await sleep(2700); ok(/Réussi/.test(await txt(p, '#manP .mnfin')), 'fin : ' + await txt(p, '#manP .mnfin'));
+  return p;
+});
+T('E2405', 'Manœuvres : un choc fait une grosse alerte rouge et coûte 2 points, le niveau continue ; la 4e faute le perd ; les pare-battages sortis se voient (#608)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="pareb-entrer:cata"]', e => e.click()); await sleep(600);
+  ok(!(await p.$$('#manP .mnpb')).length, 'pare-battage déjà sorti'); await p.tap('#manP [data-pb="tri"]'); await sleep(200);
+  ok((await p.$$('#manP .mnpb')).length === 3 && await p.$eval('#manP .mnpb', e => !!(document.querySelector('#manB').compareDocumentPosition(e) & 4)), 'pare-battages invisibles ou sous le bateau');
+  const choc = async () => { await p.$eval('#manB', e => Object.assign(e.man, { x: 20, y: 44, h: 0, u: 0, v: 2, r: 0, immune: 0 })); await sleep(1500); };
+  await choc(); ok(await vis(p, '#manP .mndanger') && /− 2 points/.test(await txt(p, '#manP .mndanger')) && /8 pts/.test(await txt(p, '#manP .mnscore')), 'alerte : ' + await txt(p, '#manP .mndanger') + ' / ' + await txt(p, '#manP .mnscore')); await shot(p, 'E2405_alerte');
+  ok(!(await vis(p, '#manP .mnfin')), 'le niveau s\'est arrêté'); await choc(); await choc();
+  ok(/5 pts/.test(await txt(p, '#manP .mnscore')), 'points après 3 fautes : ' + await txt(p, '#manP .mnscore'));
+  await choc(); ok(await vis(p, '#manP .mnfin') && /4e faute/.test(await txt(p, '#manP .mnfin')), 'fin : ' + await txt(p, '#manP .mnfin')); ok(!((await DB(p)).manoeuvres || {}).paul, 'un niveau perdu a été écrit');
+  return p;
+});
+T('E2406', 'Manœuvres : au mouillage, mouiller puis filer la chaîne ; la patte d\'oie attend que l\'ancre ait croché (#600, #608)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="mouil-sable:cata"]', e => e.click()); await sleep(600); const an = k => '#manP [data-an="' + k + '"]';
+  await p.$eval('#manB', e => Object.assign(e.man, { x: 20, y: 30 + 11.74 / 2, h: 0, u: 0, v: 0, r: 0 })); await sleep(200);
+  ok(/Mouiller/.test(await txt(p, '#manP .mnmsg')), 'consigne : ' + await txt(p, '#manP .mnmsg')); await p.tap(an('mouiller')); await sleep(200);
+  ok(await vis(p, an('filer')) && /Chaîne 7 m · fond 5 m/.test(await p.$eval('#manP .mnsur', e => e.textContent)), 'ancre non mouillée'); await p.tap(an('filer')); await sleep(200);
+  ok(/Chaîne 12 m/.test(await p.$eval('#manP .mnsur', e => e.textContent)), 'chaîne non filée'); await p.tap(an('patte')); await sleep(200);
+  ok(/Croche d.abord/.test(await txt(p, '#manP .mnmsg')), 'patte d\'oie posée trop tôt'); await shot(p, 'E2406');
+  return p;
+});
+T('E2407', 'Nœuds : le doigt mène le bout, « De mémoire » demande dessus ou dessous, « Montre-moi » fait le nœud ; rien n\'est enregistré (#599)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'noeuds');
+  const ou = () => p.$eval('#noS', e => +e.getAttribute('aria-valuenow')), avance = async n => { await p.$eval('#noS', e => e.focus()); for (let i = 0; i < n; i++) await p.keyboard.press('ArrowRight'); };
+  await noOverflow(p, 'page des nœuds'); await shot(p, 'E2407_huit');
+  const b = await p.$eval('#noS .nobout', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), c = await p.target().createCDPSession(), t = (type, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: b.x, y, id: 1 }] });
+  await t('touchStart', b.y); for (let i = 1; i <= 8; i++) await t('touchMove', b.y - i * 5); await t('touchEnd'); ok(await ou() > 2, 'le bout ne suit pas le doigt');
+  await avance(80); ok(await ou() === 100 && /un 8.*Sans erreur/.test(await txt(p, '#noD')), 'fin guidée : ' + await txt(p, '#noD'));
+  for (const id of ['chaise', 'cabestan']) { await p.$eval('#crB [data-noeud="' + id + '"]', e => e.click()); await sleep(200); await p.$eval('#noS', e => e.scrollIntoView({ block: 'center' })); await avance(120); await shot(p, 'E2407_' + id); ok(await ou() === 100 && await vis(p, '#noS'), id + ' non fini'); }
+  await p.$eval('#crB [data-nomode="1"]', e => e.click()); await sleep(200); let n = 0;
+  for (let i = 0; i < 60 && await ou() < 100; i++) { await avance(4); if (await p.$eval('#crB [data-noz="1"]', e => e.disabled)) continue;
+    n++; await p.$eval('#crB [data-noz="1"]', e => e.click()); if (/Non, essaie/.test(await txt(p, '#noD'))) await p.$eval('#crB [data-noz="-1"]', e => e.click()); }
+  ok(n > 3 && await ou() === 100 && /erreur/.test(await txt(p, '#noD')), 'de mémoire : ' + n + ' choix, ' + await txt(p, '#noD'));
+  await p.$eval('#crB [data-novoir]', e => e.click()); await sleep(600); ok(await ou() < 60, 'la démonstration ne repart pas du début'); ok(!((await DB(p)).manoeuvres || {}).paul, 'un nœud a été enregistré');
+  return p;
 });
 T('E2240', 'Idée « Resto » devenue escale (port, puis nuit) puis redevenue simple idée : « Resto » est toujours coché (#224)', async () => {
   const p = await page(); const db = DBE(); db.ideas = { r: { t: 'Taverne', cat: 'resto', la: 38.63, lo: 20.78, by: 'lea', at: J } };

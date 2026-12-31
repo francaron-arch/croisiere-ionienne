@@ -141,10 +141,11 @@ async function quizShare(){const t='🏆 Les Jeux de l\'équipage\n'+quizTop().m
   copy(t);toast("Message copié : colle-le dans le groupe")}
 /* La mention « hors ligne » suit le réseau sans redessiner l'écran. */
 ["online","offline"].forEach(t=>addEventListener(t,()=>{const e=$("qzOff");if(e)e.hidden=navigator.onLine!==false}));
-/* Les quatre pages de l'onglet Jeux (#586). Une série ou une épreuve en cours, sa fiche et son résultat vivent dans
+/* Les pages de l'onglet Jeux (#586). Une série ou une épreuve en cours, sa fiche et son résultat vivent dans
    « Le grand quiz ». */
 function tJeu(){
   if(SEC.page==="man")return mnListe();
+  if(SEC.page==="noeuds")return tNoeuds();
   if(SEC.page==="rang")return tRang();
   if(SEC.page==="badges")return tBadges();
   if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
@@ -278,7 +279,9 @@ $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
   /* « Rejouer » : un double appui ne doit pas toucher l'épreuve relancée (#285) */
   else if(d.play){const encore=b.closest("#qzEnd");gameStart(d.play);if(encore)quizHold()}
   else if("next" in d){const g=SEC.game;if(g&&!g.fini&&g.items[g.i].pick!=null){gameNext();renderCrew();$("crewP").scrollTop=0}}
-  else if(d.mbk){SEC.mbs=d.mbk;renderCrew()}
+  else if(d.mbk){SEC.mbs=d.mbk;renderCrew();
+    /* dix ronds : sur un petit téléphone, la fiche passe sous la barre du bas ; sans ça, toucher un badge ne montrait rien */
+    const f=$("crB").querySelector(".mbf");if(f)f.scrollIntoView({block:"nearest"})}
   else if(d.mbvue){SEC.mbv=d.mbvue;SEC.mbs="";renderCrew()}
   else if("qshare" in d)quizShare();
   else if("quit" in d){SEC.game=null;SEC.rub="";renderCrew()}
