@@ -30,8 +30,13 @@ function neChange(f){return neEcart(f.fuseau,f.jours[0].le)!==neEcart(f.fuseau,f
 
 /* ---------- brouillon ---------- {k, s, f, rev} : rangé avant la première écriture. Le code skipper ne se relit pas en
    base : sans ce brouillon, une création coupée laisserait un voyage sans skipper. Jamais dans le journal. */
-function neBrouillon(){let b;try{b=JSON.parse(COL.lit("ion27:voyneuf"))}catch(_){b=null}const f=b&&coResume(b.f);
-  return f&&/^[a-z0-9]{20,64}$/.test(b.k)&&/^[a-z0-9]{20,64}$/.test(b.s)&&/^[a-z0-9]{6,20}$/.test(b.rev)?{k:b.k,s:b.s,f,rev:b.rev}:null}
+/* Un voyage importé (#572) a sa propre note, avec son contenu « c » : une version d'avant ne la voit pas, et ne peut
+   donc pas la « reprendre » en créant un voyage vide. */
+function neBrouillon(){return neLuBrouillon("ion27:voyneuf")||neLuBrouillon("ion27:voyimp")}
+function neLuBrouillon(nom){let b;try{b=JSON.parse(COL.lit(nom))}catch(_){b=null}const f=b&&coResume(b.f),imp=nom==="ion27:voyimp";
+  if(!f||!/^[a-z0-9]{20,64}$/.test(b.k)||!/^[a-z0-9]{20,64}$/.test(b.s)||!/^[a-z0-9]{6,20}$/.test(b.rev))return null;
+  if(!imp)return{k:b.k,s:b.s,f,rev:b.rev};
+  const lu=cvLire({format:cvMax().format,voy:f.voy,rev:b.rev,c:b.c},cvCtxLibre({voy:f.voy,c:b.c}));return lu.erreur?null:{k:b.k,s:b.s,f,rev:b.rev,c:b.c}}
 const NE={n:null,L:null,msg:"",occ:false,tour:0};
 const nePeut=()=>!CO&&ISSK&&!EQ&&!!ST;
 
@@ -49,7 +54,7 @@ function vyNeufHtml(){const n=NE.n||(NE.n={nom:"",debut:"",fin:"",port:"",la:"",
     '<p class="hint2" id="neH">'+esc(r.f&&neChange(r.f)?NEH:"")+'</p><p class="hint2">Les dates ne se changent plus ensuite depuis l\'appli.</p><button class="btn skm" data-vy="ne-cree"'+(NE.occ?" disabled":"")+">"+(NE.occ?"⏳ Création…":"Créer le voyage")+"</button></div>"}
 const NEH="L'heure change pendant ce voyage : l'appli gardera celle du premier jour.";
 function nePorts(){return NE.L===null?"":NE.L.length?NE.L.map((p,i)=>'<button class="vyan" data-vy="ne-pris" data-id="'+i+'"><b>'+esc(p.t)+"</b><span>"+esc(p.sub)+"</span></button>").join(""):'<p class="hint2">Rien trouvé : essaie le nom de la ville, ou écris la position.</p>'}
-function neSaisie(e){const c=e.target.dataset&&e.target.dataset.ne;if(!c||!NE.n)return;NE.n[c]=e.target.value;
+function neSaisie(e){if(e.target.id==="vavFuseau"){if(e.type==="change"&&VYE.imp){VYE.imp.fuseau=e.target.value;vyDessine()}return}const c=e.target.dataset&&e.target.dataset.ne;if(!c||!NE.n)return;NE.n[c]=e.target.value;
   const r=neVerifie(NE.n,"essai",new Date().toISOString().slice(0,10)),h=$("neH");if(h)h.textContent=r.f&&neChange(r.f)?NEH:""}
 const neSale=()=>!!NE.n&&["nom","debut","fin","port","la","lo"].some(c=>NE.n[c]);
 function neLache(){NE.n=null;NE.L=null;NE.msg="";NE.cherche=false;NE.tour++}
@@ -73,16 +78,17 @@ function neCree(){if(NE.occ||neBrouillon())return;const r=neVerifie(NE.n,"v"+rid
 const neDit=c=>c==="google"?"Connecte-toi d'abord avec Google dans « Mode skipper ».":c==="pas-chef"?"La base ne te reconnaît pas comme skipper de la vraie croisière : « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.":
   c==="pris"?"Ce voyage a déjà un autre skipper. Abandonne ce brouillon et recommence.":c==="permission-denied"?"La base refuse. Réessaie dans un instant ; si cela dure, dis-le dans le fil.":"Le réseau n'a pas suivi. Touche « Reprendre » : rien ne sera créé en double.";
 async function neEnvoi(){const b=neBrouillon();if(!b||NE.occ||!nePeut())return;NE.occ=true;NE.msg="";vyDessine();let err="";
-  try{if(!ST.creerVoyage)throw{code:"unavailable"};await vyFiche().catch(()=>{/* la création dira ce qui manque */});const d=cvNeuf(cvDepart(b.f),cvCtxLibre({voy:b.f.voy,c:cvDepart(b.f)}),now(),b.rev);if(!d.doc)throw new Error("contenu de départ");await ST.creerVoyage(b.k,b.s,d.doc)}
+  try{if(!ST.creerVoyage)throw{code:"unavailable"};await vyFiche().catch(()=>{/* la création dira ce qui manque */});const c=b.c||cvDepart(b.f),d=cvNeuf(c,cvCtxLibre({voy:b.f.voy,c}),now(),b.rev);if(!d.doc)throw new Error("contenu de départ");await ST.creerVoyage(b.k,b.s,d.doc)}
   catch(e){err=e&&e.code||"erreur";console.warn("v3 nouveau voyage",err)} /* le code seul : un message de la base nommerait la clé */
   NE.occ=false;if(err){NE.msg=neDit(err);if((vyHaut()||{}).vue==="neuf"){neGarde();history.back()}else vyDessine();return}
   /* tout est passé : le voyage entre dans la liste, avec le code de ce téléphone, et le brouillon s'en va */
   COL.pose("ion27:s:"+b.k,b.s);COL.pose("ion27:sk:"+b.k,"1");if(!coAjoute({q:"w",k:b.k},b.f)){NE.msg="Créé, mais ce téléphone est plein : fais de la place, puis touche « Reprendre ».";vyDessine();return}
-  COL.pose("ion27:voyneuf",null);NE.n=null;NE.L=null;if((vyHaut()||{}).vue==="neuf")history.back();else vyDessine();toast("« "+b.f.nom+" » est créé. Ouvre-le pour écrire son programme.",7000)}
+  neEfface(b);NE.n=null;NE.L=null;if((vyHaut()||{}).vue==="neuf")history.back();else vyDessine();toast("« "+b.f.nom+(b.c?" » est créé, avec son programme.":" » est créé. Ouvre-le pour écrire son programme."),7000)}
 /* l'erreur se lit sur la liste, à côté de « Reprendre » : le formulaire n'est plus à perdre */
 function neGarde(){NE.n=null;NE.L=null}
-function neOubli(){const b=neBrouillon();if(!b||NE.occ||!confirm("Abandonner « "+b.f.nom+" » ? Ce qui est déjà en base reste vide et sans lien ; tu ne pourras plus le reprendre."))return;COL.pose("ion27:voyneuf",null);NE.msg="";vyDessine()}
-function neClic(a,id){if(a==="ne"){if(!nePeut()||neBrouillon())return;NE.msg="";vyVa({vue:"neuf"})}else if(a==="ne-port")neCherche();else if(a==="ne-pris")nePris(+id);else if(a==="ne-cree")neCree();else if(a==="ne-envoi")neEnvoi();else if(a==="ne-oubli")neOubli()}
+function neOubli(){const b=neBrouillon();if(!b||NE.occ||!confirm("Abandonner « "+b.f.nom+" » ? Ce qui est déjà en base reste vide et sans lien ; tu ne pourras plus le reprendre."))return;neEfface(b);NE.msg="";vyDessine()}
+function neEfface(b){COL.pose(b.c?"ion27:voyimp":"ion27:voyneuf",null)}
+function neClic(a,id){if(a==="ne"){if(!nePeut()||neBrouillon())return;NE.msg="";vyVa({vue:"neuf"})}else if(a==="ne-port")neCherche();else if(a==="ne-pris")nePris(+id);else if(a==="ne-cree")neCree();else if(a==="ne-imp")vavCree();else if(a==="ne-envoi")neEnvoi();else if(a==="ne-oubli")neOubli()}
 /* le mode démo : le voyage est créé dans le stockage du téléphone ; « ion27:deny » joue le refus */
 function neDemo(){if(!ST||ST.creerVoyage||ST.mode!=="local")return;ST.creerVoyage=async(k,s,doc)=>{if(!navigator.onLine)throw{code:"unavailable"};const d=COL.lit("ion27:deny");if(d==="1")throw{code:"permission-denied"};if(d==="coupe")throw{code:"timeout"};
   const c="ion27db:"+k;if(!COL.lit(c))COL.pose(c,JSON.stringify({meta:{skkey:{code:s},dev:{[ST.uid]:1}},voyage:{contenu:doc}}))}}

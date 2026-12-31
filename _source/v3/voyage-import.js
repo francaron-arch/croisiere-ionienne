@@ -61,6 +61,8 @@ function vyImportHtml(){const I=VYE.imp||{etat:"choix"},champ='<input type="file
     '<h3>Avec une IA</h3><p class="hint2">Ce que tu donnes à ton IA part chez son éditeur. Elle ne rend pas de photos.</p><button type="button" class="btn s" data-vy="ia-mode">Télécharger la demande à lui donner</button>'+
     '<label class="vyia">Ou colle ici sa réponse<textarea id="vyColle" rows="4"></textarea></label><button type="button" class="btn s" data-vy="imp-colle">Lire ce texte</button>';
   if(I.etat==="lecture")return h+'<p class="hint2" role="status">⏳ Je lis le fichier…</p>';
+  /* un voyage qui finit aujourd'hui ou plus tard entre comme voyage à venir (#572) */
+  if(I.etat==="apercu"&&vavAVenir(I.p.v,Date.now()))return vavHtml(I);
   const P=I.p,v=P.v,nb=x=>voyCles(x).length,pl=(n,mot)=>'<li><b>'+n+'</b> '+mot+(n>1?"s":"")+'</li>',R=I.bilan?I.bilan.refus:P.refus,et=voyResume(v).nbEtapes;
   const refus=R.length?'<details class="vysup"'+(R.length<6?" open":"")+'><summary>Refusé ou corrigé ('+R.length+')</summary><ul>'+R.map(r=>'<li><b>'+esc(r.ou)+'</b> : '+esc(r.pourquoi)+'</li>').join("")+'</ul></details>':"";
   h+='<h2>'+esc(v.voyage.titre)+'</h2><p class="vyres">'+esc(voyPeriode(v.voyage.debut,v.voyage.fin))+'</p>';

@@ -2041,6 +2041,27 @@ T('E3361', 'Lien d\'une idée sur la fiche de l\'escale : touchable, avant comme
   await s.ctx.close(); p.errs.push(...s.errs);
   return p;
 });
+T('E378', 'Le bon plan : adresse à apostrophe entière ; hors ligne « il faut du réseau » sans rouvrir la fiche ; rien sans lien ; parenthèses sans fin (#378)', async () => {
+  const url = "https://exemple.org/Baie_d'Afales";
+  const lire = q => q.evaluate(() => { const n = document.querySelector('#bpOff'); return { m: n && n.offsetParent ? n.textContent : '', a: [...document.querySelectorAll('#shB .kv a')].map(a => a.getAttribute('href')) }; });
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip: 'Voir ' + url + ' ce soir.' } } } }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(p, 'kioni');
+  let r = await lire(p); ok(String(r.a) === url && r.m === '', 'en ligne : ' + JSON.stringify(r));
+  await p.setOfflineMode(true); await sleep(500); r = await lire(p); ok(/il faut du réseau/.test(r.m), 'pas de mention : ' + JSON.stringify(r));
+  await p.$eval('#bpOff', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E378-hors-ligne');
+  /* fiche ouverte déjà sans réseau */
+  await p.$eval('#shX', e => e.click()); await sleep(400); await fiche(p, 'kioni'); ok(/il faut du réseau/.test((await lire(p)).m), 'fiche ouverte hors ligne');
+  await p.setOfflineMode(false); await sleep(500); r = await lire(p); ok(r.m === '' && await has(p, '#bpOff'), 'réseau revenu : ' + JSON.stringify(r));
+  /* sans lien : aucune mention, même hors ligne ; texte absurde : la fiche s'ouvre tout de suite */
+  const s = await page(); await open(s, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip: 'Demander Nikos.' } } } }); await enter(s); await s.click('#dayBar [data-d="mar"]'); await sleep(700); await s.setOfflineMode(true); await fiche(s, 'kioni');
+  ok(!(await has(s, '#bpOff')), 'mention sans lien'); await s.setOfflineMode(false);
+  const gros = 'https://exemple.org/a' + ')'.repeat(60000);
+  const g = await page(); await open(g, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip: gros } } } }); await enter(g); await g.click('#dayBar [data-d="mar"]'); await sleep(700);
+  const avant = Date.now(); await fiche(g, 'kioni'); const duree = Date.now() - avant;
+  /* fiche() attend 700 ms après le toucher : il reste moins d'une seconde pour l'ouverture */
+  ok(duree < 1700 && String((await lire(g)).a) === 'https://exemple.org/a', 'fiche au texte absurde : ' + duree + ' ms');
+  await s.ctx.close(); await g.ctx.close(); p.errs.push(...s.errs, ...g.errs);
+  return p;
+});
 T('E380', 'Idée : un lien avec une apostrophe reste, à la saisie comme sur une idée déjà enregistrée (#380)', async () => {
   const brut = "https://exemple.org/baie_d'Afales", bon = 'https://exemple.org/baie_d%27Afales';
   const voir = q => q.$$eval('#shB a', l => l.filter(a => a.textContent.startsWith('Voir le lien')).map(a => a.getAttribute('href')));
@@ -4737,7 +4758,10 @@ T('E2821', 'Lien touché hors ligne : jamais déclaré faux avant la réponse ; 
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await verif(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(2000);
   await p.setOfflineMode(true); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(5000);
   ok(await clef(p) === 'dem' && !FAUXLIEN.test(await txt(p, '#toast') + await txt(p, '#lienH')), 'déclaré faux hors ligne : ' + await txt(p, '#lienH')); ok(/pas encore vérifié/.test(await txt(p, '#lienH')) && await vis(p, '#lienR'), 'pas de retour proposé : ' + await txt(p, '#lienH')); await shot(p, 'E2821-attente');
-  await p.click('#lienR'); await sleep(4000); ok(await clef(p) === 'demo' && /Paul/.test(await txt(p, '#splash')) && !FAUXLIEN.test(await txt(p, '#toast')), 'pas revenu : ' + await clef(p));
+  await p.click('#lienR'); await sleep(4000);
+  /* le retour recharge la page : sur une machine chargée il dépasse parfois 4 s, on l'attend 20 s au plus */
+  for (let i = 0; i < 40 && !(await clef(p).catch(() => '') === 'demo' && /Paul/.test(await txt(p, '#splash') || '')); i++) await sleep(500);
+  ok(await clef(p) === 'demo' && /Paul/.test(await txt(p, '#splash')) && !FAUXLIEN.test(await txt(p, '#toast')), 'pas revenu : ' + await clef(p));
   /* touché hors ligne et laissé ouvert, rôle pas encore lu : le réseau revient, le verdict vient sans rien rouvrir */
   await p.evaluate(() => localStorage.setItem('ion27:noowner', '1')); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(4000); await p.setOfflineMode(false); await sleep(1500); ok(await clef(p) === 'dem', 'conclu sans connaître le rôle');
   await p.evaluate(() => { localStorage.removeItem('ion27:noowner'); dispatchEvent(new Event('online')); }); await sleep(4000); ok(await clef(p) === 'demo' && FAUXLIEN.test(await txt(p, '#toast')), 'réseau revenu : pas de verdict : ' + await clef(p) + ' · ' + await txt(p, '#toast'));
@@ -6984,7 +7008,9 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   const p = await demo();
   ok(await has(p, '#demoC') && /Mes voyages/.test(await txt(p, '#demoC')), 'pas d’écran d’entrée');
   /* #566 : touché dans la page (au doigt simulé, une image arrivée entre la visée et le toucher déplaçait le bouton) */
-  await p.$eval('#demoC [data-t="x"]', b => b.click()); ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
+  /* sur une machine chargée, le toucher peut arriver avant que l'écran d'entrée l'écoute : on retouche, 10 s au plus */
+  for (let i = 0; i < 20 && !/inventé/.test(await txt(p, '#demoC .dx') || ''); i++) { await p.$eval('#demoC [data-t="x"]', b => b.click()); await sleep(500); }
+  ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
   await p.click('#demoC [data-vue]'); ok(await has(p, '#demoC .dmap svg'), 'pas de carte'); await p.click('#demoC [data-vue]');
   await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
   ok(!await vis(p, '#goInst') && /21 → 23 août 2027/.test(await txt(p, '#splash')), 'installation proposée ou dates fausses');

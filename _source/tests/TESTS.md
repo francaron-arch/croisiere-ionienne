@@ -139,6 +139,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U348 | Remarques en attente : liste, reprise du message unique, envois en vol écartés (#348) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
+| U378 | « Le bon plan » : apostrophe au milieu d'une adresse gardée, autour elle reste du texte ; des milliers de signes collés ne figent rien (#378) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
 | U385 | « Https:// » reconnu, adresse impossible à garder signalée, lien Navily à apostrophe gardé (#385) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
@@ -292,6 +293,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
 | U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
 | U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
+| U5721 | importer un voyage à venir : escales, nuits, visite, base, horaires, longues notes entières (#572) | unit |
+| U5722 | importer un voyage à venir : refus dits, et ce qui compte comme « à venir » (#572) | unit |
+| U5723 | position hors du cadre des côtes connues (#572) | unit |
+| U5724 | import à venir : le lieu quitté ne compte pas pour la nuit, brouillon masqué dans les envois, détour absurde non calculé (#572) | unit |
 | U5820 | menu d’un voyage passé (#582) : pages permises selon le rôle, la copie et l’état du voyage | unit |
 | U5859 | « Mes badges », à bord : qui a chaque badge, les moins répandus (3.10.2) | unit |
 | U5860 | point de trajet (passage sans nom) : ni ligne ni repère ; trait plein s'il est posé à la main, pointillé s'il vient d'un fichier (3.10.2) | unit |
@@ -427,6 +432,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E15 | Carnet : un équipier propose, le skipper publie, lui seul | auto |
 | E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
 | E3361 | Lien d'une idée sur la fiche de l'escale : touchable (escale déjà au programme ou retenue à l'instant), nouvel onglet, texte inchangé, rien d'autre touchable, visiteur compris (#336) | auto |
+| E378 | Le bon plan : adresse à apostrophe entière ; hors ligne « il faut du réseau » sous le texte, qui part au retour sans rouvrir la fiche ; rien sans lien ; texte absurde sans blocage (#378) | auto |
 | E380 | Idée déjà enregistrée ou saisie avec un lien à apostrophe : « Voir le lien » est là et pointe la bonne page (#380) | auto |
 | E385 | Idée, fiche du skipper, réservation : « Https:// » gardé, refus avec message et saisie intacte (#385) | auto |
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
@@ -867,6 +873,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4428 | Second voyage : « Mes voyages » : deux voyages dans la liste et sur la carte ; retirer du téléphone ; petit écran (#441) | auto (second-e2e.js) |
 | E4429 | Second voyage : voyage retiré puis rejoint dans la même fenêtre : il se rouvre ; rien de lui ne restait sur le téléphone (#441) | auto (second-e2e.js) |
 | E4430 | Un vieux lien d'essai (« &v3=1 » ou « &v3=0 ») ouvre le bon voyage, comme un lien d'aujourd'hui (#461) | auto (second-e2e.js) |
+| E4432 | Importer un voyage à venir : aperçu, création coupée puis reprise, programme dans le voyage, trajet loin « non calculé » ; un fichier passé reste un souvenir (#572) | auto (second-e2e.js) |
 | E4611 | Mise à jour de la 2.27.15 à la 3.0 sur la page de l'équipage : badges, sac, votes et prénom restent à l'Ionienne, par son lien, par l'icône ou en ouvrant d'abord le lien d'un second voyage (#461) | auto (second-e2e.js) |
 | E4431 | Second voyage : base dans la zone de l'Ionienne : la carte détaillée reste proposée ; ailleurs non ; petit écran : l'accueil donne les dates (#441) | auto (second-e2e.js) |
 | E4071 | En historique : le skipper prépare, voit qui perd l'accès, confirme : l'accueil change, la croisière se relit, rien n'est modifié en base (#407) | auto (histoire-e2e.js) |
@@ -1240,4 +1247,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.11.2 | Saisie en attente gardée à l’envoi d’une autre idée (#521) : E521 nouveau (échoue avec l’ancien code) ; E316, E3163, E3164, E327, E330, E520 et unitaires rejoués ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.4 | #344 et #521 remis après la livraison de la 3.11.3 (retrait annulé), sans nouveau code. |
 | 31/12/2026 | v3.11.5 | Bouton principal sous la barre, couché 568×320 (#387) : E387 nouveau (échoue sans la correction) ; accueil (E305, E322, E329, E506) ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.11.6 | Lien du « bon plan » (#378) : U378 et E378 nouveaux (échouent sans la correction) ; U3361, E3361 rejoués ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.6 | Réponses de Nominatim gardées en mémoire, message du genre effacé au changement de filtre (#379) : E379 nouveau (échoue avec l'ancien code) ; E247 et E356 cherchent un mot ou un point neuf pour provoquer leurs pannes. |
+| 31/12/2026 | v3.12.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |

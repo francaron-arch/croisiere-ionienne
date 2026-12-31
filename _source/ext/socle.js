@@ -35,7 +35,8 @@ function routeDays(clone){
   Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
   DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.dernier){d.segs=[];return}
     /* le premier jour ne navigue pas, sauf si le skipper y a changé les étapes : le lendemain part alors de là */
-    if(d.id===VOYAGE.roles.premier){d.segs=[];if(d.edited||!BY[d.night])resegment(d,VOYAGE.roles.base,d.id);return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+    if(d.id===VOYAGE.roles.premier){d.segs=[];/* un second voyage importé (#572) peut naviguer dès le premier jour, depuis son port */
+      if(d.edited||!BY[d.night]||CO&&d.stops.length>1)resegment(d,VOYAGE.roles.base,d.id);return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
   /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
   const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=joursLongs().length?DAY[VOYAGE.roles.avantLongues].night:null;
   joursLongs().forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
@@ -45,13 +46,16 @@ function routeDays(clone){
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
 function resegment(d,start,tag){
   if(!BY[start])start=undefined; /* nuit de la veille supprimée : la journée part de sa première étape */
-  const long=tag==="L";let prev=start;const segs=[];
+  const long=tag==="L";let prev=start;const segs=[];d.loin=0;
   d.stops.forEach(s=>{if(!prev||s===prev){prev=s;return}
     let k=Object.keys(SEGS).find(x=>(x[0]==="L")===long&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]&&!stopMoved(prev)&&!stopMoved(s));
     if(k&&!long&&k.slice(0,3)!==d.id){const a=d.id+"~"+prev+"~"+s;ROUTES[a]=ROUTES[k];LEN[a]=LEN[k];k=a}
     if(!k){const A=BY[prev],B=BY[s];if(!A||!B){prev=s;return}
+      /* second voyage, loin de son port de départ : la route passerait à travers les terres */
+      if(CO&&(horsGrille(SEA,A)||horsGrille(SEA,B))){d.loin=1;prev=s;return}
       const key=[A.la,A.lo,B.la,B.lo].join(),memo=applyProg.memo||(applyProg.memo={});
       if(!memo[key])memo[key]=seaRoute(applyProg.grid||(applyProg.grid=seaGrid(LAND)),[A.la,A.lo],[B.la,B.lo]);
+      if(CO&&grandDetour(memo[key])){d.loin=1;prev=s;return}
       k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
     segs.push(k);prev=s});
   d.segs=segs;

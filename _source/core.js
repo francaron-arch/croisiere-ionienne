@@ -34,11 +34,15 @@ function lienSaisi(x){const u=avecHttps(x);return u?okLien(u)||null:""}
 function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","dist","dplus","lvl","need","path"].forEach(k=>delete r[k]);return r}
 /* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
    (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
-   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
-function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+/g;let fin=0,m;
-  const nb=(u,c)=>u.split(c).length-1;
-  while((m=re.exec(t))){let u=m[0];
-    for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
+   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia), une apostrophe droite si elle est
+   au milieu, sauf s'il suit une autre adresse (#378). Les signes sont comptés une seule fois puis décomptés : recompter à chaque signe retiré
+   figeait la fiche sur des milliers de parenthèses (#378). Les morceaux recollés redonnent le texte. */
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'’<>`\\«»]+(?:['’](?![,;]?['‘’]?https:\/\/)[^\s"'’<>`\\«»]*)*/g;let fin=0,m;
+  while((m=re.exec(t))){const v=m[0],n={"(":0,")":0,"[":0,"]":0};let i=v.length;
+    for(const c of v)if(c in n)n[c]++;
+    for(;i;i--){const c=v[i-1];
+      if(c===")"&&n[")"]>n["("])n[")"]--;else if(c==="]"&&n["]"]>n["["])n["]"]--;else if(!/[.,;:!?…'’]/.test(c))break}
+    const u=v.slice(0,i);
     if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[\u0080-\uffff]/.test(u))continue;
     if(m.index>fin)out.push([t.slice(fin,m.index),false]);
     out.push([u,true]);fin=m.index+u.length}
@@ -687,6 +691,10 @@ function crossesLand(land,a,b){const x0=Math.min(a[1],b[1]),x1=Math.max(a[1],b[1
     if(Math.max(p[1],q[1])<x0||Math.min(p[1],q[1])>x1||Math.max(p[0],q[0])<y0||Math.min(p[0],q[0])>y1)continue;
     if(segCross(a,b,p,q))return true}
   return false}
+/* une position hors du cadre des côtes connues (#572) : on n'y trace pas de route en mer. G : {la0, lo0, dla, dlo, h, w} */
+function horsGrille(G,o){return o.la<G.la0||o.la>G.la0+G.h*G.dla||o.lo<G.lo0||o.lo>G.lo0+G.w*G.dlo}
+/* le seul passage en mer resté dans le cadre fait-il un détour absurde (le tour d'une île) ? r : la route, liste de points [lat, lon] */
+function grandDetour(r){let s=0;for(let i=1;i<r.length;i++)s+=distNm(r[i-1],r[i]);return s>3*distNm(r[0],r[r.length-1])+10}
 /* a, b : [latitude, longitude]. Rend la liste des points du trajet, extrémités comprises. */
 function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
   const pt=k=>{const x=k%w;return[+(la0+(k-x)/w*dla).toFixed(4),+(lo0+x*dlo).toFixed(4)]};
