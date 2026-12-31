@@ -460,7 +460,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - ✅ v3.3.7 (#526) : les lignes datées d'abord, par date et heure ; celles sans date ensuite, dans l'ordre d'ajout.
 - Par ligne : quoi, quand, pour qui, n° de réservation, téléphone, lien, note.
 - Modifier ou supprimer : l'auteur ou le skipper.
-- 🧪 v3.11.7 (#484) : « Enregistrer » n'envoie que les champs que tu as changés ; ce qu'un autre a changé ailleurs entre-temps reste. Si vous avez changé le même champ, l'appli montre sa version et demande : garder la sienne (tes autres changements sont enregistrés) ou écraser avec la tienne. Limite : deux téléphones hors ligne ne peuvent pas le voir ; sur un même champ, la dernière écriture arrivée gagne.
+- 🧪 v3.11.7 (#484) : « Enregistrer » n'envoie que les champs que tu as changés ; ce qu'un autre a changé ailleurs entre-temps reste. Si vous avez changé le même champ, l'appli montre sa version et demande : garder la sienne (tes autres changements sont enregistrés) ou écraser avec la tienne. Une ligne supprimée ailleurs sans que ton téléphone le sache encore ne revient pas : l'appli dit que le changement n'a pas été enregistré. Limite : deux téléphones hors ligne ne peuvent pas le voir ; sur un même champ, la dernière écriture arrivée gagne.
 - Jamais de passeport, de carte bancaire ni de mot de passe : tout l'équipage voit la liste.
 
 ## Menu du skipper

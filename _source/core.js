@@ -198,8 +198,9 @@ function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.
 /* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
 function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
 function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
-/* Une résa telle que le formulaire la montre : textes rognés, type par défaut, adresse complétée. */
-function docChamps(d){const o={};DOC_STR.forEach(k=>o[k]=txtOf(d&&d[k]).replace(/\r\n?/g,"\n").trim());o.cat=o.cat||"autre";o.url=avecHttps(o.url);return o}
+/* Une résa telle que le formulaire la montre : textes rognés, type par défaut. L'adresse n'est pas complétée ici : une
+   ancienne sans « https:// » part ainsi réparée à l'enregistrement. */
+function docChamps(d){const o={};DOC_STR.forEach(k=>o[k]=txtOf(d&&d[k]).replace(/\r\n?/g,"\n").trim());o.cat=o.cat||"autre";return o}
 /* Enregistrer une résa sans écraser le changement d'un autre (#484). base : la fiche à l'ouverture ; cur : la fiche
    maintenant ; vu : ce que le formulaire montrait à l'ouverture ; mien : ce qu'il contient. patch : les seuls champs que
    j'ai changés ; conflits : ceux que quelqu'un d'autre a changés aussi, avec une autre valeur que la mienne. */

@@ -3216,9 +3216,9 @@ test('U484 résas : seuls mes champs changés partent ; un champ changé des deu
   /* un champ vidé est un changement ; rien de touché : rien ne part */
   assert.deepEqual(f(base, { ...base, ref: '' }), { patch: { ref: '' }, conflits: [] });
   assert.deepEqual(f({ ...base, t: 'Navette' }, base), { patch: {}, conflits: [] });
-  /* ce que le formulaire montre autrement que la base (personne retirée, type vide, adresse sans https) n'est pas « changé par moi » */
-  const vieux = { ...base, cat: '', who: 'parti', url: 'exemple.org', note: 'a\r\nb ' };
-  assert.deepEqual(plain(C.docFusion(vieux, vieux, { ...vieux, who: '' }, { ...vieux, cat: 'autre', who: '', url: 'https://exemple.org', note: 'a\nb' })), { patch: {}, conflits: [] });
+  /* type vide et fins de ligne ne sont pas des changements ; une adresse complétée à l'envoi, si : elle est réparée */
+  const vieux = { ...base, cat: '', url: 'exemple.org', note: 'a\r\nb ' };
+  assert.deepEqual(plain(C.docFusion(vieux, vieux, vieux, { ...vieux, cat: 'autre', url: 'https://exemple.org', note: 'a\nb' })), { patch: { url: 'https://exemple.org' }, conflits: [] });
 });
 
 /* U534 (#534) : d'une connexion Google ratée, le journal ne garde que le code */
