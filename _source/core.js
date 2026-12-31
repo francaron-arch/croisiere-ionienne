@@ -35,13 +35,13 @@ function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","di
 /* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
    (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
    une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia), une apostrophe droite si elle est
-   au milieu (#378). Les signes sont comptés une seule fois puis décomptés : recompter à chaque signe retiré
+   au milieu, sauf s'il suit une autre adresse (#378). Les signes sont comptés une seule fois puis décomptés : recompter à chaque signe retiré
    figeait la fiche sur des milliers de parenthèses (#378). Les morceaux recollés redonnent le texte. */
-function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"<>`\\«»]+/g;let fin=0,m;
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+(?:'(?![,;]?'?https:\/\/)[^\s"'<>`\\«»]*)*/g;let fin=0,m;
   while((m=re.exec(t))){const v=m[0],n={"(":0,")":0,"[":0,"]":0};let i=v.length;
     for(const c of v)if(c in n)n[c]++;
     for(;i;i--){const c=v[i-1];
-      if(c===")"&&n[")"]>n["("])n[")"]--;else if(c==="]"&&n["]"]>n["["])n["]"]--;else if(!/[.,;:!?…']/.test(c))break}
+      if(c===")"&&n[")"]>n["("])n[")"]--;else if(c==="]"&&n["]"]>n["["])n["]"]--;else if(!/[.,;:!?…'’]/.test(c))break}
     const u=v.slice(0,i);
     if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[\u0080-\uffff]/.test(u))continue;
     if(m.index>fin)out.push([t.slice(fin,m.index),false]);

@@ -2057,7 +2057,8 @@ T('E378', 'Le bon plan : adresse à apostrophe entière ; hors ligne « il faut 
   const gros = 'https://exemple.org/a' + ')'.repeat(60000);
   const g = await page(); await open(g, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip: gros } } } }); await enter(g); await g.click('#dayBar [data-d="mar"]'); await sleep(700);
   const avant = Date.now(); await fiche(g, 'kioni'); const duree = Date.now() - avant;
-  console.log('    fiche au texte absurde : ' + duree + ' ms', JSON.stringify((await lire(g)).a).slice(0, 80));
+  /* fiche() attend 700 ms après le toucher : il reste moins d'une seconde pour l'ouverture */
+  ok(duree < 1700 && String((await lire(g)).a) === 'https://exemple.org/a', 'fiche au texte absurde : ' + duree + ' ms');
   await s.ctx.close(); await g.ctx.close(); p.errs.push(...s.errs, ...g.errs);
   return p;
 });
