@@ -2,11 +2,12 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.11.0
+Dans la vraie appli : 3.11.3
 
 ## 3.12.0 · 31/12
 - Importer un voyage à venir : un fichier qui finit aujourd'hui ou plus tard crée un voyage « À venir » avec ses escales et ses nuits, après un aperçu de ce qui entre.
 - Sur un tout petit téléphone couché, le bouton principal de l'accueil reste entier au-dessus de la barre du bas, même sous une longue annonce.
+- « Le bon plan » d'une escale : une adresse qui contient une apostrophe s'ouvre en entier, et sans réseau l'appli dit qu'il en faut pour ouvrir le lien.
 
 ## 3.11.4 · 31/12
 - Une idée commencée et mise de côté pour chercher un lieu n'est plus perdue quand tu en proposes une autre depuis une journée : elle revient à l'écran.
