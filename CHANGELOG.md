@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 3.11.6 · 31/12
+- Chercher des idées : refaire la même recherche affiche les mêmes lieux sans tout redemander.
+- Autour d'un point, le message « ce genre n'a pas pu être cherché » s'efface quand tu changes de filtre.
+
 ## 3.11.5 · 31/12
 - Sur un tout petit téléphone couché, le bouton principal de l'accueil reste entier au-dessus de la barre du bas, même sous une longue annonce.
 
