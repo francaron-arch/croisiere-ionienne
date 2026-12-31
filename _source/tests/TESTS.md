@@ -538,7 +538,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U373 | Escales au mouillage et au port sur l'eau (carte détaillée), chaque trait part et arrive près de son escale (#373) | unit |
 | U471 | La ponctuation reste avec son mot sans changer le texte lu (#471) | unit |
 | U473 | Voyage à venir, en cours, fini ; plus de « Bon vent ! » après le retour (#473) | unit |
-| U537 | L'appli s'appelle Kairos : manifeste, titre, aide d'installation, recette (#537) | unit |
+| U537 | L'appli s'appelle Kairos : manifeste, titre, aide d'installation, recette (#537) ; les deux citations, plus « le moment opportun » (#604) | unit |
 | U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
 | U3741 | Escale posée librement autour des 4 endroits : les routes ne mordent aucune côte à cet endroit, sur les deux cartes (#374) | unit |
@@ -709,7 +709,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5451 | Intro sur tablette couchée et ordinateur : décor « depuis la mer », l'appli dans un cadre à côté du texte sans le couvrir, boutons touchables, les trois chemins sans lien ; téléphone et tablette debout inchangés (#545) | auto |
 | E5455 | Navigation au téléphone (#545) : depuis l'accueil, chaque page s'atteint en deux touchers, sans onglets ni pastilles ; entrées de 44 px à 360 x 640 sans débordement ; le retour dit où il mène, « retour » d'Android compris ; saisie confirmée ; programme avec retour et « Liste / Carte » ; visiteur : rien de fermé | auto |
 | E5456 | Navigation en grand écran (#545) : menu général, sous-menu et page côte à côte, sans fond ni croix ; la carte reste avec le programme ; « Urgences » dans le menu ; tablette tournée puis recouchée | auto |
-| E5481 | Page d'ouverture : « Entrer » quand tout est chargé, sans minuterie ; hors ligne et réseau muet ; « Urgences » ; une fois par lancement ; l'intro dessous pour un nouveau (#548) | auto |
+| E5481 | Page d'ouverture : « Entrer » quand tout est chargé, sans minuterie ; hors ligne et réseau muet ; « Urgences » ; une fois par lancement ; l'intro dessous pour un nouveau (#548) ; les deux citations vues au-dessus du bouton à trois tailles (#604) | auto |
 | E5482 | Page d’ouverture dessinée avant l’accueil et avant l’appli, voilier et vagues animés (arrêtés si animations réduites), fondu qui ne bloque pas (#548) | auto |
 | E5461 | Sans lien : intro avec trois chemins ; faux lien refusé ; « Plus tard » et « Revoir » ; elle ne revient pas (#546) | auto |
 | E5462 | Sans lien : un lien collé rouvre sur l'invitation ; pas d'intro pour un lien de voyage passé ni pour qui a un voyage (#546) | auto |
@@ -1210,3 +1210,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 30/12/2026 | v3.10.0 | Manœuvres (#585) : unitaires 324 sur 324 ; les 321 essais de bout en bout passés (suite coupée par l'arrêt du serveur d'essai, les 46 restants rejoués) ; faisabilité par calcul : les niveaux sans recherche de place et les deux premiers ports avec les trois bateaux, le reste des ports en partie ou pas vérifié. |
 | 30/12/2026 | v3.10.1 | Liste des manœuvres en volets (#585) : E236, E2400 à E2402 rejoués ici, toute la suite par GitHub. |
 | 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.10.3 | Deux citations sur la page d'introduction (#604) : U537 et E5481 complétés ; unitaires et essais de la porte ici, toute la suite par GitHub. |

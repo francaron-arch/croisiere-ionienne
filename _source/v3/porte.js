@@ -3,9 +3,11 @@
 
 const PO={vue:"",prete:false,etat:"",occupe:false,membres:null,bannis:null,refusee:false,attente:false,lu:0,tourne:false,suit:false,
   pos:0,geste:false,sansLien:false,quandMeme:false,su:false,proche:false}; /* proche : lien en lecture seule (3.6, proches.js) */
-/* le nom de l'appli, ses deux sens et sa devise (choix de François, 28 et 29/12) : écrits ici seulement ; l'aperçu du
-   lien (app.html, icons/partage.png) les reprend, U537 vérifie l'accord */
-const PO_APP={nom:"Kairos",grec:"καιρός",sens:["le moment opportun","le temps qu’il fait"],devise:"Le bon moment, le bon endroit, les bonnes personnes."};
+/* le nom de l'appli et les deux citations de la page d'ouverture et de la première page (choix de François, 31/12) :
+   écrits ici seulement */
+const PO_APP={nom:"Kairos",grec:"καιρός",citations:[["Dans le temps est le kairos ; et dans le kairos un temps bref.","Hippocrate, Préceptes"],
+  ["Les Grecs nommaient kairos l’art de saisir une occasion, au bon moment, et de prendre une décision limpide et assumée.","Sylvain Tesson, Un été avec Homère"]]};
+const poCitations=()=>PO_APP.citations.map(([t,a])=>'<blockquote class="pocit"><p>« '+t+' »</p><cite>'+a+'</cite></blockquote>').join("");
 /* le mot dessiné (#537) : chaque lettre grecque au-dessus de la nôtre, le soleil de l'icône à la place du « o ».
    Un lecteur d'écran lit le seul nom : le dessin lui est caché, sinon il l'épellerait. */
 const poMot=()=>{const col=(t,c)=>[...t].map(l=>c==="l"&&l==="o"?'<span data-soleil></span>':'<span class="'+c+'">'+l+'</span>').join("");

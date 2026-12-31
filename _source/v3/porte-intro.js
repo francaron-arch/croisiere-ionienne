@@ -6,7 +6,7 @@
 const poL=(i,t,x)=>'<li><i aria-hidden="true">'+i+'</i><div><b>'+t+'</b><span>'+x+'</span></div></li>';
 const poBtn=(a,t,c)=>'<button type="button" class="btn'+(c?" "+c:"")+'" data-po="'+a+'">'+t+'</button>';
 const poTitre=t=>'<h2 class="popar" data-v=".45">'+t+'</h2>';
-const poP1=()=>'<div class="popar" data-v=".55">'+poMot()+'</div><p class="posens popar" data-v=".3">'+PO_APP.sens[0]+'<span>'+PO_APP.sens[1]+'</span></p>';
+const poP1=()=>'<div class="popar" data-v=".55">'+poMot()+'</div><div class="pocits popar" data-v=".3">'+poCitations()+'</div>';
 const poP2=()=>poTitre("Avant et à bord")+'<ul>'+poL("🗺️","La semaine, jour par jour","Mouillages, ports, randos")+poL("👍","Les idées de l’équipage","On propose et on vote")+
   poL("🎒","Ton sac et les listes","Qui apporte quoi")+poL("🏆","Des jeux","Quiz, brevet du mousse, badges")+poL("📶","Même sans réseau","Une fois ouverte, elle se lit en mer")+'</ul>';
 const poP3=()=>poTitre("Après, les voyages restent")+'<ul>'+poL("📸","Les photos","Jour par jour")+poL("🧭","La carte des traces","Tous les endroits où l’on est passé")+

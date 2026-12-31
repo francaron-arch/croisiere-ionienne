@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.5.5
 
+## 3.10.3 · 31/12
+- La page d'ouverture et la première page de présentation montrent deux citations sur le kairos, en petit ; l'aperçu du lien n'a plus que le mot Kairos.
+
 ## 3.10.2 · 30/12
 - « Mes badges » tient sur une page, manœuvres comprises (sur 27), avec « À bord » : qui sait quoi.
 - Voyages passés : un point de passage sans nom ne fait que tracer la route, en trait plein quand tu l'as posé à la main.

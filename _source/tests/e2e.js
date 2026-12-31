@@ -466,7 +466,7 @@ T('E5451', 'Intro sur grand écran (#545) : l\'appli dans un cadre à côté du 
   /* petit écran d'ordinateur : aucun texte sous le bouton (pages 2 et 3) ni le soleil devant le mot */
   for (const [width, height] of [[1000, 600], [1280, 640]]) {
     await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await lance(p, { porte: 'on' });
-    ok(await p.evaluate(() => [...document.querySelectorAll('#ouv .pocles span, #ouv .posens')].every(e => { const r = e.getBoundingClientRect(); return !r.width || e.closest('#ouv').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })
+    ok(await p.evaluate(() => [...document.querySelectorAll('#ouv .pocles span, #ouv .pocit')].every(e => { const r = e.getBoundingClientRect(); return !r.width || e.closest('#ouv').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })
       && getComputedStyle(document.querySelector('#ouv .pomot')).zIndex === '3'), width + ' : mot couvert');
     await p.$eval('#ouv .btn', e => e.click()); await sleep(300);
     for (const n of [2, 3]) { await po(p, 'suite'); await sleep(900);
@@ -607,6 +607,13 @@ T('E5456', 'Navigation en grand écran (#545) : menu à gauche, sous-menu, la pa
 T('E5481', 'Page d\'ouverture (#548) : « Entrer » quand tout est chargé ; hors ligne ; « Urgences » ; une fois par lancement', async () => {
   const p = await page(); await lance(p, { porte: 'off', me: 'paul' });
   ok(await ouv(p) && /Kairos/.test(await txt(p, '#ouv')) && await vis(p, '#urgTop'), 'pas de page d\'ouverture');
+  /* les deux citations et rien d'autre (31/12), à la taille des petits téléphones comprise, sans passer sous le bouton */
+  for (const [width, height] of [[390, 844], [320, 568], [932, 430]]) {
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true }); await sleep(300);
+    const c = await p.evaluate(() => { const q = [...document.querySelectorAll('#ouv .pocit')], b = document.querySelector('#ouv .btn').getBoundingClientRect();
+      return { n: q.length, t: q.map(e => e.textContent).join(' '), vues: q.every(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom <= b.top; }) }; });
+    ok(c.n === 2 && c.vues && /Hippocrate/.test(c.t) && /Tesson/.test(c.t) && !/opportun|qu.il fait/.test(await txt(p, '#ouv')), width + 'x' + height + ' : ' + JSON.stringify(c)); }
+  await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   ok(await ouvB(p) === 'Entrer', 'bouton : ' + await ouvB(p)); await shot(p, 'E5481-ouverture');
   await sleep(3000); ok(await ouv(p), 'partie sans qu\'on touche');
   await p.$eval('#ouv .btn', e => e.click()); await sleep(600); ok(!(await ouv(p)) && !(await poOuverte(p)), 'à bord : pas sur l\'accueil');
@@ -5799,7 +5806,7 @@ T('E3600', 'Proche : présentation sans nom de voyage, Google, prénom, lecture 
   const porte = () => p.evaluate(() => { const D = document.querySelector('#porte.on'); return D ? D.innerText.replace(/\s+/g, ' ') : ''; });
   const copie = () => p.evaluate(k => localStorage.getItem('ion27:pub:vues:' + k), PRV);
   await open(p, { hash: 'x=vues/' + PRV }); await p.evaluate(() => sessionStorage.removeItem('essai-b'));
-  let t = await porte(); ok(/moment opportun/.test(t) && !/Ionien|Lefkada|Lagoon|août 2027/i.test(t), 'présentation : ' + t.slice(0, 300));
+  let t = await porte(); ok(/temps bref/.test(t) && !/Ionien|Lefkada|Lagoon|août 2027/i.test(t), 'présentation : ' + t.slice(0, 300));
   await p.$eval('#porte [data-po="passer"]', e => e.click()); await sleep(700); ok(/invité à regarder/.test(await porte()), 'entrée : ' + await porte());
   await p.$eval('#porte [data-po="google"]', e => e.click()); await sleep(900); ok(/Comment tu t'appelles/.test(await porte()), 'prénom : ' + await porte()); await shot(p, 'E3600-prenom');
   await p.$eval('#prNomF button', e => e.click()); await sleep(900); ok(await porte() === '', 'pas entré : ' + await porte());
