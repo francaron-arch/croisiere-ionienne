@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.11.0
+Dans la vraie appli : 3.11.3
 
 ## 3.11.5 · 31/12
 - Sur un tout petit téléphone couché, le bouton principal de l'accueil reste entier au-dessus de la barre du bas, même sous une longue annonce.
