@@ -3705,6 +3705,10 @@ T('E344', 'Heure du voyage : un téléphone à l\'heure de Paris ou de Tahiti su
     await open(p, { me: 'paul', db: { crew: CREW } });
     ok(await txt(p, '#spCount') === 'Jour 3 sur 8', tz + ' : ' + await txt(p, '#spCount'));
   }
+  /* la carte du vent nomme le jour de sa tranche, pas celui du téléphone (resté à Tahiti) */
+  await p.ctx.close(); p = await page(); await p.emulateTimezone('Pacific/Tahiti'); await faireDate(p, '2027-08-22T21:30:00Z');
+  await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1500);
+  ok(/lundi 23/.test(await txt(p, '#mtZ .mtheure b') || ''), 'carte du vent : ' + await txt(p, '#mtZ .mtheure b'));
   return p;
 });
 

@@ -788,6 +788,7 @@ test('U344 heure du voyage : même compte à rebours, même « aujourd’hui »,
       assert.equal(a(grec(20, 23, 30)), 'J − 1', tz); assert.equal(a(grec(21, 0, 30)), 'C\'est le jour J !', tz);
       assert.equal(b.cnJour(grec(23, 3, 30)), 'dim', tz + ' : carnet à 3 h 30'); assert.equal(b.cnJour(grec(23, 4, 30)), 'lun', tz + ' : carnet à 4 h 30');
       assert.equal(b.nomJour('dim'), 'dimanche', tz);
+      assert.equal(b.jourLe(new Date(NaN)), '', tz + ' : une date illisible ne tourne pas en rond');
     }
   } finally { if (avant === undefined) delete process.env.TZ; else process.env.TZ = avant; }
 });
@@ -2816,7 +2817,7 @@ test('U4423 notes du téléphone par voyage : celles d\'avant restent à qui les
 });
 test('U4424 résumé d\'un voyage : tout ou rien', () => {
   const f = plain(SEC.neVerifie(neForm(), 'vinvente', '2031-01-01').f); assert.deepEqual(plain(SEC.coResume(f)), f); assert.deepEqual(plain(SEC.coResume({ ...f, piege: 1 })), f, 'champ inconnu gardé');
-  const cas = { 'identifiant de l\'Ionienne': f => { f.voy = 'ionienne'; }, 'nom vide': f => { f.nom = ''; }, 'jour sauté': f => { f.jours[1].le = '2031-06-05'; }, 'jour en double': f => { f.jours[1].id = 'j01'; }, 'un seul jour': f => { f.jours.length = 1; }, 'date impossible': f => { f.depart = '2031-13-01T10:00'; }, 'fuseau inconnu': f => { f.fuseau = 'Nulle/Part'; }, 'écart illisible': f => { f.decalage = '2'; }, 'position en texte': f => { f.base.la = '43'; }, 'hors du globe': f => { f.base.lo = 200; }, 'base sans nom': f => { delete f.base.nom; }, 'retour avant le départ': f => { f.retour = '2031-05-01T10:00'; } };
+  const cas = { 'identifiant de l\'Ionienne': f => { f.voy = 'ionienne'; }, 'nom vide': f => { f.nom = ''; }, 'jour sauté': f => { f.jours[1].le = '2031-06-05'; }, 'jour en double': f => { f.jours[1].id = 'j01'; }, 'un seul jour': f => { f.jours.length = 1; }, 'date impossible': f => { f.depart = '2031-13-01T10:00'; }, 'fuseau inconnu': f => { f.fuseau = 'Nulle/Part'; }, 'écart illisible': f => { f.decalage = '2'; }, 'écart impossible': f => { f.decalage = '+99:99'; }, 'position en texte': f => { f.base.la = '43'; }, 'hors du globe': f => { f.base.lo = 200; }, 'base sans nom': f => { delete f.base.nom; }, 'retour avant le départ': f => { f.retour = '2031-05-01T10:00'; } };
   for (const k in cas) { const g = plain(f); cas[k](g); assert.equal(SEC.coResume(g), null, k); } for (const x of [null, 'x', [], {}]) assert.equal(SEC.coResume(x), null);
 });
 test('U4425 contenu de départ : accepté par la lecture normale, relu à l\'identique, sans rien de l\'Ionienne', () => {

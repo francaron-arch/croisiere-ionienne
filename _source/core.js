@@ -1151,7 +1151,7 @@ const mtPos=(la,lo)=>(+la).toFixed(3)+","+(+lo).toFixed(3);
 const mtPlus=(date,n)=>new Date(Date.parse(date+"T12:00Z")+n*864e5).toISOString().slice(0,10);
 /* date et heure « au lieu du voyage » : la réponse du service est dans ce fuseau, pas dans celui du téléphone */
 function mtIci(t,fuseau){let p;try{p=new Intl.DateTimeFormat("en-CA",{timeZone:fuseau,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t))}
-  catch(_){return mtIci(t,"UTC")}
+  catch(_){return fuseau==="UTC"?{date:"",heure:0}:mtIci(t,"UTC")} /* date illisible : pas de rappel sans fin (#344) */
   const v=k=>(p.find(x=>x.type===k)||{}).value;return{date:v("year")+"-"+v("month")+"-"+v("day"),heure:+v("hour")%24}}
 /* Les lieux à télécharger : un par identifiant, les jours couverts d'abord, puis la suite, jamais les jours passés ;
    40 au plus, et les autres sont rendus pour être nommés à l'écran. */
