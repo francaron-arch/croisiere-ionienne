@@ -158,7 +158,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.2.0 (#235), « Mes réglages » : dans « Plus », depuis tous les écrans, le prénom de ce téléphone (« Changer ») et l’affichage Auto, Clair ou Sombre, qui quitte l’onglet Équipage. Rien pour un visiteur.
 - ✅ v3.2.0 (#391), avec une IA : « Exporter pour une IA » (voyage passé, ou page du bateau, par leur propriétaire) donne un fichier texte avec la demande et le contenu, sans photos, après avoir rappelé qu’il part chez l’éditeur de l’IA. Sa réponse se colle dans « Importer un voyage » (ou se choisit en fichier) : même filtre et même aperçu que le fichier, sous une clé neuve, recoller le même texte propose de remplacer ce voyage-là, après une question. Un bateau repris d’un texte perd les photos de la page remplacée, et l’aperçu le dit.
 - ✅ v3.2.0 (#491), bateau d’un voyage à venir (second voyage) : dans Infos, « Le bateau », le skipper importe le même fichier « .bateau » qu’un voyage passé, ou le texte d’une IA, après aperçu ; la page remplace « À écrire par le skipper » pour l’équipage, et se retire. Le visiteur garde la page actuelle (choix de Claude).
-- 🧪 v3.11.0 (#608, avec #599 et #600), **manœuvres refaites, mouillage et nœuds** (31/12). Remplace, dans la 3.10.0 ci-dessous, la liste des niveaux, les commandes et les chocs.
+- ✅ v3.11.0 (#608, avec #599 et #600), **manœuvres refaites, mouillage et nœuds** (31/12). Remplace, dans la 3.10.0 ci-dessous, la liste des niveaux, les commandes et les chocs.
   - 35 niveaux en dix familles : prise en main, pare-battages (dont un volant), amarres à quai, tenir et pivoter, pendilles, ancre et chaînes, ports à l'aveugle, le marinero, ça circule, mouillage (sable, vent, herbier, repartir). 490 points au plus, toujours moins que le quiz. Points et badges gagnés en 3.10 gardés.
   - Chaque ligne se passe, se raccourcit ou s'allonge d'un mètre, se fixe et se défait : orange passée, verte fixée, en pointillé tant qu'elle est molle. Une seule consigne à la fois, le geste suivant (👉).
   - Les boutons ont la même place dans tous les niveaux, grisés quand ils ne servent pas. « Les deux ▲ », « Point mort » et « Les deux ▼ » agissent sur les deux moteurs. Les pare-battages sortis se voient sur le bateau.
@@ -197,7 +197,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - **Tablette couchée et ordinateur** (à partir de 1000 × 600, paysage) : « À venir · Passés · Mon profil » à gauche, le menu du voyage à côté, la page à droite, sans fenêtre flottante ; « Urgences » en bas à gauche.
 
 - L'appli installée pivote sur tablette ; un téléphone reste debout.
-- Page d'ouverture et première page de présentation (🧪 v3.10.3, 31/12) : sous le mot Kairos, en petit, deux citations (Hippocrate, Préceptes ; Sylvain Tesson, Un été avec Homère) et rien d'autre ; choix de François le 31/12. L'aperçu d'un lien partagé ne montre que le mot.
+- Page d'ouverture et première page de présentation (✅ v3.10.3, 31/12) : sous le mot Kairos, en petit, deux citations (Hippocrate, Préceptes ; Sylvain Tesson, Un été avec Homère) et rien d'autre ; choix de François le 31/12. L'aperçu d'un lien partagé ne montre que le mot.
 
 ### Accueil « Me préparer » et onglet Jeux (#586)
 🧪 v3.9.0, remplace ci-dessus le sommaire de l'accueil, la barre à trois onglets et les jeux parmi les rubriques.

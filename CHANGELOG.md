@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.10.3
+Dans la vraie appli : 3.11.0
 
 ## 3.11.0 · 31/12
 - Manœuvres : 35 niveaux dans un nouvel ordre. On passe, raccourcit et fixe chaque amarre et chaque pendille ; niveaux de pare-battages et de mouillage. Tes points et tes badges sont gardés.
