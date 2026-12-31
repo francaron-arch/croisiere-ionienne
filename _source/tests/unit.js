@@ -389,6 +389,7 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
   /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
+  assert.deepEqual(liens('‘https://x.fr/a’,‘https://x.fr/b’'), ['https://x.fr/a', 'https://x.fr/b']); assert.deepEqual(liens('https://x.fr/l’eau'), ['https://x.fr/l’eau']);
   for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true) || (c === 'carnet' && (id.startsWith('pos-demo-') || (id.startsWith('bord-') && v.demo === true)))) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));

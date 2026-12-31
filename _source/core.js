@@ -37,7 +37,7 @@ function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","di
    une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia), une apostrophe droite si elle est
    au milieu, sauf s'il suit une autre adresse (#378). Les signes sont comptés une seule fois puis décomptés : recompter à chaque signe retiré
    figeait la fiche sur des milliers de parenthèses (#378). Les morceaux recollés redonnent le texte. */
-function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+(?:'(?![,;]?'?https:\/\/)[^\s"'<>`\\«»]*)*/g;let fin=0,m;
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'’<>`\\«»]+(?:['’](?![,;]?['‘’]?https:\/\/)[^\s"'’<>`\\«»]*)*/g;let fin=0,m;
   while((m=re.exec(t))){const v=m[0],n={"(":0,")":0,"[":0,"]":0};let i=v.length;
     for(const c of v)if(c in n)n[c]++;
     for(;i;i--){const c=v[i-1];
