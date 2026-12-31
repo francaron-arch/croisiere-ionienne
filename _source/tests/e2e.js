@@ -3745,7 +3745,7 @@ T('E448', 'Voyage du 28 août au 4 septembre, puis au nouvel an : jours dans l\'
   for (const [premier, nuit, jourA, veille, semaine, carnetP, ordre, abriD] of [
     ['2027-08-28', '2027-09-01T02:00:00', 'mer', 'mar', '28 août → 4 septembre 2027', '28 août – 4 septembre 2027', '28,29,30,31,1,2,3,4', 'mercredi 1 septembre'],
     ['2027-12-29', '2028-01-01T02:00:00', 'mar', 'lun', '29 décembre 2027 → 5 janvier 2028', '29 décembre 2027 – 5 janvier 2028', '29,30,31,1,2,3,4,5', 'dimanche 2 janvier']]) {
-    const p = await page(); await autreVoyage(p, DECALE(premier)); await faireDate(p, nuit);
+    const p = await page(); await autreVoyage(p, DECALE(premier)); await faireDate(p, nuit + '+03:00'); /* 2 h sur place, pas à l'heure de la machine (#344) */
     await open(p, { me: 'paul', db: { crew: CREW } }); if (!(await cls(p, '#splash', 'off'))) await enter(p);
     ok(await has(p, '.dseg.on[data-d="' + jourA + '"]'), premier + ' : pas ouvert sur ' + jourA);
     ok(await p.$eval('#cards', e => /Aujourd.hui/.test(e.textContent)), premier + ' : « Aujourd\'hui » absent');
