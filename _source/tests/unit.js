@@ -389,7 +389,6 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
   /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
-  assert.deepEqual(liens('‘https://x.fr/a’,‘https://x.fr/b’'), ['https://x.fr/a', 'https://x.fr/b']); assert.deepEqual(liens('https://x.fr/l’eau'), ['https://x.fr/l’eau']);
   for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true) || (c === 'carnet' && (id.startsWith('pos-demo-') || (id.startsWith('bord-') && v.demo === true)))) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
@@ -1881,6 +1880,7 @@ test('U378 « Le bon plan » : apostrophe au milieu d’une adresse gardée, aut
   const cas = [["Voir https://x.fr/Baie_d'Afales ce soir", "https://x.fr/Baie_d'Afales"], ["'https://x.fr/a'", 'https://x.fr/a'], ["'https://x.fr/a'.", 'https://x.fr/a'], ["(https://x.fr/l'eau')", "https://x.fr/l'eau"], ["https://x.fr/a_(b'c) et après", "https://x.fr/a_(b'c)"], ['‘https://x.fr/a’', 'https://x.fr/a']];
   for (const [t, u] of cas) { assert.deepEqual(liens(t), [u], t); assert.equal(colle(t), t); }
   assert.deepEqual(liens("'https://x.fr/a','https://x.fr/b'"), ['https://x.fr/a', 'https://x.fr/b']);
+  assert.deepEqual(liens('‘https://x.fr/a’,‘https://x.fr/b’'), ['https://x.fr/a', 'https://x.fr/b']); assert.deepEqual(liens('https://x.fr/l’eau'), ['https://x.fr/l’eau']);
   for (const c of [')', ']', "'", '.']) {
     const t = 'https://x.fr/a' + c.repeat(60000), avant = Date.now();
     assert.deepEqual(liens(t), ['https://x.fr/a'], c); assert.equal(colle(t), t); assert.ok(Date.now() - avant < 1000, 'figé sur ' + c);
