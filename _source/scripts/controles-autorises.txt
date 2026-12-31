@@ -64,6 +64,3 @@ dependance service:github.com : adresse mise dans le crédit du dessin de mer d'
 dependance service:www.w3.org : nom obligatoire du format SVG dans ce dessin, pas une adresse appelée (#441)
 test-retire U121 : la ligne « à faire » de l’accueil est remplacée par les rubriques nommées (#538), essayées par U538
 test-retire U2400 : le jeu « Arriver au quai » est remplacé par les manœuvres, comme prévu au plan (#585) ; essayées par U4831 à U4840 et E2400 à E2402
-test-retire E344 : part avec son ticket, sorti de la recette (« Retrait ») pour livrer #612 seul ; revient quand le retrait est annulé
-test-retire E521 : part avec son ticket, sorti de la recette (« Retrait ») pour livrer #612 seul ; revient quand le retrait est annulé
-test-retire U344 : part avec son ticket, sorti de la recette (« Retrait ») pour livrer #612 seul ; revient quand le retrait est annulé
