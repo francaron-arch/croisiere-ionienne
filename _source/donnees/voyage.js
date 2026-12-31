@@ -1,7 +1,7 @@
 //~ Le voyage : nom, dates, rôle de chaque jour. Données seules, dans une forme que la base accepte
 //~ (jamais un tableau dans un tableau) : la 3.0.0 les y rangera telles quelles (#448).
 const VOYAGE={nom:"La croisière Ionienne 2027",zone:"ionienne",
- /* « AAAA-MM-JJTHH:MM », à l'heure sur place (fuseau, decalage ci-dessous), la même pour tous les téléphones (#344) */
+ /* « AAAA-MM-JJTHH:MM », lus à l'heure du téléphone (départ et arrivée à Orly) */
  depart:"2027-08-21T14:15",retour:"2027-08-28T21:00",
  /* dans l'ordre, sur un ou deux mois ; mêmes jours que DAYS0 (itineraire.js). Un identifiant a trois caractères :
     les trajets commencent par lui */

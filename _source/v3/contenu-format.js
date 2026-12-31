@@ -67,7 +67,7 @@ function cvForme(){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),date=cv
   trajet=(v,ou)=>{const r=cvL(cle,2,2)(v,ou);return r},groupes=cvL(cvO({id:cle,titre:cvT(60,1)}),12);
   const pages={};for(const p in cvPagesFixes())pages[p]=cvL(cvBloc(p),40);
   return cvO({
-    voyage:cvO({nom:cvTS(80,1),zone:cle,depart:heure,retour:heure,jours:cvL(cvO({id:jour,le:date}),40,2),fuseau:cvR(/^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/,"fuseau"),decalage:cvR(/^[+-](0\d|1[0-4]):[0-5]\d$/,"décalage horaire"),
+    voyage:cvO({nom:cvTS(80,1),zone:cle,depart:heure,retour:heure,jours:cvL(cvO({id:jour,le:date}),40,2),fuseau:cvR(/^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/,"fuseau"),decalage:cvR(/^[+-]\d\d:\d\d$/,"décalage horaire"),
       roles:cvO({premier:jour,dernier:jour,finNav:jour,parDefaut:jour,"avantLongues?":jour,"longues?":cvL(jour,2),base:cle,"premierSoir?":cle,"debutLongue?":cvO({"escales?":cvL(cle,20),"sorties?":cvL(cle,20)})}),
       "longue?":cvO({legende:court,semaine:court,jours:cvM(court,2)}),"cadres?":cvO({"premier?":cvL(pt,20,2),"dernier?":cvL(pt,20,2)}),noeuds:cvN(1,30),
       "regles?":cvO({"milles?":cvN(1,300),"nuit?":cvB(),"premier?":cvO({milles:cvN(0,300),dit}),"retour?":cvO({heures:cvN(0,24),escaleH:cvN(0,24),dit})}),
