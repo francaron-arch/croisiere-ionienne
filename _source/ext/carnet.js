@@ -22,7 +22,7 @@ function shelterBlock(o){const x=ABRIS[o.id],nuit=o.type==="nuit"||x?sleepHere(o
     '<div id="shelR"><span class="hint2">'+(nuit?(nuitPassee(dateNuit(nuit),Date.now())?'La nuit du '+esc(DAY[nuit].D.toLowerCase())+' est passée.':'Nuit du '+esc(DAY[nuit].D.toLowerCase())+'.'):'Aucune nuit prévue ici dans le programme.')+'</span></div></div>'}
 /* Une alerte de vent reste affichée même ancienne, avec son âge ; le « tout va bien » demande une
    prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
-function shelterCheck(o,nuit){const date=dateNuit(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00"+VOYAGE.decalage)-Date.now())/864e5;
+function shelterCheck(o,nuit){const date=dateNuit(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
   if(away< -1){out('<span class="hint2">La nuit du '+esc(D)+' est passée.</span>');return}
   if(away>7){out('<span class="hint2">La prévision pour la nuit du '+esc(D)+' arrive une semaine avant.</span>');return}

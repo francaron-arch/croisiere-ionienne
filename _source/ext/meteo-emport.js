@@ -83,7 +83,7 @@ function emportReponses(o,s,L,vu,fuseau){
   return h}
 
 /* ---------- ce qui est prêt ---------- toujours relu dans le téléphone */
-const emportJour=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"";
+const emportJour=d=>d?voyageLe(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"";
 /* les nuits couvertes dont l'alerte de vent n'a pas la prévision gardée (mémoire pleine) */
 function emportSansAlerte(g){const auj=emportAuj(),fin=mtPlus(mtIci(g.t,g.fuseau).date,MT_JOURS-1);
   return DAYS.filter(d=>{const le=dateNuit(d.id),o=BY[d.night];if(!o||!le||le<auj||le>fin||!g.l.some(l=>l.id===d.night))return false;const c=metStored(o);return !c||c.t<g.t}).map(d=>BY[d.night].short||BY[d.night].name)}

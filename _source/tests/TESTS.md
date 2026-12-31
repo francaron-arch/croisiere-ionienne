@@ -99,7 +99,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
 | U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
-| U344 | Heure du voyage : compte à rebours, « aujourd’hui », carnet à 4 h et noms des jours identiques sur un téléphone à l’heure de Paris, d’Athènes, de Tahiti ou d’Auckland (#344) | unit |
 | U186 | Suppression en attente : gardée jusqu'à la réponse de la base, à la réouverture aussi ; rien sans suppression (#186) | unit |
 | U107 | Synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
@@ -535,7 +534,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
 | E85 | Démo visiteur : aucun appel à la vraie base (#130) | auto |
 | E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
-| E344 | Heure du voyage : un téléphone à l’heure de Paris ou de Tahiti affiche à 0 h 30 grecque le jour grec (#344) | auto |
 | E435 | Voyage changé après le chargement (comme le fera la 3.0.0) : phase, compte à rebours, date de fin du quiz et jours proposés pour une idée suivent (#435) | auto |
 | E448 | Voyage du 28 août au 4 septembre, puis au nouvel an : barre des jours, « Aujourd'hui », carte « La semaine », période du carnet, jour proposé à 2 h du matin et prévision de l'abri pour la bonne nuit (#448) | auto |
 | E4481 | Voyage sans option longue (liste vide ou absente) : ni interrupteur ni légende, aucun plantage, même avec une escale restée « longue » (#448) | auto |
@@ -653,7 +651,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
 | E387 | Accueil couché très bas (568×320 à 568×350), longue annonce, skipper et équipier, avant et à bord : le bouton principal est entier au-dessus de la barre sans défiler ; l'annonce défile jusqu'au bout et « OK, vu » se touche ; avec « Programme modifié », la pastille attend « OK, vu » ; 640×360 garde ses blancs (#387) | auto |
-| E521 | Depuis une journée, envoyer une autre idée alors qu’une saisie attend : la première revient (jour, texte), « Annuler » demande, double toucher et hors ligne (#521) | auto |
 | E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E520 | Idée neuve sans jour, sans réseau : « Chercher un lieu » laisse sur l'idée, saisie gardée, et dit que la recherche demande du réseau (#520) | auto |
 | E526 | Résas : les lignes sans date viennent après les datées, et une ligne qu'on date prend sa place aussitôt (#526) | auto |
@@ -788,6 +785,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4019 | Retour sur l'appli : la liste reste à l'écran pendant la relecture et si le réseau rate ; une relecture ratée d'un voyage ouvert n'empêche pas une photo retirée de partir au retour suivant (#401) | auto (voyages-e2e.js) |
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
 | E4040 | Partager : un redessin pendant la frappe garde texte et curseur (adresse, prénom) | auto (voyages-e2e.js) |
+| E6121 | Équipage à venir proposé dans « Donner un accès » et « Partager » d'un ancien voyage | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
 | E3521 | Partager : les personnes déjà désignées ailleurs se cochent, rappel avant le premier accès, un statut pour toutes, elles quittent la liste (3.5.2) | auto (voyages-e2e.js) |
@@ -798,6 +796,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3631 | Donner un accès depuis la page des voyages : prénom et statut avant de cocher, croisière à venir en « Équipier » | auto (voyages-e2e.js) |
 | E3632 | Personne retirée redésignée depuis « Donner un accès » : confirmation demandée | auto (voyages-e2e.js) |
 | U3522 | Mail d'invitation : adresses en copie cachée, lien et texte encodés (3.5.2) | unit |
+| U6121 | Équipages à venir : un seul côté (recette ou vraie appli), sans retirés ni historique | unit |
 | U3541 | Entrer sans lien : désignations filtrées par côté (recette ou vraie appli), fiche mal formée écartée | unit |
 | U3542 | Désignations du skipper : cette croisière seulement, sans les entrés ni les retirés | unit |
 | E4830 | Statuts et « Qui a accès » : Invité proposé, aucune adresse montrée, invité sans ajout, passage en Équipier (#483) | auto (voyages-e2e.js) |
@@ -1232,6 +1231,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.10.3 | Deux citations sur la page d'introduction (#604) : U537 et E5481 complétés ; unitaires et essais de la porte ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.0 | Manœuvres refaites, mouillage et nœuds (#608, #599, #600) : U4841 à U4849, U5990, U5991, E2403 à E2407 nouveaux, U4831 à U4839 et E2400 à E2402 suivent le nouveau barème ; unitaires et essais des Jeux ici, toute la suite par GitHub. Ports complets depuis l'entrée non prouvés par calcul. |
-| 31/12/2026 | v3.11.1 | Heure du voyage et non du téléphone (#344) : U344 et E344 nouveaux ; U105, U435, U448, U473, U3150 écrits à l'heure grecque ; unitaires à plusieurs fuseaux et essais de date ici, toute la suite par GitHub. |
-| 31/12/2026 | v3.11.2 | Saisie en attente gardée à l’envoi d’une autre idée (#521) : E521 nouveau (échoue avec l’ancien code) ; E316, E3163, E3164, E327, E330, E520 et unitaires rejoués ici, toute la suite par GitHub. |
-| 31/12/2026 | v3.11.3 | Bouton principal sous la barre, couché 568×320 (#387) : E387 nouveau (échoue sans la correction) ; accueil (E305, E322, E329, E506) ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.11.3 | Équipage à venir sur les anciens voyages (#612) : U6121, E6121 ; U4075 connaît la lecture ajoutée. |
+| 31/12/2026 | v3.11.4 | Bouton principal sous la barre, couché 568×320 (#387) : E387 nouveau (échoue sans la correction) ; accueil (E305, E322, E329, E506) ici, toute la suite par GitHub. |

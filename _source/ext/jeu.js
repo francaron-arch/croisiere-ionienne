@@ -14,7 +14,7 @@ const quizDoc=()=>DATA.quiz.find(d=>d.id===ME)||{a:{},c:{},m:{}};
 const quizMine=()=>quizVus(quizDoc());
 /* tout ce qui compte à l'écran, passages d'après le départ compris */
 const quizVu=s=>quizBest(quizDoc(),s.id,QSER[s.id],true);
-const quizDay=()=>new Date(departVoyage()).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric",timeZone:VOYAGE.fuseau});
+const quizDay=()=>new Date(departVoyage()).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
 const fmtPts=n=>n.toLocaleString("fr-FR")+" point"+(n>1?"s":"");
 /* Un résultat n'est gardé que si l'on sait qui joue et ce qu'il a déjà fait : tant que l'équipage et
    le quiz n'ont pas été reçus une première fois (nouveau téléphone), rien n'est noté. Après le départ,
