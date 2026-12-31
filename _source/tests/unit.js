@@ -2552,7 +2552,7 @@ test('U4060 ajouter (#406) : filtre de relecture, nom affiché, numéros, envoi 
 /* ---------- l'Ionienne en base (3.0, ticket 440) ---------- voyage inventé : contenu-invente.js */
 const CI = require('./contenu-invente.js');
 const CVF = (() => { const b = {}; vm.createContext(b); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'v3', 'contenu-format.js'), 'utf8') +
-  ';globalThis.CVF={cvMax,cvJ,cvTexte,cvBalisesOk,cvPublic,cvLire,cvHtml,cvChamps,cvLit,cvPose,cvNeuf,cvChange,cvOrigine,cvAnnule,cvVisiteur,cvPhotos,cvImagesPerdues,cvGestes,cvDefait,cvEmpreinte}', b); return b.CVF; })();
+  ';globalThis.CVF={cvMax,cvJ,cvTexte,cvBalisesOk,cvPublic,cvLire,cvHtml,cvChamps,cvLit,cvPose,cvNeuf,cvChange,cvOrigine,cvAnnule,cvVisiteur,cvPhotos,cvImagesPerdues,cvGestes,cvDefait,cvEmpreinte,cvConvertit,cvDepuis,cvCtxLibre}', b); return b.CVF; })();
 const cvDoc = (c = CI.contenu()) => { const r = CVF.cvNeuf(c, CI.ctx(), 1, 'revisiona1'); assert.ok(r.doc, 'contenu inventé refusé : ' + r.dit); return r.doc; };
 const cvRefus = casse => { const c = CI.contenu(); casse(c); return CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1', c }, CI.ctx()).erreur || ''; };
 
@@ -2637,6 +2637,29 @@ test('U4409 défaire un geste : la fiche d\'avant revient ; changée depuis, on 
   assert.equal(S(CVF.cvDefait(g('prog', 'neuf', null, { name: 'N' }), () => ({ name: 'N' }), O, 7).e), S([['prog', 'neuf', { name: 'N', _del: true, maj: 7 }]]));
   const L = CVF.cvGestes([g('prog', 'ile', null, {}), { id: 'g-abcdefgh-2', at: 'x', e: [] }, g('crew', 'fran', null, {}), { id: 'contenu' }, null, Object.assign(g('days', 'a10', null, {}), { id: 'g-abcdefgh-3', at: 9 })]); assert.equal(L.map(x => x.id).join(), 'g-abcdefgh-3,g-abcdefgh-1');
 });
+/* ---------- conversion (4.0, #574) ---------- */
+const conv574 = () => { const pt = [{ la: 1, lo: 2 }, { la: 1.1, lo: 2.1 }], id = 'a'.repeat(24); return { traces: { 'base-ile': pt }, photos: { p1: id, p2: id, bateau: id }, vol: { de: 'Ici', vers: 'Là', a: pt[0], b: pt[1], dit: '1 h' }, entete: '⛵ « {bateau} »', bateau: 'Inventé',
+  galerie: { credit: 'Moi', aide: 'Glisse', l: [{ f: 'bateau', alt: 'Le bateau', mot: '' }] }, canaux: [{ id: 'c1', canal: '12', usage: 'Port', sur: false }] }; };
+test('U5740 convertir : le contenu porte ses trajets et ses photos, se lit sans les données du code, et l\'original est gardé entier', () => {
+  const X = CI.ctx(), n = CVF.cvNeuf(CI.contenu(), X, 1, 'aaaaaa').doc, x = CVF.cvChange(n, 'accueil.titre', 'Grand titre', 'Neuf', X, 2, 'bbbbbb').doc, r = CVF.cvConvertit(x, null, conv574(), X, 3, 'cccccc');
+  assert.equal(r.erreur, undefined, r.dit); assert.equal(r.doc.format, 2); assert.equal(CVF.cvJ(r.avant.doc), CVF.cvJ(x)); const libre = CVF.cvCtxLibre(r.doc, 'essai'), lu = CVF.cvLire(r.doc, libre); assert.equal(lu.erreur, undefined, lu.erreur); assert.equal(lu.c.bateau, 'Inventé'); assert.equal(lu.c.accueil.titre, 'Neuf');
+  assert.equal(CVF.cvLire({ ...r.doc, format: 1 }, libre).c.traces, undefined, 'champ du format 2 lu dans un format 1'); assert.match(CVF.cvLire({ ...r.doc, format: 3 }, libre).erreur, /plus récente/); assert.equal(CVF.cvConvertit(r.doc, null, conv574(), X, 4, 'dddddd').erreur, 'deja');
+  /* le format reste 2 quand on modifie, et un changement d'avant s'annule encore */
+  const m = CVF.cvChange(r.doc, 'accueil.titre', 'Neuf', 'Encore', libre, 5, 'eeeeee').doc; assert.equal(m.format, 2); assert.equal(CVF.cvAnnule(r.doc, 'bbbbbb', libre, 6, 'ffffff').doc.c.accueil.titre, 'Grand titre');
+  assert.deepEqual(plain(CVF.cvDepuis(r.doc, r.avant)), []); assert.deepEqual(plain(CVF.cvDepuis(m, r.avant)), ['Accueil · Grand titre']);
+  /* rien en base au départ : c'est le contenu du code qui est converti, et l'annulation sait d'où l'on est parti */
+  const z = CVF.cvConvertit(null, CI.contenu(), conv574(), X, 3, 'cccccc'); assert.equal(z.avant.doc, null); assert.deepEqual(plain(CVF.cvDepuis(z.doc, z.avant)), []);
+  /* « tout remettre » d'avant la conversion ramènerait un contenu sans trajets : il quitte la liste */
+  assert.ok(!CVF.cvConvertit(CVF.cvOrigine(x, CI.contenu(), X, 3, 'gggggg').doc, null, conv574(), X, 4, 'hhhhhh').doc.histo.some(h => h.ch === '*'));
+  const v = CVF.cvVisiteur(r.doc.c, 'cccccc', libre); assert.equal(v.format, 1); assert.equal(v.c.traces, undefined); assert.equal(CVF.cvLire(v, X).erreur, undefined, 'vitrine illisible par une version d\'avant');
+});
+test('U5741 contenu converti abîmé ou piégé : refusé en entier', () => {
+  const X = CI.ctx(), doc = plain(CVF.cvConvertit(null, CI.contenu(), conv574(), X, 3, 'cccccc').doc), non = (f, re) => { const d = plain(doc); f(d.c); assert.match(CVF.cvLire(d, CVF.cvCtxLibre(d, 'essai')).erreur || '', re); };
+  non(c => { delete c.traces['base-ile']; }, /tracé inconnu/); non(c => { delete c.traces; }, /manque|tracé/); non(c => { delete c.photos.p1; }, /photo inconnue/); non(c => { c.photos.p1 = '../x'; }, /photo/); non(c => { delete c.photos.bateau; }, /photo inconnue \(bateau\)/);
+  non(c => { c.traces['base-ile'][0].la = 200; }, /nombre/); non(c => { c.vol.a = null; }, /fiche/); non(c => { c.entete = '[[ouvert'; }, /\[\[/); non(c => { c.canaux.push(c.canaux[0]); }, /double/); non(c => { c.canaux[0].canal = '<b>'; }, /canal/);
+  const a = '{"__proto__":[{"la":1,"lo":2},{"la":1,"lo":2}]}', d = plain(doc); d.c.traces = JSON.parse(a); assert.ok(CVF.cvLire(d, CVF.cvCtxLibre(d, 'essai')).erreur);
+});
+
 test('U4410 les textes pris dans les pages du code tiennent dans les blocs connus ; chaque champ de l\'écran existe', () => {
   const d = cvDoc(), F = CVF.cvChamps(d.c); assert.ok(F.length >= 8); assert.equal(new Set(F.map(x => x.ch)).size, F.length);
   for (const x of F) { const v = CVF.cvLit(d.c, x.ch); assert.notEqual(v, undefined, x.ch); assert.equal(CVF.cvJ(CVF.cvPose(d.c, x.ch, v)), CVF.cvJ(d.c), x.ch + ' : lire puis poser change autre chose'); }
@@ -2657,7 +2680,7 @@ test('U2820 lien d\'invitation : faux seulement si le serveur a tout dit vide, s
   assert.equal(C.parseVitrine('Regarde : https://exemple.test/#v=abc123-'), 'abc123'); assert.equal(C.parseVitrine('https://exemple.test/#k=abc'), ''); assert.equal(C.parseVitrine(null), '');
 });
 test('U2821 lien pas encore vérifié : on note ce que le téléphone ouvrait, on y revient s\'il est faux (#282)', () => {
-  const t = fs.readFileSync(path.join(__dirname, '../v3/tot/choix.js'), 'utf8'), code = t.slice(t.indexOf('function coAvant'), t.indexOf('/* CO : le second voyage ouvert'));
+  const t = fs.readFileSync(path.join(__dirname, '../v3/tot/choix.js'), 'utf8'), code = t.slice(t.indexOf('function coAvant'), t.indexOf('/* CO : le voyage ouvert dont'));
   const tel = n => { const fen = [], b = { COL: { lit: k => n[k] ?? null, pose: (k, v) => { if (v == null) delete n[k]; else n[k] = v; }, poseFen: v => fen.push(v) }, fen }; vm.createContext(b);
     vm.runInContext('const coPrincipal=()=>({k:COL.lit("ion27:k"),v:COL.lit("ion27:v")});' + code + ';globalThis.F={coAvant,coNouveauLien,coRemet}', b); return { ...b.F, fen, touche(k, s) { b.F.coNouveauLien(k, s); n['ion27:k'] = k; } }; };
   /* un équipier touche un lien coupé, puis un autre avant la réponse : c'est au voyage sûr qu'on revient */
@@ -2801,7 +2824,7 @@ test('U4706 bateau (#488), voyage effacé pendant un envoi : l\'envoi s\'arrête
 
 /* ---------- un second voyage (3.0, tickets 351 et 441) ---------- fonctions pures de v3/tot/choix.js et v3/second-creer.js ; voyage inventé */
 const SEC = (() => { const lire = f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8'), choix = lire('tot/choix.js'), creer = lire('second-creer.js'), b = { Intl };
-  vm.createContext(b); vm.runInContext(lire('contenu-format.js') + choix.slice(0, choix.indexOf('\nconst COL=')) + choix.slice(choix.indexOf('\nfunction coCadre'), choix.indexOf('/* le voyage du code')) +
+  vm.createContext(b); vm.runInContext(lire('contenu-format.js') + choix.slice(0, choix.indexOf('\nconst COL=')) + choix.slice(choix.indexOf('\nfunction coCadre'), choix.indexOf('/* le voyage principal, pour « Mes voyages »')) +
     creer.slice(creer.indexOf('const CNZ='), creer.indexOf('\nfunction neBrouillon')).replace(/\nconst NE=[^\n]*/g, '') + ';globalThis.SEC={coLien,coEcrit,coChoisit,coResume,coResumeDe,coNote,coCadre,cvDepart,cvCtxLibre,cvNeuf,cvLire,cvJ,neFuseau,neEcart,neDegre,neVerifie,neChange,CNZ}', b); return b.SEC; })();
 const SK1 = 'a1b2c3d4e5f6a1b2c3d4e5f6', SCODE = 'f6e5d4c3b2a1f6e5d4c3b2a1';
 const neForm = o => ({ nom: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-02', port: 'Port Inventé, Pays', la: '43,1', lo: '5.9', fuseau: 'Europe/Paris', ...o });
@@ -2966,8 +2989,8 @@ test('U2130 nuit passée : finie à 8 h le lendemain, heure grecque (#213)', () 
 test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la croisière rangée, et une nouvelle doit être classée', async () => {
   const { S } = await vraiAcces(() => true), M = Object.keys(S).filter(m => typeof S[m] === 'function'), libres = plain(VF.hiLibres()), muettes = plain(VF.hiMuettes()); assert.ok(M.length > 25, 'accès mal lu');
   /* ce que le compte du skipper peut écrire même alors ; « histoire » (poser, ôter) a ses propres essais, H1 à H8 */
-  const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, ficheVers: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers)\// };
-  const CONNUES = ['confirme', 'create', 'publish', 'contenu', 'pubSet', 'pubDel', 'createKey'].concat(muettes);
+  const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, ficheVers: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers|createurs)\// };
+  const CONNUES = ['confirme', 'create', 'publish', 'contenu', 'pubSet', 'pubDel', 'createKey', 'photoPose'].concat(muettes);
   for (const m of M) {
     const r = await essaieAcces(true, m);
     if (libres.includes(m)) { for (const p of r.ecrits) assert.ok(PERMIS[m] && PERMIS[m].test(p), m + ' écrit dans une croisière rangée (' + p + ') : à retirer de hiLibres'); assert.equal(r.refus, 0, m); if (PERMIS[m]) assert.ok(r.ecrits.length, m + ' n\'écrit rien : l\'essai ne prouve rien'); continue; }

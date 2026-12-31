@@ -286,12 +286,12 @@ const lienDit=()=>SS.get("ion27:lienfaux")==="seul";
 let LIENV=0,LIENT=false; /* LIENT : la réponse tarde, on propose de revenir */
 const lienTout=()=>["prog","days",...DOSSIERS];
 /* la note du lien pas encore vérifié ne parle que du voyage principal, pas d'un second voyage ouvert */
-const lienAvant=()=>CO?null:coAvant();
+const lienAvant=()=>coAutre()?null:coAvant();
 const lienFaux=owner=>lienVide({sk:skReel(),code:SKC,owner,n:NSRV,dossiers:lienTout()});
 /* la note n'est levée que si une autre fenêtre n'a pas ouvert un autre lien entre-temps */
 function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien()}
 let LIENR=0;
-async function lienControle(){if(LIENV||!coRemet||CO||!ST)return;
+async function lienControle(){if(LIENV||!coRemet||coAutre()||!ST)return;
   /* sans vraie base (démo, essais), un voyage vide est normal ; les tests posent ion27:verif. Celui que la recette crée toute seule aussi */
   const sans=ST.mode==="local"&&LS.get("ion27:verif")!=="1"||window.RECETTE&&TK.startsWith("essai-");
   if(sans||SKC||skReel()||OWNER||lienTout().some(c=>NSRV[c]>0)){lienBon();return}

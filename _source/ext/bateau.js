@@ -4,10 +4,13 @@
    règles inchangées). « Remettre » écrit une image vide plutôt que d'effacer : un effacement fait sans
    réseau ne serait pas vu comme « en attente », et passerait pour réussi. Le visiteur ne lit pas ce
    dossier. L'emplacement est le nom du fichier d'origine ; le plan du bateau ne se change pas. */
-const BPH=[...document.querySelectorAll("#boatGal figure:not(.plan) img")].map(im=>{const fig=im.closest("figure");
-  const slot=im.getAttribute("src").replace(/^.*\//,"").replace(/\.\w+$/,"");im.dataset.slot=slot;
+/* BPH est relue quand un voyage converti redessine la bande (4.0, contenu-converti.js) */
+const boatLit=()=>[...document.querySelectorAll("#boatGal figure:not(.plan) img")].map(im=>{const fig=im.closest("figure");
+  const slot=im.dataset.nom||im.getAttribute("src").replace(/^.*\//,"").replace(/\.\w+$/,"");im.dataset.slot=slot;
   return{slot,im,fig,src:im.getAttribute("src"),alt:im.alt,mot:fig.querySelector("figcaption").textContent}});
-const BPH_AIDE=$("boatAide"),BPH_AIDE0=BPH_AIDE.textContent;
+const BPH=boatLit();
+const BPH_AIDE=$("boatAide");let BPH_AIDE0=BPH_AIDE.textContent;
+function boatRelit(aide){BPH.splice(0,BPH.length,...boatLit());BPH_AIDE0=aide;posePhotos()}
 /* reçue du dossier « boat » (socle.js) : pose les photos, et rafraîchit la photo en grand ouverte */
 function boatPhotos(l){DATA.boatPh=cleanBoatPh(l,BPH.map(b=>b.slot));posePhotos()}
 function posePhotos(){let autre=false;

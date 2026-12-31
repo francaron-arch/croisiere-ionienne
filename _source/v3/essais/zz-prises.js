@@ -6,6 +6,6 @@ if(/[?&]local\b/.test(location.search))window.VYT={E:VYE,base:vyBase,haut:vyHaut
 if(/[?&]local\b/.test(location.search))window.COT={rejoint:v=>rejoindre(v),lien:()=>crewLink(),etat:()=>CO,sac:()=>renderSac(),coupe:()=>{LS.set("ion27:pub:"+VK,null);PUBV=null;cvPub()},vhf:()=>secVhf()+secBateau(),zone:()=>[VOYAGE.zone,!!zoneVoyage()]};
 /* prises des essais d'écran (contenu-e2e.js), en mode démo seulement */
 if(/[?&]local\b/.test(location.search))window.CVT={CV,S,DATA,prendre:()=>CV0,ctx:()=>CVCTX,html:cvHtml,relu:cvBlocs,neuf:cvNeuf,change:cvChange,lire:cvLire,vitrine:()=>pubData(),publier:()=>pubNow(),jour:d=>setDay(d),fiche:id=>openSheet(id),menu:()=>openSkipper(),
-  editeur:id=>openEditor(id),st:()=>ST,donnees:()=>({VOYAGE,STOPS,POIS,DAYS,LONGD,SEGS,PH,SLIDES,ABRIS,NAVILY,GMAPS,MCONS,CHECKS,SAC,SAC_GROUPES,URG,URG_GROUPES,BUDGET,EAU})};
+  editeur:id=>openEditor(id),st:()=>ST,photos:()=>PHOTOS,convertit:cvConvertit,plus:cnvPlus,routes:()=>[ROUTES,LEN],vol:()=>$("fmap").outerHTML,recoit:cvRecoit,refuse:poRefuse,donnees:()=>({VOYAGE,STOPS,POIS,DAYS,LONGD,SEGS,PH,SLIDES,ABRIS,NAVILY,GMAPS,MCONS,CHECKS,SAC,SAC_GROUPES,URG,URG_GROUPES,BUDGET,EAU})};
 /* prise des essais d'écran (histoire-e2e.js), en mode démo ou sur le faux Firebase seulement */
 if(/[?&]local\b/.test(location.search)||window.FIREBASE_EMU)window.HIT={st:()=>ST,notes:hiNotes,etat:()=>HI};

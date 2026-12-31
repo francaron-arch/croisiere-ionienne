@@ -1,6 +1,7 @@
 //~ Préparer un nouveau voyage (3.0, ticket 441) : le formulaire, le brouillon du téléphone, l'envoi à la base.
 //~ Sommaire : règles pures (dates, fuseau) · brouillon · écran · port · envoi.
-/* Réservé au skipper de l'Ionienne, connecté avec Google : la base ne laisse déclarer un voyage qu'à lui. Les écritures
+/* Réservé à un skipper connecté avec Google, depuis n'importe lequel de ses voyages (4.0, #574) : la base ne laisse déclarer
+   un voyage qu'à qui en a le droit (createurs/). Les écritures
    sont dans v3/fb/entree.js (S.creerVoyage) ; chacune regarde si elle est déjà faite, on peut donc toujours reprendre. */
 
 /* ---------- règles pures ---------- */
@@ -38,15 +39,15 @@ function neLuBrouillon(nom){let b;try{b=JSON.parse(COL.lit(nom))}catch(_){b=null
   if(!imp)return{k:b.k,s:b.s,f,rev:b.rev};
   const lu=cvLire({format:cvMax().format,voy:f.voy,rev:b.rev,c:b.c},cvCtxLibre({voy:f.voy,c:b.c}));return lu.erreur?null:{k:b.k,s:b.s,f,rev:b.rev,c:b.c}}
 const NE={n:null,L:null,msg:"",occ:false,tour:0};
-const nePeut=()=>!CO&&ISSK&&!EQ&&!!ST;
+const nePeut=()=>ISSK&&!EQ&&!!ST;
 
 /* ---------- écran ---------- */
 /* sous « À venir » : le bouton, ou la création restée en route */
-function coNeufCarte(){const b=neBrouillon();if(!nePeut())return CO&&ISSK?'<p class="hint2">Pour préparer un autre voyage, reviens d\'abord à l\'Ionienne.</p>':"";
+function coNeufCarte(){const b=neBrouillon();if(!nePeut())return"";
   return b?'<div class="note"><b>'+esc(b.f.nom)+"</b> n'est pas fini de créer.<br><button class=\"btn sm\" data-vy=\"ne-envoi\""+(NE.occ?" disabled":"")+">"+(NE.occ?"⏳ Création…":"Reprendre")+'</button> <button class="btn s sm" data-vy="ne-oubli"'+(NE.occ?" disabled":"")+">Abandonner</button>"+(NE.msg?'<p class="alr" role="alert">'+esc(NE.msg)+"</p>":"")+"</div>"
     :'<button class="btn s skm vyimp" data-vy="ne">Préparer un nouveau voyage</button>'}
 function vyNeufHtml(){const n=NE.n||(NE.n={nom:"",debut:"",fin:"",port:"",la:"",lo:"",fuseau:"Europe/Paris"}),ch=(c,t,x)=>"<label>"+t+'<input data-ne="'+c+'" value="'+esc(n[c])+'" '+x+"></label>",r=neVerifie(n,"essai",new Date().toISOString().slice(0,10));
-  return'<h1>Nouveau voyage</h1><p class="hint2">Un voyage à part : ses dates, son équipage, ses votes, son carnet. L\'Ionienne ne change pas. Le programme s\'écrit ensuite, journée par journée.</p>'+(NE.msg?'<p class="alr" role="alert">'+esc(NE.msg)+"</p>":"")+
+  return'<h1>Nouveau voyage</h1><p class="hint2">Un voyage à part : ses dates, son équipage, ses votes, son carnet. Tes autres voyages ne changent pas. Le programme s\'écrit ensuite, journée par journée.</p>'+(NE.msg?'<p class="alr" role="alert">'+esc(NE.msg)+"</p>":"")+
     '<div class="frm" id="neF">'+ch("nom","Nom du voyage",'maxlength="80" placeholder="Ex. Une semaine en mer"')+ch("debut","Premier jour",'type="date"')+ch("fin","Dernier jour",'type="date"')+
     ch("port","Port de départ",'maxlength="120" autocomplete="off" placeholder="Nom du port ou de la ville"')+'<button class="btn s sm" data-vy="ne-port"'+(NE.cherche?" disabled":"")+">"+(NE.cherche?"⏳ Recherche…":"Chercher ce port")+'</button><div id="neL">'+nePorts()+"</div>"+
     "<details"+(n.la!==""?" open":"")+'><summary>Position</summary><p class="hint2">En degrés : nord et est positifs.</p>'+ch("la","Latitude",'inputmode="text" maxlength="12"')+ch("lo","Longitude",'inputmode="text" maxlength="12"')+"</details>"+
@@ -75,10 +76,10 @@ function neCree(){if(NE.occ||neBrouillon())return;const r=neVerifie(NE.n,"v"+rid
   /* relu avant d'écrire quoi que ce soit en base */
   if(cvJ(neBrouillon())!==cvJ(b)){COL.pose("ion27:voyneuf",null);NE.msg="Ce téléphone ne garde rien (navigation privée, ou mémoire pleine) : crée le voyage depuis un autre.";vyDessine();return}
   neEnvoi()}
-const neDit=c=>c==="google"?"Connecte-toi d'abord avec Google dans « Mode skipper ».":c==="pas-chef"?"La base ne te reconnaît pas comme skipper de la vraie croisière : « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.":
+const neDit=c=>c==="google"?"Connecte-toi d'abord avec Google dans « Mode skipper ».":c==="pas-chef"?"La base ne te reconnaît pas encore le droit de créer un voyage. "+(coAutre()?"Ouvre d'abord ton premier voyage dans « Mes voyages », puis recommence.":"« Vérifier mon compte », dans le menu du skipper, dit ce qui manque."):
   c==="pris"?"Ce voyage a déjà un autre skipper. Abandonne ce brouillon et recommence.":c==="permission-denied"?"La base refuse. Réessaie dans un instant ; si cela dure, dis-le dans le fil.":"Le réseau n'a pas suivi. Touche « Reprendre » : rien ne sera créé en double.";
 async function neEnvoi(){const b=neBrouillon();if(!b||NE.occ||!nePeut())return;NE.occ=true;NE.msg="";vyDessine();let err="";
-  try{if(!ST.creerVoyage)throw{code:"unavailable"};await vyFiche().catch(()=>{/* la création dira ce qui manque */});const c=b.c||cvDepart(b.f),d=cvNeuf(c,cvCtxLibre({voy:b.f.voy,c}),now(),b.rev);if(!d.doc)throw new Error("contenu de départ");await ST.creerVoyage(b.k,b.s,d.doc)}
+  try{if(!ST.creerVoyage)throw{code:"unavailable"};/* ma fiche nomme le voyage ouvert : depuis un autre que le principal, on n'y touche pas */if(!coAutre())await vyFiche().catch(()=>{/* la création dira ce qui manque */});const c=b.c||cvDepart(b.f),d=cvNeuf(c,cvCtxLibre({voy:b.f.voy,c}),now(),b.rev);if(!d.doc)throw new Error("contenu de départ");await ST.creerVoyage(b.k,b.s,d.doc)}
   catch(e){err=e&&e.code||"erreur";console.warn("v3 nouveau voyage",err)} /* le code seul : un message de la base nommerait la clé */
   NE.occ=false;if(err){NE.msg=neDit(err);if((vyHaut()||{}).vue==="neuf"){neGarde();history.back()}else vyDessine();return}
   /* tout est passé : le voyage entre dans la liste, avec le code de ce téléphone, et le brouillon s'en va */

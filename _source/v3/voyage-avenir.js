@@ -79,7 +79,7 @@ function vavHtml(I){const v=I.p.v,fus=I.fuseau||vavFuseauDe(v),r=vavPrepare(v,{v
     tete='<h1>Voyage à venir</h1><h2>'+esc(v.voyage.titre)+'</h2><p class="vyres">'+esc(voyPeriode(v.voyage.debut,v.voyage.fin))+"</p>";
   if(r.dit)return tete+'<p class="alr" role="alert">'+esc(r.dit)+" Rien n'est créé.</p>"+autre;
   const i=r.infos,pl=(n,mot,m2)=>n?"<li><b>"+n+"</b> "+(n>1?m2||mot+"s":mot)+"</li>":"",le=new Intl.DateTimeFormat("fr-FR",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"}).format(new Date(r.f.jours[0].le+"T12:00:00Z")),
-    bloque=!nePeut()?CO?"Reviens d'abord à l'Ionienne pour créer un autre voyage.":"Seul le skipper de l'Ionienne peut créer un voyage.":neBrouillon()?"Une création est déjà en cours : reprends-la ou abandonne-la d'abord, sur la liste « À venir ».":"";
+    bloque=!nePeut()?"Seul un skipper peut créer un voyage.":neBrouillon()?"Une création est déjà en cours : reprends-la ou abandonne-la d'abord, sur la liste « À venir ».":"";
   return tete+'<p class="vytxt"><b>Départ</b> : '+esc(le)+" à "+esc(r.f.depart.slice(11))+", "+esc(r.f.base.nom)+". <b>Retour</b> à "+esc(r.f.retour.slice(11))+".</p>"+
     '<div class="frm"><label>Heure sur place<select id="vavFuseau">'+CNZ.map(z=>'<option value="'+z[0]+'"'+(z[0]===fus?" selected":"")+">"+esc(z[1])+"</option>").join("")+"</select></label></div>"+
     '<h3>Ce qui entre</h3><ul class="vybil">'+pl(i.jours,"jour")+pl(i.ports,"port")+pl(i.nuits,"mouillage de nuit","mouillages de nuit")+pl(i.bains,"baignade")+pl(i.visites,"visite")+"</ul>"+

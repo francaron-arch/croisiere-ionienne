@@ -243,7 +243,7 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
     else h+='<h3>Voyages passés</h3>'+L.map(v=>vyCarteVoyage(v)).join("");
     if(L.length){const t=vyTotal(L.filter(v=>v.etat==="complet"));h+='<p class="vytot">'+L.length+(L.length>1?" voyages":" voyage")+' · '+esc(voyMillesTexte(t))+(L.length>1?" en tout":"")+'</p>'}}
   /* seul le skipper importe */
-  if(ISSK&&!CO&&B&&moi.google)h+='<button class="btn s skm vyimp" data-vy="importer">Importer un voyage</button>';
+  if(ISSK&&B&&moi.google)h+='<button class="btn s skm vyimp" data-vy="importer">Importer un voyage</button>';
   if(VYE.etat!=="charge")h+=vyCompteHtml();
   return h}
 /* carte de tous les voyages : un point par endroit ; deux voyages au même endroit se choisissent dans la liste dessous */

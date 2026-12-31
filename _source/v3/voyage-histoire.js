@@ -114,14 +114,11 @@ function hiSaisies(){const L=[];for(const id of["crewP","infoP","sheet"]){const 
 /* Vider ce que ce téléphone gardait de la croisière : seulement après une marque confirmée par le serveur, et une fois ce qui
    attendait parti ou refusé. Restent la clé, le prénom, les badges, le sac et les brouillons : si le skipper rouvre, tout revient. */
 let HIV=false;
-async function hiVide(){if(HIV||LS.get(hiCle())==="vide")return;HIV=true;emportOte(TK);const ote=()=>{
-  Object.keys(BY).forEach(k=>LS.set("ion27:met:"+k,null));
-  LS.set(snapKey(),null);LS.set(BOATKEY,null);["",":av",":es",":ko",":non"].forEach(s=>LS.set("ion27:cv:"+hiVoy()+s,null));
-  Object.keys(DATA).concat(["prog","days"]).forEach(c=>LS.set("ion27:got:"+c+":"+TK,null))};ote();setTimeout(ote,8000); /* deux fois : la copie Firebase a pu réécrire le dernier programme au démarrage */
+async function hiVide(){if(HIV||LS.get(hiCle())==="vide")return;HIV=true;const ote=copiesOte;ote();setTimeout(ote,8000); /* deux fois : la copie Firebase a pu réécrire le dernier programme au démarrage */
   if(SS.get("ion27:histr")===hiVoy()){HIV=false;return} /* déjà essayé dans cette fenêtre : à la prochaine ouverture, pour garder la marque suivie en direct */
   try{await hiRefuse();
     /* un second voyage partage la même copie Firebase : la vider l'effacerait aussi. La base refuse de toute façon de relire celle-ci. */
-    const seul=!CO&&!coListe().length;if(seul&&await ST.histoire.vider())LS.set(hiCle(),"vide");
+    const seul=!coAutre()&&!coListe().length;if(seul&&await ST.histoire.vider())LS.set(hiCle(),"vide");
     /* une seule fois par ouverture : la page garde encore l'ancien affichage sous l'écran, et la base vidée ne sert plus */
     SS.set("ion27:histr",hiVoy());if(SS.get("ion27:histr")){if(!vyHaut())location.reload();else HI.recharge=true}}
   catch(_){/* pas de réponse : à la prochaine ouverture */}
@@ -153,7 +150,7 @@ function hiMien(){HI.mien=true;if(HI.ferme||$("hiL"))return;const s=document.que
 function hiBloc(){if(!ISSK||!ST||!ST.histoire)return"";
   const h='<h3>Historique</h3>';
   if(HI.mien)return h+'<p class="hint2">'+HILECT+'</p><button class="btn s skm" data-histo>Gérer l\'historique</button>';
-  if(CO&&window.RECETTE)return h+'<p class="hint2">En recette, seule la croisière principale peut passer en historique.</p>';
+  if(coAutre()&&window.RECETTE)return h+'<p class="hint2">En recette, seule la croisière principale peut passer en historique.</p>';
   if(OWNER!==UID)return h+'<p class="hint2">Pour passer cette croisière en historique, connecte d\'abord ton compte Google, plus haut.</p>';
   if(!window.RECETTE&&finVoyage()>now())return"";
   return h+'<p class="hint2">Elle rejoint tes voyages passés quand tu le décides. Rien ne se fait tout seul.</p><button class="btn s skm" data-histo>Passer en historique…</button>'}

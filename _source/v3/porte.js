@@ -85,6 +85,8 @@ async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
   if(PO.tourne){await PO.tourne.catch(()=>{});return porteDemarre()}
   PO.tourne=porteVoit().finally(()=>{PO.tourne=false});return PO.tourne}
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
+/* retiré par le skipper, dit par le serveur : ce téléphone ne garde plus ni contenu, ni programme, ni photos du voyage (4.0) */
+function poRefuse(){LS.set(porteCle("refus"),"1");copiesOte();poMontre("refus")}
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
     Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);
   if(etat!=="inconnue"||!PO.etat)PO.etat=etat; /* le réseau coupé ne fait pas oublier une porte connue */
@@ -102,11 +104,11 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
   const google=ST.porte.google(),moi=google?await ST.porte.moi():{membre:false,banni:false};
   const s=porteSuite({porte:PO.etat,google,membre:moi.membre,banni:moi.banni,proprio});
   PO.su=true; /* l'écran qui suit se dessine dans la foulée */
-  if(s==="refus"){LS.set(porteCle("refus"),"1");poMontre("refus")}
+  if(s==="refus")poRefuse();
   else if(s==="connexion"){if(!PO.vue)poMontre(ME?"p4":"p1");else poMaj()}
   else if(s==="inscrire")await poEntrer();
   else{if(moi.membre){LS.set(porteCle("refus"),null);LS.set("ion27:recu:"+TK,"1");
-      if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(()=>{LS.set(porteCle("refus"),"1");poMontre("refus")})}
+      if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(poRefuse)}
       const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(ok=>{if(ok!==false)LS.set(porteCle("nomme"),n)})}
     if(moi.membre||proprio)poCode().catch(()=>{});
     /* porte éteinte ou pas encore posée : tout est comme avant, un nouveau téléphone n'a pas besoin de Google */
@@ -116,7 +118,7 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
     poPrenom()}}
 /* inscription, puis on recharge : les dossiers refusés jusque-là se relisent tous */
 async function poEntrer(){try{await ST.porte.entrer(LS.get("ion27:i:"+TK)||"")}
-  catch(e){if(e&&e.code==="banni"){LS.set(porteCle("refus"),"1");poMontre("refus")}else if(e&&e.code==="lien")poMontre("lien");else if(e&&e.code==="google")poMontre("adresse");else{console.warn("porte",e);toast("Entrée impossible pour l'instant : réessaie avec du réseau",5000)}return}
+  catch(e){if(e&&e.code==="banni")poRefuse();else if(e&&e.code==="lien")poMontre("lien");else if(e&&e.code==="google")poMontre("adresse");else{console.warn("porte",e);toast("Entrée impossible pour l'instant : réessaie avec du réseau",5000)}return}
   LS.set(porteCle("refus"),null);LS.set("ion27:recu:"+TK,"1");await ST.porte.noter();if(ME)await ST.porte.nommer(mName(ME)==="?"?"":mName(ME));
   poFini(PO.etat==="on")}
 /* la présentation est vue : ici, et sous la clé du voyage (celle d'essai en recette), sinon l'ancienne ressortait */
@@ -194,7 +196,7 @@ async function poDesigner(a,n){const m=voyAdresse(a).a;if(!m){toast("Cette adres
     const[mm,bb]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);
     if(porteFiches(mm).some(x=>x.a===m)){toast(m+" est déjà à bord.",5000);poEnvoi=false;return true}
     if(porteFiches(bb).some(x=>x.a===m)&&!confirm("Tu avais retiré "+m+". La désigner de nouveau ?")){poEnvoi=false;return false}
-    await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:CO?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
+    await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:coAutre()?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
   catch(e){console.warn("désigner",e);toast(e&&e.code==="permission-denied"?"La base refuse : rien n'est enregistré (croisière en historique, ou règles Firebase à mettre à jour).":e&&e.code==="timeout"?"Pas de réponse : on ne sait pas si c'est passé. Rouvre « Qui a accès » avec du réseau.":"Rien n'est enregistré : réessaie avec du réseau",7000)}
   poEnvoi=false;return ok}
 $("crewP").addEventListener("submit",e=>{if(e.target.id!=="attF")return;e.preventDefault();poDesigner(e.target.elements.m.value,e.target.elements.n.value)});
