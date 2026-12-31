@@ -4,14 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
-## 3.11.7 · 31/12
-- « Résas & infos » : modifier une ligne n'efface plus ce qu'un autre vient d'y changer. Si vous avez changé la même chose, l'appli demande laquelle garder.
-
-## 3.11.6 · 31/12
-- « Le bon plan » d'une escale : une adresse qui contient une apostrophe s'ouvre en entier, et sans réseau l'appli dit qu'il en faut pour ouvrir le lien.
-
-## 3.11.5 · 31/12
+## 3.12.0 · 31/12
+- Importer un voyage à venir : un fichier qui finit aujourd'hui ou plus tard crée un voyage « À venir » avec ses escales et ses nuits, après un aperçu de ce qui entre.
 - Sur un tout petit téléphone couché, le bouton principal de l'accueil reste entier au-dessus de la barre du bas, même sous une longue annonce.
+- « Le bon plan » d'une escale : une adresse qui contient une apostrophe s'ouvre en entier, et sans réseau l'appli dit qu'il en faut pour ouvrir le lien.
+- Chercher des idées : refaire la même recherche affiche les mêmes lieux sans tout redemander.
+- Autour d'un point, le message « ce genre n'a pas pu être cherché » s'efface quand tu changes de filtre.
+- « Résas & infos » : modifier une ligne n'efface plus ce qu'un autre vient d'y changer. Si vous avez changé la même chose, l'appli demande laquelle garder.
 
 ## 3.11.4 · 31/12
 - Une idée commencée et mise de côté pour chercher un lieu n'est plus perdue quand tu en proposes une autre depuis une journée : elle revient à l'écran.

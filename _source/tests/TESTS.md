@@ -294,6 +294,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
 | U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
 | U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
+| U5721 | importer un voyage à venir : escales, nuits, visite, base, horaires, longues notes entières (#572) | unit |
+| U5722 | importer un voyage à venir : refus dits, et ce qui compte comme « à venir » (#572) | unit |
+| U5723 | position hors du cadre des côtes connues (#572) | unit |
+| U5724 | import à venir : le lieu quitté ne compte pas pour la nuit, brouillon masqué dans les envois, détour absurde non calculé (#572) | unit |
 | U5820 | menu d’un voyage passé (#582) : pages permises selon le rôle, la copie et l’état du voyage | unit |
 | U5859 | « Mes badges », à bord : qui a chaque badge, les moins répandus (3.10.2) | unit |
 | U5860 | point de trajet (passage sans nom) : ni ligne ni repère ; trait plein s'il est posé à la main, pointillé s'il vient d'un fichier (3.10.2) | unit |
@@ -668,6 +672,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3163 | Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; « Ajouter au programme » le reprend (#316) | auto |
 | E247 | Recherche d'idées : un programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre, autour d'un point (#247) | auto |
 | E356 | Recherche d'idées : une source muette ou en panne n'arrête pas l'autre ; « Liste incomplète » après un seul délai ; « À voir » garde les autres escales ; hors ligne dit tout de suite (#356) | auto |
+| E379 | Recherche d'idées : un mot ou un genre déjà cherché n'est pas redemandé à Nominatim, une demande ratée repart, hors ligne dit tout de suite ; le message du genre raté part avec le filtre, « Il faut du réseau » reste (#379) | auto |
 | E245 | Deux touchers rapprochés : « Je prends », un vote, un 👍 restent ; plus tard on peut annuler ; 👎 juste après un 👍 pris en compte (#245) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
@@ -870,6 +875,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4428 | Second voyage : « Mes voyages » : deux voyages dans la liste et sur la carte ; retirer du téléphone ; petit écran (#441) | auto (second-e2e.js) |
 | E4429 | Second voyage : voyage retiré puis rejoint dans la même fenêtre : il se rouvre ; rien de lui ne restait sur le téléphone (#441) | auto (second-e2e.js) |
 | E4430 | Un vieux lien d'essai (« &v3=1 » ou « &v3=0 ») ouvre le bon voyage, comme un lien d'aujourd'hui (#461) | auto (second-e2e.js) |
+| E4432 | Importer un voyage à venir : aperçu, création coupée puis reprise, programme dans le voyage, trajet loin « non calculé » ; un fichier passé reste un souvenir (#572) | auto (second-e2e.js) |
 | E4611 | Mise à jour de la 2.27.15 à la 3.0 sur la page de l'équipage : badges, sac, votes et prénom restent à l'Ionienne, par son lien, par l'icône ou en ouvrant d'abord le lien d'un second voyage (#461) | auto (second-e2e.js) |
 | E4431 | Second voyage : base dans la zone de l'Ionienne : la carte détaillée reste proposée ; ailleurs non ; petit écran : l'accueil donne les dates (#441) | auto (second-e2e.js) |
 | E4071 | En historique : le skipper prépare, voit qui perd l'accès, confirme : l'accueil change, la croisière se relit, rien n'est modifié en base (#407) | auto (histoire-e2e.js) |
@@ -1244,4 +1250,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.11.4 | #344 et #521 remis après la livraison de la 3.11.3 (retrait annulé), sans nouveau code. |
 | 31/12/2026 | v3.11.5 | Bouton principal sous la barre, couché 568×320 (#387) : E387 nouveau (échoue sans la correction) ; accueil (E305, E322, E329, E506) ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.6 | Lien du « bon plan » (#378) : U378 et E378 nouveaux (échouent sans la correction) ; U3361, E3361 rejoués ici, toute la suite par GitHub. |
-| 31/12/2026 | v3.11.7 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |
+| 31/12/2026 | v3.11.6 | Réponses de Nominatim gardées en mémoire, message du genre effacé au changement de filtre (#379) : E379 nouveau (échoue avec l'ancien code) ; E247 et E356 cherchent un mot ou un point neuf pour provoquer leurs pannes. |
+| 31/12/2026 | v3.12.0 | Importer un voyage à venir (#572) : U5721 à U5724, E4432. |
+| 31/12/2026 | v3.12.0 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |

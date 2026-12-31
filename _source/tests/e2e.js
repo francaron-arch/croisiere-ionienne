@@ -6466,7 +6466,8 @@ T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau mue
   ok(/Taverne Essai/.test(await txt(p, '#shB .edb')) && !(await has(p, '#shB [data-xr]')), 'réseau lent : ' + await txt(p, '#shB .edb'));
   await p.evaluate(() => { window.__lent = false; }); await p.$eval('#xpF input', e => { e.value = ''; });
   await muet('genre', () => p.$eval('#shB [data-xc="bar"]', e => e.click()));
-  await muet('mot', async () => { await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); });
+  /* un mot neuf : « taverne » est gardé en mémoire depuis l'essai lent (#379) */
+  await muet('mot', async () => { await p.$eval('#xpF input', e => { e.value = 'crique'; }); await p.$eval('#xpF', f => f.requestSubmit()); });
   await muet('autour d\'un point', async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); }, /lieux sur la carte|Rien trouvé ici/);
   return p;
 });
@@ -6486,14 +6487,15 @@ T('E356', 'Recherche d\'idées : une source muette ou en panne n\'arrête pas l\
   await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300);
   const corps = () => txt(p, '#shB .edb');
   const panne = (muet, casse = '') => p.evaluate((m, c) => { window.__muet = m; window.__casse = c; }, muet, casse);
-  const mot = async () => { await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); };
+  /* un mot neuf à chaque fois : une réponse réussie de Nominatim est gardée en mémoire (#379) */
+  const mot = async (m = 'taverne') => { await p.$eval('#xpF input', (e, m) => { e.value = m; }, m); await p.$eval('#xpF', f => f.requestSubmit()); };
   const voir = async () => { await p.$eval('#xpF input', e => { e.value = ''; }); await p.$eval('#xpNear', e => { e.value = ''; e.dispatchEvent(new Event('change', { bubbles: true })); }); await p.$eval('#shB [data-xc="voir"]', e => e.click()); };
   const incomplet = async (quoi, attendu) => ok(attendu.test(await corps()) && /Liste incomplète/.test(await corps()) && await has(p, '#shB [data-xr]'), quoi + ' : ' + await corps());
   await mot(); await sleep(2500); ok(/Taverne Essai/.test(await corps()) && !/incomplète/.test(await corps()), 'tout répond : ' + await corps());
   /* au mot : le premier service muet, puis en panne */
-  await panne('photon'); await mot(); await sleep(12500); await incomplet('mot, premier muet', /Taverne Essai/);
-  await panne('', 'photon'); await mot(); await sleep(2500); await incomplet('mot, premier en panne', /Taverne Essai/);
-  await panne('nominatim'); await mot(); await sleep(12500); await incomplet('mot, second muet', /Rien trouvé/);
+  await panne('photon'); await mot('crique'); await sleep(12500); await incomplet('mot, premier muet', /Taverne Essai/);
+  await panne('', 'photon'); await mot('port'); await sleep(2500); await incomplet('mot, premier en panne', /Taverne Essai/);
+  await panne('nominatim'); await mot('baie'); await sleep(12500); await incomplet('mot, second muet', /Rien trouvé/);
   /* « À voir » sur tout le parcours : une escale rate, les autres restent ; toutes muettes : un seul délai */
   await panne(''); await voir(); await sleep(3000); const tout = (await p.$$('#shB .xpi')).length; ok(tout > 1 && !/incomplète/.test(await corps()), '« À voir » : ' + await corps());
   const escale = await p.$eval('#shB .xpi b', e => e.textContent.replace('Fort ', '').replace(' ', '\\|'));
@@ -6507,11 +6509,12 @@ T('E356', 'Recherche d\'idées : une source muette ou en panne n\'arrête pas l\
   /* hors ligne : dit tout de suite */
   await panne(''); await p.setOfflineMode(true); await mot(); await sleep(400); ok(/Il faut du réseau/.test(await corps()), 'hors ligne : ' + await corps()); await p.setOfflineMode(false);
   /* autour d'un point : chacun des deux services peut manquer sans retenir l'autre */
-  const point = async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); };
+  const point = async (x = 195, y = 300) => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(x, y); await sleep(300); await p.$eval('#xpBL', e => e.click()); };
   await p.$eval('#xpF input', e => { e.value = ''; });
   await panne('wikipedia'); await point(); await sleep(13000); await incomplet('point, premier muet', /Taverne Essai/);
   /* le second se tait après que le premier a répondu : un seul délai, pas un par demande */
-  await panne('nominatim'); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(13000); await incomplet('point, second muet', /Fort/);
+  /* un autre point : celui d'avant a ses réponses de Nominatim en mémoire (#379) */
+  await panne('nominatim'); await point(150, 260); await sleep(13000); await incomplet('point, second muet', /Fort/);
   ok(/incomplet/.test(await txt(p, '#xpBT')), 'bandeau : ' + await txt(p, '#xpBT'));
   await p.$eval('#shB [data-xm]', e => e.click()); await sleep(900);
   ok(await p.$eval('#xpB', e => e.getBoundingClientRect().right <= innerWidth), 'bandeau plus large que l\'écran');
@@ -6534,6 +6537,56 @@ T('E356', 'Recherche d\'idées : une source muette ou en panne n\'arrête pas l\
   ok(/pas pu être cherché/.test(await corps()), 'genre muet : ' + await corps());
   await p.$eval('#xpGQ', e => { e.value = ''; }); await p.$eval('#xpG', f => f.requestSubmit()); await sleep(600);
   ok(/incomplet/.test(await txt(p, '#xpBT')), 'genre muet, tous les genres : ' + await txt(p, '#xpBT'));
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  return p;
+});
+T('E379', 'Recherche d\'idées : une réponse de Nominatim réussie n\'est pas redemandée ; le message du genre raté part quand on change de filtre (#379)', async () => {
+  const p = await page();
+  await p.evaluateOnNewDocument(() => { const f = window.fetch, rep = j => Promise.resolve(new Response(JSON.stringify(j), { status: 200 }));
+    window.fetch = (u, o) => { const s = decodeURIComponent(String(u)); if (!/photon|nominatim|wikipedia|wikimedia/.test(s)) return f(u, o);
+      (window.__vus = window.__vus || []).push(s);
+      if (window.__muet && new RegExp(window.__muet).test(s)) return new Promise((_, ko) => { if (o && o.signal) o.signal.addEventListener('abort', () => ko(new DOMException('abandon', 'AbortError'))); });
+      if (window.__casse && new RegExp(window.__casse).test(s)) return Promise.reject(new Error('coupé'));
+      if (/nominatim/.test(s)) { const [x0, y0, x1, y1] = ((s.match(/viewbox=([^&]+)/) || [])[1] || '20.6,38.5,20.8,38.3').split(',').map(Number); return rep([{ lat: String((y0 + y1) / 2), lon: String((x0 + x1) / 2), name: 'Taverne Essai', display_name: 'Taverne Essai, Kioni', category: 'amenity', type: 'restaurant' }]); }
+      return rep(/photon/.test(s) ? { features: [] } : { query: { pages: {} } }); }; });
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' }); await enter(p); await card(p);
+  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300);
+  const corps = () => txt(p, '#shB .edb');
+  const casse = c => p.evaluate(c => { window.__casse = c; window.__vus = []; }, c);
+  const osm = () => p.evaluate(() => (window.__vus || []).filter(u => /nominatim/.test(u)).length);
+  const mot = async m => { await p.$eval('#xpF input', (e, m) => { e.value = m; }, m); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(2500); };
+  const genre = async k => { await p.$eval('#xpF input', e => { e.value = ''; }); await p.$eval('#shB [data-xc="' + k + '"]', e => e.click()); await sleep(2800); };
+  /* le même mot puis le même genre au même endroit : rien ne repart, mêmes lieux */
+  await casse(''); await mot('taverne'); ok(await osm() === 1 && /Taverne Essai/.test(await corps()), 'premier mot : ' + await corps());
+  await casse(''); await mot('taverne'); ok(await osm() === 0 && /Taverne Essai/.test(await corps()), 'mot redemandé : ' + await osm() + ' ' + await corps());
+  await casse(''); await genre('pain'); ok(await osm() === 1, 'genre : ' + await osm());
+  await casse(''); await genre('pain'); ok(await osm() === 0 && /Taverne Essai/.test(await corps()), 'genre redemandé : ' + await osm() + ' ' + await corps());
+  /* ratée : pas gardée, « Réessayer » la renvoie */
+  await casse('nominatim'); await genre('glace'); ok(await osm() === 1 && /Il faut du réseau/.test(await corps()), 'genre raté : ' + await corps());
+  await casse(''); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(2500); ok(await osm() === 1 && /Taverne Essai/.test(await corps()), '« Réessayer » : ' + await osm() + ' ' + await corps());
+  /* hors ligne : dit tout de suite, même pour un mot gardé */
+  await p.setOfflineMode(true); await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(400);
+  ok(/Il faut du réseau/.test(await corps()), 'hors ligne : ' + await corps()); await p.setOfflineMode(false);
+  /* autour d'un point, genre tapé qui rate : le message part quand on touche « Restos » ou qu'on vide le champ */
+  await p.$eval('#xpF input', e => { e.value = ''; });
+  await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); await sleep(5000);
+  const tape = async v => { await p.$eval('#xpGQ', (e, v) => { e.value = v; }, v); await p.$eval('#xpG', f => f.requestSubmit()); };
+  await casse('dive'); await tape('plongée'); await sleep(3000); ok(/pas pu être cherché/.test(await corps()), 'genre tapé raté : ' + await corps());
+  ok(await osm() === 1, 'les réponses du point ont été redemandées : ' + await osm());
+  await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(500);
+  ok(!/pas pu être cherché/.test(await corps()) && /Taverne Essai/.test(await corps()), '« Restos » : ' + await corps());
+  await tape('plongée'); await sleep(3000); ok(/pas pu être cherché/.test(await corps()), 'genre raté, deuxième fois : ' + await corps());
+  await tape(''); await sleep(500); ok(!/pas pu être cherché/.test(await corps()) && /Taverne Essai/.test(await corps()), 'champ vidé : ' + await corps());
+  /* genre muet : les restos gardés restent ; « Restos » touché pendant la recherche : pas de message ensuite */
+  await casse(''); await p.evaluate(() => { window.__muet = 'fishing'; }); await tape('fishing'); await sleep(12500);
+  await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(500); ok(/Taverne Essai/.test(await corps()), 'genre muet, « Restos » : ' + await corps());
+  await tape('fishing'); await sleep(2000); await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(11000);
+  ok(!/pas pu être cherché/.test(await corps()) && /Taverne Essai/.test(await corps()), '« Restos » pendant la recherche : ' + await corps());
+  await p.evaluate(() => { window.__muet = ''; });
+  /* aucune source : « Il faut du réseau » reste, même en changeant de filtre */
+  await casse('wikipedia|nominatim'); await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(150, 260); await sleep(5000); await p.$eval('#xpBL', e => e.click()); await sleep(3000);
+  ok(/Il faut du réseau/.test(await corps()), 'aucune source : ' + await corps());
+  await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(500); ok(/Il faut du réseau/.test(await corps()), 'aucune source, « Restos » : ' + await corps());
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });

@@ -42,7 +42,7 @@ const APRES='\n{const non="La vue visiteur attend que l\'appli s\'ouvre en entie
   /* la première page n'a pas eu le temps d'envoyer l'erreur : elle part d'ici, comme les autres (retours.js) */
   'signaleErreur("Ouverture de secours : "+(window.PANNE||"cause inconnue"));\n';
 /* les clés des autres voyages du téléphone sont masquées dans une remarque, comme le fait coCles dans choix.js */
-const CLES='()=>{const g=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},s=k=>{try{return localStorage.getItem("ion27:s:"+k)}catch(_){return null}},L=g("ion27:voys"),b=g("ion27:voyneuf")||{};return(Array.isArray(L)?L:[]).filter(Boolean).flatMap(x=>[x.k,s(x.k)]).concat(b.k,b.s).filter(x=>typeof x==="string")}';
+const CLES='()=>{const g=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},s=k=>{try{return localStorage.getItem("ion27:s:"+k)}catch(_){return null}},L=g("ion27:voys"),b=g("ion27:voyneuf")||{},c=g("ion27:voyimp")||{};return(Array.isArray(L)?L:[]).filter(Boolean).flatMap(x=>[x.k,s(x.k)]).concat(b.k,b.s,c.k,c.s).filter(x=>typeof x==="string")}';
 function sansLa3(t){const coupe=(t,a,b,par)=>{const i=t.indexOf(a),j=t.indexOf(b,i);if(i<0||j<0)throw new Error("repère absent : "+a);return t.slice(0,i)+par+t.slice(j+b.length)};
   /* les données d'abord dans la page ne se posent qu'une fois : on les reprend seulement si rien n'a été lu */
   if(window.APPV)t=t.slice(t.indexOf("\n/*@appli*/\n"));

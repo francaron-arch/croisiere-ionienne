@@ -700,6 +700,10 @@ function crossesLand(land,a,b){const x0=Math.min(a[1],b[1]),x1=Math.max(a[1],b[1
     if(Math.max(p[1],q[1])<x0||Math.min(p[1],q[1])>x1||Math.max(p[0],q[0])<y0||Math.min(p[0],q[0])>y1)continue;
     if(segCross(a,b,p,q))return true}
   return false}
+/* une position hors du cadre des côtes connues (#572) : on n'y trace pas de route en mer. G : {la0, lo0, dla, dlo, h, w} */
+function horsGrille(G,o){return o.la<G.la0||o.la>G.la0+G.h*G.dla||o.lo<G.lo0||o.lo>G.lo0+G.w*G.dlo}
+/* le seul passage en mer resté dans le cadre fait-il un détour absurde (le tour d'une île) ? r : la route, liste de points [lat, lon] */
+function grandDetour(r){let s=0;for(let i=1;i<r.length;i++)s+=distNm(r[i-1],r[i]);return s>3*distNm(r[0],r[r.length-1])+10}
 /* a, b : [latitude, longitude]. Rend la liste des points du trajet, extrémités comprises. */
 function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
   const pt=k=>{const x=k%w;return[+(la0+(k-x)/w*dla).toFixed(4),+(lo0+x*dlo).toFixed(4)]};

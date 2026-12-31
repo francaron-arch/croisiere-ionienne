@@ -27,8 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v3.11)
+## Fonctions (v3.12)
 
+- **Importer un voyage à venir** (v3.12, #572, `v3/voyage-avenir.js`) : `vavPrepare` fait d’un fichier filtré le contenu d’un second voyage (`cvNeuf` le relit) ; brouillon à part `ion27:voyimp`, gardé avec ce contenu ; hors du cadre des côtes, `resegment` ne trace pas (`d.loin`, `horsGrille`, `grandDetour`). Détails dans SPECS.md.
 - **Lien des proches** (v3.6, `v3/proches.js`, `v3/fb/proches.js`) : lecture seule avec Google, données sous `vues/` ; `vueLien` et `prochesCourant` (core.js). Détails dans `firebase.md` et SPECS.md.
 - **Manœuvres de port** (v3.10, #585) : moteur, niveaux et points dans `core.js` (`mv…`, sans écran) ; liste et écran plein `#manP` dans `ext/manoeuvre.js`. Dossier `manoeuvres`, `m` : `niveau:bateau:fautes:secondes[:h]`, relu par `cleanMan` ; badges calculés (`mvFamilles`) ; classement des Jeux `jeuxBoard`. Les 35 identifiants de niveaux ne se renomment pas (U4838) ; un niveau remplacé va dans `MV_REPRIS` (U4841). Gestes purs : `mvLigne`, `mvPareb`, `mvAncre`, `mvMouille`, `mvPousser` ; `mvEtape` dit le geste suivant, et le suivre doit mener à la réussite (U4845, U4846).
 - **Nœuds** (v3.11, #599) : `NOEUDS`, `noCourbe`, `noCroise`, `noQuestion`, `noTire` dans `core.js`, écran dans `ext/noeuds.js`. Une hauteur changée fait un autre nœud : U5990 les compare à un modèle en volume.
