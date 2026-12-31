@@ -189,8 +189,16 @@ service cloud.firestore {
       }
       // Tout le reste (équipage, idées, votes, caisse, courses, résas, notes) : ouvert à l'équipage,
       // sauf les dossiers protégés listés ci-dessus.
+      // Remarques sur l'appli et erreurs (#508) : on les dépose, on ne les relit pas. Personne ne les lit, ne les
+      // liste, ne les change ni ne les efface depuis l'appli, skipper compris ; le robot qui en fait des tickets
+      // passe par le compte de service. « update » à l'identique seulement : la base peut rejouer un envoi dont la
+      // réponse s'est perdue, et le refuser ferait croire à un échec, donc un doublon.
+      match /retours/{id} {
+        allow create: if signed() && declare(k) && vivant(k);
+        allow update: if signed() && declare(k) && vivant(k) && request.resource.data == resource.data;
+      }
       match /{col}/{id} {
-        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf', 'usage', 'voyage']); }
+        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf', 'usage', 'voyage', 'retours']); }
         allow read: if ouvert() && vivant(k);
         allow write: if ouvert() && declare(k) && vivant(k);
       }

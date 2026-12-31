@@ -141,11 +141,29 @@ for (const b of [base, 'trips/rec_' + K]) {
   const n = at(eq, b + '/notes/paul_kioni'); await setDoc(n, { s: 'kioni', by: 'paul', t: 'Tôt', at: 1 }); await getDoc(n); await deleteDoc(n);
   await setDoc(d, { t: 'Eau', at: 1 }); await setDoc(d, { t: 'Eau x2' }, { merge: true }); await deleteDoc(d); await setDoc(d, { t: 'Eau', at: 2 });
 }
+// remarques sur l'appli (#508) : on les dépose, personne ne les relit ni n'y touche depuis l'appli
+for (const b of [base, 'trips/rec_' + K]) {
+  const r = { kind: 'souci', t: 'La carte est vide', by: 'paul', at: 1 };
+  await setDoc(at(eq, b + '/retours/r1'), r); await setDoc(at(sk, b + '/retours/r2'), r);
+  await setDoc(at(eq, b + '/retours/r1'), r); // le même envoi rejoué passe
+  for (const [who, qui] of [[eq, 'un équipier'], [sk, 'le skipper']]) {
+    await denied(getDoc(at(who, b + '/retours/r1')), 'remarque lue par ' + qui);
+    await denied(getDocs(collection(who.db, b + '/retours')), 'remarques listées par ' + qui);
+    await denied(setDoc(at(who, b + '/retours/r1'), { ...r, t: 'autre' }), 'remarque remplacée par ' + qui);
+    await denied(updateDoc(at(who, b + '/retours/r1'), { log: 'ajouté' }), 'remarque complétée par ' + qui);
+    await denied(setDoc(at(who, b + '/retours/r1'), { t: r.t }), 'remarque amputée par ' + qui);
+    await denied(deleteDoc(at(who, b + '/retours/r1')), 'remarque effacée par ' + qui);
+  }
+  await denied(getDoc(at(eq, b + '/retours/r1/sous/x')), 'sous-dossier d’une remarque');
+  await denied(setDoc(at(out, b + '/retours/r3'), r), 'remarque sans connexion');
+}
+console.log('B8 remarques en dépôt seul : OK');
 // voyage retiré de la liste : il reste lisible, personne n'y écrit plus, pas même son skipper
 await declarer(X);
 assert.ok((await getDoc(at(eq, base + '/shop/s1'))).exists(), 'voyage non déclaré illisible');
 await denied(setDoc(at(eq, base + '/shop/s2'), { t: 'x' }), 'équipier dans un voyage non déclaré');
 await denied(setDoc(at(sk, base + '/news/n1'), { t: 'x' }), 'skipper dans un voyage non déclaré');
+await denied(setDoc(at(eq, base + '/retours/r4'), { t: 'x' }), 'remarque dans un voyage non déclaré');
 await denied(setDoc(at(sk, pub), { kh, at: 3 }), 'vitrine d’un voyage non déclaré');
 await setDoc(at(inc, 'trips/' + X + '/bring/b1'), { t: 'x' });
 // retour arrière : tout remarche comme avant, sans ouvrir ce qui était déjà fermé
