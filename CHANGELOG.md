@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.0
 
+## 3.11.2 · 31/12
+- Une idée commencée et mise de côté pour chercher un lieu n'est plus perdue quand tu en proposes une autre depuis une journée : elle revient à l'écran.
+
 ## 3.11.1 · 31/12
 - Le compte à rebours, « aujourd'hui » et le passage « à bord » suivent l'heure grecque, même sur un téléphone resté à l'heure de Paris.
 
