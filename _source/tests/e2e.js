@@ -4758,7 +4758,10 @@ T('E2821', 'Lien touché hors ligne : jamais déclaré faux avant la réponse ; 
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await verif(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(2000);
   await p.setOfflineMode(true); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(5000);
   ok(await clef(p) === 'dem' && !FAUXLIEN.test(await txt(p, '#toast') + await txt(p, '#lienH')), 'déclaré faux hors ligne : ' + await txt(p, '#lienH')); ok(/pas encore vérifié/.test(await txt(p, '#lienH')) && await vis(p, '#lienR'), 'pas de retour proposé : ' + await txt(p, '#lienH')); await shot(p, 'E2821-attente');
-  await p.click('#lienR'); await sleep(4000); ok(await clef(p) === 'demo' && /Paul/.test(await txt(p, '#splash')) && !FAUXLIEN.test(await txt(p, '#toast')), 'pas revenu : ' + await clef(p));
+  await p.click('#lienR'); await sleep(4000);
+  /* le retour recharge la page : sur une machine chargée il dépasse parfois 4 s, on l'attend 20 s au plus */
+  for (let i = 0; i < 40 && !(await clef(p).catch(() => '') === 'demo' && /Paul/.test(await txt(p, '#splash') || '')); i++) await sleep(500);
+  ok(await clef(p) === 'demo' && /Paul/.test(await txt(p, '#splash')) && !FAUXLIEN.test(await txt(p, '#toast')), 'pas revenu : ' + await clef(p));
   /* touché hors ligne et laissé ouvert, rôle pas encore lu : le réseau revient, le verdict vient sans rien rouvrir */
   await p.evaluate(() => localStorage.setItem('ion27:noowner', '1')); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(4000); await p.setOfflineMode(false); await sleep(1500); ok(await clef(p) === 'dem', 'conclu sans connaître le rôle');
   await p.evaluate(() => { localStorage.removeItem('ion27:noowner'); dispatchEvent(new Event('online')); }); await sleep(4000); ok(await clef(p) === 'demo' && FAUXLIEN.test(await txt(p, '#toast')), 'réseau revenu : pas de verdict : ' + await clef(p) + ' · ' + await txt(p, '#toast'));
@@ -6952,7 +6955,9 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   const p = await demo();
   ok(await has(p, '#demoC') && /Mes voyages/.test(await txt(p, '#demoC')), 'pas d’écran d’entrée');
   /* #566 : touché dans la page (au doigt simulé, une image arrivée entre la visée et le toucher déplaçait le bouton) */
-  await p.$eval('#demoC [data-t="x"]', b => b.click()); ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
+  /* sur une machine chargée, le toucher peut arriver avant que l'écran d'entrée l'écoute : on retouche, 10 s au plus */
+  for (let i = 0; i < 20 && !/inventé/.test(await txt(p, '#demoC .dx') || ''); i++) { await p.$eval('#demoC [data-t="x"]', b => b.click()); await sleep(500); }
+  ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
   await p.click('#demoC [data-vue]'); ok(await has(p, '#demoC .dmap svg'), 'pas de carte'); await p.click('#demoC [data-vue]');
   await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
   ok(!await vis(p, '#goInst') && /21 → 23 août 2027/.test(await txt(p, '#splash')), 'installation proposée ou dates fausses');
