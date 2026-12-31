@@ -99,6 +99,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
 | U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
+| U344 | Heure du voyage : compte à rebours, « aujourd’hui », carnet à 4 h et noms des jours identiques sur un téléphone à l’heure de Paris, d’Athènes, de Tahiti ou d’Auckland (#344) | unit |
 | U186 | Suppression en attente : gardée jusqu'à la réponse de la base, à la réouverture aussi ; rien sans suppression (#186) | unit |
 | U107 | Synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
@@ -534,6 +535,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
 | E85 | Démo visiteur : aucun appel à la vraie base (#130) | auto |
 | E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
+| E344 | Heure du voyage : un téléphone à l’heure de Paris ou de Tahiti affiche à 0 h 30 grecque le jour grec (#344) | auto |
 | E435 | Voyage changé après le chargement (comme le fera la 3.0.0) : phase, compte à rebours, date de fin du quiz et jours proposés pour une idée suivent (#435) | auto |
 | E448 | Voyage du 28 août au 4 septembre, puis au nouvel an : barre des jours, « Aujourd'hui », carte « La semaine », période du carnet, jour proposé à 2 h du matin et prévision de l'abri pour la bonne nuit (#448) | auto |
 | E4481 | Voyage sans option longue (liste vide ou absente) : ni interrupteur ni légende, aucun plantage, même avec une escale restée « longue » (#448) | auto |
@@ -1228,3 +1230,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 30/12/2026 | v3.10.2 | « Mes badges » sur une page, points de trajet, champs de « Corriger » : U5859 et U5860 nouveaux, E236 complété ; unitaires et essais ciblés ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.10.3 | Deux citations sur la page d'introduction (#604) : U537 et E5481 complétés ; unitaires et essais de la porte ici, toute la suite par GitHub. |
 | 31/12/2026 | v3.11.0 | Manœuvres refaites, mouillage et nœuds (#608, #599, #600) : U4841 à U4849, U5990, U5991, E2403 à E2407 nouveaux, U4831 à U4839 et E2400 à E2402 suivent le nouveau barème ; unitaires et essais des Jeux ici, toute la suite par GitHub. Ports complets depuis l'entrée non prouvés par calcul. |
+| 31/12/2026 | v3.11.1 | Heure du voyage et non du téléphone (#344) : U344 et E344 nouveaux ; U105, U435, U448, U473, U3150 écrits à l'heure grecque ; unitaires à plusieurs fuseaux et essais de date ici, toute la suite par GitHub. |

@@ -3697,6 +3697,17 @@ T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour qu
   return p;
 });
 
+T('E344', 'Heure du voyage : un téléphone à l\'heure de Paris ou de Tahiti suit le jour grec (#344)', async () => {
+  let p;
+  for (const tz of ['Europe/Paris', 'Pacific/Tahiti']) {
+    if (p) await p.ctx.close();
+    p = await page(); await p.emulateTimezone(tz); await faireDate(p, '2027-08-22T21:30:00Z'); /* 0 h 30 le 23 en Grèce */
+    await open(p, { me: 'paul', db: { crew: CREW } });
+    ok(await txt(p, '#spCount') === 'Jour 3 sur 8', tz + ' : ' + await txt(p, '#spCount'));
+  }
+  return p;
+});
+
 /* Prépare la 3.0.0 (#435) : le voyage changé juste après le chargement, comme s'il venait de la base. */
 T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours proposés suivent, sans rien garder de l\'ancien (#435)', async () => {
   const p = await page(); await faireDate(p, '2027-08-30T10:00:00');

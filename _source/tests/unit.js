@@ -21,6 +21,8 @@ vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
   ';Object.assign(globalThis,{badgesABord,badgesRares,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee})', box);
 const C = box;
+/* un moment dit à l'heure grecque d'été (+03:00) : les essais de date ne dépendent pas du réglage de la machine (#344) */
+const surPlace = (a, m, j, h = 0, mi = 0) => new Date(Date.UTC(a, m, j, h - 3, mi));
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
 
@@ -765,12 +767,29 @@ test('U231 aperçu « comme mes proches » : seulement sur un téléphone qui a 
   assert.equal(C.apercuDe(null, 'vit', 'abc'), false); assert.equal(C.apercuDe('1', null, 'abc'), false); assert.equal(C.apercuDe('0', 'vit', 'abc'), false);
 });
 test('U105 compte à rebours : en jours calendaires, juste le matin du départ (#124)', () => {
-  const dep = new Date(2027, 7, 21, 14, 15).getTime(), a = (j, h) => C.compteARebours(dep, new Date(2027, 7, j, h).getTime());
+  const dep = surPlace(2027, 7, 21, 14, 15).getTime(), a = (j, h) => C.compteARebours(dep, surPlace(2027, 7, j, h).getTime());
   assert.equal(a(20, 10), 'J − 1');
   assert.equal(a(20, 23), 'J − 1');
   assert.equal(a(21, 7), "C'est le jour J !");
   assert.equal(a(21, 23), "C'est le jour J !");
   assert.equal(a(22, 1), 'Bon vent !');
+});
+test('U344 heure du voyage : même compte à rebours, même « aujourd’hui », mêmes noms de jours, quel que soit le réglage du téléphone', () => {
+  const avant = process.env.TZ, grec = (j, h, m) => surPlace(2027, 7, j, h, m).getTime();
+  try {
+    for (const tz of ['Europe/Paris', 'Europe/Athens', 'Pacific/Tahiti', 'Pacific/Auckland', 'UTC']) {
+      process.env.TZ = tz;
+      const b = vm.createContext({ NAV_T: [], ACT_T: [], PHOTOS: {}, PH: {}, URLSearchParams });
+      vm.runInContext(['donnees/voyage.js', 'core.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n') +
+        ';Object.assign(globalThis,{departVoyage,finVoyage,jourLe,cnJour,nomJour,compteARebours})', b);
+      const dep = b.departVoyage(), jour = t => b.jourLe(new Date(t)), a = t => b.compteARebours(dep, t, b.finVoyage());
+      assert.equal(dep, grec(21, 14, 15), tz + ' : départ'); assert.equal(b.finVoyage(), grec(28, 21, 0), tz + ' : retour');
+      assert.equal(jour(grec(23, 0, 30)), 'lun', tz + ' : aujourd’hui à 0 h 30');
+      assert.equal(a(grec(20, 23, 30)), 'J − 1', tz); assert.equal(a(grec(21, 0, 30)), 'C\'est le jour J !', tz);
+      assert.equal(b.cnJour(grec(23, 3, 30)), 'dim', tz + ' : carnet à 3 h 30'); assert.equal(b.cnJour(grec(23, 4, 30)), 'lun', tz + ' : carnet à 4 h 30');
+      assert.equal(b.nomJour('dim'), 'dimanche', tz);
+    }
+  } finally { if (avant === undefined) delete process.env.TZ; else process.env.TZ = avant; }
 });
 test('U106 chiffres de la semaine : nuits au mouillage, milles total, min et max (#105)', () => {
   const j = [{ nuit: 'nuit', mn: 13.4 }, { nuit: 'port', mn: 25 }, { nuit: 'nuit', mn: 0 }, { nuit: 'base', mn: 18 }];
@@ -1117,12 +1136,12 @@ test('U2880 la page construite porte la marque que sw.js exige avant de la garde
 
 /* ---------- ajouter au carnet (#315) ---------- */
 test('U3150 carnet : jour proposé (avant 4 h la veille, rien hors croisière)', () => {
-  const t = (d, h) => new Date(2027, 7, d, h).getTime(), jour = x => C.cnJour(x);
+  const t = (d, h) => surPlace(2027, 7, d, h).getTime(), jour = x => C.cnJour(x);
   assert.equal(jour(t(22, 15)), 'dim');
   assert.equal(jour(t(22, 3)), 'sam');
   assert.equal(jour(t(22, 4)), 'dim');
   assert.equal(jour(t(21, 1)), '');
-  assert.equal(jour(new Date(2026, 7, 22, 15).getTime()), '');
+  assert.equal(jour(surPlace(2026, 7, 22, 15).getTime()), '');
 });
 test('U3153 météo du carnet : vent le plus fort, rafales, mer, matin midi soir ; champs abîmés écartés', () => {
   const heures = Array.from({ length: 24 }, (_, i) => '2027-08-22T' + String(i).padStart(2, '0') + ':00');
@@ -1727,7 +1746,7 @@ test('U435 dates du voyage : relues à chaque appel, les mêmes qu’avant pour 
   vm.runInContext(['donnees/voyage.js', 'core.js'].map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n') +
     ';Object.assign(globalThis,{changer:v=>Object.assign(VOYAGE,v),departVoyage,finVoyage,joursVoyage,joursEscale,joursLongs,dateNuit,dateDuJour,jourLe,cnJour,periodeVoyage,jourIdee,cleanCarnet,wxProche})', b);
   /* l'Ionienne : les valeurs d'avant, écrites en clair */
-  assert.equal(b.departVoyage(), new Date(2027, 7, 21, 14, 15).getTime()); assert.equal(b.finVoyage(), new Date(2027, 7, 28, 21, 0).getTime());
+  assert.equal(b.departVoyage(), surPlace(2027, 7, 21, 14, 15).getTime()); assert.equal(b.finVoyage(), surPlace(2027, 7, 28, 21, 0).getTime());
   assert.deepEqual(plain(b.joursVoyage()), ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 's28']);
   assert.deepEqual(plain(b.joursEscale()), ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven']);
   assert.deepEqual(['sam', 'dim', 'ven', 's28', 'nimporte', undefined].map(d => b.dateNuit(d)), ['2027-08-21', '2027-08-22', '2027-08-27', '', '', '']);
@@ -1735,7 +1754,7 @@ test('U435 dates du voyage : relues à chaque appel, les mêmes qu’avant pour 
   assert.equal(b.wxProche({ sam: 1, mar: 1 }, 'dim'), 'sam');
   /* le voyage change après le chargement : tout suit */
   b.changer({ depart: '2027-09-04T09:00', retour: '2027-09-06T12:00', jours: [{ id: 'sam', le: '2027-09-04' }, { id: 'dim', le: '2027-09-05' }, { id: 's28', le: '2027-09-06' }] });
-  assert.equal(b.departVoyage(), new Date(2027, 8, 4, 9, 0).getTime()); assert.equal(b.finVoyage(), new Date(2027, 8, 6, 12, 0).getTime());
+  assert.equal(b.departVoyage(), surPlace(2027, 8, 4, 9, 0).getTime()); assert.equal(b.finVoyage(), surPlace(2027, 8, 6, 12, 0).getTime());
   assert.deepEqual(plain(b.joursVoyage()), ['sam', 'dim', 's28']); assert.deepEqual(plain(b.joursEscale()), ['dim']); assert.equal(b.dateNuit('dim'), '2027-09-05');
   assert.equal(b.jourIdee(true, 'lun'), ''); assert.deepEqual(plain(b.cleanCarnet([{ id: 'a', day: 'lun', text: 'x' }, { id: 'b', day: 'dim', text: 'y' }]).map(d => d.id)), ['b']);
   /* garde-fou : aucune constante de tête de fichier ne garde une valeur tirée du voyage (une fonction, oui).
@@ -1755,21 +1774,21 @@ test('U448 voyage à cheval sur deux mois ou deux années : jours dans l’ordre
   const V = b.VOYAGE, t = (...x) => new Date(...x);
   /* l'Ionienne : la base l'accepterait telle quelle, et ses deux listes de jours disent la même chose */
   assert.equal(b.fsProblem(V), ''); assert.equal(b.periodeVoyage('→'), '21 → 28 août 2027'); assert.deepEqual(plain(b.joursLongs()), ['jeu', 'ven']);
-  assert.equal(new Date(b.departVoyage()).getTime(), t(2027, 7, 21, 14, 15).getTime());
+  assert.equal(new Date(b.departVoyage()).getTime(), surPlace(2027, 7, 21, 14, 15).getTime());
   const SEM = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   assert.deepEqual(plain(b.DAYS0.map(d => [d.id, d.d, d.D])), plain(V.jours.map(j => { const [a, m, n] = j.le.split('-').map(Number), s = SEM[t(a, m - 1, n).getDay()]; return [j.id, s.slice(0, 2) + ' ' + n, s + ' ' + n + ' ' + MOIS[m - 1]]; })));
   assert.ok(V.jours.every(j => j.id.length === 3)); assert.deepEqual(Object.keys(b.LONGD), plain(V.longue.jours && Object.keys(V.longue.jours)));
-  assert.equal(b.jourLe(t(2027, 7, 21, 0, 0)), 'sam'); assert.equal(b.jourLe(t(2027, 7, 20, 23, 59)), ''); assert.equal(b.jourLe(t(2028, 7, 21, 12)), ''); assert.equal(b.jourLe(t(2027, 6, 21, 12)), '');
+  assert.equal(b.jourLe(surPlace(2027, 7, 21, 0, 0)), 'sam'); assert.equal(b.jourLe(surPlace(2027, 7, 20, 23, 59)), ''); assert.equal(b.jourLe(surPlace(2028, 7, 21, 12)), ''); assert.equal(b.jourLe(surPlace(2027, 6, 21, 12)), '');
   /* 28 août → 4 septembre */
   const ids = ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 's28'], du = l => ids.slice(0, l.length).map((id, i) => ({ id, le: l[i] }));
   V.jours = du(['2027-08-28', '2027-08-29', '2027-08-30', '2027-08-31', '2027-09-01', '2027-09-02', '2027-09-03', '2027-09-04']);
   assert.deepEqual(plain(b.joursVoyage()), ids); assert.equal(b.dateNuit('mer'), '2027-09-01'); assert.equal(b.dateNuit('s28'), ''); assert.equal(b.dateDuJour('s28'), '2027-09-04');
   assert.equal(b.periodeVoyage('→'), '28 août → 4 septembre 2027');
-  assert.equal(b.jourLe(t(2027, 8, 1, 2)), 'mer'); assert.equal(b.cnJour(t(2027, 8, 1, 2).getTime()), 'mar'); assert.equal(b.cnJour(t(2027, 8, 1, 4).getTime()), 'mer');
+  assert.equal(b.jourLe(surPlace(2027, 8, 1, 2)), 'mer'); assert.equal(b.cnJour(surPlace(2027, 8, 1, 2).getTime()), 'mar'); assert.equal(b.cnJour(surPlace(2027, 8, 1, 4).getTime()), 'mer');
   /* 30 décembre → 2 janvier, sans option longue */
   V.jours = du(['2027-12-30', '2027-12-31', '2028-01-01', '2028-01-02']); delete V.roles.longues;
   assert.deepEqual(plain(b.joursVoyage()), ids.slice(0, 4)); assert.equal(b.periodeVoyage('–'), '30 décembre 2027 – 2 janvier 2028'); assert.deepEqual(plain(b.joursLongs()), []);
-  assert.equal(b.jourLe(t(2028, 0, 1, 2)), 'lun'); assert.equal(b.cnJour(t(2028, 0, 1, 2).getTime()), 'dim');
+  assert.equal(b.jourLe(surPlace(2028, 0, 1, 2)), 'lun'); assert.equal(b.cnJour(surPlace(2028, 0, 1, 2).getTime()), 'dim');
 });
 
 /* Règles et phrases de la semaine, dans les données du voyage (#450) */
@@ -3036,7 +3055,7 @@ test('U473 où en est un voyage, et plus de « Bon vent ! » après le retour', 
   const m = j => C.momentVoyage('2027-08-21', '2027-08-28', j);
   assert.deepEqual(['2027-08-20', '2027-08-21', '2027-08-28', '2027-08-29'].map(m), ['avenir', 'encours', 'encours', 'fini']);
   assert.equal(C.momentVoyage('', '', '2027-01-01'), 'avenir');
-  const d = new Date(2027, 7, 21, 14).getTime(), r = new Date(2027, 7, 28, 8).getTime(), a = j => C.compteARebours(d, new Date(2027, 7, j, 20).getTime(), r);
+  const d = surPlace(2027, 7, 21, 14).getTime(), r = surPlace(2027, 7, 28, 8).getTime(), a = j => C.compteARebours(d, surPlace(2027, 7, j, 20).getTime(), r);
   assert.equal(a(28), 'Jour 8 sur 8'); assert.equal(a(22), 'Jour 2 sur 8'); assert.equal(a(29), 'Croisière terminée');
 });
 test('U476 menu du skipper : six rubriques, leurs pages, rien de perdu, autre écran intact (#583)', () => {
