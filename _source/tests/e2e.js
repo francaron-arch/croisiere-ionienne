@@ -2041,6 +2041,26 @@ T('E3361', 'Lien d\'une idée sur la fiche de l\'escale : touchable, avant comme
   await s.ctx.close(); p.errs.push(...s.errs);
   return p;
 });
+T('E378', 'Le bon plan : adresse à apostrophe entière ; hors ligne « il faut du réseau » sans rouvrir la fiche ; rien sans lien ; parenthèses sans fin (#378)', async () => {
+  const url = "https://exemple.org/Baie_d'Afales";
+  const lire = q => q.evaluate(() => { const n = document.querySelector('#bpOff'); return { m: n && n.offsetParent ? n.textContent : '', a: [...document.querySelectorAll('#shB .kv a')].map(a => a.getAttribute('href')) }; });
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip: 'Voir ' + url + ' ce soir.' } } } }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(p, 'kioni');
+  let r = await lire(p); ok(String(r.a) === url && r.m === '', 'en ligne : ' + JSON.stringify(r));
+  await p.setOfflineMode(true); await sleep(500); r = await lire(p); ok(/il faut du réseau/.test(r.m), 'pas de mention : ' + JSON.stringify(r));
+  await p.$eval('#bpOff', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E378-hors-ligne');
+  /* fiche ouverte déjà sans réseau */
+  await p.$eval('#shX', e => e.click()); await sleep(400); await fiche(p, 'kioni'); ok(/il faut du réseau/.test((await lire(p)).m), 'fiche ouverte hors ligne');
+  await p.setOfflineMode(false); await sleep(500); r = await lire(p); ok(r.m === '' && await has(p, '#bpOff'), 'réseau revenu : ' + JSON.stringify(r));
+  /* sans lien : aucune mention, même hors ligne ; texte absurde : la fiche s'ouvre tout de suite */
+  const s = await page(); await open(s, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip: 'Demander Nikos.' } } } }); await enter(s); await s.click('#dayBar [data-d="mar"]'); await sleep(700); await s.setOfflineMode(true); await fiche(s, 'kioni');
+  ok(!(await has(s, '#bpOff')), 'mention sans lien'); await s.setOfflineMode(false);
+  const gros = 'https://exemple.org/a' + ')'.repeat(60000);
+  const g = await page(); await open(g, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip: gros } } } }); await enter(g); await g.click('#dayBar [data-d="mar"]'); await sleep(700);
+  const avant = Date.now(); await fiche(g, 'kioni'); const duree = Date.now() - avant;
+  console.log('    fiche au texte absurde : ' + duree + ' ms', JSON.stringify((await lire(g)).a).slice(0, 80));
+  await s.ctx.close(); await g.ctx.close(); p.errs.push(...s.errs, ...g.errs);
+  return p;
+});
 T('E380', 'Idée : un lien avec une apostrophe reste, à la saisie comme sur une idée déjà enregistrée (#380)', async () => {
   const brut = "https://exemple.org/baie_d'Afales", bon = 'https://exemple.org/baie_d%27Afales';
   const voir = q => q.$$eval('#shB a', l => l.filter(a => a.textContent.startsWith('Voir le lien')).map(a => a.getAttribute('href')));

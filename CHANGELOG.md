@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 3.11.6 · 31/12
+- « Le bon plan » d'une escale : une adresse qui contient une apostrophe s'ouvre en entier, et sans réseau l'appli dit qu'il en faut pour ouvrir le lien.
+
 ## 3.11.5 · 31/12
 - Sur un tout petit téléphone couché, le bouton principal de l'accueil reste entier au-dessus de la barre du bas, même sous une longue annonce.
 

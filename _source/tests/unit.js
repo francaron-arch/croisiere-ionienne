@@ -1875,6 +1875,16 @@ test('U2384 exemple de recette : cinq semaines closes, gestes connus seulement (
   assert.equal(Object.keys(x).length, 5); assert.ok(t.recul); assert.deepEqual(Object.keys(Object.values(x)[0]), USR.GESTES);
 });
 
+test('U378 « Le bon plan » : apostrophe au milieu d’une adresse gardée, autour elle reste du texte ; des milliers de signes ne figent rien (#378)', () => {
+  const liens = s => plain(C.morceauxLiens(s)).filter(x => x[1]).map(x => x[0]), colle = s => plain(C.morceauxLiens(s)).map(x => x[0]).join('');
+  const cas = [["Voir https://x.fr/Baie_d'Afales ce soir", "https://x.fr/Baie_d'Afales"], ["'https://x.fr/a'", 'https://x.fr/a'], ["'https://x.fr/a'.", 'https://x.fr/a'], ["(https://x.fr/l'eau')", "https://x.fr/l'eau"], ["https://x.fr/a_(b'c) et après", "https://x.fr/a_(b'c)"]];
+  for (const [t, u] of cas) { assert.deepEqual(liens(t), [u], t); assert.equal(colle(t), t); }
+  for (const c of [')', ']', "'", '.']) {
+    const t = 'https://x.fr/a' + c.repeat(60000), avant = Date.now();
+    assert.deepEqual(liens(t), ['https://x.fr/a'], c); assert.equal(colle(t), t); assert.ok(Date.now() - avant < 1000, 'figé sur ' + c);
+  }
+});
+
 test('U302 glisser en plein écran : gauche suivante, droite précédente ; court, vertical ou agrandi : rien (#302)', () => {
   assert.equal(C.glisse(-120, 10, 1), 1); assert.equal(C.glisse(120, -30, 1), -1);
   assert.equal(C.glisse(-49, 0, 1), 0, 'trop court'); assert.equal(C.glisse(-100, 80, 1), 0, 'plutôt vertical');
