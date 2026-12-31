@@ -2,10 +2,13 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.10.3
+Dans la vraie appli : 3.11.0
 
 ## 3.12.0 · 31/12
 - Importer un voyage à venir : un fichier qui finit aujourd'hui ou plus tard crée un voyage « À venir » avec ses escales et ses nuits, après un aperçu de ce qui entre.
+
+## 3.11.3 · 31/12
+- Sur les anciens voyages, « Donner un accès » et « Partager » proposent aussi l'équipage des croisières à venir.
 
 ## 3.11.0 · 31/12
 - Manœuvres : 35 niveaux dans un nouvel ordre. On passe, raccourcit et fixe chaque amarre et chaque pendille ; niveaux de pare-battages et de mouillage. Tes points et tes badges sont gardés.

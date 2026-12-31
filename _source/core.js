@@ -401,6 +401,14 @@ function attendusMiens(L,rec){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof 
 /* Les désignations d'une croisière pour son skipper : [{a, n}], sans ceux qui sont déjà entrés (membres) ni les retirés. */
 function attendusRestants(L,k,membres,bannis){const dedans=new Set((membres||[]).concat(bannis||[]).map(x=>x.a));
   return porteFiches((Array.isArray(L)?L:[]).filter(x=>x&&x.k===k&&!dedans.has(x.a))).sort((a,b)=>(a.n||a.a).localeCompare(b.n||b.a,"fr"))}
+/* Équipages à venir (#612). Les croisières à lire : celle ouverte (K), les autres du téléphone et celles des
+   désignations, du seul côté de K (la recette n'a que les clés « rec_ », la vraie appli jamais). */
+function equipageCles(K,autres,D){const rec=/^rec_/.test(K);
+  return[...new Set([K].concat(autres||[],(D||[]).map(d=>d&&d.k)))].filter(k=>typeof k==="string"&&/^(rec_)?[A-Za-z0-9_-]{1,80}$/.test(k)&&/^rec_/.test(k)===rec)}
+/* L : une croisière par ligne {k, membres, bannis (adresses), rangee}. Rend [{a,n}] : inscrits et désignés, sans les
+   retirés ni les croisières passées en historique. */
+function equipageGens(L,D){return(L||[]).filter(c=>!c.rangee).flatMap(c=>{const non=new Set(c.bannis||[]);
+  return(c.membres||[]).concat((D||[]).filter(d=>d&&d.k===c.k)).filter(x=>x&&!non.has(x.a)).map(x=>({a:x.a,n:x.n}))})}
 /* Un mail tout prêt, les adresses en copie cachée : personne ne voit celles des autres. */
 function voyMailto(adresses,objet,corps){return"mailto:?bcc="+(adresses||[]).map(a=>encodeURIComponent(a).replace(/%40/g,"@")).join(",")+"&subject="+encodeURIComponent(objet)+"&body="+encodeURIComponent(corps)}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */

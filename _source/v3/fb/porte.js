@@ -28,6 +28,14 @@ export function porteApi(db,auth,K){
         if(!deja)tx.set(ref,Object.assign({k:K,t:x.t==="w"?"w":"k",a:x.a,p:u().uid,v:String(x.v||"").slice(0,80)},x.n?{n:String(x.n).slice(0,40)}:{}))},{maxAttempts:1}))},
     /* mes désignations, toutes croisières : attendusRestants trie */
     async attendus(){const s=await delai(getDocsFromServer(query(collection(db,"attendus"),where("p","==",u().uid))));return s.docs.map(d=>d.data())},
+    /* Les équipages à venir (#612) → [{a, n}]. Une croisière qui n'est pas la mienne est refusée et passée ; des
+       désignations illisibles ne privent pas des inscrits. Le tri des clés et des gens est dans core.js. */
+    /* équipages à venir (#612). cles, gens : equipageCles et equipageGens (core.js), passées par l'appli */
+    async equipages(autres,cles,gens){const D=await this.attendus().catch(()=>[]),
+      lire=async(p,f)=>{try{const s=await delai(getDocsFromServer(collection(db,p)));return s.docs.map(f)}catch(_){return[]}},
+      L=await Promise.all(cles(K,autres,D).map(async k=>({k,membres:await lire("portes/"+k+"/membres",d=>d.data()),
+        bannis:await lire("portes/"+k+"/bannis",d=>d.data().a),rangee:!!await lu("histoire/"+await sha(k))})));
+      return gens(L,D)},
     /* propriétaire du voyage : lu en direct, sans attendre que l'appli connaisse mon rôle. null : illisible */
     async proprio(){const d=await lu("trips/"+K+"/meta/owner");return d===undefined?null:!!d&&!!u()&&d.uid===u().uid},
     /* « absente » quand les règles d'avant refusent le chemin, comme pour le propriétaire */

@@ -19,4 +19,7 @@ Apprendre les gestes d'un amarrage un par un, puis le mouillage et trois nœuds,
 - à la main : téléphone debout et couché, tablette.
 
 ## Bilan (après le push)
-À compléter.
+- En recette puis en production le 31/12 (3.11.0), dans la même livraison, à sa demande.
+- Échappé avant la relecture : une consigne qui plantait si l'amarre tribord passait d'abord (U4847), un bateau plaqué par le courant (U4848), « Tenir » impossible en monocoque (U4849), et le nœud de chaise faux dans la maquette (U5990).
+- Pourquoi : les essais jouaient chaque niveau dans un seul ordre et surtout en catamaran. Règle : un niveau s'essaie avec les trois bateaux et en commençant par chaque bord.
+- Reste : ports complets, « Pendille avec courant » et bouée en monocoque sans propulseur pas prouvés par calcul (#609) ; pas essayé sur un vrai téléphone.
