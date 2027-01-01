@@ -686,6 +686,33 @@ T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité �
   v = await montre(); ok(v.includes('depart') && v.includes('abord'), 'à bord : ' + v);
   return p;
 });
+T('E6360', 'Skipper (#636) : « Nouveau à bord » sur l\'accueil pour un inscrit pas encore vu ; « OK, vu » tient ; « Voir » ouvre « Qui a accès » ; jamais pour un équipier', async () => {
+  const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
+  await p.evaluate(() => localStorage.setItem('ion27:gg', '1')); await p.reload({ waitUntil: 'load' }); await sleep(3000);
+  const arrive = (id, n) => p.evaluate((id, n) => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.membres[id] = { uid: id, a: id + '@example.com', n }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); }, id, n);
+  const relance = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3000); };
+  ok(!(await has(p, '#newsS .neuf')), 'annonce sans personne');
+  await arrive('nina', 'Nina'); await relance();
+  ok(/Nina s’est inscrit avec Google/.test(await txt(p, '#newsS .neuf')), 'pas d\'annonce : ' + await txt(p, '#newsS'));
+  ok(!/@/.test(await txt(p, '#newsS')), 'adresse sur l\'accueil'); await p.$eval('#ouv .btn', e => e.click()).catch(() => {}); await sleep(800); await noOverflow(p, 'accueil'); await shot(p, 'E6360-neuf');
+  await p.$eval('#newsS [data-neuf="ok"]', e => e.click()); ok(!(await has(p, '#newsS .neuf')), 'OK, vu sans effet');
+  await relance(); ok(!(await has(p, '#newsS .neuf')), 'revenue après relance');
+  await arrive('leo', ''); await relance(); ok(/Quelqu’un sans prénom/.test(await txt(p, '#newsS .neuf')), 'sans prénom : ' + await txt(p, '#newsS'));
+  await p.$eval('#newsS [data-neuf="voir"]', e => e.click()); await sleep(1500);
+  ok(/Entrés par ton lien/.test(await txt(p, '#crB')) && /leo@example\.com/.test(await txt(p, '#crB')), '« Voir » : ' + await txt(p, '#crB'));
+  /* retiré (d'un autre appareil) : la carte part à la relecture suivante, sans recharger */
+  await relance(); await arrive('zed', 'Zed'); await relance(); ok(/Zed/.test(await txt(p, '#newsS .neuf')), 'Zed pas annoncé');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); delete d.porte.membres.zed; localStorage.setItem('ion27db:demo', JSON.stringify(d));
+    const n = Date.now; Date.now = () => n() + 120000; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1000);
+  ok(!(await has(p, '#newsS .neuf')), 'retiré, encore annoncé : ' + await txt(p, '#newsS'));
+  /* retiré sur ce téléphone : la carte part sans attendre la relecture */
+  await relance(); await arrive('yan', 'Yan'); await relance(); await skmenu(p); await sleep(1200); await skPage(p, 'acces', 'equipage');
+  await p.$eval('#crB [data-po="retirer"][data-a-mel="yan@example.com"]', e => e.click()); await sleep(2500);
+  ok(!/Yan/.test(await p.$eval('#newsS', e => e.textContent)), 'retiré ici, encore annoncé');
+  /* un équipier, même avec la porte, n'en voit jamais rien */
+  const q = await page(); await porteOuvre(q, { porte: 'on', me: 'paul' }); ok(!(await has(q, '#newsS .neuf')), 'équipier : annonce'); await q.ctx.close();
+  return p;
+});
 T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {
   const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
   await p.evaluate(() => { localStorage.setItem('ion27:gg', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(3000);
@@ -7523,6 +7550,33 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
+});
+
+T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un résumé fait défiler la liste, et passe à la carte suivante', async () => {
+  const p = await page(); await p.setViewport({ width: 412, height: 860, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: { lea: { name: 'Léa' } } }, essai: true }); await entre(p);
+  await onglet(p, '#goProg'); await sleep(800);
+  const cdp = await p.createCDPSession();
+  /* un vrai glissé, depuis le milieu du texte du résumé de la semaine : un défilement posé par script ne verrait pas le blocage */
+  const glisse = async (dx, dy) => {
+    const [x, y] = await p.$$eval('#cards .card.ovc .bd', a => { const r = a.find(e => e.querySelector('.wk')).getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 120)]; });
+    const doigt = async (type, k) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x - dx * (k - .5), y: y - dy * (k - .5) }] });
+    await doigt('touchStart', 0); for (let i = 1; i <= 10; i++) { await doigt('touchMove', i / 10); await sleep(16); } await doigt('touchEnd', 1); await sleep(900);
+  };
+  const amener = () => p.$$eval('#cards .card', a => { const c = a.find(e => e.querySelector('.wk')), l = c.parentElement, liste = document.getElementById('app').classList.contains('liste'); if (liste) l.scrollTop = c.offsetTop - 12; else l.scrollTo({ left: c.offsetLeft - (l.clientWidth - c.offsetWidth) / 2, behavior: 'instant' }); });
+  const ou = () => p.$eval('#cards', l => [Math.round(l.scrollLeft), Math.round(l.scrollTop)]);
+  for (const liste of [true, false]) {
+    if ((await cls(p, '#app', 'liste')) !== liste) { await p.click('#vueB'); await sleep(800); }
+    await amener(); await sleep(900);
+    const a = await ou(); await glisse(liste ? 0 : 240, liste ? 240 : 0); const b = await ou(), i = liste ? 1 : 0;
+    ok(b[i] > a[i] + 50, (liste ? 'liste' : 'cartes') + ' : rien ne défile, ' + a + ' → ' + b);
+  }
+  /* sur petit écran, le résumé plus haut que sa carte défile toujours */
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(800); await amener(); await sleep(900);
+  const haut = () => p.$$eval('#cards .card.ovc .bd', a => { const e = a.find(x => x.querySelector('.wk')); return [e.scrollHeight - e.clientHeight, e.scrollTop]; });
+  const h = await haut(); ok(h[0] > 20, 'le résumé ne déborde pas : ' + h); await glisse(0, 120); ok((await haut())[1] > 20, 'le résumé ne défile plus : ' + await haut());
+  /* même règle pour la liste des nouveautés de l'accueil, prise dans l'écran qui défile */
+  ok((await p.evaluate(() => { const d = document.createElement('div'); d.className = 'vul'; document.getElementById('todoH').appendChild(d); const v = getComputedStyle(d).overscrollBehaviorY; d.remove(); return v; })) === 'auto', 'nouveautés : défilement retenu');
+  return p;
 });
 
 /* ---------- exécution ---------- */

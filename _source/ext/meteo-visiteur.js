@@ -228,8 +228,9 @@ function newsUnread(){return unreadNews(newsList().filter(n=>!NEWSVU.has(n.at)),
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
   const me=ME&&DATA.crew.find(m=>m.id===ME),hi=(me||ISSK)?'<span class="kick visb hello">👋 '+esc(me?hello(me.name).replace(/ !$/,""):"Bonjour capitaine")+'</span>':'';
   const hb=ISSK?'<div class="skh">'+hi+skBouton()+'</div>':hi;
-  if(!U.length){el.innerHTML=hb;return}
-  el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
+  const neufs=typeof porteNouveaux==="function"?porteNouveaux(U.length):""; /* skipper seul : qui vient de s'inscrire (#636) */
+  if(!U.length&&!neufs){el.innerHTML=hb;return}
+  el.innerHTML=hb+'<div class="newsc">'+neufs+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);NEWSVU.add(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 /* sk : dans le menu du skipper, avec de quoi publier et retirer ; dans Équipage, chacun ne fait que lire (#363) */
 function newsBlock(sk){const L=newsList().slice(0,5);let h='';

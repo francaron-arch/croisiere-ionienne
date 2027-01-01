@@ -3836,3 +3836,23 @@ test('U6481 mention hors ligne : aujourd\'hui, hier, jour de la semaine puis dat
   assert.equal(m(7), 'Hors ligne · programme du 24 août 21 h 40');
   for (const rien of [0, undefined, null]) assert.equal(C.mentionHorsLigne(rien, t), '');
 });
+
+/* ---------- nouveaux inscrits (#636) ---------- */
+test('U6360 nouveau à bord : rien à la première lecture, ensuite les seuls pas encore vus, jamais le skipper (#636)', () => {
+  const F = [{ id: 'moi', a: 's@example.com', n: 'Skip' }, { id: 'a', a: 'a@example.com', n: 'Ana' }];
+  assert.deepEqual(plain(C.nouveauxInscrits(F, null, 'moi')), { neufs: [], vus: ['a'] });
+  const plus = F.concat({ id: 'b', a: 'b@example.com', n: '' });
+  assert.deepEqual(plain(C.nouveauxInscrits(plus, ['a'], 'moi')), { neufs: [{ id: 'b', a: 'b@example.com', n: '' }], vus: ['a'] });
+  assert.deepEqual(plain(C.nouveauxInscrits(plus, ['a', 'b'], 'moi').neufs), []); assert.deepEqual(plain(C.nouveauxInscrits(null, [], 'moi').neufs), []);
+});
+test('U6361 robot des inscrits : prénom seul et nettoyé, une annonce par adresse, prénom attendu un quart d’heure (#636)', () => {
+  assert.equal(BK.prenomSur('@francaron-arch [clic](http://x.y) #3\n**Zoé**'), 'francaron-arch clic http'); assert.equal(BK.prenomSur('Anne-Lise d’Été'), 'Anne-Lise d’Été'); assert.equal(BK.prenomSur('jean.dupont@gmail.com'), ''); assert.equal(BK.prenomSur('𝓜'.repeat(30)), '𝓜'.repeat(24)); assert.equal(BK.prenomSur(12), '');
+  const now = 1e12, f = (a, n, at = 0, k = 'voy') => ({ k, a, n, at });
+  const r = BK.inscritsNeufs([f('a@example.com', 'Ana'), f('b@example.com', '', now - 6e4), f('c@example.com', '')], [], now);
+  assert.deepEqual(r.neufs, ['Ana', '']); assert.equal(r.vus.length, 2); assert.ok(!/example|voy|Ana/.test(r.vus.join()));
+  assert.deepEqual(BK.inscritsNeufs([f('a@example.com', 'Ana'), f('b@example.com', 'Bo', now - 6e4)], r.vus, now).neufs, ['Bo']);
+  assert.deepEqual(BK.inscritsNeufs([f('a@example.com', 'Ana', 0, 'autre')], r.vus, now).neufs, ['Ana']); // autre croisière : annoncé
+  assert.equal(BK.motInscrits([], false, 'x'), null);
+  const m = BK.motInscrits(['Ana', ''], false, 'skip'); assert.equal(m.title, 'Nouveau à bord : Ana, quelqu’un sans prénom'); assert.ok(m.body.startsWith('@skip\n') && /se sont inscrits/.test(m.body));
+  assert.match(BK.motInscrits([], true, 'skip').body, /Premier passage : personne/); assert.match(BK.motInscrits(['Ana'], false, 'skip').body, /Ana s’est inscrit avec Google/);
+});
