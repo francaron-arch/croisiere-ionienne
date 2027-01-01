@@ -245,7 +245,12 @@ function snapApply(){
   if(Array.isArray(SNAP.prog))PROG=cleanProg(toMap(SNAP.prog));
   if(Array.isArray(SNAP.days))DAYO=cleanDays(toMap(SNAP.days));
   schedRefresh();
-  setTimeout(()=>{if(!progReady()||SYNC.cache)toast("Programme "+metAge(SNAP.at,now()).text.replace("reçue","reçu")+" : mise à jour dès que le réseau répond",6000)},3000)}
+  horsLigneDit()}
+/* Avec du réseau, aucun message : le programme se met à jour tout seul. Sans réseau, une ligne à côté de « Une
+   remarque » dit de quand il date. Elle tient dans la hauteur des boutons : rien ne bouge quand le réseau change. */
+function horsLigneDit(){const e=$("hlD");if(!e)return;const t=!navigator.onLine&&!VIS&&TK?mentionHorsLigne(SNAP.at,now()):"";
+  e.textContent=t;e.hidden=!t}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")horsLigneDit()}); /* « d'aujourd'hui » devient « d'hier » */
 /* Faut-il prendre ce qui arrive ? Une liste vide venue de la seule copie de la base ne prouve rien
    (elle effacerait le dernier programme) ; une liste vide confirmée par le serveur, si. */
 function progTake(c,l,meta){
@@ -422,7 +427,7 @@ function refreshProg(){
   renderCards(fid&&BY[fid]?fid:null,true);
   if($("sheet").classList.contains("on")&&S.sheetId&&!S.editing){if(BY[S.sheetId])openSheet(S.sheetId,true);else closeSheet()}
 }
-function updDot(){const d=$("crewDot");if(!d)return;const pend=enAttente();
+function updDot(){horsLigneDit();const d=$("crewDot");if(!d)return;const pend=enAttente();
   d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
   d.hidden=!TK; /* sans lien de voyage, il n'y a rien à synchroniser */
   /* l'onglet Équipage n'est pas sur l'accueil (#538) : « à envoyer » se voit aussi sur « À venir » */

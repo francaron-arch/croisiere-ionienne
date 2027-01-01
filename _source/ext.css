@@ -944,6 +944,10 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #duoH:not(:has(button:not([hidden]))){display:none}
 #duoH button{flex:1 1 0;min-width:0;min-height:44px;border:0;background:none;color:#fff;font:800 14px var(--fh);text-align:left;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 #duoH button[hidden]{display:none}
+/* sans réseau : de quand date le programme (horsLigneDit). Dans la rangée des boutons et sans la grandir :
+   rien ne bouge quand le réseau change, « Installer » affiché ou non */
+#hlD{flex:1.3 1 0;min-width:0;align-self:center;padding-left:8px;font:600 11.5px/1.2 var(--fh);color:#fff;text-align:right;text-wrap:balance;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#hlD[hidden]{display:none}
 #duoH button+button{border-left:1px solid rgba(255,255,255,.3);padding-left:14px}
 #accB .dot{display:none}#accB #accDot.wait{display:block;left:calc(50% + 10px);background:#f2a03d}
 @media(max-height:760px){:is(#todoH,#accP) .pas button{min-height:46px}:is(#todoH,#accP) .pas b{font-size:15.5px}:is(#todoH,#accP) .pas small{font-size:10.5px}

@@ -3447,6 +3447,30 @@ T('E65', 'Dernier programme reçu affiché quand la base ne répond pas, sans mo
   return p;
 });
 
+T('E6482', 'Démarrage : aucun bandeau avec du réseau ; sans réseau une mention qui ne couvre ni ne déplace rien (#648)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, prog: { abelike: { name: 'Crique gardée' } } } });
+  const vu = () => p.$eval('#hlD', e => e.hidden ? '' : e.textContent);
+  /* la base ne rend que sa copie : c'est le cas qui affichait le bandeau au bout de 3 s */
+  await p.evaluate(() => localStorage.setItem('ion27:cache', '1')); await p.reload(); await sleep(4000);
+  ok(!/Programme reçu|le réseau répond/.test(await txt(p, '#toast')), 'bandeau avec du réseau : ' + await txt(p, '#toast'));
+  ok(await vu() === '', 'mention affichée avec du réseau : ' + await vu());
+  const place = () => p.$$eval('#splash .spc button', l => l.filter(b => b.offsetParent).map(b => b.id + ':' + Math.round(b.getBoundingClientRect().top)).join());
+  const avant = await place();
+  await p.setOfflineMode(true); await sleep(500);
+  ok(/^Hors ligne · programme d'aujourd'hui \d+ h \d\d$/.test(await vu()), 'mention absente sans réseau : ' + await vu());
+  ok(await place() === avant, 'un bouton a bougé : ' + avant + ' / ' + await place());
+  ok(await p.$eval('#hlD', e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), 'mention cachée');
+  ok(await p.$eval('#hlD', e => { const a = e.getBoundingClientRect(); return [...document.querySelectorAll('#splash button, #accB button, #urgTop')].every(b => { const r = b.getBoundingClientRect(); return !b.offsetParent || !r.width || r.right <= a.left || r.left >= a.right || r.bottom <= a.top || r.top >= a.bottom; }); }), 'un bouton est sous la mention');
+  await noOverflow(p, 'mention hors ligne'); await shot(p, 'E6482');
+  /* appli installée : le bouton « Installer » n'est plus là */
+  await p.$eval('#instB', e => { e.hidden = true; }); await shot(p, 'E6482-installee');
+  await p.setOfflineMode(false); await sleep(500); ok(await vu() === '', 'mention restée au retour du réseau');
+  /* rien de reçu un jour : rien à dater */
+  await p.evaluate(() => localStorage.removeItem('ion27:snap:demo')); await p.reload(); await sleep(1500);
+  await p.setOfflineMode(true); await sleep(500); ok(await vu() === '', 'mention sans programme reçu : ' + await vu()); await p.setOfflineMode(false);
+  return p;
+});
+
 T('E66', 'Ma position pour la radio : degrés et minutes à la demande, rien d\'enregistré (#146)', async () => {
   const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
   await p.setGeolocation({ latitude: 38.705, longitude: 20.7357, accuracy: 12 });

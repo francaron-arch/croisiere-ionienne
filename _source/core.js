@@ -316,6 +316,13 @@ function radioPos(la,lo){
 function metAge(t,now){const d=new Date(t),old=!(now-t<864e5); /* passé un jour, « mardi » seul tromperait */
   return{old,text:"reçue "+d.toLocaleDateString("fr-FR",old?{weekday:"long",day:"numeric",month:"long"}:{weekday:"long"})+" à "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}}
 
+/* Sans réseau, la mention de l'accueil : de quand date le programme affiché (`at`, dernière réponse du serveur).
+   Vide si rien n'a jamais été reçu. Le jour de la semaine seul tromperait après six jours : on écrit la date. */
+function mentionHorsLigne(at,now){if(!(at>0))return"";const d=new Date(at),j=t=>new Date(t).setHours(0,0,0,0),
+  n=Math.round((j(now)-j(at))/864e5), /* arrondi : un jour de changement d'heure ne fait pas 24 h */
+  quand=n===0?"d'aujourd'hui":n===1?"d'hier":n>1&&n<7?"de "+d.toLocaleDateString("fr-FR",{weekday:"long"}):"du "+d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
+  return"Hors ligne · programme "+quand+" "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}
+
 /* ---------- 👍 sur le programme ----------
    Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
    n'écrit que le sien, deux personnes ne s'écrasent donc jamais. */
