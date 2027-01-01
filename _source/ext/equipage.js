@@ -80,7 +80,7 @@ function openWho(mode){
     '<button class="btn s skip" id="whoX">Plus tard</button>';
   $("whoM").setAttribute("aria-label",court?"Qui es-tu ?":"À quoi sert l'appli");
   $("whoM").classList.add("on");if(!court)presMontre()}
-function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
+function setMe(id,name){SEC.game=null;SEC.fam=null;NO=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
   /* le prénom suit dans « Qui a accès » (#535) */
   if(ST.porte&&ST.porte.google())ST.porte.nommer(ex&&ex.name||name);
@@ -184,12 +184,19 @@ function installHelp(){if(window.DEMO)return""; /* la démo (#345) ne s'installe
 /* Badges d'un membre, à côté de son prénom. La liste reste alphabétique : seul le podium du quiz classe. */
 /* Ses propres badges comptent comme dans l'onglet Jeu (copie du téléphone comprise), pour un même total. */
 const badgesDe=m=>earned(m.id===ME?myBadges().mine:m.badges);
-const supersDe=l=>superBadges(CATEGORIES,l.map(b=>b.id)).filter(c=>c.fini);
-/* Cinq ronds sous chaque prénom, un par super badge, toujours dans le même ordre : en couleur s'il est gagné,
-   grisé en pointillé sinon (#355). Les petits badges et le total suivent pour qui en a. */
-function crewBadges(m){const l=badgesDe(m),s=superBadges(CATEGORIES,l.map(b=>b.id));
-  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'"><span class="sups">'+s.map(c=>{const t='Super badge '+c.nom+(c.fini?' : gagné':' : à gagner');return'<i class="med sup mini'+(c.fini?' on':'')+'" role="img" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+c.icone+'</i>'}).join("")+'</span>'+
-    (l.length?l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length):'')+'</button>'}
+/* Trois rangées de ronds sous chaque prénom, toujours dans le même ordre (#355, #654) : quiz (les super
+   badges), manœuvres et nœuds. En couleur si gagné, grisé en pointillé sinon. */
+const brutsDe=m=>m.id===ME?myBadges().mine:m.badges||[];
+function crewRonds(m){const moi=m.id===ME,doc=moi?mnDoc():DATA.manoeuvres.find(d=>d.id===m.id);
+  return[{t:"Quiz",l:superBadges(CATEGORIES,badgesDe(m).map(b=>b.id))},
+    /* manœuvres des autres pas encore reçues : on ne dit pas « à gagner » à tort */
+    {t:"Manœuvres",l:moi||GOT.manoeuvres?mvRonds(mvFamilles(doc||{m:{}})):null},
+    {t:"Nœuds",l:NDS.map(n=>({nom:n.nom,icone:n.icone,fini:brutsDe(m).includes(n.id)}))}]}
+/* touché : la carte se déplie et nomme ce qui est gagné, puis ce qui reste */
+function crewDetail(R){const noms=(l,fini)=>l.filter(x=>x.fini===fini).map(x=>esc(x.nom)).join(", ");
+  return'<div class="bdet">'+R.map(r=>'<p><b>'+r.t+'</b> '+(!r.l?'en cours de réception.':(noms(r.l,true)?'gagné : '+noms(r.l,true)+'. ':'')+(noms(r.l,false)?'À gagner : '+noms(r.l,false)+'.':''))+'</p>').join("")+'</div>'}
+function crewBadges(m){const R=crewRonds(m),ouvert=SEC.bdg===m.id;
+  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'" aria-expanded="'+ouvert+'">'+R.map(r=>'<span class="brow"><u>'+r.t+'</u>'+(!r.l?'<em>…</em>':r.l.map(c=>{const t=c.nom+(c.fini?' : gagné':' : à gagner');return'<i class="med sup mini'+(c.fini?' on':'')+'" role="img" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+c.icone+'</i>'}).join(""))+'</span>').join("")+'</button>'+(ouvert?crewDetail(R):'')}
 function tCrew(){
   const ms=members();
   let h='<h2>L\'équipage</h2>'+TETE_CREW.map(f=>f()).join("")+syncLine()+(ISSK?'<p class="hint2 skleg"><span class="skm">Liseré doré</span> = réservé au skipper, les autres ne le voient pas.</p>':'');
@@ -211,12 +218,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   /* « Je lâche » prend la place de « Je prends » : les deux comptent pour le même bouton (#245) */
   if((a==="take"||a==="drop")&&rebond("bring:"+id,e)||a==="vote"&&rebond("poll:"+id+":"+t.dataset.i,e))return;
   const act={
-    bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(!m)return;const l=badgesDe(m),s=supersDe(l),
-      reste=superBadges(CATEGORIES,l.map(b=>b.id)).filter(c=>!c.fini),
-      tete=s.length?"super badge"+(s.length>1?"s":"")+" "+s.map(c=>c.nom).join(", ")+" · ":"",
-      /* au-delà de huit, la liste ne tient plus sur un petit écran : on donne le nombre */
-      t=m.name+" : "+tete+(l.length>8?l.length+" badges sur "+BREVETS.length:l.length?l.map(b=>b.nom).join(", "):"pas encore de badge")+(reste.length?". Super badges à gagner : "+reste.map(c=>c.nom).join(", "):"");
-      toast(t,Math.min(12000,Math.max(5000,t.length*60)))},
+    bdg:()=>{SEC.bdg=SEC.bdg===id?"":id;renderCrew();const b=$("crB").querySelector('.bdg[data-id="'+CSS.escape(id)+'"]');if(b)b.focus({preventScroll:true})},
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
     vote:()=>{const revient=retire();needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=!revient&&p.votes?p.votes[ME]:null;if(cur!==i)usage("vote");ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})})},

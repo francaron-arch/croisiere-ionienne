@@ -320,4 +320,5 @@ addEventListener("keydown",ev=>{if(!MN||$("manP").classList.contains("cache"))re
 addEventListener("keyup",ev=>{if(MN&&"qad".includes(ev.key.toLowerCase()))mnEtrave(0)});
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.man){const[n,bat]=b.dataset.man.split(":");mnOuvre(n,bat)}
-  else if("manvoir" in b.dataset){SEC.page="man";renderCrew();$("crewP").scrollTop=0}});
+  else if("manvoir" in b.dataset){SEC.page="man";renderCrew();$("crewP").scrollTop=0}
+  else if(b.dataset.novu){noNeuf(b.dataset.novu,false);SEC.page="noeuds";renderCrew();$("crewP").scrollTop=0}});

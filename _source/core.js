@@ -1861,6 +1861,20 @@ function noQuestion(k,S,X,pos,choisis){const c=X.find(c=>!choisis.has("c"+c.j)&&
    n'avance que pour se rapprocher du doigt et s'arrête avant un choix pas encore fait (jusqua) */
 function noTire(S,pos,p,jusqua){const ici=S[pos];let but=-1,mieux=Math.min(9,Math.hypot(ici.x-p.x,ici.y-p.y));const max=Math.min(S.length-1,pos+10,jusqua===undefined?Infinity:Math.max(pos,jusqua-2));
   for(let i=pos+1;i<=max;i++){const d=Math.hypot(S[i].x-p.x,S[i].y-p.y);if(d<mieux){mieux=d;but=i}}return but<0?pos:but}
+/* Les nœuds ont un badge (#654) : fini « De mémoire », une mauvaise réponse au plus, sans « Montre-moi ».
+   Leurs identifiants rejoignent les badges de la fiche d'équipage. Liste à part de BREVETS : ils n'entrent
+   ni dans les super badges du quiz ni dans son total. */
+const NDS=NOEUDS.map(k=>({id:"nd-"+k.id,noeud:k.id,nom:k.nom,icone:{huit:"8️⃣",chaise:"🛟",cabestan:"🪢"}[k.id]}));
+const noGagne=(id,memoire,vu,erreurs)=>memoire&&!vu&&erreurs<=1?"nd-"+id:null;
+/* ---------- manœuvres : les cinq ronds de l'équipage ----------
+   Dix familles, c'est trop pour la liste : un rond pour deux familles entières (#654). « fini » vient de
+   mvFamilles, qui garde les badges gagnés en 3.10. */
+const MV_RONDS=[{nom:"Manettes et pivots",icone:"🕹️",familles:["Prise en main","Tenir et pivoter"]},
+  {nom:"Pare-battages et amarres",icone:"🛡️",familles:["Pare-battages","Amarres à quai"]},
+  {nom:"Pendilles et marinero",icone:"🪝",familles:["Pendilles","Le marinero"]},
+  {nom:"Aveugle et trafic",icone:"🙈",familles:["Ports à l'aveugle","Ça circule"]},
+  {nom:"Ancre et mouillage",icone:"⚓",familles:["Ancre et chaînes","Mouillage"]}];
+const mvRonds=F=>MV_RONDS.map(r=>({nom:r.nom,icone:r.icone,fini:r.familles.every(n=>F.some(f=>f.nom===n&&f.fini))}));
 /* ---------- manœuvres : points et classement ----------
    Dossier « manoeuvres », un document par équipier, m : passages réussis "niveau:bateau:fautes:secondes[:h]",
    « h » = après le départ. Une clé par passage, comme le quiz : deux téléphones s'additionnent sans s'écraser.

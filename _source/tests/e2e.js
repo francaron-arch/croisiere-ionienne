@@ -149,6 +149,9 @@ async function quiEs(p, nom) { await passe(p); await p.type('#whoF input', nom);
 const loupe = async p => { await p.$eval('#pinB', e => e.click()); await sleep(300); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(400); };
 const CREW = { fran: { name: 'François', sk: true }, paul: { name: 'Paul' }, lea: { name: 'Léa' } };
 /* Grand quiz : le contenu lu dans les sources, pour savoir quelle réponse est la bonne. */
+/* les niveaux de manœuvres, lus dans core.js comme le fait unit.js */
+const MANOEUVRES = (() => { const vm = require('vm'), b = { NAV_T: [], ACT_T: [], PHOTOS: {}, PH: {}, rid: () => 'x', URLSearchParams }; vm.createContext(b);
+  vm.runInContext(['donnees/voyage.js', 'core.js'].map(f => fs.readFileSync(__dirname + '/../' + f, 'utf8')).join('') + ';globalThis.L=MV_NIVEAUX', b); return b.L; })();
 const QUIZ = (() => { const b = {}; const vm = require('vm'); vm.createContext(b);
   vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(__dirname + '/../' + f, 'utf8')).join(';') + ';globalThis.L=[...QUIZ_MOUILLAGE,...QUIZ_GESTES,...BREV_RUBRIQUES,{id:"quiz",quiz:SEC_QUIZ}]', b); return b.L; })();
 const qzOf = id => QUIZ.find(s => s.id === id).quiz;
@@ -2303,7 +2306,9 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
   const p = await page(); await open(p, { me: 'lea', db: { crew } }); await enter(p);
   await p.$eval('#goCrew', e => e.click()); await sleep(600);
   await ctab(p, 'crew');
-  ok(/1 sur 21/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
+  ok((await p.$$('#crB .bdg .med.sup.mini')).length === 13 * Object.keys(crew).length, 'treize ronds par personne');
+  await jeu(p, 'badges'); await toucher(p, '#crB .mbt[data-mbk="noeuds"]'); ok(/Aussi à bord : /.test(await txt(p, '#crB .mbf')), 'badge d\'un autre équipier invisible : ' + await txt(p, '#crB .mbf'));
+  await ctab(p, 'crew');
   await ctab(p, 'jeu');
   await p.$eval('#crB [data-rub="vocab"]', e => e.click()); await sleep(200);
   ok((await p.$$('#crB details.sfic')).length >= 4, 'fiches absentes');
@@ -2311,7 +2316,7 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
   ok(/Badge (déjà )?gagné/.test(await qzPlay(p, 'vocab')), 'rubrique non terminée');
   ok((await DB(p)).crew.lea.badges.join() === 'vocab', 'badge non écrit sur la fiche');
   await ctab(p, 'crew');
-  ok((await p.$$eval('#crB .bdg', l => l.filter(b => / sur /.test(b.innerText)).length)) === 2, 'les deux équipiers devraient montrer leurs badges');
+  ok(await p.$$eval('#crB .bdg', l => l.every(b => [...b.querySelectorAll('.brow u')].map(u => u.textContent).join() === 'Quiz,Manœuvres,Nœuds' && !/ sur /.test(b.innerText))), 'trois rangées nommées, sans compte');
   await shot(p, 'I9-badges');
   return p;
 });
@@ -5049,13 +5054,13 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: cr } });
   await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
   const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
-  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 31/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
-  ok((await p.$$('#crB .mbt')).length === 21 && (await p.$$('#crB .mbo')).length === 10 && (await p.$$('#crB .mbt.ok')).length === 1, 'les badges sur la page');
+  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 34/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  ok((await p.$$('#crB .mbt')).length === 21 && (await p.$$('#crB .mbo')).length === 13 && (await p.$$('#crB .mbt.ok')).length === 1, 'les badges sur la page');
   await shot(p, 'E236_badges');
   await toucher(p, '#crB .mbt[data-mbk="chaine"]'); ok(/La chaîne/.test(await txt(p, '#crB .mbf b')) && /Aussi à bord : Paul/.test(await txt(p, '#crB .mbf')), 'fiche de la chaîne : ' + await txt(p, '#crB .mbf'));
   ok(await p.$eval('#crB .mbf', e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 8)); }), 'fiche du badge cachée sous la barre');
   await toucher(p, '#crB [data-mbvue="bord"]');
-  ok(/À bord : 7 sur 31/.test(await txt(p, '#mesBadges')) && (await txt(p, '#crB .mbt[data-mbk="annexe"] em')) === '1' && (await p.$$('#crB .mbo em')).length === 10, 'à bord : ' + await txt(p, '#mesBadges'));
+  ok(/À bord : 7 sur 34/.test(await txt(p, '#mesBadges')) && (await txt(p, '#crB .mbt[data-mbk="annexe"] em')) === '1' && (await p.$$('#crB .mbo em')).length === 13, 'à bord : ' + await txt(p, '#mesBadges'));
   await toucher(p, '#crB .mbt[data-mbk="annexe"]'); ok(/L'annexe · 1 sur/.test(await txt(p, '#crB .mbf b')) && /que toi/.test(await txt(p, '#crB .mbf')), 'qui : ' + await txt(p, '#crB .mbf'));
   await noOverflow(p, 'Mes badges à bord'); await shot(p, 'E236-bord');
   await toucher(p, '#crB [data-mbvue="moi"]'); await noOverflow(p, 'Mes badges'); await shot(p, 'E236-ronds'); await jeu(p);
@@ -5074,19 +5079,20 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   await p.setOfflineMode(false);
   /* équipage : le même total, et un super badge acquis avant la mise à jour se voit sans rejouer */
   await ctab(p, 'crew');
-  ok(/ 2 sur 21/.test(await txt(p, '#crB [data-id="lea"].bdg')) && (await p.$$('#crB [data-id="lea"] .med.sup.on')).length === 1 && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 5, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
-  ok((await p.$eval('#crB [data-id="paul"] .med.sup.on', e => e.getAttribute('aria-label'))) === 'Super badge Mouillage et quai : gagné', 'super badge de Paul');
+  ok((await p.$$('#crB [data-id="lea"] .med.sup.on')).length === 1 && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 13, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
+  ok((await p.$eval('#crB [data-id="paul"] .med.sup.on', e => e.getAttribute('aria-label'))) === 'Mouillage et quai : gagné', 'super badge de Paul');
   await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200);
-  ok(/Paul : super badge Mouillage et quai · /.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  ok(/Quiz gagné : Mouillage et quai\. À gagner : Voiles et vent/.test(await txt(p, '#crB .bdet')) && /Nœuds À gagner : Nœud en huit/.test(await txt(p, '#crB .bdet')), 'détail : ' + await txt(p, '#crB .bdet'));
   await noOverflow(p, 'Équipage'); await shot(p, 'E236-equipage');
-  /* tout gagné, très petit écran : le message au toucher reste entier à l'écran ; aucun badge : « premier badge » */
-  const tout = JSON.parse(JSON.stringify(CREW)); tout.paul.badges = [...QUIZ.map(s => s.id), 'ordre', 'epeler'];
+  await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200); ok(!(await p.$('#crB .bdet')), 'le détail ne se referme pas');
+  /* tout gagné, très petit écran : rien ne déborde ; aucun badge : « premier badge » */
+  const tout = JSON.parse(JSON.stringify(CREW)); tout.paul.badges = [...QUIZ.map(s => s.id), 'ordre', 'epeler', 'nd-huit', 'nd-chaise', 'nd-cabestan'];
   const q = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(q, { me: 'lea', db: { crew: tout } });
   await q.$eval('#goCrew', e => e.click()); await sleep(600); await jeu(q, 'badges');
   ok(/Gagne ton premier badge/.test(await txt(q, '#mesBadges')), 'sans badge : ' + await txt(q, '#mesBadges'));
   await ctab(q, 'crew'); await q.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(500);
-  const bulle = await q.$eval('#toast', e => { const r = e.getBoundingClientRect(); return { haut: r.top, bas: r.bottom, l: r.width, t: e.textContent }; });
-  ok(bulle.haut >= 0 && bulle.bas <= 568 && bulle.l > 200 && /super badges .*Les épreuves du bord · 21 badges sur 21/.test(bulle.t), 'message : ' + JSON.stringify(bulle));
+  ok((await q.$$('#crB [data-id="paul"] .med.sup.on')).length === 8 && /gagné : Mouillage et quai/.test(await txt(q, '#crB .bdet')), 'tout gagné : ' + await txt(q, '#crB [data-id="paul"].bdg'));
+  await noOverflow(q, 'Équipage à 320'); await shot(q, 'E236-petit');
   ok(!q.errs.length, q.errs.join(' | ')); await q.ctx.close();
   return p;
 });
@@ -6097,7 +6103,7 @@ T('E2406', 'Manœuvres : au mouillage, mouiller puis filer la chaîne ; la patte
   ok(/Croche d.abord/.test(await txt(p, '#manP .mnmsg')), 'patte d\'oie posée trop tôt'); await shot(p, 'E2406');
   return p;
 });
-T('E2407', 'Nœuds : le doigt mène le bout, « De mémoire » demande dessus ou dessous, « Montre-moi » fait le nœud ; rien n\'est enregistré (#599)', async () => {
+T('E2407', 'Nœuds : le doigt mène le bout, « De mémoire » demande dessus ou dessous, « Montre-moi » fait le nœud ; ni guidé, ni deux erreurs ne donnent le badge (#599, #654)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'noeuds');
   const ou = () => p.$eval('#noS', e => +e.getAttribute('aria-valuenow')), avance = async n => { await p.$eval('#noS', e => e.focus()); for (let i = 0; i < n; i++) await p.keyboard.press('ArrowRight'); };
   await noOverflow(p, 'page des nœuds'); await shot(p, 'E2407_huit');
@@ -6109,7 +6115,36 @@ T('E2407', 'Nœuds : le doigt mène le bout, « De mémoire » demande dessus ou
   for (let i = 0; i < 60 && await ou() < 100; i++) { await avance(4); if (await p.$eval('#crB [data-noz="1"]', e => e.disabled)) continue;
     n++; await p.$eval('#crB [data-noz="1"]', e => e.click()); if (/Non, essaie/.test(await txt(p, '#noD'))) await p.$eval('#crB [data-noz="-1"]', e => e.click()); }
   ok(n > 3 && await ou() === 100 && /erreur/.test(await txt(p, '#noD')), 'de mémoire : ' + n + ' choix, ' + await txt(p, '#noD'));
-  await p.$eval('#crB [data-novoir]', e => e.click()); await sleep(600); ok(await ou() < 60, 'la démonstration ne repart pas du début'); ok(!((await DB(p)).manoeuvres || {}).paul, 'un nœud a été enregistré');
+  await p.$eval('#crB [data-novoir]', e => e.click()); await sleep(600); ok(await ou() < 60, 'la démonstration ne repart pas du début'); ok(!((await DB(p)).manoeuvres || {}).paul && !((await DB(p)).crew.paul.badges || []).length, 'un nœud a été gagné en guidé, à plus d\'une erreur ou avec « Montre-moi »');
+  return p;
+});
+T('E654', 'Badges des nœuds et des manœuvres : « De mémoire » donne le rond, les cinq ronds de manœuvres, « Mes badges » (#654)', async () => {
+  const cr = JSON.parse(JSON.stringify(CREW));
+  /* Léa a les deux familles du premier rond, François une seule : rien pour lui */
+  const passes = g => Object.fromEntries(MANOEUVRES.filter(n => g.includes(n.groupe)).map(n => [n.id + ':cata:0:30', 1]));
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: cr, manoeuvres: { lea: { m: passes(['Prise en main', 'Tenir et pivoter']) }, fran: { m: passes(['Prise en main']) } } } });
+  await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'crew');
+  const ronds = id => p.$$eval('#crB [data-id="' + id + '"].bdg .brow', l => l.map(r => r.querySelectorAll('.on').length));
+  ok((await ronds('lea')).join() === '0,1,0' && (await ronds('fran')).join() === '0,0,0', 'manœuvres : ' + await ronds('lea') + ' / ' + await ronds('fran'));
+  await jeu(p, 'noeuds');
+  const ou = () => p.$eval('#noS', e => +e.getAttribute('aria-valuenow')), badges = async () => ((await DB(p)).crew.paul.badges || []).join();
+  const avance = async n => { await p.$eval('#noS', e => e.focus()); for (let i = 0; i < n; i++) await p.keyboard.press('ArrowRight'); };
+  /* un premier passage apprend les bonnes réponses ; avec deux erreurs ou plus, pas de badge */
+  await p.$eval('#crB [data-nomode="1"]', e => e.click()); await sleep(200); const bon = [];
+  for (let i = 0; i < 80 && await ou() < 100; i++) { await avance(4); if (await p.$eval('#crB [data-noz="1"]', e => e.disabled)) continue;
+    await p.$eval('#crB [data-noz="1"]', e => e.click()); let z = '1'; if (/Non, essaie/.test(await txt(p, '#noD'))) { z = '-1'; await p.$eval('#crB [data-noz="-1"]', e => e.click()); } bon.push(z); }
+  const refait = async () => { await p.$eval('#crB [data-nore]', e => e.click()); await sleep(200); let k = 0;
+    for (let i = 0; i < 80 && await ou() < 100; i++) { await avance(4); if (await p.$eval('#crB [data-noz="1"]', e => e.disabled)) continue; await p.$eval('#crB [data-noz="' + bon[k++] + '"]', e => e.click()); } };
+  await refait(); await sleep(600);
+  ok(await ou() === 100 && /Sans erreur/.test(await txt(p, '#noD')) && await badges() === 'nd-huit', 'badge du huit : ' + await badges() + ' / ' + await txt(p, '#noD'));
+  await shot(p, 'E654_huit');
+  await refait(); await sleep(400); ok(/Badge déjà gagné/.test(await txt(p, '#noD')) && await badges() === 'nd-huit', 'rejeu : ' + await txt(p, '#noD'));
+  await jeu(p, 'noeuds'); ok(/✓/.test(await txt(p, '#crB [data-noeud="huit"]')) && !/✓/.test(await txt(p, '#crB [data-noeud="chaise"]')), 'nœud acquis non marqué');
+  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 34/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  await toucher(p, '#crB .mbo[data-mbk="nd-chaise"]'); ok(/Nœud de chaise/.test(await txt(p, '#crB .mbf b')) && /De mémoire/.test(await txt(p, '#crB .mbf')), 'fiche : ' + await txt(p, '#crB .mbf'));
+  await toucher(p, '#crB .mbf [data-novu]'); await sleep(300); ok(await p.$eval('#crB [data-noeud="chaise"]', e => e.getAttribute('aria-pressed') === 'true'), '« Voir » n\'ouvre pas le nœud');
+  await ctab(p, 'crew'); ok((await ronds('paul')).join() === '0,0,1', 'rond du nœud : ' + await ronds('paul'));
+  await noOverflow(p, 'Équipage'); await shot(p, 'E654_equipage');
   return p;
 });
 T('E2240', 'Idée « Resto » devenue escale (port, puis nuit) puis redevenue simple idée : « Resto » est toujours coché (#224)', async () => {
