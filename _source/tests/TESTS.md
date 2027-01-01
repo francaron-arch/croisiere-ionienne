@@ -610,6 +610,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E282 | Lien coupé collé : l'appli dit qu'il ne mène à aucun voyage et laisse recoller ; bon lien ; lien visiteur (#282) | auto |
 | E2820 | Lien coupé touché sur un téléphone relié : voyage, prénom et données gardés ; jamais pour le skipper, ni sans réponse (#282) | auto |
 | E2821 | Lien touché hors ligne : jamais déclaré faux ; « Revenir à mon voyage » (#282) | auto |
+| E2822 | « Revenir à mon voyage » au moment où le réseau revient : rien n'est dit de faux (#630) | auto |
 | E249 | Appli restée ouverte la nuit : au retour, le jour du jour ; pas pendant une fiche ou une saisie (#249) | auto |
 | E248 | « Nouveau spot » depuis une journée : croix, retour et Échap ramènent à la journée telle que tapée (#248) | auto |
 | E2480 | Fiche du bateau en cours de saisie : ce qui arrive ne l'efface pas et n'est pas écrasé ; autre rubrique : on demande (#248) | auto |
@@ -1285,4 +1286,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.0.2 | Dézoom de la carte (#414) : U414 et E414 nouveaux (E414 échoue sans la correction : 0 repère à l'écran) ; unitaires et essais de carte ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.2 | Contrôle des bibliothèques de la carte (#350), sans changement de l'appli : controles-test.py, 21 cas au vert (le nouveau échoue sans la correction). |
 | 01/01/2027 | v4.0.3 | Restes des voyages passés, premier lot (#627) : U6270 à U6273 et E6270 à E6273 nouveaux ; unitaires, E4051, E4061, E4062, E4740 et E5110 rejoués ici, toute la suite par GitHub. |
-| 01/01/2027 | v4.0.4 | Reprendre tout le mou d'une pendille (#630) : U4850 nouveau (échoue sans la correction) ; unitaires et E2403 à E2405 ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.0.4 | Reprendre tout le mou d'une pendille (#630) : U4850 nouveau (échoue sans la correction) ; unitaires et E2403 à E2405 ici. E2821 rouge par moments depuis la 3.0.3 : vraie course dans l'appli, corrigée, E2822 nouveau (échoue sans la correction), toute la suite par GitHub. |

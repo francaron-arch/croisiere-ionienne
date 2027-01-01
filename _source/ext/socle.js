@@ -304,8 +304,10 @@ async function lienControle(){if(LIENV||!coRemet||coAutre()||!ST)return;
   if(!lienFaux(o))return;
   LIENV=1;console.warn("lien d'invitation : aucun voyage à cette adresse");lienRemet(true)}
 let LIENRN=2000;addEventListener("online",()=>{LIENRN=2000;lienControle()});
-/* revenir à ce que le téléphone ouvrait. faux : le lien est faux, on le dira après le rechargement (notes.js) */
-function lienRemet(faux){const garde=coRemet(TK);SS.set("ion27:lienfaux",faux?(garde?"garde":"seul"):null);
+/* revenir à ce que le téléphone ouvrait. faux : le lien est faux, on le dira après le rechargement (notes.js). Une seule
+   fois : le réseau peut revenir pendant que la page s'en va, et le contrôle dirait « coupé » à qui vient de choisir (#630) */
+let LIENP=false;
+function lienRemet(faux){if(LIENP)return;LIENP=true;const garde=coRemet(TK);SS.set("ion27:lienfaux",faux?(garde?"garde":"seul"):null);
   history.replaceState({ion:0},"",location.pathname+location.search);location.reload()}
 setTimeout(()=>{LIENT=true;renderLien()},8000);
 

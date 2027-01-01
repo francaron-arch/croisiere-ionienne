@@ -4771,6 +4771,14 @@ T('E2821', 'Lien touché hors ligne : jamais déclaré faux avant la réponse ; 
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); return p;
 });
 
+T('E2822', 'Lien touché hors ligne : le réseau revient pile au moment de « Revenir à mon voyage », rien n\'est dit de faux (#630)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await verif(p); await p.evaluate(() => localStorage.setItem('ion27:noowner', '1')); await p.evaluate(() => { location.hash = 'k=dem'; });
+  await p.waitForSelector('#lienR', { timeout: 15000 });
+  /* dans le même instant : le toucher, puis la réponse du serveur, avant que la page ne soit partie */
+  await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.evaluate(() => { document.querySelector('#lienR').click(); localStorage.removeItem('ion27:noowner'); dispatchEvent(new Event('online')); })]); await sleep(2500);
+  ok(await clef(p) === 'demo' && !FAUXLIEN.test(await txt(p, '#toast')), 'lien dit faux après un retour voulu : ' + await clef(p) + ' · ' + await txt(p, '#toast')); return p;
+});
+
 /* ---------- jour affiché, saisies gardées, votes et résas (audit de la 3.0.0) ---------- */
 T('E249', 'Appli restée ouverte la nuit : au retour, le jour du jour ; pas pendant une fiche ou une saisie, ni si on regarde un autre jour le même jour (#249)', async () => {
   const p = await page(); await faireDate(p, '2027-08-24T21:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
