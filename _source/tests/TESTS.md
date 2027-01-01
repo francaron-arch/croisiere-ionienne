@@ -305,7 +305,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5860 | point de trajet (passage sans nom) : ni ligne ni repère ; trait plein s'il est posé à la main, pointillé s'il vient d'un fichier (3.10.2) | unit |
 | E5820 | voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés, grand écran avec menu à gauche | auto (voyages-e2e.js) |
 | U476 | menu du skipper (#476, #583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
-| E5870 | voyage passé en grand écran (#587) : la croix et « Urgences » entiers, chacun répond à son toucher (jours, bateau, carte, « Partager ») | auto (voyages-e2e.js) |
+| E5870 | voyage passé en grand écran (#587) : la croix et « Urgences » entiers, chacun répond à son toucher (jours, bateau, carte, « Partager ») ; les numéros se voient devant le voyage, « retour » les ferme | auto (voyages-e2e.js) |
 | E5830 | page Skipper (#583) : sommaire, pages, retours nommés et « retour » un cran à la fois, saisie gardée, menu à gauche en grand écran, rotation | auto |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
@@ -1270,3 +1270,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.12.1 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |
 | 01/01/2027 | v3.12.2 | Remarques en dépôt seul (#508) : règle `retours` ; B508 nouveau dans `rules-emu.mjs` et refus « porte allumée » dans `portes-emu.mjs` (lecture, liste, changement, effacement refusés, skipper compris ; même envoi rejoué accepté), E150 vérifie la nouvelle phrase. |
 | 31/12/2026 | v4.0.0 | L'Ionienne convertie en voyage ordinaire (#574) : U5740, U5741, E5741 à E5745, V1 à V6 nouveaux ; U2821, U4075, E4414 et N7 suivent le nouveau code ; contenu, seconds voyages, historique, sauvegarde et droits rejoués ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.0.1 | Voyage passé en grand écran (#587) : E5870 nouveau (croix et « Urgences », numéros devant le voyage) ; E5820, E5101 et les tests unitaires rejoués ici, toute la suite par GitHub. |

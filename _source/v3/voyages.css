@@ -1,6 +1,8 @@
 /* Voyages passés (3.0) : « Mes voyages », lecture, carte, import. Couleurs par les variables
    de l'appli (clair et sombre) ; toute couleur neuve passe par light-dark(), sa version claire juste avant. */
 #vyP{z-index:60;color:var(--ink)}
+/* les numéros d'urgence, ouverts depuis les voyages, passent devant : le panneau Infos est à 40 (#587) */
+body:has(#infoP.on #urgP.on) #vyP{z-index:39}
 /* les deux boutons à gauche : le bouton Urgences de l'accueil garde le coin droit, au-dessus de tout */
 #vyP .px{position:fixed;left:0;right:0;top:0;height:0;justify-content:space-between;gap:8px;z-index:6}
 #vyP .px button{background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-top:max(9px,env(safe-area-inset-top))}

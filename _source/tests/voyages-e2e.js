@@ -245,7 +245,17 @@ T('E5870', 'Grand écran : dans un voyage passé, la croix et « Urgences » son
       for (let i = 0; i < 6 && await p.evaluate(() => VYT.E.pile.length) > av; i++) await retour(p);
     }
   }
-  await clic(p, '#urgTop', 700); ok(await p.evaluate(() => !!document.querySelector('#urgP.on')), '« Urgences » n\'ouvre pas les numéros');
+  /* les numéros doivent se voir, devant le voyage (ouverts dessous, ils comptaient déjà comme « on ») ; « retour » les ferme d'abord */
+  const devant = () => p.evaluate(() => { const e = document.querySelector('#urgP'), r = e.getBoundingClientRect(); if (!e.classList.contains('on') || !r.width) return false;
+    const h = document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + 60, innerHeight / 2)); return !!(h && h.closest('#infoP')); });
+  for (const [w, h] of [[1280, 800], [390, 844]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(600); const av = await p.evaluate(() => VYT.E.pile.length);
+    await clic(p, '#urgTop', 900); ok(await devant(), '« Urgences » à ' + w + ' : les numéros ne se voient pas');
+    await retour(p); await sleep(400);
+    ok(!(await devant()) && await p.evaluate(() => VYT.E.pile.length) === av && await vis(p, '#urgTop'), '« retour » à ' + w + ' : on ne retrouve pas le voyage');
+  }
+  await p.setViewport({ width: 1280, height: 800, isMobile: true, hasTouch: true }); await sleep(600);
+  await clic(p, '#vyP [data-vy="fermer"]', 900); ok(!(await vis(p, '#vyP [data-vy="fermer"]')), 'la croix ne ferme pas les voyages');
   return p;
 });
 
