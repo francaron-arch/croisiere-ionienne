@@ -2743,6 +2743,16 @@ T('E635', 'Bandeau d’installation : à chaque ouverture, au-dessus de tout le 
   /* appli ouverte depuis son icône */
   const q = await page(); await q.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = m => /standalone/.test(m) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, m); });
   await open(q, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(q, '#instBan')), 'bandeau dans l’appli installée'); await q.ctx.close();
+  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Passés » ni sous une fenêtre */
+  const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } });
+  const urg = () => r.$eval('#urgTop', e => e.getBoundingClientRect().top);
+  ok(await urg() > 60, '« Urgences » pas descendu sur l’accueil');
+  await r.$eval('#goPlus', e => e.click()); await sleep(400); ok(await urg() < 30, '« Urgences » descendu sous « Mon profil »');
+  await r.$eval('#plusX', e => e.click()); await sleep(300);
+  await r.evaluate(() => { const v = document.createElement('aside'); v.className = 'panel on'; v.id = 'essaiP'; document.body.appendChild(v); }); ok(await urg() < 30, '« Urgences » descendu sur un panneau');
+  await r.evaluate(() => { document.getElementById('essaiP').remove(); document.documentElement.classList.add('isRec'); });
+  await r.setViewport({ width: 640, height: 360, isMobile: true, hasTouch: true }); await sleep(600);
+  ok(await r.$eval('#instBan', e => e.getBoundingClientRect().top >= 20), 'recette couchée : bandeau sous l’étiquette'); await r.ctx.close();
   return p;
 });
 T('E44', 'Accueil 360 × 640 avec une annonce non lue : « Urgences » visible sans défiler', async () => {
@@ -3855,6 +3865,12 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
     await open(p, { me, db: { crew: CREW, news: { a: { t: 'Pensez à l\'assurance annulation', at: Date.now() } } } });
     const r = await p.evaluate(() => { const b = document.getElementById('urgTop'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { dessus: e === b, bas: r.bottom, h: innerHeight }; });
     ok(r.dessus && r.bas <= r.h, w + '×' + h + ' : Urgences cachée ' + JSON.stringify(r));
+    /* avec le bandeau d'installation (#635), le compte à rebours descend avec lui mais reste au-dessus de l'annonce ;
+       à 320 points il est sous le bandeau, couché il s'efface jusqu'à la croix. La croix : il reprend sa place. */
+    const d = await p.evaluate(() => { const b = document.getElementById('instBan').getBoundingClientRect(), r = document.getElementById('spCount').getBoundingClientRect(), n = document.getElementById('newsS').getBoundingClientRect();
+      return { ban: b.height, bas: r.bottom, haut: r.top, sousBan: b.bottom, sous: n.top }; });
+    ok(d.ban > 0 && (w > h || (d.haut >= d.sousBan && d.bas <= d.sous + 1)), w + '×' + h + ' : compte à rebours sous le bandeau ' + JSON.stringify(d));
+    await p.$eval('#ibX', e => e.click()); await sleep(200);
     const c = await p.$eval('#spCount', e => { const r = e.getBoundingClientRect(), n = document.getElementById('newsS').getBoundingClientRect(); return { haut: r.top, bas: r.bottom, sous: n.top, t: e.textContent }; });
     ok(c.haut >= 0 && c.bas <= c.sous + 1 && c.bas < 70, w + '×' + h + ' : compte à rebours caché ' + JSON.stringify(c));
   }
