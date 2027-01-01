@@ -1184,11 +1184,13 @@ html.navG #rubB button.on b small{color:#fff}
 }
 /* téléphone couché : il tient sur la ligne du haut, entre la marque et « Urgences », sans rien pousser */
 @media (orientation:landscape) and (max-height:500px){
-  #instBan{left:calc(env(safe-area-inset-left) + 150px);right:calc(env(safe-area-inset-right) + 136px);top:calc(4px + var(--ibr) * 1.25);height:44px}
+  /* à droite : la largeur d'« Urgences » change avec la police du téléphone, on lui laisse de la marge */
+  #instBan{left:calc(env(safe-area-inset-left) + 142px);right:calc(env(safe-area-inset-right) + 158px);top:calc(4px + var(--ibr) * 1.25);height:44px;gap:6px}
+  #instBan b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #instBan img,#instBan span{display:none}
   /* le compte à rebours, sur la même ligne, revient quand le bandeau est fermé */
   #splash:has(#instBan:not([hidden])) .sptop{display:none}
 }
 /* fenêtre trop petite pour le loger, ou navigateur sans « :has » (rien ne pourrait descendre) : le bouton du bas suffit */
-@media (orientation:landscape) and (max-width:479px){#instBan{display:none}}
+@media (orientation:landscape) and (max-width:519px){#instBan{display:none}}
 @supports not selector(:has(*)){#instBan{display:none}}
