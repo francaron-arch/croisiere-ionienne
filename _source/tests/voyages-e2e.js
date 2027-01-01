@@ -228,6 +228,45 @@ T('E5820', 'Menu d\'un voyage passé (#582) : sommaire sans onglets, « Le batea
   return p;
 });
 
+/* #587 : à partir de 900 px la croix de « Mes voyages » est là, dans le même coin que « Urgences » */
+T('E5870', 'Grand écran : dans un voyage passé, la croix et « Urgences » sont entiers et répondent chacun à leur toucher (#587)', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('croix')); await fini(p); await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
+  /* cinq points de chaque bouton doivent tomber sur lui : posé à côté ne suffit pas s'il reste dessous */
+  const libre = (ou) => p.evaluate(() => { const pris = s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); if (!r.width) return s + ' absent';
+      const n = [[.5, .5], [.15, .5], [.85, .5], [.5, .15], [.5, .85]].filter(([x, y]) => { const h = document.elementFromPoint(r.x + r.width * x, r.y + r.height * y); return !(h && h.closest(s) === e); }).length; return n ? s + ' couvert sur ' + n + ' points' : ''; };
+    return [pris('#vyP [data-vy="fermer"]'), pris('#urgTop')].filter(Boolean).join(', '); }).then(m => ok(!m, ou + ' : ' + m));
+  for (const [w, h] of [[1280, 800], [1024, 700], [900, 1200]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(600); const t = ' ' + w + ' × ' + h;
+    await libre('voyage' + t);
+    for (const [s, nom] of [['bateau', 'bateau'], ['carte', 'carte'], ['partage', 'Partager']]) {
+      const av = await p.evaluate(() => VYT.E.pile.length); await va(p, s === 'partage' ? 'acces' : s);
+      if (s === 'partage') await clic(p, '#vyP [data-vy="partage"]', 600); else if (await vue(p) !== s) await clic(p, '#vyP [data-vy="' + s + '"]', 600);
+      ok(await vue(p) === s, nom + t + ' : écran ' + await vue(p)); await libre(nom + t);
+      for (let i = 0; i < 6 && await p.evaluate(() => VYT.E.pile.length) > av; i++) await retour(p);
+    }
+  }
+  /* les numéros doivent se voir, devant le voyage (ouverts dessous, ils comptaient déjà comme « on ») ; « retour » les ferme d'abord */
+  const devant = () => p.evaluate(() => { const e = document.querySelector('#urgP'), r = e.getBoundingClientRect(); if (!e.classList.contains('on') || !r.width) return false;
+    const h = document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + 60, innerHeight / 2)); return !!(h && h.closest('#infoP')); });
+  for (const [w, h] of [[1280, 800], [390, 844]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(600); const av = await p.evaluate(() => VYT.E.pile.length);
+    await clic(p, '#urgTop', 900); ok(await devant(), '« Urgences » à ' + w + ' : les numéros ne se voient pas');
+    await retour(p); await sleep(400);
+    ok(!(await devant()) && await p.evaluate(() => VYT.E.pile.length) === av && await vis(p, '#urgTop'), '« retour » à ' + w + ' : on ne retrouve pas le voyage');
+  }
+  await p.setViewport({ width: 1280, height: 800, isMobile: true, hasTouch: true }); await sleep(600);
+  await clic(p, '#vyP [data-vy="fermer"]', 900); ok(!(await vis(p, '#vyP [data-vy="fermer"]')), 'la croix ne ferme pas les voyages');
+  /* « Que faire » depuis les urgences d'un voyage : les consignes doivent se voir, pas s'ouvrir derrière */
+  for (const [w, h, cible] of [[1280, 800, '#secP'], [390, 844, '#rubB']]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(400);
+    await ouvre(p); await mesVoyages(p); await importe(p, await fichier('faire' + w)); await fini(p); await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
+    await clic(p, '#urgTop', 900); await clic(p, '#urgP [data-open-sec]', 1500);
+    ok(await p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
+      const t = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(40, r.height / 2)); return !!(t && t.closest(s)); }, cible), '« Que faire » à ' + w + ' : la sécurité ne se voit pas');
+  }
+  return p;
+});
+
 /* =================== LECTURE (ticket 397) =================== */
 T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; « À venir » en sort vers la croisière (#510, #538)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('barre')); await fini(p);

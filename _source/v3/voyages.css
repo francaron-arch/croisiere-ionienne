@@ -1,6 +1,8 @@
 /* Voyages passés (3.0) : « Mes voyages », lecture, carte, import. Couleurs par les variables
    de l'appli (clair et sombre) ; toute couleur neuve passe par light-dark(), sa version claire juste avant. */
 #vyP{z-index:60;color:var(--ink)}
+/* les numéros d'urgence, ouverts depuis les voyages, passent devant : le panneau Infos est à 40 et son voile à 39 (#587) */
+body:has(#infoP.on #urgP.on) #vyP{z-index:38}
 /* les deux boutons à gauche : le bouton Urgences de l'accueil garde le coin droit, au-dessus de tout */
 #vyP .px{position:fixed;left:0;right:0;top:0;height:0;justify-content:space-between;gap:8px;z-index:6}
 #vyP .px button{background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-top:max(9px,env(safe-area-inset-top))}
@@ -179,6 +181,9 @@ a.btn.vybc{display:flex;align-items:center;justify-content:center;min-height:44p
 
 /* gabarit des voyages passés (#455) : retour nommé à gauche, onglets en haut ; « Urgences » est le bouton de toute l'appli, en haut à droite */
 #vyP .px button.mot{width:auto;padding:0 12px;font-size:14px;font-weight:800;border-radius:12px}
+/* depuis l'accueil, « Urgences » est fixé en haut à droite (z-index au-dessus) : dès que la croix existe (900 px),
+   elle se pose à sa gauche (#587). 164 px : le bouton, avec une police plus large que la nôtre. `.hiF` le cache */
+@media(min-width:900px){html:not(.hiF) body:has(#splash:not(.off)) #vyP .px{padding-right:calc(env(safe-area-inset-right) + 164px)}}
 /* ---------- sommaire et pages d'un voyage (#582) ---------- */
 .vysom{position:relative;border-radius:18px;overflow:hidden;background:var(--navy);color:#fff;min-height:calc(100vh - var(--barH) - 90px);display:flex;flex-direction:column;justify-content:flex-end}
 .vysom>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
