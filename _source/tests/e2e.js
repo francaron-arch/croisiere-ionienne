@@ -7653,6 +7653,16 @@ T('E6470', 'Proposer un lieu : aucune saisie perdue (idée sans jour qui attend,
     /* « Montrer l'endroit » puis « Placer ici » : la fiche remplie ne se ferme pas sans demander */
     await clic('#shB [data-a3]'); await clic('#shB [data-xmap]'); await p.mouse.click(150, 300); await sleep(500); await clic('#placeOk');
     questions.length = 0; await p.click('#shX'); await sleep(600); ok(questions.length === 1 && await has(p, '#ideaF'), 'fermée sans demander');
+    /* un mot déjà cherché ne reste pas dans le champ quand on change de zone */
+    await p.evaluate(() => document.querySelector('#shX').click()); await sleep(600);
+    const p3 = await page(); await open(p3, { me: 'paul', db: DBE() }); await enter(p3); const c3 = async s => { await p3.$eval(s, e => e.click()); await sleep(600); };
+    await c3('#ideaB'); await p3.$eval('#xpQ', e => { e.value = 'mot cherché'; e.form.requestSubmit(); }); await sleep(5000);
+    await p3.$eval('#xpNear', e => { e.value = 'kioni'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(900);
+    ok(await p3.$eval('#xpQ', e => e.value) === '', 'ancien mot resté dans le champ');
+    /* une idée attend, on en envoie une autre : la première revient */
+    await c3('#shB [data-xn]'); await p3.$eval('#ideaF [name="t"]', e => { e.value = 'En attente'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await c3('#shB [data-a3]');
+    await c3('#ideaB'); await c3('#shB [data-xn]'); await p3.$eval('#ideaF', f => { f.elements.t.value = 'Envoyée'; f.elements.near.value = 'kioni'; f.requestSubmit(); }); await sleep(900);
+    ok(await has(p3, '#ideaF') && await p3.$eval('#ideaF [name="t"]', e => e.value) === 'En attente', 'la saisie en attente ne revient pas');
     /* sans réseau, le nom validé se propose quand même */
     const p2 = await page(); await open(p2, { me: 'paul', db: DBE() }); await enter(p2); await p2.$eval('#ideaB', e => e.click()); await sleep(600);
     await p2.setOfflineMode(true); await p2.$eval('#xpQ', e => { e.value = 'Sans réseau'; e.form.requestSubmit(); }); await sleep(800);

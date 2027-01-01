@@ -110,7 +110,7 @@ function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sor
   h+='<p class="hint2">Avis des visiteurs : « Détails et avis ». Données © contributeurs OpenStreetMap, textes et photos Wikipédia / Wikimedia Commons.</p><div class="acts"><button type="button" class="btn s" data-xx>Fermer</button></div></div>';
   /* la fenêtre n'est plus la fiche d'avant : sinon un programme reçu la rouvre par-dessus la liste (#247) */
   /* les résultats arrivent pendant qu'on tape : le nom en cours et le clavier restent (#647) */
-  const av=$("sheet").classList.contains("on")&&$("xpQ"),tape=av&&(av.value.trim()!==XP.q||!XP.q&&document.activeElement===av)?{v:av.value,f:document.activeElement===av,a:av.selectionStart,b:av.selectionEnd}:null;
+  const av=$("sheet").classList.contains("on")&&$("xpQ"),tape=av&&(av.value!==av.defaultValue&&av.value.trim()!==XP.q||!XP.q&&!av.value&&document.activeElement===av)?{v:av.value,f:document.activeElement===av,a:av.selectionStart,b:av.selectionEnd}:null;
   S.sheetId=null;$("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");pinBar();
   if(tape){const q=$("xpQ");q.value=tape.v;if(tape.f){q.focus({preventScroll:true});q.setSelectionRange(tape.a,tape.b)}showSug()}if(!XP.busy)enrich()}
 let xpLast=0,acT=0,acN=0;
@@ -283,7 +283,7 @@ function xpEcrire(){const b=XP.brouillon,from=XP.from,o=XP.pin||XP.ctr,pt=o&&!BY
    La saisie venue de la fiche reste en attente tant que le point n'est pas posé : quitter en route ne la perd pas. */
 function xpPlacer(){const b=XP.deFiche?XP.brouillon:null,sale=XP.sale,from=XP.from,near=BY[XP.near]?XP.near:"",nom=String(($("xpQ")||{}).value||XP.q).trim().slice(0,70);
   needMe(()=>{XP.auto=false;if(XP.pin)pinEnd();
-    startIdeaPlacing({...(b||{near,...(from?{from,day:from}:{})}),...(nom&&!(b&&b.t)?{t:nom}:{})},()=>{openExplore(near,from);if(b){XP.brouillon=b;XP.sale=sale;XP.deFiche=true}renderExplore()},
+    startIdeaPlacing({...(b||{near,...(from?{from,day:from}:{})}),...(nom?{t:nom}:{})},()=>{openExplore(near,from);if(b){XP.brouillon=b;XP.sale=sale;XP.deFiche=true}renderExplore()},
       ()=>{if(b)XP.brouillon=null;if(b&&sale||nom)SALE=true})})}
 /* genre saisi à la main */
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpG")return;e.preventDefault();e.stopImmediatePropagation();
