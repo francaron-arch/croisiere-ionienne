@@ -180,9 +180,9 @@ function carteBadge(b){const s=rubOf(b.id),gagne=myBadges().mine.includes(b.id),
    « Les miens » ou « À bord » (combien d'équipiers ont chaque badge). Toucher un badge remplit la fiche du bas. */
 const mbCle=f=>"man:"+f.nom;
 /* ce que chaque équipier a, quiz et manœuvres mêlés */
-const mbFiches=()=>members().map(m=>({id:m.id,badges:badgesDe(m).map(b=>b.id).concat(mvFamilles(m.id===ME?mnDoc():DATA.manoeuvres.find(d=>d.id===m.id)||{m:{}}).filter(f=>f.fini).map(mbCle))}));
-function tBadges(){const done=myBadges().mine,F=mvFamilles(mnDoc()),miens=earned(done).map(b=>b.id).concat(F.filter(f=>f.fini).map(mbCle)),
-  cles=CATEGORIES.flatMap(c=>c.badges).concat(F.map(mbCle)),total=cles.length,
+const mbFiches=()=>members().map(m=>({id:m.id,badges:badgesDe(m).map(b=>b.id).concat(NDS.map(n=>n.id).filter(id=>brutsDe(m).includes(id)),mvFamilles(m.id===ME?mnDoc():DATA.manoeuvres.find(d=>d.id===m.id)||{m:{}}).filter(f=>f.fini).map(mbCle))}));
+function tBadges(){const done=myBadges().mine,F=mvFamilles(mnDoc()),miens=earned(done).map(b=>b.id).concat(F.filter(f=>f.fini).map(mbCle),NDS.map(n=>n.id).filter(id=>done.includes(id))),
+  cles=CATEGORIES.flatMap(c=>c.badges).concat(F.map(mbCle),NDS.map(n=>n.id)),total=cles.length,
   /* « À bord » seulement quand l'équipage est là ; nouveau téléphone : pas de « premier badge » à qui en a peut-être */
   equipe=!!TK&&!UNDECL&&members().length>0,sur=!TK||UNDECL||GOT.crew,bord=equipe&&SEC.mbv==="bord",
   par=badgesABord(cles,equipe?mbFiches():[]),n=k=>(par[k]||[]).length,
@@ -196,23 +196,26 @@ function tBadges(){const done=myBadges().mine,F=mvFamilles(mnDoc()),miens=earned
       return'<button class="mbt'+(a?" ok":"")+'"'+attrs(id,b.nom)+'><span aria-hidden="true">'+b.icone+'</span>'+nb(id)+'</button>'}).join("")+'</div>'}).join("");
   const manoeuvres=F.map(f=>{const k=mbCle(f),p=bord?(members().length?n(k)/members().length:0):f.n/f.total;
     return'<button class="mbo'+((bord?n(k):f.fini)?" ok":"")+'"'+attrs(k,f.nom)+'><i style="--p:'+Math.round(p*100)+'"><span aria-hidden="true">'+mnIco[f.nom]+'</span>'+nb(k)+'</i>'+esc(mnCourt[f.nom]||f.nom)+(bord?'':'<small>'+f.n+'/'+f.total+'</small>')+'</button>'}).join("");
+  const noeuds=NDS.map(x=>'<button class="mbo'+((bord?n(x.id):done.includes(x.id))?" ok":"")+'"'+attrs(x.id,x.nom)+'><i style="--p:'+(bord?Math.round(n(x.id)/members().length*100):done.includes(x.id)?100:0)+'"><span aria-hidden="true">'+x.icone+'</span>'+nb(x.id)+'</i>'+esc(noCourt(x))+'</button>').join(""),
+    nds=NDS.map(x=>x.id);
   return'<div class="mbp"><h2 id="mesBadges">'+(bord?'À bord : '+couverts(cles)+' sur '+total:miens.length?'Mes badges : '+miens.length+' sur '+total:sur?'Gagne ton premier badge':'Mes badges')+'</h2>'+
     (!bord&&miens.length===total?'<p class="sbrevet">Mousse paré !</p>':'')+
     (equipe?'<div class="mbsw">'+[["moi","Les miens"],["bord","À bord"]].map(([v,t])=>'<button type="button" data-mbvue="'+v+'" aria-pressed="'+((v==="bord")===bord)+'">'+t+'</button>').join("")+'</div>':'')+
     '<h3>🧠 Savoir <small>'+(bord?couverts(quiz)+' sur '+quiz.length+' couverts':quiz.filter(id=>done.includes(id)).length+' sur '+quiz.length+(etoiles?' · '+etoiles+' ★':''))+'</small></h3><div class="mbs">'+savoir+'</div>'+
     '<h3>⚓ Manœuvres <small>'+(bord?couverts(F.map(mbCle))+' sur '+F.length+' couverts':F.filter(f=>f.fini).length+' sur '+F.length)+'</small></h3><div class="mbm">'+manoeuvres+'</div>'+
+    '<h3>🪢 Nœuds <small>'+(bord?couverts(nds)+' sur '+nds.length+' couverts':nds.filter(id=>done.includes(id)).length+' sur '+nds.length)+'</small></h3><div class="mbm">'+noeuds+'</div>'+
     mbFiche(sel,{bord,par,cles,F,done,miens})+'</div>'}
 /* la fiche du badge touché : ce qu'il est, où j'en suis, qui d'autre l'a */
-function mbFiche(k,o){const f=o.F.find(x=>mbCle(x)===k),b=f?{nom:f.nom,icone:mnIco[f.nom]}:BREVETS.find(x=>x.id===k),s=f?null:rubOf(k),m=s&&ST&&!VIS?quizVu(s):null,
+function mbFiche(k,o){const f=o.F.find(x=>mbCle(x)===k),nd=NDS.find(x=>x.id===k),b=f?{nom:f.nom,icone:mnIco[f.nom]}:nd||BREVETS.find(x=>x.id===k),s=f||nd?null:rubOf(k),m=s&&ST&&!VIS?quizVu(s):null,
   qui=o.par[k]||[],nom=id=>esc(mName(id)),autres=qui.filter(id=>id!==ME),N=members().length,
   /* trois noms au plus : la fiche et son bouton doivent tenir au-dessus de la barre du bas */
   liste=l=>l.length>4?l.slice(0,3).join(", ")+" et "+(l.length-3)+" autres":l.join(", ");
   if(o.bord){const rares=badgesRares(o.cles,o.par),autre=rares.includes(k)&&rares.find(x=>x!==k),
-      titre=x=>{const g=o.F.find(y=>mbCle(y)===x);return g?g.nom:BREVETS.find(y=>y.id===x).nom};
+      titre=x=>{const g=o.F.find(y=>mbCle(y)===x);return g?g.nom:(NDS.find(y=>y.id===x)||BREVETS.find(y=>y.id===x)).nom};
     return'<div class="mbf" role="status"><b>'+b.icone+' '+esc(b.nom)+' · '+qui.length+' sur '+N+'</b><p>'+(!qui.length?'Personne à bord pour l\'instant.':!autres.length?'Il n\'y a que toi à bord : explique aux autres.':'<s>'+liste(qui.map(id=>id===ME?"toi":nom(id)))+'</s>')+'</p>'+(autre&&qui.length<=2?'<p>Aussi rare : '+esc(titre(autre))+'.</p>':'')+'</div>'}
-  const gagne=o.miens.includes(k),c=f?null:superBadges(CATEGORIES,o.done).find(x=>x.badges.includes(k)),
+  const gagne=o.miens.includes(k),c=f||nd?null:superBadges(CATEGORIES,o.done).find(x=>x.badges.includes(k)),
     etat=f?(gagne?"gagné":f.n+" sur "+f.total+" en catamaran"):badgeEtat(gagne,!!(m&&m.etoile),m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0).join(" · ");
-  return'<div class="mbf" role="status"><button type="button" class="btn s sm" '+(f?'data-manvoir>Voir':s?'data-rub="'+k+'">Voir la série':'data-play="'+k+'">'+(gagne?'Rejouer':'Jouer'))+'</button><b>'+b.icone+' '+esc(b.nom)+'</b><p><s>'+etat+'</s>'+(!gagne&&!f?'. '+(s?'Pour le badge : une mauvaise réponse au plus.':'Pour le badge : finis l\'épreuve.'):'')+'</p>'+
+  return'<div class="mbf" role="status"><button type="button" class="btn s sm" '+(f?'data-manvoir>Voir':nd?'data-novu="'+nd.noeud+'">Voir':s?'data-rub="'+k+'">Voir la série':'data-play="'+k+'">'+(gagne?'Rejouer':'Jouer'))+'</button><b>'+b.icone+' '+esc(b.nom)+'</b><p><s>'+etat+'</s>'+(!gagne&&!f?'. '+(nd?'Pour le badge : finis-le « De mémoire », avec une erreur au plus.':s?'Pour le badge : une mauvaise réponse au plus.':'Pour le badge : finis l\'épreuve.'):'')+'</p>'+
     (m&&m.joue?'<p>Ton meilleur : <s>'+fmtPts(m.pts)+' en '+quizTemps(m.t)+'</s></p>':'')+
     (c?'<p>'+(c.fini?'Super badge gagné : ':'Super badge ')+esc(c.nom)+(c.fini?'':' : '+c.n+' sur '+c.total)+'</p>':'')+
     (N?'<p>'+(autres.length?'Aussi à bord : <s>'+liste(autres.map(nom))+'</s>':'Personne d\'autre à bord pour l\'instant.')+'</p>':'')+'</div>'}

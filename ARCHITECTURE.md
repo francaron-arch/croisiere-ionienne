@@ -10,7 +10,7 @@ Arrivé avec la 3.12.2 (#508, 🧪 règle à publier) : le dossier `retours` se 
 
 Arrivé avec la 3.11.1 (#344) : les dates du voyage se calculent à l’heure sur place (`voyageLe`, `dateVoyage` dans `core.js`, avec le fuseau et le décalage du voyage), plus à l’heure du téléphone.
 
-Arrivé avec la 3.11.0 (#608, #599, #600) : manœuvres refaites (lignes passées et fixées une par une, fautes, mouillage) dans `core.js` et `ext/manoeuvre.js`, page « Nœuds » des Jeux (`NOEUDS` et `no…` dans `core.js`, `ext/noeuds.js`, sans donnée). Dossier `manoeuvres` et règles inchangés ; `MV_REPRIS` relit les niveaux de la 3.10 remplacés.
+Arrivé avec la 3.11.0 (#608, #599, #600) : manœuvres refaites (lignes passées et fixées une par une, fautes, mouillage) dans `core.js` et `ext/manoeuvre.js`, page « Nœuds » des Jeux (`NOEUDS` et `no…` dans `core.js`, `ext/noeuds.js` ; depuis la 4.4.0, 🧪 un badge par nœud, noté avec ceux du quiz sur la fiche d'équipage, sans nouveau champ ni règle, et 13 ronds par personne dans l'équipage). Dossier `manoeuvres` et règles inchangés ; `MV_REPRIS` relit les niveaux de la 3.10 remplacés.
 
 Arrivé avec la 3.9.0 (#586) : « Me préparer » sur l'accueil (les rubriques du voyage derrière un seul bouton, `libPrep` dans `core.js`, liste dessinée par `ext/nav.js`), et l'onglet « Jeux » à quatre pages (grand quiz, manœuvres de port depuis la 3.10.0, classement, badges ; `ext/jeu.js`, `SEC.page`). Aucune donnée ni règle nouvelle.
 
