@@ -1078,6 +1078,10 @@ function setP(o,path,v){const ks=String(path).split(".");let t=o;
 function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
 function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
 function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
+/* Zoom de la carte : le point (px,py) de la carte reste sous le point (cx,cy) de l'écran, large de W points. La largeur
+   demandée est bornée AVANT de placer la vue (#414) : bornée après, la carte continuait de glisser au dézoom maximal,
+   comme si elle rétrécissait encore, et la croisière sortait de l'écran. */
+function vueZoom(px,py,cx,cy,W,w,min,max){const n=Math.min(max,Math.max(min,w));return{x:px-cx*n/W,y:py-cy*n/W,w:n}}
 function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
 /* Cadrage sans repère sous un bouton (#470). pts : repères à montrer, en unités de carte ; v : la vue prévue
    {x,y,w} ; W : largeur de l'écran en pixels ; bas : limite basse de la carte visible (au-dessus des fiches) ;

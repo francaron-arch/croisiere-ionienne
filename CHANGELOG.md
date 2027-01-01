@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.0.1 · 01/01
+- Carte : dézoomer à fond en pinçant ne fait plus disparaître la croisière.
+
 ## 4.0.0 · 01/01
 - Skipper : dans « Modifier le voyage », « Convertir ce voyage » range dans la base ses trajets et ses photos. Rien ne change à l'écran, et cela s'annule.
 

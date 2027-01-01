@@ -385,10 +385,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E242 | Carte détaillée : rien demandé avant « Télécharger », fenêtre avec zone et poids, fond affiché, crédit, aucun appel au service en ligne sur la vue d'ensemble, réouverture sans rien redemander, retrait (#242) | auto |
 | E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
 | E2422 | Carte détaillée : après une nouvelle version publiée et sans réseau l’ancienne copie sert, le thème garde le zoom, monde demandé au dézoom seulement, service en panne sans effet (#242) | auto |
+| E414 | Carte détaillée au téléphone : dézoom à fond en pinçant et à la molette, la croisière reste à l’écran, la butée ne déplace plus la carte, un doigt la glisse toujours (#414) | auto |
 | E2423 | Carte détaillée : le bouton « Hors ligne » se voit sur un grand écran, quitte la carte d’un petit, sans cacher d’escale ni de bouton ; il s’efface sous un filtre | auto |
 | U2420 | Projection Mercator et son retour, échelle (#242) | unit |
 | U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
 | U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |
+| U414 | Zoom de la carte : largeur bornée avant de placer la vue (#414) | unit |
 | P6 | Ma position (GPS simulé) : point et distance à la demande, rien d'enregistré, coupé au second toucher | auto |
 | F1 | Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé | auto |
 
@@ -1269,3 +1271,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v3.12.1 | Résas modifiées à deux (#484) : U484 et E484 nouveaux (échouent sans la correction) ; E7, E64, E72, E159, E526 rejoués ici, toute la suite par GitHub. |
 | 01/01/2027 | v3.12.2 | Remarques en dépôt seul (#508) : règle `retours` ; B508 nouveau dans `rules-emu.mjs` et refus « porte allumée » dans `portes-emu.mjs` (lecture, liste, changement, effacement refusés, skipper compris ; même envoi rejoué accepté), E150 vérifie la nouvelle phrase. |
 | 31/12/2026 | v4.0.0 | L'Ionienne convertie en voyage ordinaire (#574) : U5740, U5741, E5741 à E5745, V1 à V6 nouveaux ; U2821, U4075, E4414 et N7 suivent le nouveau code ; contenu, seconds voyages, historique, sauvegarde et droits rejoués ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.0.1 | Dézoom de la carte (#414) : U414 et E414 nouveaux (E414 échoue sans la correction : 0 repère à l'écran) ; unitaires et essais de carte ici, toute la suite par GitHub. |

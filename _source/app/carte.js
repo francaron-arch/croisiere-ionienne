@@ -20,7 +20,9 @@ function centerOn(la,lo,w){const[W,H]=size(),q=P(la,lo),k=w/W,Ha=H-ob(),sh=desk(
 /* Le dézoom maximal tient compte de la hauteur réellement visible (le dock des cartes en cache une partie) :
    sinon, sur un petit écran, la largeur demandée par fitPts était rabotée et la semaine sortait du champ. */
 /* en ligne avec la carte détaillée, on peut dézoomer et s'éloigner au-delà de la croisière (BORNES.large) */
-function clampV(v){const[W,H]=size(),Ha=freeH()[1],m=(BORNES.large-1.15)*EXT.w;v.w=Math.min(Math.max(EXT.w,EXT.h*W/Ha)*BORNES.large,Math.max(BORNES.min,v.w));const h=v.w*H/W;v.x=Math.min(EXT.x+EXT.w+m-v.w*.3,Math.max(EXT.x-m-v.w*.7,v.x));v.y=Math.min(EXT.y+EXT.h+m-h*.2,Math.max(EXT.y-m-h*.8,v.y));return v}
+/* largeur de vue permise : [la plus petite, la plus grande] */
+function bornesW(){const[W]=size();return[BORNES.min,Math.max(EXT.w,EXT.h*W/freeH()[1])*BORNES.large]}
+function clampV(v){const[W,H]=size(),m=(BORNES.large-1.15)*EXT.w,[mi,ma]=bornesW();v.w=Math.min(ma,Math.max(mi,v.w));const h=v.w*H/W;v.x=Math.min(EXT.x+EXT.w+m-v.w*.3,Math.max(EXT.x-m-v.w*.7,v.x));v.y=Math.min(EXT.y+EXT.h+m-h*.2,Math.max(EXT.y-m-h*.8,v.y));return v}
 function setV(v){S.vb=clampV(v);const[W,H]=size();svg.setAttribute("viewBox",S.vb.x+" "+S.vb.y+" "+S.vb.w+" "+(S.vb.w*H/W));APRES_VUE.forEach(f=>f());draw()}
 let anim=0;
 function goV(t){if(!S.vb){setV(t);return}const a={...S.vb},st=performance.now(),dur=reduced()?0:650,id=++anim;const f=now=>{if(id!==anim)return;const k=dur?Math.min(1,(now-st)/dur):1,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;setV({x:a.x+(t.x-a.x)*e,y:a.y+(t.y-a.y)*e,w:a.w+(t.w-a.w)*e});if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
@@ -39,7 +41,7 @@ function degage(v,pts){const[W]=size(),o=svg.getBoundingClientRect(),
   boutons=[...document.querySelectorAll(".mtl>.scale,#legB,.mtr>button,.mctl>button")].map(e=>e.getBoundingClientRect()).filter(b=>b.width).map(b=>({x:b.x-o.x,y:b.y-o.y,w:b.width,h:b.height}));
   return cadreLibre(pts,v,W,size()[1]-ob(),boutons)};
 const stopView=id=>{const o=sansRando(BY[id]);if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
-function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV({x:px-(px-v.x)*f,y:py-(py-v.y)*f,w:v.w*f})}
+function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV(vueZoom(px,py,cx,cy,W,v.w*f,...bornesW()))}
 /* pendant un placement, on zoome autour de l'épingle (#333) */
 const zoomC=()=>{const[W,H]=size(),q=placeXY();return q&&q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H?q:[W/2,(H-ob())/2]};
 $("zIn").onclick=()=>{anim++;S.touched=true;zoomAt(.6,...zoomC())};
@@ -60,7 +62,7 @@ svg.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY
   /* épingle du placement saisie (#333) : même principe */
   if(ptrs.size===1&&e.target.closest&&e.target.closest(".plpin")){const q=placeXY(),r=svg.getBoundingClientRect();drag.place=[q[0]+r.left-e.clientX,q[1]+r.top-e.clientY];placeSaisie()}holdStart(e);try{svg.setPointerCapture(e.pointerId)}catch(_){}});
 svg.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId)||!drag)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const[W]=size(),s=drag.vb.w/W,r=svg.getBoundingClientRect(),a=[...drag.pts.values()],b=[...ptrs.values()];
-  if(a.length>=2&&b.length>=2){S.touched=true;const d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]),f=d0/Math.max(d1,1),m0=[(a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top],m1=[(b[0][0]+b[1][0])/2-r.left,(b[0][1]+b[1][1])/2-r.top],px=drag.vb.x+m0[0]*s,py=drag.vb.y+m0[1]*s,nw=drag.vb.w*f;moved=99;setV({x:px-m1[0]*nw/W,y:py-m1[1]*nw/W,w:nw})}
+  if(a.length>=2&&b.length>=2){S.touched=true;const d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]),f=d0/Math.max(d1,1),m0=[(a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top],m1=[(b[0][0]+b[1][0])/2-r.left,(b[0][1]+b[1][1])/2-r.top],px=drag.vb.x+m0[0]*s,py=drag.vb.y+m0[1]*s,nw=drag.vb.w*f;moved=99;setV(vueZoom(px,py,m1[0],m1[1],W,nw,...bornesW()))}
   else{const p0=a[0],dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved=Math.max(moved,Math.hypot(dx,dy));if(moved>=7)holdEnd();if(drag.place){if(moved>5)placeMove(e.clientX+drag.place[0],e.clientY+drag.place[1])}else if(drag.pin){if(moved>5)pinDrag(e.clientX+drag.pin[0],e.clientY+drag.pin[1])}else if(moved>5){S.touched=true;svg.classList.add("drag");setV({x:drag.vb.x-dx*s,y:drag.vb.y-dy*s,w:drag.vb.w})}}});
 const endP=e=>{if(!ptrs.has(e.pointerId))return;holdEnd();ptrs.delete(e.pointerId);svg.classList.remove("drag");if(!ptrs.size)pinDrop();if(ptrs.size){drag={vb:{...S.vb},pts:new Map(ptrs)};moved=99;return}
   /* toucher l'épingle sans la glisser ne la déplace pas */

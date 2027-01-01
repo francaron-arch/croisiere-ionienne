@@ -6445,6 +6445,44 @@ T('E2422', 'carte détaillée : sans réseau et après une nouvelle version publ
   return p;
 });
 
+/* vrai pincement à deux doigts (événements tactiles du navigateur), centré en (x,y) : l'écart passe de d0 à d1 */
+async function pincer(p, x, y, d0, d1) {
+  const c = await p.target().createCDPSession(), t = (type, d) => c.send('Input.dispatchTouchEvent', { type, touchPoints: d ? [{ x: x - d / 2, y, id: 1 }, { x: x + d / 2, y, id: 2 }] : [] });
+  await t('touchStart', d0); for (let i = 1; i <= 8; i++) await t('touchMove', d0 + (d1 - d0) * i / 8); await t('touchEnd'); await c.detach(); await sleep(200);
+}
+T('E414', 'carte détaillée au téléphone : dézoomer à fond en pinçant ou à la molette garde la croisière à l\'écran, et la butée ne déplace plus la carte (#414)', async () => {
+  const p = await page(MOB);
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.evaluate(() => caches.delete('cartes-ion27'));
+  await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  await p.keyboard.press('Escape'); await sleep(500); ok(!(await cls(p, '#fondM', 'on')), 'fenêtre du téléchargement restée ouverte');
+  const vue = () => p.$eval('#map', e => e.getAttribute('viewBox'));
+  /* deux vues identiques, aux arrondis du calcul près */
+  const meme = (a, b) => a.split(' ').every((v, i) => Math.abs(v - b.split(' ')[i]) < .01);
+  /* repères de la croisière visibles entre le haut de la carte et les fiches du bas */
+  const reperes = () => p.evaluate(() => { const bas = document.getElementById('dock').getBoundingClientRect().top;
+    return [...document.querySelectorAll('#map .mk')].filter(m => { const r = m.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return x > 0 && x < innerWidth && y > 0 && y < bas; }).length; });
+  const haut = await p.$eval('#map', e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y }; });
+  const libre = await p.evaluate(() => document.getElementById('dock').getBoundingClientRect().top);
+  for (const [ou, y] of [['au milieu', (haut.y + libre) / 2], ['en haut', haut.y + 90]]) {
+    await p.click('#zFit'); await sleep(900); const avant = await vue();
+    for (let i = 0; i < 6; i++) await pincer(p, haut.x, y, 220, 50);
+    ok(!meme(await vue(), avant), ou + ' : le pincement n\'a rien fait');
+    ok(await reperes() >= 3, ou + ' : croisière perdue, ' + await reperes() + ' repère(s), vue ' + await vue());
+    const butee = await vue(); await pincer(p, haut.x, y, 220, 50); ok(meme(await vue(), butee), ou + ' : la butée déplace la carte, ' + butee + ' puis ' + await vue());
+    for (let i = 0; i < 12; i++) await p.$eval('#map', (e, x, y) => e.dispatchEvent(new WheelEvent('wheel', { deltaY: 600, clientX: x, clientY: y, bubbles: true, cancelable: true })), haut.x, y);
+    await sleep(200); ok(meme(await vue(), butee), ou + ' : la molette déplace la carte à la butée');
+  }
+  /* à la butée, un doigt glisse toujours la carte */
+  const butee = await vue(), c = await p.target().createCDPSession();
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 300, id: 1 }] });
+  for (let i = 1; i <= 5; i++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200 - 20 * i, y: 300, id: 1 }] });
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); await sleep(300);
+  ok(!meme(await vue(), butee), 'la carte ne glisse plus');
+  await p.evaluate(() => caches.delete('cartes-ion27'));
+  return p;
+});
+
 T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre et autour d\'un point (#247)', async () => {
   const p = await page();
   /* réseau « muet » : la demande ne répond jamais, seul l'abandon la termine */
