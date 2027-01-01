@@ -1353,7 +1353,10 @@ T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune 
   const p = await page(), url = BASE + '/recette/regles.html', appels = [];
   p.removeAllListeners('request'); p.on('request', r => { if (r.url() === url) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html }); appels.push(r.url()); r.abort(); });
   const ouvrir = async mem => { await p.goto(url); await p.evaluate(m => { localStorage.clear(); for (const k in m) localStorage.setItem(k, m[k]); }, mem); await p.reload(); await sleep(300); };
-  const copie = async b => { await p.click(b); await sleep(300); return p.$eval('#texte', e => e.value); };
+  /* le texte se copie en morceaux (le collage d'un téléphone coupe les longs textes) : mis bout à bout, il doit être entier */
+  const copie = async b => { await p.click(b); await sleep(300); let t = ''; const n = await p.$$eval('#parts button', l => l.length); ok(n > 1, 'pas de morceaux');
+    for (let i = 0; i < n; i++) { await p.evaluate(i => document.querySelectorAll('#parts button')[i].click(), i); await sleep(150); const m = await p.$eval('#texte', e => e.value); ok(m && m.length < 12000, 'morceau de ' + m.length); t += m; }
+    ok(t.split('\n').filter(l => /^service cloud\.firestore/.test(l)).length === 1 && t.trimEnd().length > 30000, 'texte incomplet'); return t; };
   // la vraie appli et la recette, chacune avec sa clé
   await ouvrir({ 'ion27:k': 'clevraie12', 'rec:ion27:k': 'essai-recette' });
   const t = await copie('#copie'), tout = t + await p.$eval('body', e => e.innerText);
