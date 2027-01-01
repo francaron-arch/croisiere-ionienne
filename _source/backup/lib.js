@@ -202,7 +202,8 @@ const ligneVoyage = (id, v) => { const n = c => Object.keys((v || {})[c] || {}).
    Le skipper est prévenu par une fiche GitHub du dépôt privé : le prénom seul, jamais l'adresse. */
 /* Le prénom vient d'un inconnu : lettres, espaces, apostrophes et traits d'union seulement, pour qu'il ne puisse
    ni nommer quelqu'un, ni poser un lien, ni mettre en forme le message. */
-const prenomSur = n => (typeof n === 'string' ? n : '').replace(/[^\p{L}\p{M} '’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
+const prenomSur = n => Array.from((typeof n === 'string' ? n : '').replace(/\S+@\S+\.\S+/g, ' ') /* une adresse saisie comme prénom ne sort pas */
+  .replace(/[^\p{L}\p{M} '’-]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 24).join('');
 /* Empreinte d'un inscrit (croisière et adresse) : c'est tout ce que le fichier d'état garde. */
 const marqueInscrit = (k, a) => require('node:crypto').createHash('sha256').update(k + '\n' + a).digest('hex').slice(0, 24);
 /* fiches : [{k, a, n, at}] ; vus : empreintes déjà annoncées. Un prénom arrive quelques instants après l'inscription :

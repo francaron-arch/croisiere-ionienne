@@ -78,9 +78,10 @@ jobs:
           # la fiche d'abord : si elle rate, l'état n'est pas gardé et le passage suivant recommence
           if [ -f "$RUNNER_TEMP/mot.json" ]; then gh api "repos/$GITHUB_REPOSITORY/issues" --input "$RUNNER_TEMP/mot.json" --silent; fi
           git add inscrits/vus.json
-          git diff --cached --quiet || { git -c core.hooksPath=/dev/null commit -qm "Inscrits" && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q; }
+          git diff --cached --quiet || { git -c core.hooksPath=/dev/null commit -qm "Inscrits" && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" pull --rebase -q && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q; }
       - name: Panne signalée une seule fois
         if: steps.lit.outcome == 'failure' || steps.dit.outcome == 'failure'
+        continue-on-error: true   # GitHub en panne ne doit pas priver les retours de leurs tickets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

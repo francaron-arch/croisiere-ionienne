@@ -700,6 +700,11 @@ T('E6360', 'Skipper (#636) : « Nouveau à bord » sur l\'accueil pour un inscri
   await arrive('leo', ''); await relance(); ok(/Quelqu’un sans prénom/.test(await txt(p, '#newsS .neuf')), 'sans prénom : ' + await txt(p, '#newsS'));
   await p.$eval('#newsS [data-neuf="voir"]', e => e.click()); await sleep(1500);
   ok(/Entrés par ton lien/.test(await txt(p, '#crB')) && /leo@example\.com/.test(await txt(p, '#crB')), '« Voir » : ' + await txt(p, '#crB'));
+  /* retiré (d'un autre appareil) : la carte part à la relecture suivante, sans recharger */
+  await relance(); await arrive('zed', 'Zed'); await relance(); ok(/Zed/.test(await txt(p, '#newsS .neuf')), 'Zed pas annoncé');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); delete d.porte.membres.zed; localStorage.setItem('ion27db:demo', JSON.stringify(d));
+    const n = Date.now; Date.now = () => n() + 120000; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1000);
+  ok(!(await has(p, '#newsS .neuf')), 'retiré, encore annoncé : ' + await txt(p, '#newsS'));
   /* un équipier, même avec la porte, n'en voit jamais rien */
   const q = await page(); await porteOuvre(q, { porte: 'on', me: 'paul' }); ok(!(await has(q, '#newsS .neuf')), 'équipier : annonce'); await q.ctx.close();
   return p;

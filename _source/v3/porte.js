@@ -229,9 +229,10 @@ const poNCle=()=>porteCle("inscrits");
 const poNSkipper=()=>!!(ISSK&&OWNER===UID&&ST&&ST.porte);
 function poNVus(){const e=poNEtat();try{const v=JSON.parse(LS.get(poNCle()));if(Array.isArray(v))e.vus=v}catch(_){}return e.vus}
 function poNGarde(v){poNEtat().vus=v;LS.set(poNCle(),JSON.stringify(v.slice(-200)))}
-/* hors ligne ou refus : rien n'est montré ni retenu, on relira */
-async function poNLire(){try{const m=porteFiches(await ST.porte.membres()),r=nouveauxInscrits(m,poNVus(),UID);
-    poNGarde(r.vus);poNEtat().L=r.neufs;if(r.neufs.length)showNews()}catch(_){}}
+/* hors ligne ou refus : rien n'est montré ni retenu, on relira dans dix secondes. Redessiné aussi quand la liste se vide
+   (personne retirée depuis). */
+async function poNLire(){const e=poNEtat();try{const m=porteFiches(await ST.porte.membres()),r=nouveauxInscrits(m,poNVus(),UID),avant=JSON.stringify(e.L);
+    poNGarde(r.vus);e.L=r.neufs;if(JSON.stringify(e.L)!==avant)showNews()}catch(_){e.lu=Date.now()-50000}}
 /* la carte de l'accueil, dessinée avec les annonces ; suite : il y a des annonces derrière */
 function porteNouveaux(suite){if(!poNSkipper())return"";const e=poNEtat();
   if(Date.now()-e.lu>60000){e.lu=Date.now();poNLire()}
@@ -243,6 +244,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-neuf]");if
   if(voir){PO.membres=null;openSkipper(false);skVa("acces","equipage")}});
 /* l'appli reprise après un moment : on regarde de nouveau */
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&poNSkipper())showNews()});
+addEventListener("online",()=>{if(poNSkipper()){poNEtat().lu=0;showNews()}});
 
 addEventListener("online",()=>{if(PO.prete)porteDemarre().catch(e=>console.warn("porte",e))});
 /* première ouverture tout de suite ; la suite dès que la base répond */

@@ -3802,7 +3802,7 @@ test('U6360 nouveau à bord : rien à la première lecture, ensuite les seuls pa
   assert.deepEqual(plain(C.nouveauxInscrits(plus, ['a', 'b'], 'moi').neufs), []); assert.deepEqual(plain(C.nouveauxInscrits(null, [], 'moi').neufs), []);
 });
 test('U6361 robot des inscrits : prénom seul et nettoyé, une annonce par adresse, prénom attendu un quart d’heure (#636)', () => {
-  assert.equal(BK.prenomSur('@francaron-arch [clic](http://x.y) #3\n**Zoé**'), 'francaron-arch clic http'); assert.equal(BK.prenomSur('Anne-Lise d’Été'), 'Anne-Lise d’Été'); assert.equal(BK.prenomSur(12), '');
+  assert.equal(BK.prenomSur('@francaron-arch [clic](http://x.y) #3\n**Zoé**'), 'francaron-arch clic http'); assert.equal(BK.prenomSur('Anne-Lise d’Été'), 'Anne-Lise d’Été'); assert.equal(BK.prenomSur('jean.dupont@gmail.com'), ''); assert.equal(BK.prenomSur('𝓜'.repeat(30)), '𝓜'.repeat(24)); assert.equal(BK.prenomSur(12), '');
   const now = 1e12, f = (a, n, at = 0, k = 'voy') => ({ k, a, n, at });
   const r = BK.inscritsNeufs([f('a@example.com', 'Ana'), f('b@example.com', '', now - 6e4), f('c@example.com', '')], [], now);
   assert.deepEqual(r.neufs, ['Ana', '']); assert.equal(r.vus.length, 2); assert.ok(!/example|voy|Ana/.test(r.vus.join()));
