@@ -1274,3 +1274,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 31/12/2026 | v4.0.0 | L'Ionienne convertie en voyage ordinaire (#574) : U5740, U5741, E5741 à E5745, V1 à V6 nouveaux ; U2821, U4075, E4414 et N7 suivent le nouveau code ; contenu, seconds voyages, historique, sauvegarde et droits rejoués ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.1 | Voyage passé en grand écran (#587) : E5870 nouveau (croix et « Urgences », numéros devant le voyage) ; E5820, E5101 et les tests unitaires rejoués ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.2 | Dézoom de la carte (#414) : U414 et E414 nouveaux (E414 échoue sans la correction : 0 repère à l'écran) ; unitaires et essais de carte ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.0.2 | Contrôle des bibliothèques de la carte (#350), sans changement de l'appli : controles-test.py, 21 cas au vert (le nouveau échoue sans la correction). |
