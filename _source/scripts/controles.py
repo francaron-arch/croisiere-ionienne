@@ -64,7 +64,7 @@ LARGES = [
     r'(?m)^\s*(?:export\s+)?(?:SK_CODE|TRIP_KEY|PASSWORD|TOKEN|SECRET)\s*[:=]\s*[A-Za-z0-9_-]{8,}\s*$',   # .env, YAML
 ]
 # valeurs publiques connues : le code skipper du mode démo, la clé factice de l'émulateur, et la clé Firebase de config.js (publique par nature)
-def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f in ('config.js', 'index.html', 'fb.js', '_source/v3/fb/fb.js') and 'AIza' in v)
+def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f in ('config.js', 'index.html', 'fb.js') and 'AIza' in v)
 # un secret peut être caché en base64 ou en hexadécimal : on décode les longues suites et on cherche dedans
 def decodes(texte):
     for m in re.finditer(r'(?<![A-Za-z0-9+/_-])(?:[A-Za-z0-9+/_-]{16,20000}={0,2})(?![A-Za-z0-9+/=_-])', texte):
@@ -79,8 +79,8 @@ def decodes(texte):
 for f in F:
     if f.startswith('vendor/') or re.search(r'\.(jpg|jpeg|png|webp|heif|ico|woff2?)$', f): continue
     texte = lire('HEAD', f)
-    motifs = SURS + ([] if f in ('index.html', 'demo/index.html', 'fb.js', '_source/v3/fb/fb.js') else LARGES)
-    caches = [] if f in ('index.html', 'demo/index.html', 'fb.js', '_source/v3/fb/fb.js') else list(decodes(texte))
+    motifs = SURS + ([] if f in ('index.html', 'demo/index.html', 'fb.js') else LARGES)
+    caches = [] if f in ('index.html', 'demo/index.html', 'fb.js') else list(decodes(texte))
     for base, bloc, encode in [(0, texte, False)] + [(d, t, True) for d, t in caches]:
         for motif in motifs:
             for m in re.finditer(motif, bloc):
@@ -140,11 +140,11 @@ def dependances():
         # les bibliothèques copiées telles quelles et publiées avec le site : décodeur de photos, carte (#350)
         if f.startswith(('vendor/', 'cartes/lib/')): D['fichier:' + f] = f
         # le code de l'appli : bibliothèques importées, puis adresses appelées ou chargées
-        if f == '_source/fb-entry.js' or (f.startswith('_source/v3/fb/') and f != '_source/v3/fb/fb.js'):  # tout le dossier, sauf la sortie
+        if f == '_source/fb-entry.js' or (f.startswith('_source/v3/fb/')):  # tout le dossier
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
         if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', '_source/usage-regles.js', '_source/usage-vues.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/', '_source/demo-page/')) \
-                or (f.startswith('_source/v3/') and f != '_source/v3/fb/fb.js'):  # la 3.0 en préparation ; son fb.js est une sortie, comme fb.js
+                or f.startswith('_source/v3/'):  # la 3.0
             # seule exception : l'adresse de l'émulateur Firebase des tests, jamais jointe en vrai
             t = colle(lire('HEAD', f)).replace('"http://"+emu.host', '')
             # ajouter « https:// » devant un lien saisi par l'utilisateur n'appelle aucun service
@@ -207,7 +207,7 @@ if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change
 # ---------- 5. contenu du voyage écrit dans le code (#27) ----------
 # Une date ou un nom d'escale de plus dans le code est refusé : sa place est dans _source/donnees/.
 # On compte sur tout le code à la fois : déplacer une ligne d'un fichier à l'autre ne change rien.
-CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext|demo-page|v3)/(?!fb/fb\.js).*)$')
+CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext|demo-page|v3)/.*)$')
 def code(ref):   # sans les commentaires : ils peuvent citer une escale
     T = '\n'.join(lire(ref, f) for f in fichiers(ref) if CODE.match(f))
     return re.sub(r'(?<![\w"\'=])/\*(?s:.*?)\*/|<!--(?s:.*?)-->|(?m:^[ \t]*//[^\n]*)', '', T)
