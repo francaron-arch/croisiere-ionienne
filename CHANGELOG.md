@@ -4,9 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
-## 4.3.0 · 01/01
+## 4.4.0 · 01/01
 - Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
 - Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
+- Équipage : les petits pictogrammes laissent la place à trois rangées de ronds sous chaque prénom (Quiz, Manœuvres, Nœuds). Un toucher dit ce qui est gagné et ce qui reste.
+- Nœuds : chaque nœud fini « De mémoire », avec une erreur au plus, donne un badge.
+
+## 4.3.0 · 01/01
 - Nouveau voyage hors de la zone ionienne : avec du réseau, la vraie carte OpenStreetMap, aussi pour poser l'épingle.
 - À l'ouverture, un bandeau en haut propose d'installer l'appli tant qu'elle ne l'est pas. La croix le ferme jusqu'à la prochaine ouverture.
 

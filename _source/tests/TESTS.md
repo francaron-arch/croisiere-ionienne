@@ -206,6 +206,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4854 | Manœuvres : bloqué contre un obstacle, moteur au ralenti ou vent sans pare-battage, immobile : aucune faute (#637) | unit |
 | U4855 | La jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637) | unit |
 | U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
+| U654 | Badge d'un nœud (de mémoire, une erreur au plus, sans démonstration) et cinq ronds des manœuvres (#654) | unit |
 | U5991 | Nœuds : le bout ne saute pas de brin et s'arrête avant un choix (#599) | unit |
 | U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
 | U5121 | Sauvegarde : la clé des albums n’est jamais copiée (#512) | unit |
@@ -477,7 +478,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2404 | Manœuvres : passer, fixer, défaire une amarre jusqu'à la réussite ; refusée loin du quai (#608) | auto |
 | E2405 | Manœuvres : alerte rouge, points en moins, 4e faute ; pare-battages visibles (#608) | auto |
 | E2406 | Manœuvres : mouiller, filer, patte d'oie refusée trop tôt (#600, #608) | auto |
-| E2407 | Nœuds : au doigt, de mémoire, démonstration, rien d'enregistré (#599) | auto |
+| E2407 | Nœuds : au doigt, de mémoire, démonstration ; ni guidé, ni deux erreurs ne donnent le badge (#599, #654) | auto |
+| E654 | Équipage : rond du nœud gagné de mémoire, ronds des manœuvres, « Mes badges » (#654) | auto |
 | E2408 | Manœuvres, la jambe : collé sans pare-battage, pousser écarte sans faute ; hors de portée, la distance est dite (#637) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
 | E3600 | Proche : présentation sans nom de voyage, Google, prénom, lecture seule ; retiré ; sans réseau la copie reste | auto |
@@ -1314,4 +1316,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.2.0 | Défilement bloqué depuis le texte des résumés (#638) : E6380 nouveau (échoue sans la correction) ; lui et les unitaires ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
-| 01/01/2027 | v4.3.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
+| 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |

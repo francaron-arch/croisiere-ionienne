@@ -1,4 +1,4 @@
-# Un seul écran « Proposer un lieu » (4.3.0, #647)
+# Un seul écran « Proposer un lieu » (4.4.0, #647)
 
 **But** : proposer pareil depuis partout, voir la distance, savoir jusqu'où la recherche va.
 
