@@ -1089,7 +1089,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Choisir les photos (#404), skipper**
 - Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
-- « Montrer plusieurs photos » (✅ 3.0.9, 27/12, #504) : je coche des photos « Toi seul », ou « Tout le jour », puis « Montrer N photos » et une seule confirmation (300 au plus à la fois). Si des photos proposées « pour toi seul » sont cochées, la confirmation le dit et permet de les laisser de côté. « Annuler » les referme toutes ; tout est enregistré ou rien. 🧪 v4.0.3 (#627) : « retour » avec des photos cochées demande avant de les perdre.
+- « Montrer plusieurs photos » (✅ 3.0.9, 27/12, #504) : je coche des photos « Toi seul », ou « Tout le jour », puis « Montrer N photos » et une seule confirmation (300 au plus à la fois). Si des photos proposées « pour toi seul » sont cochées, la confirmation le dit et permet de les laisser de côté. « Annuler » les referme toutes ; tout est enregistré ou rien. 🧪 v4.0.3 (#627) : « retour » avec des photos cochées demande avant de les perdre. Les textes venus d'un fichier ou de la base perdent aussi les adresses écrites sans « http » ni « www ».
 - Je mets jusqu'à trois couvertures parmi les photos montrées, je choisis la photo du jour, je range une photo dans une autre étape, j'en retire ou j'en ajoute depuis le téléphone (« Ajouter et montrer » ou « pour moi seul », 400 photos au plus par voyage).
 - « Annuler » défait la dernière action, puis la précédente, tant que l'appli n'est pas fermée.
 

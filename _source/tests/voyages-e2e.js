@@ -1246,6 +1246,9 @@ T('E6270', 'Corriger : une étape montée puis redescendue retrouve ses milles ;
   const milles = () => p.$eval('#vyCoL [data-co="tmn"][data-e="e02"]', e => e.value);
   await clic(p, '[data-vy="co-haut"][data-id="e02"]'); await clic(p, '[data-vy="co-bas"][data-id="e02"]');
   ok(await milles() === '5', 'milles perdus : ' + await milles()); ok(await p.$eval('#vyCoL [data-vy="co-ok"]', b => b.disabled), 'rien n\'a changé, « Enregistrer » reste éteint');
+  /* un nombre tapé avant de monter et redescendre est celui qui revient */
+  await sel(p, '[data-co="tmn"][data-e="e02"]', '9'); await clic(p, '[data-vy="co-haut"][data-id="e02"]'); await clic(p, '[data-vy="co-bas"][data-id="e02"]'); ok(await milles() === '9', 'saisie remplacée : ' + await milles());
+  await sel(p, '[data-co="vent"]', '900'); await clic(p, '[data-vy="co-ok"]'); ok(/Nombre hors limites/.test(await txt(p, '#vyCoL')), '« Enregistrer » refuse sans le dire');
   await sel(p, '[data-co="vent"]', '900'); await clic(p, '[data-vy="co-haut"][data-id="e02"]');
   ok(/Nombre hors limites/.test(await txt(p, '#vyCoL')), 'vent refusé sans le dire'); await shot(p, 'E6270-hors'); return p;
 });

@@ -9,11 +9,12 @@
    VYE.co : {d, rev, base: {jour, lieux}, jour, lieux, mnTape, sel, deplace, coches, sur, histo: [], hors, msg, conflit, envoi, cadre} */
 const vyCoCopie=x=>JSON.parse(JSON.stringify(x));
 function vyCoEtat(d){const v=VYE.v,j=vyCoCopie(v.jours[d]||{}),L={};for(const e of j.etapes||[])if(e.lieu&&v.lieux[e.lieu])L[e.lieu]=vyCoCopie(v.lieux[e.lieu]);
-  return{d,rev:(v.jours[d]&&v.jours[d].rev)||"",base:{jour:vyCoCopie(j),lieux:vyCoCopie(L)},jour:j,lieux:L,mnTape:undefined,sel:"",deplace:false,coches:{},sur:{},histo:[],hors:{},msg:"",conflit:false,envoi:false}}
+  return{d,rev:(v.jours[d]&&v.jours[d].rev)||"",base:{jour:vyCoCopie(j),lieux:vyCoCopie(L)},jour:j,lieux:L,mnTape:undefined,sel:"",deplace:false,coches:{},sur:{},memo:{},histo:[],hors:{},msg:"",conflit:false,envoi:false}}
 function vyCoOuvre(d){const v=VYE.v;if(!v||!v.mien||v.copie)return;VYE.co=vyCoEtat(d);vyVa({vue:"corriger",d})}
 const vyCoChange=()=>{const C=VYE.co;return!!C&&(C.mnTape!==undefined||voyCles(C.hors).length>0||voyCles(C.sur).length>0||JSON.stringify([C.jour,C.lieux])!==JSON.stringify([C.base.jour,C.base.lieux]))};
 /* avant un geste : de quoi revenir en arrière (la saisie continue d'un même champ ne fait qu'un cran) */
-function vyCoPoint(cle){const C=VYE.co,h=C.histo[C.histo.length-1];if(cle&&h&&h.cle===cle)return;
+function vyCoPoint(cle){const C=VYE.co,h=C.histo[C.histo.length-1];
+  voyTrajetsNote(C.memo,vyCoEtapes(),vyCoEntree(),Object.assign({},VYE.v.lieux,C.lieux));if(cle&&h&&h.cle===cle)return;
   C.histo.push({cle:cle||"",e:vyCoCopie([C.jour,C.lieux]),sur:vyCoCopie(C.sur),mn:C.mnTape});if(C.histo.length>60)C.histo.shift()}
 const vyCoEtapes=()=>VYE.co.jour.etapes||[];
 const vyCoEtape=id=>vyCoEtapes().find(e=>e.id===id);
@@ -101,8 +102,9 @@ async function vyCoApres(){const C=VYE.co,el=$("vyFond"),tour=++VYC.tour;if(!C||
 function vyCoChoisit(id){const C=VYE.co;C.sel=id;C.deplace=false;vyCoMaj();const s=document.querySelector('#vyB [data-etape="'+id+'"]');if(s)s.scrollIntoView({block:"nearest"})}
 /* un geste qui change les étapes : les trajets qui ne tiennent plus perdent tracé et milles tout de suite ; ce
    qui est tapé ensuite est gardé */
-function vyCoRefait(apres,bougees){const C=VYE.co,veille=vyCoVeille(C.d,VYE.v.jours),ev=veille&&veille.id||"",avant=vyCoEtapes(),tous=L=>Object.assign({},VYE.v.lieux,L);
-  C.jour.etapes=voyTrajetsRendus(C.base.jour.etapes,avant,voyTrajetsSurs(avant,apres,ev,ev,bougees),ev,tous(C.base.lieux),tous(C.lieux))}
+function vyCoEntree(){const veille=vyCoVeille(VYE.co.d,VYE.v.jours);return veille&&veille.id||""}
+function vyCoRefait(apres,bougees){const C=VYE.co,ev=vyCoEntree(),avant=vyCoEtapes();
+  C.jour.etapes=voyTrajetsRendus(C.memo,avant,voyTrajetsSurs(avant,apres,ev,ev,bougees),ev,Object.assign({},VYE.v.lieux,C.lieux))}
 /* un toucher sur la carte : place l'étape choisie, ou en ajoute une à la fin */
 function vyCoTouche(p){const C=VYE.co;if(!C||C.envoi||!voyNombre(p.a,-90,90)||!voyNombre(p.o,-180,180))return;
   if(C.deplace&&vyCoEtape(C.sel)){C.deplace=false;vyCoDeplace(C.sel,p);return}
@@ -149,7 +151,7 @@ function vyCoNet(j,lieux){const n=vyCoCopie(j),txt=(o,k,m)=>{if(o[k]===undefined
   delete n.rev;const L=vyCoCopie(lieux);for(const id of voyCles(L))txt(L[id],"nom",80);
   return{jour:n,lieux:L}}
 async function vyCoEnregistre(){const C=VYE.co;if(!C||C.envoi||!vyCoChange())return;
-  if(voyCles(C.hors).length){C.hors={};C.msg=VY_HORS;vyCoMaj();return}
+  if(voyCles(C.hors).length){vyCoMaj();return}
   const d=C.d,N=vyCoNet(C.jour,C.lieux),base=C.base,vu=C.rev,mnTape=C.mnTape,sur=C.sur;C.envoi=true;C.msg="";C.conflit=false;vyCoMaj();
   const code=await vyEcrit(f=>{const cur=f.jours[d];if(((cur&&cur.rev)||"")!==vu)return{erreur:"change"};
     const jour=vyCoCopie(N.jour),E=[],attendus=[],avant=[],rev=voyMarque(),

@@ -136,11 +136,12 @@ async function vyAjRetire(id){const A=VYE.aj,v=VYE.v,B=vyBase();if(!A||!v||A.occ
 /* remettre : un ajout supprimé se réécrit sous un numéro neuf (l'ancien est marqué), un ajout caché redevient visible */
 async function vyAjAnnule(){const A=VYE.aj,v=VYE.v,B=vyBase();if(!A||!A.annul||!v||A.occupe)return;const x=A.annul;
   if(!navigator.onLine){A.msg="Il faut du réseau pour annuler.";vyDessine();return}
-  A.occupe=true;
+  A.occupe=true;delete VY_ANNULS[A.cle]; /* tout de suite : revenir sur le jour pendant l'envoi ne le repropose pas */
   try{if(x.cache)await B.annulerCacher(v.id,x.cache,"ajouts");
     else{const a=x.neuf,b={k:a.par+"|"+v.id+"|"+voyMarque(),uid:a.par,v:v.id,titre:v.fiche.titre,jour:a.jour,etape:a.etape||"",nom:a.nom,texte:a.texte,imgs:a.img?[a.img]:[],fait:0,etat:"attente"};await vyBrPose(b);await vyBrEnvoie(b.k);await vyBrCharge()}
-    delete VY_ANNULS[A.cle];A.annul=null;A.occupe=false;VYE.aj=null;vyDessine()}
-  catch(e){A.occupe=false;A.msg="Trop tard pour annuler, ou pas de réseau.";vyDessine()}}
+    A.annul=null;A.occupe=false;VYE.aj=null;vyDessine()}
+  catch(e){A.occupe=false;A.msg="Trop tard pour annuler, ou pas de réseau.";
+    if(voyIssue(e)==="refus")A.annul=null;else VY_ANNULS[A.cle]=x;vyDessine()}}
 /* le skipper nomme une personne : ce nom remplace celui qu'elle s'est donné */
 async function vyAjNomme(el){const A=VYE.aj,v=VYE.v,B=vyBase(),uid=el.dataset.aj,n=voyTexte(el.value,40);if(!A||!v||!v.mien)return;
   try{await B.lot(v.id,[["equipage",uid,n?{nom:n}:null]]);if(n)A.noms["u:"+uid]=n;else delete A.noms["u:"+uid]}catch(_){A.msg="Ce nom n'a pas pu être enregistré."}
