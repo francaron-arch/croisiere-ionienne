@@ -198,4 +198,33 @@ function planVoyage(actuel, copie) {
 /* Lignes du journal : repère et nombres seulement. */
 const ligneVoyage = (id, v) => { const n = c => Object.keys((v || {})[c] || {}).length;
   return '  voyage passé ' + repereVoyage(id) + ' : ' + n('jours') + ' jours, ' + n('lieux') + ' lieux, ' + n('photos') + ' photos, ' + n('ajouts') + ' ajouts'; };
-module.exports = { voyACopier, unVoyage, RACINE, VOY_RETIRABLE, range, VOY_CONTENU, VOY_FICHE, repereVoyage, planVoyage, ligneVoyage, planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };
+/* ---------- nouveaux inscrits (#636, equipiers.mjs) ----------
+   Le skipper est prévenu par une fiche GitHub du dépôt privé : le prénom seul, jamais l'adresse. */
+/* Le prénom vient d'un inconnu : lettres, espaces, apostrophes et traits d'union seulement, pour qu'il ne puisse
+   ni nommer quelqu'un, ni poser un lien, ni mettre en forme le message. */
+const prenomSur = n => Array.from((typeof n === 'string' ? n : '').replace(/\S+@\S+\.\S+/g, ' ') /* une adresse saisie comme prénom ne sort pas */
+  .replace(/[^\p{L}\p{M} '’-]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 24).join('');
+/* Empreinte d'un inscrit (croisière et adresse) : c'est tout ce que le fichier d'état garde. */
+const marqueInscrit = (k, a) => require('node:crypto').createHash('sha256').update(k + '\n' + a).digest('hex').slice(0, 24);
+/* fiches : [{k, a, n, at}] ; vus : empreintes déjà annoncées. Un prénom arrive quelques instants après l'inscription :
+   sans lui, on attend le passage suivant pendant un quart d'heure. Les partis restent connus. */
+function inscritsNeufs(fiches, vus, now) {
+  const connus = new Set(vus), neufs = [];
+  for (const f of fiches || []) {
+    if (!f || typeof f.a !== 'string' || !f.a) continue;
+    const m = marqueInscrit(f.k, f.a), n = prenomSur(f.n);
+    if (connus.has(m) || (!n && now - f.at < 9e5)) continue;
+    connus.add(m); neufs.push(n);
+  }
+  return { neufs, vus: [...connus] };
+}
+/* La fiche à créer, ou null. premier : premier passage, qui sert aussi à vérifier que les mails arrivent. */
+function motInscrits(neufs, premier, qui) {
+  if (!premier && !neufs.length) return null;
+  const noms = neufs.map(n => n || 'quelqu’un sans prénom'), s = noms.length > 1 ? 's' : '';
+  const titre = premier ? 'Le robot des inscrits veille' : 'Nouveau à bord : ' + noms.join(', ');
+  const dit = premier ? 'Premier passage : ' + (noms.length ? noms.length + ' personne' + s + ' déjà inscrite' + s + ' (' + noms.join(', ') + ')' : 'personne d’inscrit pour l’instant') + '.\nSi ce message t’arrive par mail, tout marche.'
+    : noms.join(', ') + (noms.length > 1 ? ' se sont inscrits' : ' s’est inscrit') + ' avec Google.';
+  return { title: titre.slice(0, 200), body: '@' + qui + '\n\n' + dit + '\n\nPour voir qui c’est : appli › Skipper › Qui a accès. Une personne inconnue : « Retirer ».\n' };
+}
+module.exports = { prenomSur, marqueInscrit, inscritsNeufs, motInscrits, voyACopier, unVoyage, RACINE, VOY_RETIRABLE, range, VOY_CONTENU, VOY_FICHE, repereVoyage, planVoyage, ligneVoyage, planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };

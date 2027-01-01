@@ -4,7 +4,8 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
-## 4.1.2 · 01/01
+## 4.2.0 · 01/01
+- Skipper : l'accueil annonce « Nouveau à bord » quand quelqu'un vient de s'inscrire avec Google.
 - Programme : le doigt fait de nouveau défiler la liste et les cartes quand il part du texte d'un résumé (la semaine, une journée), comme depuis la liste des nouveautés de l'accueil.
 
 ## 4.1.1 · 01/01

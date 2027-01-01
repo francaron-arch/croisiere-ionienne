@@ -4,6 +4,8 @@
 
 Arrivé avec la 3.5.5 (depuis la 3.3.10) : le nom Kairos, l'entrée par lien et compte Google avec « Qui a accès », les demandes pour les voyages passés, la page d'ouverture, l'accueil en sommaire, la barre « À venir · Passés · Mon profil », la navigation sans onglets et le menu à gauche sur grand écran, le partage avec les anciens équipiers.
 
+Arrivé avec la 4.2.0 (#636, 🧪) : le skipper voit « Nouveau à bord » sur son accueil quand quelqu’un s’inscrit avec Google ; après la mise en production, le passage « Retours » du dépôt privé le lui dira aussi par mail (fiche GitHub, prénoms seuls).
+
 Arrivé avec la 3.12.2 (#508, 🧪 règle à publier) : le dossier `retours` se remplit mais ne se relit plus depuis l’appli (ni lecture, ni liste, ni changement, ni effacement, skipper compris) ; le robot des retours passe par le compte de service.
 
 Arrivé avec la 3.11.1 (#344) : les dates du voyage se calculent à l’heure sur place (`voyageLe`, `dateVoyage` dans `core.js`, avec le fuseau et le décalage du voyage), plus à l’heure du téléphone.
