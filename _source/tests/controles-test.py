@@ -50,6 +50,7 @@ class Controles(unittest.TestCase):
         self.refuse('service:cdn.exemple.com', {'_source/app.html': '<script src="https://cdn.exemple.com/a.js"></script>'})
         self.refuse('service:api.exemple.com', {'_source/ext.js': 'fetch("https://api.exemple.com/v1")'})
         self.refuse('fichier:vendor/lib.js', {'vendor/lib.js': 'x'})
+        self.refuse('fichier:cartes/lib/lib.js', {'cartes/lib/lib.js': 'x'})
         # les sources rangées en fichiers (refonte) restent contrôlées
         self.refuse('service:api.exemple.com', {'_source/ext/a.js': 'fetch("https://api.exemple.com/v1")'})
         self.refuse('service:api.exemple.com', {'_source/donnees/a.js': 'const U="https://api.exemple.com/v1";'})
