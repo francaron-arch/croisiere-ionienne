@@ -194,6 +194,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
 | U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
 | U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
+| U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
 | U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
 | U5991 | Nœuds : le bout ne saute pas de brin et s'arrête avant un choix (#599) | unit |
 | U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
@@ -1284,3 +1285,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.0.2 | Dézoom de la carte (#414) : U414 et E414 nouveaux (E414 échoue sans la correction : 0 repère à l'écran) ; unitaires et essais de carte ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.2 | Contrôle des bibliothèques de la carte (#350), sans changement de l'appli : controles-test.py, 21 cas au vert (le nouveau échoue sans la correction). |
 | 01/01/2027 | v4.0.3 | Restes des voyages passés, premier lot (#627) : U6270 à U6273 et E6270 à E6273 nouveaux ; unitaires, E4051, E4061, E4062, E4740 et E5110 rejoués ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.0.4 | Reprendre tout le mou d'une pendille (#630) : U4850 nouveau (échoue sans la correction) ; unitaires et E2403 à E2405 ici, toute la suite par GitHub. |

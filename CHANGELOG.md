@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.0.4 · 01/01
+- Manœuvres : « − 1 m » reprend tout le mou d'une pendille, même loin du quai. Elle tient le nez, puis se laisse soulever quand on recule.
+
 ## 4.0.3 · 01/01
 - Voyages passés : une étape montée puis redescendue garde ses milles, « Annuler le retrait » reste là, et « retour » demande avant de perdre des photos cochées.
 - Les adresses sans « http » sont retirées à l'import, et une panne est dite à l'écran.
