@@ -1,4 +1,4 @@
-# Bandeau d'installation à l'ouverture (v4.2.0)
+# Bandeau d'installation à l'ouverture (v4.3.0)
 
 Demandé par François le 01/01/2027 : « un bandeau au lancement en mode popin en haut comme on voit sur plein de sites ».
 
