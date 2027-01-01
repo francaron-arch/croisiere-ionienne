@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
-## 4.0.0 · 31/12
+## 4.0.0 · 01/01
 - Skipper : dans « Modifier le voyage », « Convertir ce voyage » range dans la base ses trajets et ses photos. Rien ne change à l'écran, et cela s'annule.
+
+## 3.12.2 · 01/01
+- « Une remarque sur l'appli » : les autres équipiers ne peuvent pas la lire.
 
 ## 3.12.1 · 31/12
 - « Résas & infos » : modifier une ligne n'efface plus ce qu'un autre vient d'y changer. Si vous avez changé la même chose, l'appli demande laquelle garder.

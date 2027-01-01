@@ -14,6 +14,8 @@ Le voyage livré avec l'appli porte encore dans le code ses trajets, ses photos,
 ## Ce qui pourrait casser
 - Coupure pendant l'envoi : les photos partent d'abord et sont relues, le contenu et l'original s'écrivent ensemble à la fin. Avant cette écriture, rien n'a changé.
 - Règles pas encore recollées : l'appli le voit avant la première photo et s'arrête.
+- **Règles d'avant** : une fois un voyage converti, ne jamais y revenir telles quelles. `photos` y retomberait dans le bloc général et tout l'équipage pourrait y écrire. Le texte de retour arrière de la page des règles garde `photos` exclu.
+- **`createurs/<compte>` ne se retire pas depuis l'appli.** Pour retirer ce droit à quelqu'un : console Firebase, Firestore, collection `createurs`, supprimer la fiche de ce compte. Il ne se pose que par le chef d'un voyage écrit dans les règles ; tant qu'il le reste, il peut la reposer.
 - Retour à une 3.x : elle ne lit pas le format 2, garde sa dernière copie du format 1 et s'ouvre. Pour revenir vraiment : annuler la conversion d'abord.
 - Copie abîmée ou téléphone plein : le voyage livré avec l'appli s'ouvre comme avant.
 - Texte modifié entre la conversion et l'annulation : perdu ; l'écran nomme ces textes avant de confirmer.

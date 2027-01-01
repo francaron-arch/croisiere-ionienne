@@ -4621,7 +4621,7 @@ T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idée
     await p.click('#duoH .rem'); await sleep(300);
     const d = await p.$eval('#retM', m => ({ t: m.textContent, clavier: document.activeElement.tagName === 'TEXTAREA', dans: m.contains(document.activeElement) }));
     ok(!d.clavier && d.dans, phase + ' : le clavier s\'ouvre seul ou la fenêtre n\'a pas le focus');
-    ok(/Une plage, un resto/.test(d.t) && /avec ton prénom/.test(d.t) && /L'équipage peut techniquement les lire/.test(d.t), 'annonce incomplète : ' + d.t);
+    ok(/Une plage, un resto/.test(d.t) && /avec ton prénom/.test(d.t) && /Les autres équipiers ne peuvent pas les lire/.test(d.t) && /les gardent et en font des tickets sans le prénom/.test(d.t), 'annonce incomplète : ' + d.t);
     await p.type('#retF textarea', 'Une plage à Meganisi'); await p.click('#retI'); await sleep(700);
     ok(!(await cls(p, '#retM', 'on')) && await cls(p, '#crewP', 'on') && await has(p, '#crT [data-ct="ideas"].on'), phase + ' : pas sur Idées');
     await retour(p);
