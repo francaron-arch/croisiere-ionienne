@@ -256,6 +256,14 @@ T('E5870', 'Grand écran : dans un voyage passé, la croix et « Urgences » son
   }
   await p.setViewport({ width: 1280, height: 800, isMobile: true, hasTouch: true }); await sleep(600);
   await clic(p, '#vyP [data-vy="fermer"]', 900); ok(!(await vis(p, '#vyP [data-vy="fermer"]')), 'la croix ne ferme pas les voyages');
+  /* « Que faire » depuis les urgences d'un voyage : les consignes doivent se voir, pas s'ouvrir derrière */
+  for (const [w, h, cible] of [[1280, 800, '#secP'], [390, 844, '#rubB']]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(400);
+    await ouvre(p); await mesVoyages(p); await importe(p, await fichier('faire' + w)); await fini(p); await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
+    await clic(p, '#urgTop', 900); await clic(p, '#urgP [data-open-sec]', 1500);
+    ok(await p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
+      const t = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(40, r.height / 2)); return !!(t && t.closest(s)); }, cible), '« Que faire » à ' + w + ' : la sécurité ne se voit pas');
+  }
   return p;
 });
 
