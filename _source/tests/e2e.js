@@ -2759,6 +2759,7 @@ T('E635', 'Bandeau d’installation : à chaque ouverture, au-dessus de tout le 
     const sous = await p.evaluate(() => { const a = document.getElementById('instBan').getBoundingClientRect();
       return ['#marque', '#urgTop', '#splash .sptop > span:last-child', '#goB'].filter(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left < a.right - 1 && r.right > a.left + 1 && r.top < a.bottom - 1 && r.bottom > a.top + 1; }); });
     ok(!sous.length, width + '×' + height + ' : couvert ' + sous.join(', '));
+    if (width > height && height <= 500) ok(await p.evaluate(() => { const u = document.getElementById('urgTop'); u.style.width = '136px'; const a = document.getElementById('instBan').getBoundingClientRect(), r = u.getBoundingClientRect(); u.style.width = ''; return r.left >= a.right; }), width + '×' + height + ' : « Urgences » plus large couvert');
     ok(await p.$eval('#ibX', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), width + '×' + height + ' : croix pas touchable');
     await shot(p, 'E635-' + width + 'x' + height);
   }
