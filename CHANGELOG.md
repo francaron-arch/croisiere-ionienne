@@ -4,8 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
-## 4.1.1 · 01/01
+## 4.1.2 · 01/01
 - Programme : le doigt fait de nouveau défiler la liste et les cartes quand il part du texte d'un résumé (la semaine, une journée), comme depuis la liste des nouveautés de l'accueil.
+
+## 4.1.1 · 01/01
+- Manœuvres, la jambe : bateau arrêté, elle écarte d'environ 1 m, sans faute, même collé contre un voisin. Elle marche aussi contre le quai, et le bouton dit la distance quand c'est trop loin.
+- « Pendille avec courant » se termine, même plaqué contre le voisin, et on peut reculer en glissant le long de lui.
 
 ## 4.1.0 · 01/01
 - « Passés » : « Bilan » remplace « Années ». Chaque voyage y montre son bateau, son modèle, une photo et le vent de chaque jour.
