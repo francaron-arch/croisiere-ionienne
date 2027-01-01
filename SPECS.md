@@ -45,7 +45,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v3.12.2 (#508, règle à publier) : dans la base, une remarque se dépose et ne se relit pas. Personne, skipper compris, ne la lit, liste, change ou efface depuis l'appli. Rien n'est effacé tout seul.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
 - Les erreurs de l'appli sont envoyées sans rien demander : pas les coupures de réseau, chacune une fois, 5 par jour et par appareil au plus.
-- Ni clé de lien ni code skipper ne partent. L'équipage qui a l'invitation peut techniquement lire ces messages dans la base. L'appli ne les affiche nulle part.
+- Ni clé de lien ni code skipper ne partent. Depuis la règle de la 3.12.2 (#508), les autres équipiers ne peuvent plus lire ces messages ; ceux qui ont la console de la base et les tickets les lisent. L'appli ne les affiche nulle part.
 - Ils ne sont ni sauvegardés chaque semaine ni créés par les données d'essai.
 
 ## Sommaire

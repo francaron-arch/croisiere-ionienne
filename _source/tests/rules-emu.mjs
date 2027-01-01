@@ -157,7 +157,7 @@ for (const b of [base, 'trips/rec_' + K]) {
   await denied(getDoc(at(eq, b + '/retours/r1/sous/x')), 'sous-dossier d’une remarque');
   await denied(setDoc(at(out, b + '/retours/r3'), r), 'remarque sans connexion');
 }
-console.log('B8 remarques en dépôt seul : OK');
+console.log('B508 remarques en dépôt seul : OK');
 // voyage retiré de la liste : il reste lisible, personne n'y écrit plus, pas même son skipper
 await declarer(X);
 assert.ok((await getDoc(at(eq, base + '/shop/s1'))).exists(), 'voyage non déclaré illisible');
