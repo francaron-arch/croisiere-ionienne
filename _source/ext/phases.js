@@ -186,7 +186,7 @@ function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goIns
 /* le bandeau du haut (#635) : fermé (croix, ou installation acceptée) jusqu'à la prochaine ouverture ; rien n'est gardé sur le téléphone */
 var IBFERME;
 function ibFerme(){IBFERME=true;updInst()}
-function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted"&&(IBFERME=true))toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
+function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted"){toast("C'est installé : l'icône est sur ton écran d'accueil");ibFerme()}updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
 function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
   let steps;
   if(ios)steps=['Touche le bouton <b>Partager</b> <span class="kb">⬆︎</span> '+(safari?'en bas de Safari':'du navigateur'),'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>','Touche <b>Ajouter</b> : l\'icône du voilier apparaît'];
