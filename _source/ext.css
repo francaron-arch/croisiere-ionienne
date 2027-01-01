@@ -947,7 +947,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 /* sans réseau : de quand date le programme (horsLigneDit). Posée sur le trait au-dessus des boutons, hors de la
    mise en page : ni bouton poussé ni rangée grandie, « Installer » affiché ou non, et le doigt passe à travers */
 #duoH{position:relative}
-#hlD{position:absolute;right:0;top:-8px;pointer-events:none;font:600 11px/14px var(--fh);color:#fff;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6)}
+#hlD{position:absolute;right:0;top:-8px;padding:0 6px;border-radius:7px;background:rgba(3,20,31,.85); /* le trait ne barre pas le texte */pointer-events:none;font:600 11px/14px var(--fh);color:#fff;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6)}
 #hlD[hidden]{display:none}
 #duoH button+button{border-left:1px solid rgba(255,255,255,.3);padding-left:14px}
 #accB .dot{display:none}#accB #accDot.wait{display:block;left:calc(50% + 10px);background:#f2a03d}

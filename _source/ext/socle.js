@@ -246,8 +246,8 @@ function snapApply(){
   if(Array.isArray(SNAP.days))DAYO=cleanDays(toMap(SNAP.days));
   schedRefresh();
   horsLigneDit()}
-/* Avec du réseau, aucun message : le programme se met à jour tout seul. Sans réseau, une ligne à côté de « Une
-   remarque » dit de quand il date. Elle tient dans la hauteur des boutons : rien ne bouge quand le réseau change. */
+/* Avec du réseau, aucun message : le programme se met à jour tout seul. Sans réseau, une ligne au-dessus de « Une
+   remarque » dit de quand il date. Elle est hors de la mise en page : rien ne bouge quand le réseau change. */
 function horsLigneDit(){const e=$("hlD");if(!e)return;const t=!navigator.onLine&&!VIS&&TK?mentionHorsLigne(SNAP.at,now()):"";
   e.textContent=t;e.hidden=!t}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")horsLigneDit()}); /* « d'aujourd'hui » devient « d'hier » */
