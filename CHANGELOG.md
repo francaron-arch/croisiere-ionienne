@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.2.0 · 01/01
+- Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
+- Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
+
 ## 4.1.1 · 01/01
 - Manœuvres, la jambe : bateau arrêté, elle écarte d'environ 1 m, sans faute, même collé contre un voisin. Elle marche aussi contre le quai, et le bouton dit la distance quand c'est trop loin.
 - « Pendille avec courant » se termine, même plaqué contre le voisin, et on peut reculer en glissant le long de lui.

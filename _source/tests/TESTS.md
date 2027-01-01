@@ -243,6 +243,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U6271 | Textes : une adresse sans « http » ni « www » est retirée, une phrase reste entière (#627) | unit |
 | U6272 | Aucun message de l'appli ne renvoie « dans le fil » (#627) | unit |
 | U6273 | Panne après l'ouverture : seules les fautes de code passées par la 3.0 comptent (#627) | unit |
+| U6470 | Carré autour d'un point : le rayon en milles, élargi en longitude (#647) | unit |
 | U4051 | Voyages passés, 3.0 (#405) : relance d'import après des corrections : journées et lieux corrigés, couvertures et photos ajoutées restent | unit |
 | U4052 | Voyages passés, 3.0 (#405) : écriture refusée si le document a changé, rien n'est écrit à moitié | unit |
 | U4053 | Voyages passés, 3.0 (#405) : « appliquer quand même » ne pose que ce qui a été changé ; un total de milles tapé reste | unit |
@@ -585,7 +586,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
 | U3741 | Escale posée librement autour des 4 endroits : les routes ne mordent aucune côte à cet endroit, sur les deux cartes (#374) | unit |
-| E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
+| E101 | Un seul « Proposer » dans Idées, vers l'écran unique ; météo, le tableau avant les liens (#144, #647) | auto |
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
 | E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
 | E104 | Liste : placer une idée passe par la carte puis revient ; en croisière, jour en cours (#109) | auto |
@@ -612,7 +613,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
 | E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
-| E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent sous 560 de haut) (#253) | auto |
+| E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
+| E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, « Proposer » à gauche, toujours là (#253, #647) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E282 | Lien coupé collé : l'appli dit qu'il ne mène à aucun voyage et laisse recoller ; bon lien ; lien visiteur (#282) | auto |
 | E2820 | Lien coupé touché sur un téléphone relié : voyage, prénom et données gardés ; jamais pour le skipper, ni sans réponse (#282) | auto |
@@ -633,7 +635,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E254 | Carte : un mot sous chaque bouton, « à quai » le samedi, « Équipage » et « Infos » écrits, à 390 et 320 points (#254) | auto |
 | E470 | Carte à 390, 360 et 320 points : aucun repère du jour sous un bouton ; crédit OpenStreetMap en bas à droite (#470) | auto |
-| E474 | La loupe ouvre la recherche par nom ; fermée, la carte est comme avant ; sans réseau, l'écran le dit (#474) | auto |
+| E474 | « Proposer » sur la carte ouvre la recherche par nom, « un point sur la carte » au choix ; fermée, la carte est comme avant ; sans réseau, l'écran le dit (#474) | auto |
 | E471 | Photos du bateau à la même hauteur, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés (#471) | auto |
 | E538 | Nouvel accueil : sommaire sans défiler à 360 × 640 ; onglets en haut dans le voyage, « Liste » et carnet sur « Programme » seulement ; « retour » ferme « Mon profil » avant les voyages passés (#538) | auto |
 | E549 | Voyage encore vide : rubriques du skipper, message à l’équipier, photos qui défilent (#549) | auto (second-e2e.js) |
@@ -1297,3 +1299,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.0.4 | Reprendre tout le mou d'une pendille (#630) : U4850 nouveau (échoue sans la correction) ; unitaires et E2403 à E2405 ici. E2821 rouge par moments depuis la 3.0.3 : vraie course dans l'appli, corrigée, E2822 nouveau (échoue sans la correction), toute la suite par GitHub. |
 | 01/01/2027 | v4.1.0 | « Bilan » à la place d'« Années », vraie carte de tous les voyages (#631) : U6310 et E6311 nouveaux, E4001 suit le nouveau nom ; `voyages-e2e.js` et unitaires ici, toute la suite par GitHub. Le fond de carte réel reste à essayer sur téléphone. |
 | 01/01/2027 | v4.1.1 | La jambe (#637) et « Pendille avec courant » (#633) : U4851 à U4855 et E2408 nouveaux (échouent sans la correction) ; U4842 mesure l'écart au lieu de l'élan, la poussée durant maintenant 3 secondes ; unitaires et E2403 à E2405 ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.2.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470 et E647 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |

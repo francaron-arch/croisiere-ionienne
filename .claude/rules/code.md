@@ -27,7 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v4.1)
+## Fonctions (v4.2)
+
+- **Proposer un lieu** (v4.2, #647, `ext/idees.js`) : un seul écran (`openExplore(escale, jour)`) pour toutes les entrées. Autour d'un point : `XP.pin`, rayon `XP.r` (`XP_R`, `XP_RMAX`), carré `boiteAutour` (core.js), cercle dans `xpMk`. `XP.auto` : épingle posée par l'appli sur une escale, retirée à la fermeture (`xpFerme`). La classe `xpm` sur `#xpF` laisse la carte visible sur téléphone.
 
 - **« Bilan »** (v4.1, #631, `v3/voyage-bilan.js`) : troisième façon de voir « Mes voyages » (vue `annees` dans le code) ; la fiche suffit au premier dessin, puis jours, bateau et une photo, un voyage à la fois, en mémoire et pour un seul compte (`VYBI`). « Carte » de tous les voyages et carte d'un voyage montent leur fond par `vyFondMonte` (`v3/voyage-carte.js`).
 - **Importer un voyage à venir** (v3.12, #572, `v3/voyage-avenir.js`) : `vavPrepare` fait d’un fichier filtré le contenu d’un second voyage (`cvNeuf` le relit) ; brouillon à part `ion27:voyimp`, gardé avec ce contenu ; hors du cadre des côtes, `resegment` ne trace pas (`d.loin`, `horsGrille`, `grandDetour`). Détails dans SPECS.md.

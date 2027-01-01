@@ -37,7 +37,7 @@ function openSheet(id,quiet){const o=sansRando(BY[id]);if(!o)return;S.sheetId=id
   $("sheet").scrollTop=0;
   const j=S.list.findIndex(x=>x.id===id);if(j>=0&&j!==S.act){if(!VUEON)jumpTo(j);activate(j)}else if(j<0){S.sel=id;goV(stopView(id))}else if(desk())goV(curView())
   setTimeout(()=>$("shX").focus({preventScroll:true}),60)}
-function closeSheet(){S.editing=false;EDR=null;DED=null;S.sheetId=null;if(!$("sheet").classList.contains("on"))return;$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");if(desk()&&!S.touched)goV(curView())}
+function closeSheet(){S.editing=false;EDR=null;DED=null;S.sheetId=null;if(!$("sheet").classList.contains("on"))return;xpFerme();$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");if(desk()&&!S.touched)goV(curView())}
 $("shX").onclick=closeSheet;
 $("shB").addEventListener("click",e=>{if(onSheetEdit(e))return;const b=e.target.closest("[data-open]");if(b)openSheet(b.dataset.open)});
 {let y0=null;$("sheet").addEventListener("touchstart",e=>{y0=$("sheet").scrollTop<=0&&!S.editing?e.touches[0].clientY:null},{passive:true});$("sheet").addEventListener("touchend",e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>110&&!xpRetour())closeSheet();y0=null},{passive:true})}

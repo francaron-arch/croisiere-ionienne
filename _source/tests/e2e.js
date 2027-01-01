@@ -146,7 +146,10 @@ async function noOverflow(p, where) { const o = await p.evaluate(() => document.
 /* le prénom s'écrit, sans liste à toucher (#346) ; déjà pris : « C'est toi ? », accepté par le test */
 async function quiEs(p, nom) { await passe(p); await p.type('#whoF input', nom); await p.click('#whoF .btn'); await sleep(500); }
 /* la loupe ouvre la recherche par nom (#474) ; « autour d'un point » est le bouton juste dessous */
-const loupe = async p => { await p.$eval('#pinB', e => e.click()); await sleep(300); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(400); };
+const loupe = async p => { await p.$eval('#pinB', e => e.click()); await sleep(300); await autourPoint(p); };
+/* « Autour de » → « Un point sur la carte » */
+const touteLaZone = async p => { await p.$eval('#xpNear', e => { e.value = ''; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(400); };
+const autourPoint = async p => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(400); };
 const CREW = { fran: { name: 'François', sk: true }, paul: { name: 'Paul' }, lea: { name: 'Léa' } };
 /* Grand quiz : le contenu lu dans les sources, pour savoir quelle réponse est la bonne. */
 const QUIZ = (() => { const b = {}; const vm = require('vm'); vm.createContext(b);
@@ -173,7 +176,10 @@ async function qzPlay(p, id, fautes = 0) {
 }
 
 /* Idées : le bouton « Proposer » déplie le choix (#144) */
-const propo = async (p, s) => { await p.$eval('#crB [data-propo]', e => e.click()); await sleep(200); await p.$eval('#propoL ' + s, e => e.click()); };
+/* « ＋ Proposer un lieu » ouvre l'écran unique ; écrire ou placer s'y font par ses boutons */
+const VERS = { '[data-a="newIdea"]': '#shB [data-xn]', '[data-a="newStop"]': '#shB [data-xn]', '[data-a="ideaMap"]': '#shB [data-xmap]', '[data-a2="explore"]': '' };
+const propo = async (p, s) => { await p.$eval('#crB [data-propo]', e => e.click()); await sleep(300); if (VERS[s]) await p.$eval(VERS[s], e => e.click());
+  if (s === '[data-a="newStop"]') { await sleep(300); await p.$eval('#ideaF [name="stop"][value="nuit"]', e => e.click()); } };
 
 const TESTS = [];
 const T = (id, name, fn) => TESTS.push({ id, name, fn });
@@ -2290,8 +2296,8 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
 });
 T('E20', 'Bouton Propositions coupé : une idée qu\'on vient d\'ajouter disparaît aussi de la carte', async () => {
   const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
-  /* comme à la main : bouton 💡, toucher la carte, garder « Juste une idée » */
-  await p.click('#ideaB'); await sleep(500); await p.mouse.click(120, 330); await sleep(500); await p.click('#placeOk'); await sleep(600);
+  /* comme à la main : bouton « Proposer », « Montrer l'endroit », toucher la carte, garder « Juste une idée » */
+  await p.click('#ideaB'); await sleep(500); await p.$eval('#shB [data-xmap]', e => e.click()); await sleep(500); await p.mouse.click(120, 330); await sleep(500); await p.click('#placeOk'); await sleep(600);
   await p.type('#ideaF [name=t]', 'Taverne test'); await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
   await p.click('#shX'); await sleep(700);
   const marks = () => p.$$eval('#ov [data-id^="idea:"]', e => e.length);
@@ -2584,7 +2590,7 @@ T('E50', 'Depuis la carte : bouton et appui long au doigt posent l’épingle ; 
   MOCK.unshift(commons, nomi);
   try {
     const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
-    ok(await vis(p, '#pinB'), 'pas de bouton sur la carte');
+    ok(await vis(p, '#ideaB') && !(await vis(p, '#pinB')), 'pas de bouton « Proposer » seul sur la carte');
     /* appui long au doigt, sur un endroit libre de la carte */
     const libre = () => p.evaluate(() => { for (let y = 200; y < 420; y += 14) for (let x = 40; x < 320; x += 14) { const h = document.elementFromPoint(x, y); /* Chrome rabat un doigt sur le bouton voisin (environ 15 points) : « libre » veut dire loin de tout bouton */ const seul = [-18, 0, 18].every(dx => [-18, 0, 18].every(dy => { const v = document.elementFromPoint(x + dx, y + dy); return v && !v.closest('button'); })); if (seul && h && h.closest('#map') && !h.closest('[data-id]')) return { x, y }; } });
     const pt = await libre();
@@ -3996,12 +4002,12 @@ T('E100', 'Fiche : Google Maps ouvre la fiche d\'un lieu vérifié, sinon le poi
 T('E101', 'Un seul bouton « Proposer » dans Idées ; météo : le tableau avant les liens (#144)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await crew(p, 'ideas');
   ok((await p.$$eval('#crB button', l => l.filter(e => /propos|cherch|placer/i.test(e.textContent)).length)) === 1, 'plus d\'un bouton pour proposer');
-  const lance = async s => { await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(300); if (s === '#propoL [data-a="newIdea"]') await shot(p, 'E101'); await p.click(s); await sleep(700); };
-  await lance('#propoL [data-a="newIdea"]'); ok(/Proposer une idée/.test(await txt(p, '#shB')), 'idée'); await p.click('#shX'); await sleep(400);
-  await lance('#propoL [data-a="newStop"]'); ok(/Proposer une escale/.test(await txt(p, '#shB')), 'escale'); await p.click('#shX'); await sleep(400);
-  await lance('#propoL [data-a2="explore"]'); ok(await has(p, '#xpQ'), 'recherche'); await p.click('#shX'); await sleep(400);
-  await lance('#propoL [data-a="ideaMap"]'); ok(await cls(p, '#placeB', 'on'), 'placer sur la carte'); await p.click('#placeX'); await sleep(400);
-  await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'choix resté déplié'); await hors(p, '#crX'); await sleep(400);
+  /* « Proposer » ouvre l'écran unique (#647) : recherche, écrire, montrer sur la carte ; l'escale se choisit dans la fiche */
+  const lance = async s => { await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(500); ok(/Proposer un lieu/.test(await txt(p, '#shB')) && await has(p, '#xpQ'), 'écran unique'); if (s === '[data-xn]') await shot(p, 'E101'); if (s) await p.$eval('#shB ' + s, e => e.click()); await sleep(700); };
+  await lance('[data-xn]'); ok(/Proposer une idée/.test(await txt(p, '#shB')), 'idée');
+  await p.$eval('#ideaF [name="stop"][value="nuit"]', e => e.click()); ok(/Proposer une escale/.test(await txt(p, '#shB')), 'escale'); await p.click('#shX'); await sleep(400);
+  await lance('[data-xmap]'); ok(await cls(p, '#placeB', 'on'), 'placer sur la carte'); await p.click('#placeX'); await sleep(600); ok(await has(p, '#xpQ'), 'annuler ne rend pas l\'écran'); await p.click('#shX'); await sleep(400);
+  await crew(p, 'ideas'); ok(!(await cls(p, '#sheet', 'on')), 'écran resté ouvert'); await hors(p, '#crX'); await sleep(400);
   await hors(p, '#infoB'); await sleep(400); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(1200);
   ok(await p.evaluate(() => !!(document.querySelector('#metB').compareDocumentPosition(document.querySelector('#meteoP .extl')) & 4)), 'liens avant le tableau');
   return p;
@@ -4123,8 +4129,8 @@ T('E333', 'Placer un point : épingle visible, déplaçable, puis « Placer ici 
 T('E104', 'Liste : placer une idée passe par la carte puis revient ; en croisière, le jour en cours (#109)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(400);
   await p.$eval('#cards', e => { e.scrollTop = 1200; }); await sleep(200); const a = await topOf(p);
-  const placer = async () => { await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await p.click('#propoL [data-a="ideaMap"]'); await sleep(600); ok(!(await cls(p, '#app', 'liste')) && await cls(p, '#placeB', 'on'), 'carte pas montrée'); };
-  await placer(); await p.click('#placeX'); await sleep(400); ok(await cls(p, '#app', 'liste') && a.join() === (await topOf(p)).join(), 'annuler : liste ou place perdue');
+  const placer = async () => { await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await p.$eval('#shB [data-xmap]', e => e.click()); await sleep(600); ok(!(await cls(p, '#app', 'liste')) && await cls(p, '#placeB', 'on'), 'carte pas montrée'); };
+  await placer(); await p.click('#placeX'); await sleep(600); await p.click('#shX'); await sleep(500); ok(await cls(p, '#app', 'liste') && a.join() === (await topOf(p)).join(), 'annuler : liste ou place perdue');
   await placer(); await p.mouse.click(150, 300); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#ideaF') && await cls(p, '#app', 'liste'), 'formulaire ou liste absente'); await p.click('#shX'); await sleep(500);
   ok(a.join() === (await topOf(p)).join(), 'place perdue');
   const q = await page(); await q.evaluateOnNewDocument(() => { const D = Date, t = new D(2027, 7, 24, 10).getTime() - D.now(); window.Date = class extends D { constructor(...x) { x.length ? super(...x) : super(D.now() + t); } static now() { return D.now() + t; } }; });
@@ -4182,7 +4188,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   const db = DBE(); db.docs.x = { cat: 'vol', who: 'lea', t: 'Vol', by: 'lea', at: J };
   await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); await p.click('#todoH [data-todo="prep"]'); await sleep(600); ok(!/Vol aller/.test(await txt(p, '#rubB')) && (await has(p, '#rubB [data-rub="vols"]')), 'skipper : ' + await txt(p, '#rubB')); await p.click('#rubX'); await sleep(600);
   /* « Proposer » se replie quand on ferme le panneau ; téléphone couché : « Recentrer » reste touchable */
-  await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await hors(p, '#crX'); await sleep(300); await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'Proposer resté déplié'); await hors(p, '#crX'); await sleep(300);
+  await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(400); await p.click('#shX'); await sleep(400); await crew(p, 'ideas'); ok(!(await cls(p, '#sheet', 'on')), 'écran « Proposer » resté ouvert'); await hors(p, '#crX'); await sleep(300);
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); ok(await p.evaluate(() => { const b = document.getElementById('zFit'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'couché : Recentrer caché'); await p.setViewport(NARROW);
   /* les deux grands boutons, la barre du bas, les pastilles et la version tiennent sur 360 et 320 points (#479) */
   for (const [w, h] of [[360, 756], [341, 700], [320, 568]]) {
@@ -4290,11 +4296,11 @@ T('E232', 'Petit téléphone : aucune escale sous un bouton, aucun nom sur un au
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(800); await shot(p, 'E232');
   let m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && m.noms >= 8 && /ideaB/.test(m.gauche), '360×640 : ' + JSON.stringify(m));
   await p.click('#legB'); await sleep(300); ok(await p.$eval('#legend', e => e.getBoundingClientRect().bottom <= innerHeight), 'légende hors de l\'écran'); await p.click('#legB'); await sleep(200);
-  /* filtre posé : 💡 ne passe pas sous les fiches ; une escale proposée n'écrit pas son nom sur un autre */
-  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="nuit"]'); await sleep(900); if (await cls(p, '#legend', 'on')) await p.click('#legB'); await sleep(500); m = await mesure(p); ok(!m.caches && !/ideaB/.test(m.gauche), 'filtre : ' + JSON.stringify(m)); await p.click('#fltB'); await sleep(900);
+  /* filtre posé : « Proposer », seule entrée depuis #647, reste et ne passe pas sous les fiches ; une escale proposée n'écrit pas son nom sur un autre */
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="nuit"]'); await sleep(900); if (await cls(p, '#legend', 'on')) await p.click('#legB'); await sleep(500); m = await mesure(p); ok(!m.caches && /ideaB/.test(m.gauche), 'filtre : ' + JSON.stringify(m)); await p.click('#fltB'); await sleep(900);
   await arrive(p, db => { db.ideas = { s1: { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'lea', at: 1 } }; }); await sleep(900); m = await mesure(p); ok(!m.doubles && !m.sous, 'proposition : ' + JSON.stringify(m));
   await p.setViewport({ width: 375, height: 548, isMobile: true, hasTouch: true }); await sleep(900); await shot(p, 'E232_bas');
-  m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && !/ideaB/.test(m.gauche), '375×548 : ' + JSON.stringify(m));
+  m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && /ideaB/.test(m.gauche), '375×548 : ' + JSON.stringify(m));
   await p.setViewport({ width: 600, height: 700, isMobile: true, hasTouch: true }); await sleep(900); ok(await p.$eval('#propB', e => e.getBoundingClientRect().right <= 78), '600×700 : « Propositions » sous l\'encadré « Ma position »');
   await p.setViewport(MOB); await sleep(900); ok(await p.evaluate(() => document.getElementById('ideaB').parentElement.className === 'mctl'), 'grand téléphone : 💡 pas à droite');
   return p;
@@ -5858,7 +5864,7 @@ T('E387', 'Accueil couché très bas : sous une longue annonce, le bouton princi
 /* #316 : bas de chaque journée en liste */
 const jours = p => p.$$eval('#cards .jour', l => l.map(e => e.dataset.j).join());
 const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
-const ajoute = async (p, j) => { await p.$eval('#cards [data-jadd="' + j + '"]', e => e.click()); await sleep(600); };
+const ajoute = async (p, j) => { await p.$eval('#cards [data-jadd="' + j + '"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-xn]', e => e.click()); await sleep(600); };
 const idees = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).ideas));
 const envoie = async p => { await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(800); };
 /* une partie gagnée : le bateau est posé à sa place, droit et arrêté (b.man : l'état lu et changé par le jeu) */
@@ -6075,7 +6081,7 @@ T('E3320', 'Liste : le skipper range les idées d\'un jour avec les flèches, l\
 T('E316', 'Liste : « Ajouter à … » au bas de chaque journée, l\'idée reste sous son jour (#316)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(500);
   ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'les 8 jours en semaine : ' + await jours(p));
-  await p.click('#dayBar [data-d="mar"]'); await sleep(600); ok((await jours(p)) === 'mar' && /Ajouter à mardi 24/.test(await bloc(p, 'mar')), 'vue d\'un jour : ' + await bloc(p, 'mar'));
+  await p.click('#dayBar [data-d="mar"]'); await sleep(600); ok((await jours(p)) === 'mar' && /Proposer un lieu pour mardi 24/.test(await bloc(p, 'mar')), 'vue d\'un jour : ' + await bloc(p, 'mar'));
   await ajoute(p, 'mar');
   ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'mar' && (await p.$eval('#ideaF [name="near"]', e => e.value)) === 'kioni', 'jour ou escale pas préremplis');
   ok(/proches qui ont le lien pourront la voir/.test(await txt(p, '#shB')), 'phrase'); await shot(p, 'E316-court'); ok(await p.$eval('#ideaF [name="url"]', e => !e.checkVisibility()), 'formulaire pas court');
@@ -6132,7 +6138,7 @@ T('E3164', 'Bas de journée : idée neuve visible après 3, hors ligne, recherch
   /* chercher un lieu puis revenir : la saisie reste ; autour d'un point : la liste revient */
   await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Ma glace'); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
   await p.$eval('#shB [data-xb]', e => e.click()); await sleep(500); ok((await p.$eval('#ideaF [name="t"]', e => e.value)) === 'Ma glace', 'saisie perdue'); 
-  await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(900);
+  await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600); await autourPoint(p); await sleep(600); await p.mouse.click(150, 300); await sleep(900);
   await p.$eval('#shB [data-xb]', e => e.click());
   await sleep(600); ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'mar', 'jour perdu autour d\'un point'); await envoie(p);
   ok(await cls(p, '#app', 'liste') && /Ma glace/.test(await bloc(p, 'mar')), 'la liste n\'est pas revenue : ' + await bloc(p, 'mar'));
@@ -6167,9 +6173,9 @@ T('E327', 'Bas de journée : fermer la recherche rend la saisie ; choisir un lie
   /* accueil depuis la recherche : on demande, et « non » garde tout */
   await cherche(); await p.$eval('#sheet [data-home]', e => e.click()); await sleep(500); ok(questions.length === 2 && await has(p, '#xpQ'), 'accueil sans question');
   /* annuler le placement d'un point rend la recherche */
-  await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.click('#placeX'); await sleep(600); ok(await cls(p, '#sheet', 'on') && await has(p, '#shB [data-xb]'), 'recherche perdue après annulation');
+  await autourPoint(p); await sleep(600); await p.click('#placeX'); await sleep(600); ok(await cls(p, '#sheet', 'on') && await has(p, '#shB [data-xb]'), 'recherche perdue après annulation');
   /* croix du bandeau « autour d'un point » : l'idée revient */
-  await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(1200); await p.$eval('#xpBX', e => e.click()); await sleep(600);
+  await autourPoint(p); await sleep(600); await p.mouse.click(150, 300); await sleep(1200); await p.$eval('#xpBX', e => e.click()); await sleep(600);
   ok(await cls(p, '#sheet', 'on') && (await val('t')) === 'Glace sur le quai', 'bandeau : saisie perdue');
   /* choisir un lieu : le type et le lien saisis restent */
   await cherche(); await p.type('#xpQ', 'taverne'); await sleep(1200); await p.$eval('#xpS [data-xs="0"]', e => e.click()); await sleep(900);
@@ -6189,7 +6195,7 @@ T('E327', 'Bas de journée : fermer la recherche rend la saisie ; choisir un lie
   await cherche(); await trouve(); await touche(); await touche(); await sleep(2500); ok((await val('note')) === 'Ma note' && (await val('t')) === 'Lent', 'double toucher : saisie écrasée');
   await p.click('#shX'); await sleep(500);
   /* point posé puis autre recherche : la saisie attend toujours */
-  await saisit(); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await autour();
+  await saisit(); await autourPoint(p); await sleep(600); await autour();
   await p.$eval('#sheet [data-home]', e => e.click()); await sleep(600); await enter(p);
   await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$$eval('#cards [data-open]', l => l[0].click()); await sleep(700); await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(900);
   await p.$eval('#shB [data-xb]', e => e.click()); await sleep(500); ok((await val('note')) === 'Ma note', 'autre recherche : saisie perdue');
@@ -6202,20 +6208,17 @@ T('E330', 'Chercher un lieu depuis une idée sans jour : la saisie en attente d\
   const cherche = async () => { await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600); };
   /* « Glace » commencée lundi, un point posé sur la carte : la saisie attend */
   await ajoute(p, 'lun'); await p.type('#ideaF [name="t"]', 'Glace'); await p.type('#ideaF [name="note"]', 'Ma note'); await cherche();
-  await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(1200);
+  await autourPoint(p); await sleep(600); await p.mouse.click(150, 300); await sleep(1200);
   /* une idée neuve, sans jour */
   await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600); ok(await has(p, '#ideaF') && (await val('day')) === '', 'idée sans jour non ouverte');
   await p.type('#ideaF [name="t"]', 'Neuve');
-  /* « non » à la première question : on reste sur l'idée neuve, rien n'est perdu */
+  /* « non » : on reste sur l'idée neuve, rien n'est perdu */
   reponses = [false]; await cherche(); ok(questions.length === 1 && /autre idée/.test(questions[0]), 'pas de question : ' + questions.join(' | '));
   ok(!(await has(p, '#xpQ')) && (await val('t')) === 'Neuve', 'refus : formulaire quitté');
-  /* « oui » puis « non » à la seconde (saisie de l'idée neuve) : la saisie en attente est toujours là */
-  reponses = [true, false]; questions.length = 0; await cherche(); ok(questions.length === 2 && !(await has(p, '#xpQ')), 'seconde question : ' + questions.join(' | '));
-  /* elle attend encore : la question revient au toucher suivant */
   /* sans réseau : pas de question, on reste sur l'idée neuve */
   await p.setOfflineMode(true); questions.length = 0; await cherche(); ok(!questions.length && !(await has(p, '#xpQ')) && (await val('t')) === 'Neuve', 'hors ligne : idée quittée'); await p.setOfflineMode(false); await sleep(400);
-  /* oui aux deux : recherche neuve, et le lieu choisi n'a ni le jour ni la note d'avant */
-  reponses = [true, true]; questions.length = 0; await cherche(); ok(/autre idée/.test(questions[0] || ''), 'saisie en attente perdue malgré le refus'); ok(await has(p, '#xpQ') && !(await has(p, '#shB [data-xb]')), 'ancienne saisie encore proposée');
+  /* oui : c'est l'idée neuve, gardée avec sa saisie (#642), qui attend pendant la recherche */
+  reponses = [true]; questions.length = 0; await cherche(); ok(questions.length === 1 && await has(p, '#xpQ') && await has(p, '#shB [data-xb]'), 'saisie de l\'idée neuve perdue : ' + questions.join(' | '));
   await p.type('#xpQ', 'taverne'); await sleep(1200); await p.$eval('#xpS [data-xs="0"]', e => e.click()); await sleep(900);
   ok((await val('day')) === '' && (await val('note')) !== 'Ma note', 'ancienne saisie mêlée : jour ' + await val('day'));
   return p;
@@ -6229,7 +6232,7 @@ T('E521', 'Envoyer une autre idée depuis une journée alors qu\'une saisie atte
   const attend = async () => {
     await jour('lun'); await p.type('#ideaF [name="t"]', 'Glace'); await p.type('#ideaF [name="note"]', 'Ma note');
     await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
-    await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(1200);
+    await autourPoint(p); await sleep(600); await p.mouse.click(150, 300); await sleep(1200);
     /* « retour » d'Android retire le point : la liste revient, la saisie attend toujours */
     await p.evaluate(() => history.back()); await sleep(800); ok(await cls(p, '#app', 'liste') && !(await cls(p, '#sheet', 'on')), 'liste pas revenue');
   };
@@ -6508,7 +6511,7 @@ T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau mue
       if (/nominatim/.test(s)) return rep([{ lat: '38.4480', lon: '20.6950', name: 'Taverne Essai', display_name: 'Taverne Essai, Kioni', category: 'amenity', type: 'restaurant' }]);
       return rep(/photon/.test(s) ? { features: [] } : { query: { pages: {} } }); }; });
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' }); await enter(p); await card(p);
-  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300); await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(1800);
+  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300); await touteLaZone(p); await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(1800);
   ok(/Taverne Essai/.test(await txt(p, '#shB .edb')), 'pas de liste : ' + await txt(p, '#shB .edb'));
   await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.prog = { ...(x.prog || {}), kioni: { tip: 'Neuf' } }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: k })); }); await sleep(700);
   ok(await has(p, '#xpF') && /Taverne Essai/.test(await txt(p, '#shB .edb')), 'liste remplacée par la fiche');
@@ -6525,7 +6528,7 @@ T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau mue
   await muet('genre', () => p.$eval('#shB [data-xc="bar"]', e => e.click()));
   /* un mot neuf : « taverne » est gardé en mémoire depuis l'essai lent (#379) */
   await muet('mot', async () => { await p.$eval('#xpF input', e => { e.value = 'crique'; }); await p.$eval('#xpF', f => f.requestSubmit()); });
-  await muet('autour d\'un point', async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); }, /lieux sur la carte|Rien trouvé ici/);
+  await muet('autour d\'un point', async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); }, /lieux sur la carte|Rien trouvé à moins/);
   return p;
 });
 T('E356', 'Recherche d\'idées : une source muette ou en panne n\'arrête pas l\'autre ; liste incomplète signalée après un seul délai ; hors ligne dit tout de suite (#356)', async () => {
@@ -6607,7 +6610,7 @@ T('E379', 'Recherche d\'idées : une réponse de Nominatim réussie n\'est pas r
       if (/nominatim/.test(s)) { const [x0, y0, x1, y1] = ((s.match(/viewbox=([^&]+)/) || [])[1] || '20.6,38.5,20.8,38.3').split(',').map(Number); return rep([{ lat: String((y0 + y1) / 2), lon: String((x0 + x1) / 2), name: 'Taverne Essai', display_name: 'Taverne Essai, Kioni', category: 'amenity', type: 'restaurant' }]); }
       return rep(/photon/.test(s) ? { features: [] } : { query: { pages: {} } }); }; });
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' }); await enter(p); await card(p);
-  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300);
+  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300); await touteLaZone(p);
   const corps = () => txt(p, '#shB .edb');
   const casse = c => p.evaluate(c => { window.__casse = c; window.__vus = []; }, c);
   const osm = () => p.evaluate(() => (window.__vus || []).filter(u => /nominatim/.test(u)).length);
@@ -7201,7 +7204,7 @@ T('E254', 'Carte : un mot sous chaque bouton, « Légende et filtres », « à q
   for (const [w, h] of [[390, 844], [320, 568]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(900);
     const mots = await p.evaluate(() => Object.fromEntries(['legB', 'pinB', 'propB', 'ideaB', 'zIn', 'zOut', 'gpsB', 'zFit', 'crewB', 'infoB'].map(id => [id, document.getElementById(id).innerText.replace(/[^A-Za-zÀ-ÿ ]+/g, ' ').replace(/\s+/g, ' ').trim()])));
-    const attendu = { legB: 'Légende et filtres', pinB: 'Chercher', propB: 'Votes', ideaB: 'Idée', zIn: 'Zoom', zOut: 'Dézoom', gpsB: 'Ma position', zFit: 'Tout voir', crewB: 'Équipage', infoB: 'Infos' };
+    const attendu = { legB: 'Légende et filtres', pinB: 'Chercher', propB: 'Votes', ideaB: 'Proposer', zIn: 'Zoom', zOut: 'Dézoom', gpsB: 'Ma position', zFit: 'Tout voir', crewB: 'Équipage', infoB: 'Infos' };
     ok(JSON.stringify(mots) === JSON.stringify(attendu), w + ' : ' + JSON.stringify(mots));
     ok(await p.evaluate(() => { const t = e => Math.round(document.getElementById(e).getBoundingClientRect().top); return Math.abs(t('crewB') - t('infoB')) < 2 && Math.abs(t('homeB') - t('infoB')) < 6; }), w + ' : la barre du haut passe à la ligne');
     await noOverflow(p, 'carte ' + w); await shot(p, 'E254-' + w);
@@ -7230,13 +7233,13 @@ T('E470', 'Carte : à 390, 360 et 320 points, aucun repère du jour sous un bout
   await shot(p, 'E470-credit'); await p.evaluate(() => caches.delete('cartes-ion27'));
   return p;
 });
-T('E474', 'La loupe ouvre la recherche par nom, « autour d\'un point » dessous ; fermée, la carte est comme avant ; sans réseau, l\'écran le dit (#474)', async () => {
+T('E474', '« Proposer » sur la carte ouvre la recherche par nom, « un point sur la carte » au choix ; fermée, la carte est comme avant ; sans réseau, l\'écran le dit (#474)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
   await p.$eval('#zIn', b => b.click()); await sleep(500); const vue = () => p.$eval('#map', e => e.getAttribute('viewBox')), avant = await vue();
-  await p.click('#pinB'); await sleep(600);
-  ok(await vis(p, '#xpQ') && await vis(p, '#shB [data-xp]') && !(await vis(p, '#xpOff')), 'champ ou bouton absent');
+  await p.click('#ideaB'); await sleep(600);
+  ok(await vis(p, '#xpQ') && await has(p, '#xpNear option[value="__pin"]') && !(await vis(p, '#xpOff')), 'champ ou choix « un point » absent');
   await p.click('#shX'); await sleep(600); ok(!(await cls(p, '#sheet', 'on')) && await vue() === avant && !(await has(p, '#ov .xppin')), 'carte changée');
-  await p.setOfflineMode(true); await sleep(300); await p.click('#pinB'); await sleep(600);
+  await p.setOfflineMode(true); await sleep(300); await p.click('#ideaB'); await sleep(600);
   ok(await vis(p, '#xpOff'), 'sans réseau : rien ne le dit'); await shot(p, 'E474-hors-ligne');
   await p.setOfflineMode(false); await sleep(600); ok(!(await vis(p, '#xpOff')), 'réseau revenu : mention restée');
   return p;
@@ -7488,6 +7491,35 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
+});
+
+T('E647', 'Proposer un lieu : même écran depuis la carte et une journée, distance sur chaque ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647)', async () => {
+  const vus = []; const nomi = [/nominatim/, u => { const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number); vus.push([x0, y0, x1, y1]);
+    const la = (y0 + y1) / 2, lo = (x0 + x1) / 2; return [{ lat: String(la + .02), lon: String(lo), name: 'Taverne Loin', display_name: 'Taverne Loin, Essai', category: 'amenity', type: 'restaurant' }, { lat: String(la + .004), lon: String(lo), name: 'Taverne Près', display_name: 'Taverne Près, Essai', category: 'amenity', type: 'restaurant' }]; }];
+  MOCK.unshift(nomi);
+  try {
+    const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p);
+    await p.click('#ideaB'); await sleep(600); ok(/Proposer un lieu/.test(await txt(p, '#shB h2')), 'carte : pas le bon écran');
+    await p.$eval('#xpNear', e => { e.value = 'kioni'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(6000);
+    const titre = () => txt(p, '#shB .xpb b'), dist = () => p.$$eval('#shB .xpi .xpd', l => l.map(e => e.textContent));
+    ok(/à moins de 3 MN de Kioni/.test(await titre()), 'titre : ' + await titre());
+    ok((await dist()).length >= 2 && (await dist()).every(d => /MN|tout près/.test(d)), 'distances : ' + await dist());
+    ok(await has(p, '#ov circle.xpr'), 'pas de cercle');
+    ok(await p.$eval('#sheet', e => e.getBoundingClientRect().top > innerHeight * .3), 'la carte n\'est pas visible au-dessus');
+    ok(vus.every(b => Math.abs(b[3] - b[1]) < .11), 'plus de 3 MN demandés : ' + JSON.stringify(vus[0]));
+    vus.length = 0; await p.$eval('#shB [data-xl]', e => e.click()); await sleep(6000);
+    ok(/à moins de 8 MN/.test(await titre()) && vus.some(b => Math.abs(b[3] - b[1]) > .25), 'élargir : ' + await titre()); ok(!(await has(p, '#shB [data-xl]')), '« plus loin » reste à 8 MN');
+    await p.click('#shX'); await sleep(600); ok(!(await has(p, '#ov .xppin')), 'épingle restée après fermeture');
+    /* « Montrer l'endroit » puis « Placer ici » : la fiche s'ouvre en haut (#641) */
+    await p.click('#ideaB'); await sleep(500); await p.$eval('#shB [data-xmap]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(500); await p.click('#placeOk'); await sleep(900);
+    ok(await has(p, '#ideaF') && await p.$eval('#sheet', e => e.scrollTop) === 0, 'fiche ouverte plus bas');
+    await p.click('#shX'); await sleep(500);
+    /* depuis une journée : le même écran, le jour gardé */
+    await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+    await p.$eval('#cards [data-jadd="lun"]', e => e.click()); await sleep(1200); ok(/Proposer un lieu/.test(await txt(p, '#shB h2')) && /lun/i.test(await txt(p, '#shB .edh')), 'journée : ' + await txt(p, '#shB .edh'));
+    await p.$eval('#shB [data-xn]', e => e.click()); await sleep(600); ok(await p.$eval('#ideaF [name="day"]', e => e.value) === 'lun', 'jour perdu');
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
 
 /* ---------- exécution ---------- */

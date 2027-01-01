@@ -803,6 +803,11 @@ function sortByDist(list,here,max){const vu=new Set();
   return list.map(r=>({...r,nm:distNm(here,[r.la,r.lo])})).filter(r=>r.nm<=max).sort((a,b)=>a.nm-b.nm)
     .filter(r=>{const k=r.t.toLowerCase();if(vu.has(k))return false;vu.add(k);return true})}
 
+/* Carré à interroger autour d'un point pour un rayon en milles (1 MN = 1 minute de latitude ;
+   les degrés de longitude rétrécissent vers les pôles) : "ouest,nord,est,sud". */
+function boiteAutour(la,lo,r){const dLa=r/60,dLo=dLa/Math.max(.2,Math.cos(la*Math.PI/180));
+  return[lo-dLo,la+dLa,lo+dLo,la-dLa].map(n=>+n.toFixed(4)).join(",")}
+
 /* Court descriptif d'un lieu à partir des champs libres d'OpenStreetMap (extratags) : texte,
    cuisine connue, horaires. Rien d'inventé : sans ces champs, rend "". */
 /* genre tapé en français → le mot qu'OpenStreetMap comprend ; sinon le mot tel quel. */
