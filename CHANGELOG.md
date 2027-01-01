@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.1.1 · 01/01
+- Programme : le doigt fait de nouveau défiler la liste et les cartes quand il part du texte d'un résumé (la semaine, une journée).
+
 ## 4.1.0 · 01/01
 - « Passés » : « Bilan » remplace « Années ». Chaque voyage y montre son bateau, son modèle, une photo et le vent de chaque jour.
 - « Passés » : « Carte » montre une vraie carte quand il y a du réseau.
