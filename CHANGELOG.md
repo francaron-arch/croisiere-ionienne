@@ -5,6 +5,8 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 3.11.3
 
 ## 4.4.0 · 01/01
+- Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
+- Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
 - Équipage : les petits pictogrammes laissent la place à trois rangées de ronds sous chaque prénom (Quiz, Manœuvres, Nœuds). Un toucher dit ce qui est gagné et ce qui reste.
 - Nœuds : chaque nœud fini « De mémoire », avec une erreur au plus, donne un badge.
 

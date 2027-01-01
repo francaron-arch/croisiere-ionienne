@@ -51,7 +51,7 @@ const LANDLBL=[["LEFKADA",38.73,20.64,-72],["MEGANISI",38.645,20.775,-35],["KALA
 const SEALBL=[["MER INTÉRIEURE",38.715,20.85,0],["MER IONIENNE",38.66,20.505,-75]];
 
 /* ---------- état ---------- */
-const S={placing:null,editing:false,sheetId:null,day:null,top:false,long:false,sel:null,vb:null,touched:false,act:0,list:[],mini:false};
+const S={placing:null,finPose:0,editing:false,sheetId:null,day:null,top:false,long:false,sel:null,vb:null,touched:false,act:0,list:[],mini:false};
 const eff=d=>S.long&&LONGD[d.id]?{...d,...LONGD[d.id],lg:1}:d;
 const dayLen=d=>d.segs.reduce((s,k)=>s+LEN[k],0);
 /* la base du voyage, par son nom, et si on y dort la première et la dernière nuit (#450) */

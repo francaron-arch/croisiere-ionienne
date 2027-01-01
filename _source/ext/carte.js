@@ -197,7 +197,7 @@ function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const 
 /* ---------- propositions et votes sur la carte ---------- */
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
-function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.innerHTML='🗳<small>Votes'+(PROPS?" ✓":"")+'</small>'}
+function propBtn(){const b=$("propB");b.hidden=!TK||VIS;b.setAttribute("aria-pressed",PROPS);b.innerHTML='🗳<small>Votes'+(PROPS?" ✓":"")+'</small>'}
 $("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.ev("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");

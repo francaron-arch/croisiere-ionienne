@@ -14,7 +14,7 @@ function blocHtml(day,titre){const L=ideesDuJour(DATA.ideas,day,PROG,crewSur(),(
   if(L.length)h+='<p class="jt">Proposé pour '+esc(j)+' · pas encore au programme</p>'+vus.map((i,k)=>ligneRang(day,i.id,k,L.length,'<button class="ji" data-ji="'+i.id+'"><span class="k">'+ideaIco(i)+'</span><span><b>'+esc(i.t)+'</b>'+(i.by?'<small>par '+esc(mName(i.by))+'</small>':'')+'</span></button>')).join("")
     +(L.length>vus.length?'<button class="jp" data-jplus="'+day+'">'+(L.length-vus.length)+' autre'+(L.length-vus.length>1?'s':'')+'</button>':'')
     +(SYNC.pending.ideas&&!navigator.onLine?'<p class="jt">Sans réseau : ce qui est nouveau partira à son retour.</p>':'');
-  return'<div class="jour" data-j="'+day+'">'+h+'<button class="ja" data-jadd="'+day+'">＋ Ajouter à '+esc(j)+'</button></div>'}
+  return'<div class="jour" data-j="'+day+'">'+h+'<button class="ja" data-jadd="'+day+'">＋ Proposer un lieu pour '+esc(j)+'</button></div>'}
 /* le skipper range les idées d'un jour (#332) : deux flèches par ligne dès qu'il y en a deux */
 function ligneRang(day,id,k,n,ligne){if(!ISSK||n<2)return ligne;
   const f=(pas,signe,nom,off)=>'<button class="jm" data-jm="'+pas+'" data-id="'+id+'" data-jd="'+day+'" aria-label="'+nom+'"'+(off?" disabled":"")+'>'+signe+'</button>';
@@ -41,5 +41,5 @@ cardsEl.addEventListener("click",e=>{const t=e.target.closest("[data-jadd],[data
   if(t.dataset.jm){monteIdee(t.dataset.jd,t.dataset.id,+t.dataset.jm);return}
   if(t.dataset.ji){openIdea(t.dataset.ji);return}
   if(t.dataset.jplus){JOUR_OUVERT.add(t.dataset.jplus);blocsRefresh();return}
-  const day=t.dataset.jadd;needMe(()=>ideaForm({from:day,day,near:escalesDuJour(day).choix}))});
+  const day=t.dataset.jadd;needMe(()=>openExplore(escalesDuJour(day).choix,day))});
 addEventListener("online",blocsRefresh);addEventListener("offline",blocsRefresh);

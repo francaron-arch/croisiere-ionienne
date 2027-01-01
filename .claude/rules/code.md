@@ -29,6 +29,8 @@ paths:
 
 ## Fonctions (v4.4)
 
+- **Proposer un lieu** (v4.4, #647, `ext/idees.js`) : un seul écran (`openExplore(escale, jour)`) pour toutes les entrées. Autour d'un point : `XP.pin`, rayon `XP.r` (`XP_R`, `XP_RMAX`), carré `boiteAutour` (core.js), cercle dans `xpMk`. `XP.auto` : épingle posée par l'appli sur une escale, retirée à la fermeture (`xpFerme`). La classe `xpm` sur `#xpF` laisse la carte visible sur téléphone.
+
 - **Bandeau d'installation** (v4.3, #635, `ext/phases.js`) : `#instBan` dans `#splash`, montré par `updInst` selon `bandeauInstall` (core.js) ; la croix et une installation acceptée le ferment en mémoire seulement. « Installer » appelle `doInstall`, comme le bouton du bas. Tout ce qui se place en haut de l'accueil doit descendre quand il est là (`ext.css`).
 - **Nouveaux inscrits** (v4.2, #636) : carte « Nouveau à bord » du skipper (`v3/porte.js`, `porteNouveaux`, dessinée par `showNews` ; `nouveauxInscrits`, core.js) ; « déjà vu » : `ion27:inscrits:<clé>`, identifiants seuls. Mail : `backup/equipiers.mjs`, voir `sauvegarde.md`.
 - **« Bilan »** (v4.1, #631, `v3/voyage-bilan.js`) : troisième façon de voir « Mes voyages » (vue `annees` dans le code) ; la fiche suffit au premier dessin, puis jours, bateau et une photo, un voyage à la fois, en mémoire et pour un seul compte (`VYBI`). « Carte » de tous les voyages et carte d'un voyage montent leur fond par `vyFondMonte` (`v3/voyage-carte.js`).
