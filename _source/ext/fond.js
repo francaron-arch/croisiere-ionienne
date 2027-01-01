@@ -1,7 +1,8 @@
 //~ Vraie carte par zone (#242) : téléchargement, affichage sous le dessin, reste du monde en ligne ; voyage hors zone (#640).
 /* Le fond détaillé (MapLibre, données OpenStreetMap) se glisse SOUS le dessin de l'appli : repères, routes,
    noms et gestes restent ceux de la carte SVG. Sans fichier, sans affichage 3D ou au moindre raté, la carte
-   dessinée reste. Rien n'est demandé au réseau tant qu'on ne touche pas « Télécharger ».
+   dessinée reste. Pour la zone, rien n'est demandé au réseau tant qu'on ne touche pas « Télécharger » (un voyage
+   hors zone, lui, demande sa carte en ligne : voir plus bas).
    Un cache à part, hors des préfixes que sw.js efface (ion27-, ion27rec-), et distinct en recette (même
    adresse de site). La « marque » liste la dernière copie complète : elle sert jusqu'à ce qu'une nouvelle
    version soit entièrement reçue et vérifiée. */
@@ -196,13 +197,15 @@ if(fondPossible()&&window.DEMO){
 
 /* ---------- voyage hors des zones préparées : la carte du monde, en ligne (#640) ----------
    Un voyage ailleurs n'a pas de carte à télécharger, et son dessin est trop grossier pour poser une épingle.
-   Avec du réseau, OpenFreeMap est demandé pour la région affichée, carte à l'écran seulement (jamais depuis
-   l'accueil) et jamais sur une vue cadrée sur « Ma position » (il apprendrait où l'on est). Rien n'est gardé :
-   sans réseau, ou au moindre raté avant l'affichage, la carte dessinée reste.
+   Avec du réseau, OpenFreeMap est demandé pour la région affichée, carte à l'écran seulement (ni accueil, ni
+   liste, ni panneau par-dessus). Après un cadrage sur « Ma position » (il apprendrait où l'on est), rien n'est
+   demandé tant qu'on n'a pas touché la carte. Rien n'est gardé : sans réseau, ou au moindre raté, même après
+   l'affichage (carreaux refusés ou muets : la mer aurait la couleur de la terre), la carte dessinée reprend.
    window.CADRE_CARTE : posé par tot/choix.js pour un voyage hors zone (et par la démo, qui a sa zone). */
 const fondPartout=()=>!!window.CADRE_CARTE&&!window.DEMO&&!zoneVoyage()&&FOND_3D;
-/* la carte est-elle à l'écran ? L'accueil la recouvre, la liste la cache. */
-const fondVisible=()=>$("splash").classList.contains("off")&&svg.getBoundingClientRect().width>1;
+/* la carte est-elle à l'écran ? Regardé pour de vrai, au tiers de sa hauteur (les fiches couvrent le bas) :
+   l'accueil, la liste ou un panneau peuvent la recouvrir sans la réduire. */
+const fondVisible=()=>{const r=svg.getBoundingClientRect();return r.width>1&&$("mapbox").contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/3))};
 /* couleurs de la carte dessinée ; sans aucune côte dessinée (hors d'Europe), on en pose une vide pour les lire */
 function fondPartoutCouleurs(){if(document.querySelector("#landG .landp"))return fondCouleurs();
   $("landG").innerHTML='<path class="landp"/>';const C=fondCouleurs();$("landG").innerHTML="";return C}
@@ -234,10 +237,11 @@ async function fondPartoutAllumer(){
     const m=FOND.map=new maplibregl.Map({container:d,style:fondPartoutStyle(),...fondVue(),interactive:false,attributionControl:false,fadeDuration:0,maxZoom:18});
     FOND.taille=size().join();let pret=false,rate=false;
     /* muet ou en panne avant d'être affiché : on le retire, une minute de répit, le dessin reste */
-    const abandon=()=>{if(FOND.map!==m)return;FOND.pause=Date.now()+60000;fondPartoutOte()};
+    const abandon=()=>{if(FOND.map!==m)return;FOND.pause=Date.now()+60000;fondPartoutOte();setTimeout(fondPartoutSuit,61000)};
+    FOND.abandon=abandon;
     const garde=setTimeout(()=>{if(!pret)abandon()},15000);
     /* seules les erreurs de la source comptent : une plage de lettres absente (nom en cyrillique) ne retire pas la carte */
-    m.on("error",e=>{if(!pret&&e&&e.sourceId==="m")rate=true;if(window.DBG)DBG.log("carte du monde",String(e&&e.error&&e.error.message))});
+    m.on("error",e=>{if(e&&e.sourceId==="m"){if(pret)abandon();else rate=true}if(window.DBG)DBG.log("carte du monde",String(e&&e.error&&e.error.message))});
     m.on("load",()=>{clearTimeout(garde);if(FOND.map!==m)return;
       /* un carreau manqué au premier affichage : de la terre à la place de la mer, jamais */
       if(rate)return abandon();
@@ -251,7 +255,9 @@ function fondPartoutSuit(){const m=FOND.map;
   if(!m){fondPartoutAllumer();return}
   if(FOND.gps){fondPartoutOte();return}
   const t=size().join();if(t!==FOND.taille){FOND.taille=t;m.resize()}
-  m.jumpTo(fondVue())}
+  m.jumpTo(fondVue());
+  /* un service muet ne dit rien : des carreaux toujours absents après 10 s valent une panne */
+  clearTimeout(FOND.muet);FOND.muet=setTimeout(()=>{if(FOND.map===m&&FOND.monde===2&&!m.areTilesLoaded())FOND.abandon()},10000)}
 if(fondPartout()){
   APRES_VUE.push(fondPartoutSuit);
   const geste=()=>{if(FOND.gps){FOND.gps=false;requestAnimationFrame(fondPartoutSuit)}};["pointerdown","wheel","dblclick"].forEach(t=>svg.addEventListener(t,geste,{capture:true,passive:true}));
@@ -260,9 +266,10 @@ if(fondPartout()){
   addEventListener("offline",()=>{if(FOND.map)fondPartoutOte()});
   /* la carte apparaît (accueil fermé, liste quittée, écran tourné) sans que la vue change */
   new ResizeObserver(()=>{if(S.vb)fondPartoutSuit()}).observe($("mapbox"));
-  new MutationObserver(()=>requestAnimationFrame(fondPartoutSuit)).observe($("splash"),{attributes:true,attributeFilter:["class"]});
+  /* ce qui la couvrait se ferme (accueil, liste, panneau, fenêtre) : toute classe changée dans la page */
+  let revu=0;new MutationObserver(()=>{if(!FOND.map&&!revu)revu=requestAnimationFrame(()=>{revu=0;fondPartoutSuit()})}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"]});
   /* thème changé : le fond est refait avec les nouvelles couleurs */
-  const teinte=()=>{if(FOND.map){fondPartoutOte();fondPartoutSuit()}};
+  const teinte=()=>{if(FOND.map&&FOND.monde===2)FOND.map.setStyle(fondPartoutStyle(),{diff:false})};
   new MutationObserver(teinte).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",teinte);
 }
