@@ -1,7 +1,8 @@
-//~ Vraie carte par zone (#242) : téléchargement, affichage sous le dessin, reste du monde en ligne.
+//~ Vraie carte par zone (#242) : téléchargement, affichage sous le dessin, reste du monde en ligne ; voyage hors zone (#640).
 /* Le fond détaillé (MapLibre, données OpenStreetMap) se glisse SOUS le dessin de l'appli : repères, routes,
    noms et gestes restent ceux de la carte SVG. Sans fichier, sans affichage 3D ou au moindre raté, la carte
-   dessinée reste. Rien n'est demandé au réseau tant qu'on ne touche pas « Télécharger ».
+   dessinée reste. Pour la zone, rien n'est demandé au réseau tant qu'on ne touche pas « Télécharger » (un voyage
+   hors zone, lui, demande sa carte en ligne : voir plus bas).
    Un cache à part, hors des préfixes que sw.js efface (ion27-, ion27rec-), et distinct en recette (même
    adresse de site). La « marque » liste la dernière copie complète : elle sert jusqu'à ce qu'une nouvelle
    version soit entièrement reçue et vérifiée. */
@@ -10,7 +11,7 @@ const FOND_CACHE=window.RECETTE?"cartes-ion27rec":"cartes-ion27",FOND_MONDE="htt
 /* la zone de carte du voyage affiché, cherchée à chaque fois (#435) */
 const zoneVoyage=()=>ZONES.find(z=>z.id===VOYAGE.zone&&(window.DEMO||(window.CARTES||{})[z.id]));
 /* marque : la copie prête ; map : le fond affiché ; gps : la vue a été cadrée sur la position */
-const FOND={marque:null,map:null,taille:"",encours:false,fait:0,total:0,erreur:"",gps:false,monde:0,pause:0,libs:null};
+const FOND={marque:null,map:null,taille:"",encours:false,fait:0,total:0,erreur:"",gps:false,monde:0,pause:0,libs:null,demande:false};
 /* l'affichage 3D essayé pour de vrai : certains téléphones le connaissent et le refusent */
 const FOND_3D=(()=>{try{const g=document.createElement("canvas").getContext("webgl2");if(!g)return false;const l=g.getExtension("WEBGL_lose_context");if(l)l.loseContext();return true}catch(_){return false}})();
 const fondPossible=()=>!!zoneVoyage()&&FOND_3D&&(!!window.DEMO||!!window.caches&&!!(window.crypto&&crypto.subtle));
@@ -193,3 +194,82 @@ if(fondPossible()&&window.DEMO){
   ["online","offline"].forEach(t=>addEventListener(t,()=>{fondBornes();if(!S.vb)return;const[W,H]=size();
     if(t==="offline"&&FOND.map&&horsZone(S.vb,S.vb.w*H/W,zoneVoyage().bbox))goV(curView());else setV(S.vb)}));
   fondLire().then(m=>{FOND.marque=m;fondDessine();if(m)requestAnimationFrame(fondAllumer)})}
+
+/* ---------- voyage hors des zones préparées : la carte du monde, en ligne (#640) ----------
+   Un voyage ailleurs n'a pas de carte à télécharger, et son dessin est trop grossier pour poser une épingle.
+   Avec du réseau, OpenFreeMap est demandé pour la région affichée, carte à l'écran seulement (ni accueil, ni
+   liste, ni panneau par-dessus). Après un cadrage sur « Ma position » (il apprendrait où l'on est), rien n'est
+   demandé tant qu'on n'a pas touché la carte. Rien n'est gardé : sans réseau, ou au moindre raté, même après
+   l'affichage (carreaux refusés ou muets : la mer aurait la couleur de la terre), la carte dessinée reprend.
+   window.CADRE_CARTE : posé par tot/choix.js pour un voyage hors zone (et par la démo, qui a sa zone). */
+const fondPartout=()=>!!window.CADRE_CARTE&&!window.DEMO&&!zoneVoyage()&&FOND_3D;
+/* la carte est-elle à l'écran ? Regardé pour de vrai, au tiers de sa hauteur (les fiches couvrent le bas) :
+   l'accueil, la liste ou un panneau peuvent la recouvrir sans la réduire. */
+const fondVisible=()=>{const r=svg.getBoundingClientRect();return r.width>1&&$("mapbox").contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/3))};
+/* couleurs de la carte dessinée ; sans aucune côte dessinée (hors d'Europe), on en pose une vide pour les lire */
+function fondPartoutCouleurs(){if(document.querySelector("#landG .landp"))return fondCouleurs();
+  $("landG").innerHTML='<path class="landp"/>';const C=fondCouleurs();$("landG").innerHTML="";return C}
+function fondPartoutStyle(){const C=fondPartoutCouleurs(),F=["Noto-Sans-Medium"],nom=["coalesce",["get","name:fr"],["get","name:latin"],["get","name"]];
+  const txt=(id,couche,filter,size,color,minzoom,plus)=>({id,type:"symbol",source:"m","source-layer":couche,filter,minzoom,layout:{"text-field":nom,"text-font":F,"text-size":size,"text-max-width":7,...plus},paint:{"text-color":color,"text-halo-color":C.halo,"text-halo-width":1.3}});
+  const trait=(id,sortes,largeur,minzoom)=>({id,type:"line",source:"m","source-layer":"transportation",minzoom,filter:["in",["get","class"],["literal",sortes]],paint:{"line-color":C.route,"line-width":largeur}});
+  return{version:8,glyphs:new URL("cartes/polices/",location.href).href+"{fontstack}/{range}.pbf",sources:{m:{type:"vector",url:FOND_MONDE}},layers:[
+    {id:"terre",type:"background",paint:{"background-color":C.terre}},
+    {id:"sable",type:"fill",source:"m","source-layer":"landcover",filter:["==",["get","class"],"sand"],paint:{"fill-color":C.sable}},
+    {id:"eau",type:"fill",source:"m","source-layer":"water",paint:{"fill-color":C.mer,"fill-outline-color":C.cote}},
+    /* jetées et quais : ce qu'on cherche pour poser une épingle dans un port */
+    trait("jetee",["pier"],["interpolate",["linear"],["zoom"],12,1,16,5],11),
+    trait("route",["motorway","trunk","primary","secondary","tertiary"],["interpolate",["linear"],["zoom"],9,.6,14,3],8),
+    trait("rue",["minor","service","path","track"],1,12),
+    txt("baie","water_name",["==",["geometry-type"],"Point"],11,C.eau,10),
+    txt("ville","place",["in",["get","class"],["literal",["country","city","town","village","island"]]],["interpolate",["linear"],["zoom"],4,11,14,14],C.nom,0),
+    txt("quartier","place",["in",["get","class"],["literal",["suburb","hamlet","islet"]]],11,C.nom,11),
+    txt("port","poi",["in",["get","class"],["literal",["harbor","marina"]]],10.5,C.nom,11)]}}
+/* retirer la carte du monde : fondDessine enlève aussi le crédit */
+const fondPartoutOte=()=>{fondEteindre();fondDessine()};
+function fondPartoutCredit(){$("mapbox").classList.add("vrai","monde");FOND.monde=2;fondCredit()}
+async function fondPartoutAllumer(){
+  const voulu=()=>!FOND.map&&navigator.onLine&&!FOND.gps&&!(Date.now()<FOND.pause)&&!!S.vb&&fondVisible();
+  if(FOND.demande||!voulu())return;
+  FOND.demande=true;
+  try{if(!(await vyMapLibre()))throw new Error("bibliothèque absente");
+    if(!voulu())return;
+    let d=$("fond");if(!d){d=document.createElement("div");d.id="fond";d.setAttribute("aria-hidden","true");$("mapbox").insertBefore(d,svg)}
+    const m=FOND.map=new maplibregl.Map({container:d,style:fondPartoutStyle(),...fondVue(),interactive:false,attributionControl:false,fadeDuration:0,maxZoom:18});
+    FOND.taille=size().join();let pret=false,rate=false;
+    /* muet ou en panne avant d'être affiché : on le retire, une minute de répit, le dessin reste */
+    const abandon=()=>{if(FOND.map!==m)return;FOND.pause=Date.now()+60000;fondPartoutOte();setTimeout(fondPartoutSuit,61000)};
+    FOND.abandon=abandon;
+    const garde=setTimeout(()=>{if(!pret)abandon()},15000);
+    /* seules les erreurs de la source comptent : une plage de lettres absente (nom en cyrillique) ne retire pas la carte */
+    m.on("error",e=>{if(e&&e.sourceId==="m"){if(pret)abandon();else rate=true}if(window.DBG)DBG.log("carte du monde",String(e&&e.error&&e.error.message))});
+    m.on("load",()=>{clearTimeout(garde);if(FOND.map!==m)return;
+      /* un carreau manqué au premier affichage : de la terre à la place de la mer, jamais */
+      if(rate)return abandon();
+      pret=true;fondPartoutCredit()});
+    m.on("webglcontextlost",abandon);
+    fondBornes();setV(S.vb)}
+  catch(e){FOND.pause=Date.now()+60000;if(window.DBG)DBG.log("carte du monde : affichage impossible",String(e&&e.message||e));fondPartoutOte()}
+  finally{FOND.demande=false}}
+/* à chaque vue de la carte (setV) */
+function fondPartoutSuit(){const m=FOND.map;
+  if(!m){fondPartoutAllumer();return}
+  if(FOND.gps){fondPartoutOte();return}
+  const t=size().join();if(t!==FOND.taille){FOND.taille=t;m.resize()}
+  m.jumpTo(fondVue());
+  /* un service muet ne dit rien : des carreaux toujours absents après 10 s valent une panne */
+  clearTimeout(FOND.muet);FOND.muet=setTimeout(()=>{if(FOND.map===m&&FOND.monde===2&&!m.areTilesLoaded())FOND.abandon()},10000)}
+if(fondPartout()){
+  APRES_VUE.push(fondPartoutSuit);
+  const geste=()=>{if(FOND.gps){FOND.gps=false;requestAnimationFrame(fondPartoutSuit)}};["pointerdown","wheel","dblclick"].forEach(t=>svg.addEventListener(t,geste,{capture:true,passive:true}));
+  ["zIn","zOut","zFit"].forEach(id=>$(id).addEventListener("click",geste,true));
+  addEventListener("online",()=>{FOND.pause=0;fondBornes();fondPartoutSuit()});
+  addEventListener("offline",()=>{if(FOND.map)fondPartoutOte()});
+  /* la carte apparaît (accueil fermé, liste quittée, écran tourné) sans que la vue change */
+  new ResizeObserver(()=>{if(S.vb)fondPartoutSuit()}).observe($("mapbox"));
+  /* ce qui la couvrait se ferme (accueil, liste, panneau, fenêtre) : toute classe changée dans la page */
+  let revu=0;new MutationObserver(()=>{if(!FOND.map&&!revu)revu=requestAnimationFrame(()=>{revu=0;fondPartoutSuit()})}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"]});
+  /* thème changé : le fond est refait avec les nouvelles couleurs */
+  const teinte=()=>{if(FOND.map&&FOND.monde===2)FOND.map.setStyle(fondPartoutStyle(),{diff:false})};
+  new MutationObserver(teinte).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",teinte);
+}

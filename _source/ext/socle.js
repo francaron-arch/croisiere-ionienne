@@ -79,7 +79,7 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:inscrits:<k> (skipper : inscrits déjà vus), ion27:visname (visiteur),
    ion27:avant (ce que le téléphone ouvrait avant un lien pas encore vérifié, v3/tot/choix.js),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=coQS(new URLSearchParams(location.hash.slice(1)));
@@ -245,7 +245,12 @@ function snapApply(){
   if(Array.isArray(SNAP.prog))PROG=cleanProg(toMap(SNAP.prog));
   if(Array.isArray(SNAP.days))DAYO=cleanDays(toMap(SNAP.days));
   schedRefresh();
-  setTimeout(()=>{if(!progReady()||SYNC.cache)toast("Programme "+metAge(SNAP.at,now()).text.replace("reçue","reçu")+" : mise à jour dès que le réseau répond",6000)},3000)}
+  horsLigneDit()}
+/* Avec du réseau, aucun message : le programme se met à jour tout seul. Sans réseau, une ligne au-dessus de « Une
+   remarque » dit de quand il date. Elle est hors de la mise en page : rien ne bouge quand le réseau change. */
+function horsLigneDit(){const e=$("hlD");if(!e)return;const t=!navigator.onLine&&!VIS&&TK?mentionHorsLigne(SNAP.at,now()):"";
+  e.textContent=t;e.hidden=!t}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")horsLigneDit()}); /* « d'aujourd'hui » devient « d'hier » */
 /* Faut-il prendre ce qui arrive ? Une liste vide venue de la seule copie de la base ne prouve rien
    (elle effacerait le dernier programme) ; une liste vide confirmée par le serveur, si. */
 function progTake(c,l,meta){
@@ -422,7 +427,7 @@ function refreshProg(){
   renderCards(fid&&BY[fid]?fid:null,true);
   if($("sheet").classList.contains("on")&&S.sheetId&&!S.editing){if(BY[S.sheetId])openSheet(S.sheetId,true);else closeSheet()}
 }
-function updDot(){const d=$("crewDot");if(!d)return;const pend=enAttente();
+function updDot(){horsLigneDit();const d=$("crewDot");if(!d)return;const pend=enAttente();
   d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
   d.hidden=!TK; /* sans lien de voyage, il n'y a rien à synchroniser */
   /* l'onglet Équipage n'est pas sur l'accueil (#538) : « à envoyer » se voit aussi sur « À venir » */

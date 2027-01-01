@@ -5,6 +5,8 @@ Demandé par François le 29/12/2026 : « On ne laisse rien dans le code, ionnie
 ## But
 Le voyage livré avec l'appli porte encore dans le code ses trajets, ses photos, le dessin du vol et les photos du bateau. On les met dans la base, sur place, sans que l'équipage voie de différence, avec un bouton pour revenir en arrière. Trois versions : 4.0.0 convertit, 4.1.0 exporte et réimporte (#573), 4.2.0 retire le contenu du code.
 
+Depuis le 01/01/2027 : le numéro 4.2.0 a servi à autre chose ; ce qui était prévu pour lui ci-dessous passe à une version suivante.
+
 ## Ce qui change
 - **Contenu** (`v3/contenu-format.js`) : format 2 = format 1 + trajets, photos (nom → empreinte), vol, photos et nom du bateau, canaux du coin. L'appli lit les deux ; la vitrine et le lien des proches restent au format 1.
 - **Base** : `trips/<clé>/photos/<empreinte>` (une photo par fiche), `trips/<clé>/voyage/avant` (l'original, pour annuler), `createurs/<compte>` (droit de créer un voyage, qui ne dépend plus du voyage ouvert).

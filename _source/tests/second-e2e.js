@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browser
 const SHOTS = process.env.SHOTS || '/tmp/ion27-shots', ONLY = process.argv[2] || '', ROOT = path.resolve(__dirname, '../..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const MOB = { width: 390, height: 844, isMobile: true, hasTouch: true };
-let BASE = '', browser, DIR = '';
+let BASE = '', browser, DIR = '', PANNE = false; /* les carreaux simulés tombent en panne (E6400) */
 function ok(c, msg) { if (!c) throw new Error(msg); }
 
 /* ---------- outils ---------- */
@@ -19,7 +19,8 @@ function construit() {
 }
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 const sert = () => new Promise(res => {
-  const s = http.createServer((q, r) => { const f = path.join(DIR, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  const s = http.createServer((q, r) => { if (q.url.startsWith('/carreau/')) { r.writeHead(q.url.startsWith('/carreau/ok/') && !PANNE ? 204 : 500); return r.end(); }
+    const f = path.join(DIR, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (!f.startsWith(DIR) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(fs.readFileSync(f)); })
     .listen(0, '127.0.0.1', () => { BASE = 'http://127.0.0.1:' + s.address().port; res(s); }); });
@@ -38,13 +39,18 @@ const IONIE = /ionien|lefkad|ligia|meganisi|kalamos|kastos|ithaque|c[ée]phaloni
 let ouverts = [];
 async function tel(vp = MOB) {
   const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); await p.setViewport(vp);
-  p.errs = []; p.dialogues = []; p.reponse = true; p.ctx = ctx; ouverts.push(p);
+  p.errs = []; p.carreaux = []; p.dialogues = []; p.reponse = true; p.ctx = ctx; ouverts.push(p);
   p.on('pageerror', e => p.errs.push('JS : ' + e.message));
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|@firebase\//.test(t)) p.errs.push('console : ' + t.slice(0, 200)); });
   p.on('dialog', d => { p.dialogues.push(d.message()); if (p.reponse) d.accept(); else d.dismiss(); });
   await p.setRequestInterception(true);
   p.on('request', r => { const u = r.url(); if (p.ports && u.startsWith('https://photon.komoot.io/')) return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(p.ports) });
-    if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue(); r.abort(); });
+    if (u.startsWith(BASE + '/carreau/')) p.carreaux.push(u);
+    if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue();
+    /* la carte du monde, simulée : la fiche des carreaux puis des carreaux vides ; p.monde « panne » : carreaux refusés */
+    if (u.startsWith('https://tiles.openfreemap.org/')) { p.carreaux.push(u); const tete = { 'Access-Control-Allow-Origin': '*' };
+      if (p.monde && /\/planet$/.test(u)) return r.respond({ status: 200, contentType: 'application/json', headers: tete, body: JSON.stringify({ tilejson: '3.0.0', tiles: [BASE + '/carreau/' + (p.monde === true ? 'ok' : 'panne') + '/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14 }) }); }
+    r.abort(); });
   return p;
 }
 /* un téléphone : notes de départ, puis l'adresse ouverte */
@@ -258,6 +264,31 @@ T('E4431', 'Base dans la zone de l’Ionienne : la carte détaillée reste propo
   const p = await tel({ width: 320, height: 568, isMobile: true, hasTouch: true }); await ouvre(p, lien, ion('eq', { ['ion27db:' + K2]: JSON.stringify({ voyage: { contenu: c } }) }), 4000); ok((await p.evaluate(() => window.COT.zone()))[1] === true, 'zone perdue : ' + await p.evaluate(() => window.COT.zone()));
   ok(/30 mai au 2 juin 2031/i.test(await txt(p, '#splash')), 'accueil : ' + await txt(p, '#splash')); await p.screenshot({ path: SHOTS + '/E4431-320.png' });
   const q = await tel(); await ouvre(q, lien, ion('eq', second()), 4000); ok((await q.evaluate(() => window.COT.zone()))[1] === false, 'zone de l’Ionienne ailleurs'); return p;
+});
+
+T('E6400', 'Voyage hors des zones préparées : vraie carte en ligne, dessin hors ligne ou en panne ; rien de demandé depuis l’accueil ni pour l’Ionienne (#640)', async () => {
+  const etat = p => p.evaluate(() => ({ monde: document.getElementById('mapbox').classList.contains('monde'), terre: getComputedStyle(document.getElementById('landG')).display !== 'none', credit: (e => e.hidden ? '' : e.textContent)(document.getElementById('osmC')), simpl: (e => !!e && getComputedStyle(e).display !== 'none')(document.getElementById('coC')) }));
+  /* la fenêtre de présentation couvre la carte : on la ferme */
+  const sansPres = p => p.evaluate(() => { const m = document.getElementById('whoM'); if (m) m.classList.remove('on'); });
+  const p = await tel(); p.monde = true; await ouvre(p, lien, ion('eq', second()), 4000); await sansPres(p);
+  ok(!p.carreaux.length, 'demandé depuis l’accueil : ' + p.carreaux[0]);
+  /* la carte arrive quand elle veut : on l'attend, 20 s au plus */
+  const arrive = () => p.waitForFunction(() => document.getElementById('mapbox').classList.contains('monde'), { timeout: 20000 }).catch(() => {});
+  await clic(p, '#goB', 500); await arrive(); let e = await etat(p); ok(e.monde && !e.terre && !e.simpl && /OpenStreetMap.*OpenFreeMap/.test(e.credit), 'carte du monde absente : ' + JSON.stringify(e));
+  ok(!p.carreaux.some(u => /invent|47\.5|-3\.1/i.test(u)), 'le voyage part dans une adresse'); await p.screenshot({ path: SHOTS + '/E6400.png' });
+  await p.setOfflineMode(true); await sleep(800); e = await etat(p); ok(!e.monde && e.terre && e.simpl && !e.credit, 'hors ligne : ' + JSON.stringify(e));
+  await p.setOfflineMode(false); await arrive(); e = await etat(p); ok(e.monde && !e.terre, 'réseau revenu : ' + JSON.stringify(e));
+  /* le service lâche après l'affichage : le dessin reprend, jamais de la terre à la place de la mer */
+  PANNE = true; for (let i = 0; i < 3; i++) await clic(p, '#zIn', 700); await sleep(1500); e = await etat(p); PANNE = false;
+  ok(!e.monde && e.terre && !e.credit, 'panne après affichage : ' + JSON.stringify(e)); p.errs = p.errs.filter(x => !/AJAXError|Failed to fetch|net::ERR|carreau/i.test(x));
+  /* un panneau ouvert depuis l'accueil recouvre la carte : rien n'est demandé */
+  const u = await tel(); u.monde = true; await ouvre(u, lien, ion('eq', second()), 4000); await sansPres(u);
+  await clic(u, '#goInfo', 2500); ok(!u.carreaux.length, 'demandé sous un panneau : ' + u.carreaux[0]);
+  const q = await tel(); q.monde = 'panne'; await ouvre(q, lien, ion('eq', second()), 4000); await sansPres(q); await clic(q, '#goB', 3500); e = await etat(q);
+  ok(q.carreaux.length && !e.monde && e.terre && !e.credit, 'carreaux refusés : ' + JSON.stringify(e)); q.errs = q.errs.filter(x => !/AJAXError|Failed to fetch|net::ERR|openfreemap/i.test(x));
+  const s = await tel(); await ouvre(s, lien, ion('eq', second()), 4000); await sansPres(s); await clic(s, '#goB', 3500); e = await etat(s); /* la fiche des carreaux elle-même refusée */
+  ok(s.carreaux.length && !e.monde && e.terre && !e.credit, 'service muet : ' + JSON.stringify(e)); s.errs = s.errs.filter(x => !/AJAXError|Failed to fetch|net::ERR|openfreemap/i.test(x));
+  const r = await tel(); r.monde = true; await ouvre(r, '#k=' + K1, ion('eq'), 2500); await clic(r, '#goB', 2000); ok(!r.carreaux.length, 'Ionienne : ' + r.carreaux[0]); return p;
 });
 
 T('E4432', 'Importer un voyage à venir : aperçu, création coupée puis reprise, programme dans le voyage ; un fichier passé reste un souvenir', async () => {

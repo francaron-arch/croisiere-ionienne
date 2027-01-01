@@ -271,6 +271,8 @@ function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
    le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */
 function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
+/* bandeau d'installation de l'accueil (#635) : jamais dans l'appli installée, en démonstration, en visiteur, ni après la croix */
+function bandeauInstall({installee,demo,visiteur,ferme}){return!installee&&!demo&&!visiteur&&!ferme}
 /* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
    donné de prénom. Ni visiteur, ni personne sans lien. */
 function doitPresenter({vis,tk,me,vu}){return!vis&&!!tk&&!me&&!vu}
@@ -315,6 +317,13 @@ function radioPos(la,lo){
    t et now en millisecondes. « old » après 24 h : on ne rassure plus avec elle. */
 function metAge(t,now){const d=new Date(t),old=!(now-t<864e5); /* passé un jour, « mardi » seul tromperait */
   return{old,text:"reçue "+d.toLocaleDateString("fr-FR",old?{weekday:"long",day:"numeric",month:"long"}:{weekday:"long"})+" à "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}}
+
+/* Sans réseau, la mention de l'accueil : de quand date le programme affiché (`at`, dernière réponse du serveur).
+   Vide si rien n'a jamais été reçu. Le jour de la semaine seul tromperait après six jours : on écrit la date. */
+function mentionHorsLigne(at,now){if(!(at>0))return"";const d=new Date(at),j=t=>new Date(t).setHours(0,0,0,0),
+  n=Math.round((j(now)-j(at))/864e5), /* arrondi : un jour de changement d'heure ne fait pas 24 h */
+  quand=n===0?"d'aujourd'hui":n===1?"d'hier":n>1&&n<7?"de "+d.toLocaleDateString("fr-FR",{weekday:"long"}):"du "+d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
+  return"Hors ligne · programme "+quand+" "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}
 
 /* ---------- 👍 sur le programme ----------
    Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
@@ -399,6 +408,11 @@ function ouvertureEtat({ms,su,reseau,deja}){const hors=deja?"hors":"premiere";re
 function introSansLien({vis,tk,me,vu,recette,sk,recu,passes,voy}){return!me&&!vu&&!passes&&!voy&&pasRelie({vis,tk,recette,sk,recu})}
 /* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
 function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
+/* « Nouveau à bord » (#636) : les inscrits que ce téléphone du skipper n'a pas encore vus. fiches : porteFiches ; vus : les
+   identifiants déjà vus, ou null la toute première fois (tous ceux qui sont là sont alors tenus pour connus) ; moi : le skipper. */
+function nouveauxInscrits(fiches,vus,moi){const L=(fiches||[]).filter(x=>x.id&&x.id!==moi);
+  if(!Array.isArray(vus))return{neufs:[],vus:L.map(x=>x.id)};
+  return{neufs:L.filter(x=>!vus.includes(x.id)),vus}}
 /* « Déjà dans tes équipages » : les adresses que le skipper connaît et qui n'ont pas encore accès au voyage v.
    acces : tous les accès donnés [{v,a,n}] ; membres : les inscrits de la croisière (fiches filtrées par porteFiches) ;
    titres : {id de voyage : titre} ; ecarter : adresses à ne pas proposer (la sienne, les demandes en attente).
