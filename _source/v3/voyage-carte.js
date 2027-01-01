@@ -7,7 +7,7 @@
    dessin simple reste.
    Traits : voile en trait plein ; autres moyens en tirets ; trajet sans tracé enregistré en pointillé
    (ligne droite, « estimé ») ; après un jour inconnu, pas de trait. */
-const VYC={map:null,tour:0,etat:""};
+const VYC={map:null,tour:0,etat:"",cle:"",vue:null};
 /* projection simple (plate, resserrée selon la latitude du milieu) dans un cadre [sud, ouest, nord, est] */
 function vyProj(cadre,W,H){const[s,w,n,e]=cadre,k=Math.cos((s+n)/2*Math.PI/180),ech=Math.min(W/((e-w)*k),H/(n-s)),cx=(w+e)/2,cy=(s+n)/2;
   return(la,lo)=>[W/2+(lo-cx)*k*ech,H/2-(la-cy)*ech]}
@@ -45,7 +45,10 @@ function vyEtapesListe(K){return'<ol class="vyol">'+K.reperes.map(r=>'<li><butto
 function vyRepere(i){const K=vyCarteModele(),r=K.reperes[i];if(!r)return;
   if(r.jours.length===1){vyVa({vue:"jour",d:r.jours[0]});return}
   VYE.choix=i;const pos=$("vyP").scrollTop;vyCarteOte();vyDessine();$("vyP").scrollTop=pos}
-function vyCarteOte(){VYC.tour++;VYC.etat="";if(VYC.map){const m=VYC.map;VYC.map=null;try{m.remove()}catch(_){/* déjà retirée */}}}
+function vyCarteOte(){VYC.tour++;if(VYC.map){const m=VYC.map;VYC.map=null;
+  /* la carte de tous les voyages retrouve sa place et son zoom après un redessin (cle : les mêmes points) */
+  if(VYC.cle&&VYC.etat==="ok")try{VYC.vue={cle:VYC.cle,c:m.getCenter(),z:m.getZoom()}}catch(_){/* carte déjà défaite */}
+  try{m.remove()}catch(_){/* déjà retirée */}}VYC.etat="";VYC.cle=""}
 
 /* ---------- le fond détaillé, en plus ----------
    Seulement avec du réseau, un affichage 3D qui marche, et la bibliothèque du site reçue entière (taille et
@@ -64,19 +67,24 @@ function vyFondStyle(){const F=["Noto-Sans-Medium"],
     {id:"eau",type:"fill",source:"m","source-layer":"water",paint:{"fill-color":v("--sea")}},
     {id:"noms",type:"symbol",source:"m","source-layer":"place",filter:["in",["get","class"],["literal",["country","city","town","village","island"]]],
       layout:{"text-field":nom,"text-font":F,"text-size":12,"text-max-width":7},paint:{"text-color":v("--landtxt"),"text-halo-color":v("--halo"),"text-halo-width":1.3}}]}}
-async function vyCarteApres(){const el=$("vyFond"),v=VYE.v,tour=++VYC.tour;
-  if(!el||!v||!navigator.onLine||typeof FOND_3D==="undefined"||!FOND_3D)return;
-  try{if(!(await vyMapLibre())||tour!==VYC.tour||!$("vyFond"))return;
-    const K=vyCarteModele(),c=voyCadre(K.reperes.map(r=>[r.a,r.o]).concat(...K.traits.map(t=>t.pts)),.15),M=window.maplibregl;
-    const m=VYC.map=new M.Map({container:el,style:vyFondStyle(),bounds:[[c[1],c[0]],[c[3],c[2]]],attributionControl:false,fadeDuration:0,maxZoom:15,dragRotate:false,pitchWithRotate:false});
+/* monte le fond dans #vyFond, pour la carte d'un voyage et celle de tous : o = {cadre, cle, pret(carte, MapLibre), note}.
+   Un redessin a pu remplacer le conteneur : la carte d'avant est d'abord retirée. */
+async function vyFondMonte(o){vyCarteOte();const el=$("vyFond"),tour=VYC.tour;
+  if(!el||!navigator.onLine||typeof FOND_3D==="undefined"||!FOND_3D)return;
+  try{if(!(await vyMapLibre())||tour!==VYC.tour||$("vyFond")!==el)return;
+    const c=o.cadre,M=window.maplibregl,vu=o.cle&&VYC.vue&&VYC.vue.cle===o.cle?VYC.vue:null;VYC.cle=o.cle||"";
+    const m=VYC.map=new M.Map(Object.assign({container:el,style:vyFondStyle(),attributionControl:false,fadeDuration:0,maxZoom:15,dragRotate:false,pitchWithRotate:false},
+      vu?{center:vu.c,zoom:vu.z}:{bounds:[[c[1],c[0]],[c[3],c[2]]]}));
     /* muet ou en panne : on le retire, le dessin simple reste */
     const garde=setTimeout(()=>{if(VYC.map===m&&VYC.etat!=="ok")vyCarteOte()},10000);
     m.on("error",()=>{if(VYC.map===m&&VYC.etat!=="ok"){clearTimeout(garde);vyCarteOte()}});
-    m.on("load",()=>{clearTimeout(garde);if(VYC.map!==m)return;
-      m.addSource("t",{type:"geojson",data:{type:"FeatureCollection",features:K.traits.map(t=>({type:"Feature",properties:{s:t.sorte},geometry:{type:"LineString",coordinates:t.pts.map(p=>[p[1],p[0]])}}))}});
+    m.on("load",()=>{clearTimeout(garde);if(VYC.map!==m)return;o.pret(m,M);
+      VYC.etat="ok";$("vyCarte").classList.add("vrai");$("vyCred").textContent="© OpenStreetMap · OpenFreeMap © OpenMapTiles";$("vyCarteNote").textContent=o.note})}
+  catch(_){vyCarteOte()}}
+function vyCarteApres(){if(!VYE.v)return;const K=vyCarteModele();
+  vyFondMonte({cadre:voyCadre(K.reperes.map(r=>[r.a,r.o]).concat(...K.traits.map(t=>t.pts)),.15),
+    pret:(m,M)=>{m.addSource("t",{type:"geojson",data:{type:"FeatureCollection",features:K.traits.map(t=>({type:"Feature",properties:{s:t.sorte},geometry:{type:"LineString",coordinates:t.pts.map(p=>[p[1],p[0]])}}))}});
       const trait=(id,s,dash)=>m.addLayer({id,type:"line",source:"t",filter:["==",["get","s"],s],layout:{"line-cap":"round","line-join":"round"},paint:Object.assign({"line-color":s==="voile"?"#ff6a3d":"#0a3b58","line-width":3},dash?{"line-dasharray":dash}:{})});
       trait("voile","voile");trait("autre","autre",[2,2]);trait("estime","estime",[.2,2]);
-      K.reperes.forEach((r,i)=>{const b=document.createElement("button");b.className="vymk";b.dataset.vy="repere";b.dataset.id=i;b.textContent=r.n;b.setAttribute("aria-label",r.n+". "+r.nom);new M.Marker({element:b}).setLngLat([r.o,r.a]).addTo(m)});
-      VYC.etat="ok";$("vyCarte").classList.add("vrai");$("vyCred").textContent="© OpenStreetMap · OpenFreeMap © OpenMapTiles";
-      $("vyCarteNote").textContent="Fond détaillé demandé à OpenFreeMap (il reçoit la région regardée, pas le voyage). Le trait s'interrompt quand un jour est inconnu."})}
-  catch(_){vyCarteOte()}}
+      K.reperes.forEach((r,i)=>{const b=document.createElement("button");b.className="vymk";b.dataset.vy="repere";b.dataset.id=i;b.textContent=r.n;b.setAttribute("aria-label",r.n+". "+r.nom);new M.Marker({element:b}).setLngLat([r.o,r.a]).addTo(m)})},
+    note:"Fond détaillé demandé à OpenFreeMap (il reçoit la région regardée, pas le voyage). Le trait s'interrompt quand un jour est inconnu."})}

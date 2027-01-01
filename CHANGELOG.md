@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.1.0 · 01/01
+- « Passés » : « Bilan » remplace « Années ». Chaque voyage y montre son bateau, son modèle, une photo et le vent de chaque jour.
+- « Passés » : « Carte » montre une vraie carte quand il y a du réseau.
+
 ## 4.0.4 · 01/01
 - Manœuvres : « − 1 m » reprend tout le mou d'une pendille, même loin du quai. Elle tient le nez, puis se laisse soulever quand on recule.
 - Revenir à son voyage juste quand le réseau revient n'affiche plus « Ce lien ne mène à aucun voyage ».

@@ -274,7 +274,7 @@ async function vyCompteFais(f){if(VYE.gg)return;VYE.gg=true;const B=vyBase();
   if(vyAutreCompte(B))return;
   if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
 /* prévenu par Firebase, y compris d'un autre onglet : le voyage d'un autre compte quitte l'écran et la mémoire */
-function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)return;VYE.qui=u;
+function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)return;VYE.qui=u;vyBilOte();
   if(VYG.run&&VYG.run.uid!==u)VYG.run.stop=true;VYE.annuls=[];VYE.br=[];VYE.monNom="";VYE.auteurs=null;VYE.pa=null;PI.liste=null;PI.choix={};vyAnnulDessine();
   const h=vyHaut();if(h&&h.vue==="lien"){vyCompteVu(u).then(()=>{if(!VYE.gg)vyLien()});return}
   vyCompteVu(u).then(()=>{if(VYE.gg)return; /* geste d'ici : il redessine lui-même */ if(vyHaut())vySortListe("")})}

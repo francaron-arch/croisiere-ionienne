@@ -414,6 +414,12 @@ function voyGroupes(L,pas){const G=[];
 function voyAnnees(L){const A={};for(const v of L){const y=String(v.debut||"").slice(0,4);(A[y]=A[y]||[]).push(v)}
   return Object.keys(A).sort().reverse().map(y=>[y,A[y].slice().sort((a,b)=>a.debut<b.debut?1:-1)])}
 
+/* « Bilan » (#631) : une case par jour de la semaine, vent null quand on ne le sait pas (jamais zéro) ; le nom montré du
+   bateau, avec son modèle quand la fiche du bateau est lue (sans répéter le nom s'il est déjà dans le modèle) */
+function voyBilanJours(debut,fin,jours){return voyDates(debut,fin).map(d=>{const m=jours&&jours[d]&&jours[d].meteo;return{d,vent:m&&voyNombre(m.vent,0,150)?Math.round(m.vent):null,niv:voyNiveauJour(m)}})}
+function voyBilanBateau(fiche,b){if(b&&b.nom)return!b.modele?b.nom:b.modele.indexOf(b.nom)>=0?b.modele:b.nom+" · "+b.modele;
+  return(fiche&&fiche.bat&&fiche.bat.nom)||(fiche&&fiche.bateau)||"Bateau non renseigné"}
+
 /* ---------- JPEG sans rien de caché ----------
    Une image réencodée par le navigateur ne porte plus ni position, ni date, ni tampon. On le vérifie sur les
    octets réellement écrits : seuls restent l'en-tête JFIF, les tables et l'image ; rien après la fin. */

@@ -531,7 +531,7 @@ T('E4003', 'L\'entrée « Mes voyages » : là pour le skipper et l\'équipage d
 });
 
 /* =================== « MES VOYAGES » ET CARTES (tickets 400 et 398) =================== */
-T('E4001', 'Liste, carte de tous les voyages et années : la croisière en cours en tête, un point par endroit, deux voyages au même endroit se choisissent', async () => {
+T('E4001', 'Liste, carte de tous les voyages et Bilan : la croisière en cours en tête, un point par endroit, deux voyages au même endroit se choisissent', async () => {
   const g = await graine(), id = Object.keys(g.voyages)[0], id2 = 'rec-' + 'ab'.repeat(10);
   g.voyages[id2] = JSON.parse(JSON.stringify(g.voyages[id])); Object.assign(g.voyages[id2].fiche, { titre: 'Archipel Fictif', debut: '2019-07-01', fin: '2019-07-05' });
   const p = await page(); await ouvre(p, { graine: g }); await mesVoyages(p); await listePrete(p);
@@ -544,10 +544,31 @@ T('E4001', 'Liste, carte de tous les voyages et années : la croisière en cours
   const pts = await p.$$eval('#vyB svg .vypt', l => l.length); ok(pts === 2, 'points : ' + pts); // un par endroit : la croisière à venir (#441), et les deux voyages passés du même port
   const pt = await p.$$eval('#vyB svg .vypt', l => l.findIndex(e => /2/.test(e.textContent))); ok(pt >= 0, 'point commun aux deux voyages absent');
   await p.evaluate(i => document.querySelectorAll('#vyB svg .vypt')[i].dispatchEvent(new MouseEvent('click', { bubbles: true })), pt); await sleep(300);
-  ok((await p.$$eval('#vyB .vygr .vyc', l => l.length)) === 2, 'choix entre les deux voyages absent'); await sansDebord(p, 'carte de tous'); await shot(p, 'E4001-cartes');
-  await clic(p, '[data-vy="mode"][data-id="annees"]', 500); t = await txt(p, '#vyB'); ok(/2021/.test(t) && /2019/.test(t) && t.indexOf('2021') < t.indexOf('2019'), 'années : ' + t); await shot(p, 'E4001-annees');
-  await retour(p); ok(await vue(p) === 'liste', 'retour depuis les années : ' + await vue(p));
+  ok((await p.$$eval('#vyB .vygr .vyc', l => l.length)) === 2, 'choix entre les deux voyages absent'); ok(await vis(p, '#vyB #vyCarte svg.vymap') && await has(p, '#vyB #vyFond') && /Côtes simplifiées/.test(await txt(p, '#vyB #vyCarteNote')), 'le dessin doit rester sans fond détaillé'); await sansDebord(p, 'carte de tous'); await shot(p, 'E4001-cartes');
+  await clic(p, '[data-vy="mode"][data-id="annees"]', 500); t = await txt(p, '#vyB'); ok(/2021/.test(t) && /2019/.test(t) && t.indexOf('2021') < t.indexOf('2019'), 'années : ' + t);
+  ok(/Au plus fort : /.test(t) && /Îles Inventées/.test(t) && /Archipel Fictif/.test(t) && /À venir/i.test(t) && /2 voyages · 30,3 milles/.test(t), 'ce qu\'« Années » montrait : ' + t); await shot(p, 'E4001-annees');
+  await retour(p); ok(await vue(p) === 'liste', 'retour depuis le Bilan : ' + await vue(p));
   await clic(p, '[data-vy="aller"][data-id="p"]', 1200); ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#splash', e => e.classList.contains('off')), 'la croisière en cours ne s\'ouvre pas');
+  return p;
+});
+T('E6311', '« Bilan » : bateau, modèle, photo et vent de chaque jour ; toucher puis revenir au même endroit ; sans réseau la copie ou la raison ; autre compte, rien ne reste', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('bilan')); await fini(p);
+  await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await clic(p, '#vyB [data-vy="bateau"]', 600); await apercuBateau(p, await fichierBateau('un'));
+  await clic(p, '#vyB [data-vy="bt-go"]', 600); await attend(p, () => /Bateau ajouté/.test(document.querySelector('#vyB').innerText), 'ajouté');
+  const g = await etat(p);
+  await ouvre(p, { graine: g }); await mesVoyages(p); await listePrete(p);
+  ok(/Bilan/.test(await txt(p, '#vyB .vyseg')) && !/Années/.test(await txt(p, '#vyB .vyseg')), 'onglets : ' + await txt(p, '#vyB .vyseg'));
+  await clic(p, '[data-vy="mode"][data-id="annees"]', 500); await attend(p, () => !!document.querySelector('#vyB .vybj') && !!document.querySelector('#vyB .vybt img'), 'jours et photo');
+  const cases = await p.$$eval('#vyB .vybj span', l => l.map(e => e.textContent)); ok(cases.join() === '8,17,–,–,–', 'cases : ' + cases);
+  const t = await txt(p, '#vyB'); ok(/La Bernache/.test(t) && /Météo indicative/.test(t) && /Au plus fort : agité/.test(t), 'bilan : ' + t);
+  await sansDebord(p, 'bilan'); await shot(p, 'E6311-bilan');
+  await clic(p, '#vyB .vyb[data-vy="ouvrir"]', 900); ok(await vue(p) === 'voyage', 'voyage non ouvert : ' + await vue(p));
+  await retour(p); ok(await vue(p) === 'annees' && await has(p, '#vyB .vybj'), 'retour : ' + await vue(p));
+  /* sans réseau, sans copie : la carte le dit, la phrase de la semaine reste */
+  await p.setOfflineMode(true); await p.evaluate(() => { VYT.E.liste.forEach(v => { v.rev = 'autre0'; }); VYT.dessine(); }); await sleep(500);
+  const h = await txt(p, '#vyB'); ok(/il faut du réseau/.test(h) && /Au plus fort/.test(h), 'hors ligne : ' + h); await p.setOfflineMode(false);
+  await p.evaluate(() => VYT.base()._moi({ uid: 'u-autre', mel: 'autre@example.com', chef: false })); await sleep(900);
+  const a = await txt(p, '#vyB'); ok(!/Bernache|Inventées/.test(a), 'un autre compte voit encore : ' + a);
   return p;
 });
 T('E3982', 'Carte du voyage : toucher un point ou une ligne de la liste montre l\'étape ; fond détaillé demandé sans rien dire du voyage, et le dessin simple reste s\'il ne vient pas', async () => {
