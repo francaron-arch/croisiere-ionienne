@@ -20,6 +20,10 @@ dependance npm:puppeteer-core : Outils de test et de relecture, jamais dans l'ap
 
 dependance fichier:vendor/libheif-bundle.js : Lecture des photos HEIF, gardée dans l'appli pour le hors ligne (1.21)
 dependance fichier:vendor/libheif-LICENSE.txt : Lecture des photos HEIF, gardée dans l'appli pour le hors ligne (1.21)
+dependance fichier:cartes/lib/maplibre-gl-5.24.2.js : Dessin de la carte détaillée, gardé dans l'appli pour le hors ligne (#242)
+dependance fichier:cartes/lib/LICENCE-maplibre.txt : Dessin de la carte détaillée, gardé dans l'appli pour le hors ligne (#242)
+dependance fichier:cartes/lib/pmtiles-4.5.0.js : Dessin de la carte détaillée, gardé dans l'appli pour le hors ligne (#242)
+dependance fichier:cartes/lib/LICENCE-pmtiles.txt : Dessin de la carte détaillée, gardé dans l'appli pour le hors ligne (#242)
 
 dependance service:api.open-meteo.com : Météo vent et mer (Open-Meteo)
 dependance service:marine-api.open-meteo.com : Météo vent et mer (Open-Meteo)

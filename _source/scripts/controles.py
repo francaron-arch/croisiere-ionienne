@@ -137,7 +137,8 @@ def dependances():
                 for i, m in enumerate(mots):
                     if m.startswith('-') or (i and mots[i - 1] == '--prefix'): continue
                     D['npm:' + re.sub(r'(?<=.)@[^@/]*$', '', m)] = f
-        if f.startswith('vendor/'): D['fichier:' + f] = f
+        # les bibliothèques copiées telles quelles et publiées avec le site : décodeur de photos, carte (#350)
+        if f.startswith(('vendor/', 'cartes/lib/')): D['fichier:' + f] = f
         # le code de l'appli : bibliothèques importées, puis adresses appelées ou chargées
         if f == '_source/fb-entry.js' or (f.startswith('_source/v3/fb/') and f != '_source/v3/fb/fb.js'):  # tout le dossier, sauf la sortie
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
