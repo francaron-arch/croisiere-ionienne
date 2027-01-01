@@ -866,7 +866,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #manP{position:fixed;inset:0;z-index:205;display:none;flex-direction:column;gap:4px;background:var(--bg);color:var(--ink);padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:none}
 #manP.on{display:flex}#manP.cache{display:none}#manP [hidden]{display:none!important}
 #manP button{min-height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:inherit;font:800 12px/1.2 system-ui,sans-serif;padding:0 8px;cursor:pointer;touch-action:none}
-#manP button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#manP button:disabled{opacity:.4}
+#manP button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#manP button:disabled{opacity:.4}#manP [data-mn=jambe].loin{opacity:.6}
 #manP header button{min-width:44px}#manP header{display:flex;align-items:center;gap:6px}#manP header div{flex:1;min-width:0;line-height:1.2}#manP header b,#manP header small{display:block;font-size:13px}#manP header small{color:var(--muted);font-size:11.5px}
 #manP .mnurg{background:#b3261e;border-color:#b3261e;color:#fff}
 .mnmsg{margin:0;height:62px;overflow-y:auto;font-weight:700;font-size:14px;line-height:18px;background:#0b3a53;color:#fff;border-radius:12px;padding:4px 10px;display:flex;align-items:center}

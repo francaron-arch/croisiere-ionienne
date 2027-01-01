@@ -686,6 +686,33 @@ T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité �
   v = await montre(); ok(v.includes('depart') && v.includes('abord'), 'à bord : ' + v);
   return p;
 });
+T('E6360', 'Skipper (#636) : « Nouveau à bord » sur l\'accueil pour un inscrit pas encore vu ; « OK, vu » tient ; « Voir » ouvre « Qui a accès » ; jamais pour un équipier', async () => {
+  const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
+  await p.evaluate(() => localStorage.setItem('ion27:gg', '1')); await p.reload({ waitUntil: 'load' }); await sleep(3000);
+  const arrive = (id, n) => p.evaluate((id, n) => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.membres[id] = { uid: id, a: id + '@example.com', n }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); }, id, n);
+  const relance = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3000); };
+  ok(!(await has(p, '#newsS .neuf')), 'annonce sans personne');
+  await arrive('nina', 'Nina'); await relance();
+  ok(/Nina s’est inscrit avec Google/.test(await txt(p, '#newsS .neuf')), 'pas d\'annonce : ' + await txt(p, '#newsS'));
+  ok(!/@/.test(await txt(p, '#newsS')), 'adresse sur l\'accueil'); await p.$eval('#ouv .btn', e => e.click()).catch(() => {}); await sleep(800); await noOverflow(p, 'accueil'); await shot(p, 'E6360-neuf');
+  await p.$eval('#newsS [data-neuf="ok"]', e => e.click()); ok(!(await has(p, '#newsS .neuf')), 'OK, vu sans effet');
+  await relance(); ok(!(await has(p, '#newsS .neuf')), 'revenue après relance');
+  await arrive('leo', ''); await relance(); ok(/Quelqu’un sans prénom/.test(await txt(p, '#newsS .neuf')), 'sans prénom : ' + await txt(p, '#newsS'));
+  await p.$eval('#newsS [data-neuf="voir"]', e => e.click()); await sleep(1500);
+  ok(/Entrés par ton lien/.test(await txt(p, '#crB')) && /leo@example\.com/.test(await txt(p, '#crB')), '« Voir » : ' + await txt(p, '#crB'));
+  /* retiré (d'un autre appareil) : la carte part à la relecture suivante, sans recharger */
+  await relance(); await arrive('zed', 'Zed'); await relance(); ok(/Zed/.test(await txt(p, '#newsS .neuf')), 'Zed pas annoncé');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); delete d.porte.membres.zed; localStorage.setItem('ion27db:demo', JSON.stringify(d));
+    const n = Date.now; Date.now = () => n() + 120000; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1000);
+  ok(!(await has(p, '#newsS .neuf')), 'retiré, encore annoncé : ' + await txt(p, '#newsS'));
+  /* retiré sur ce téléphone : la carte part sans attendre la relecture */
+  await relance(); await arrive('yan', 'Yan'); await relance(); await skmenu(p); await sleep(1200); await skPage(p, 'acces', 'equipage');
+  await p.$eval('#crB [data-po="retirer"][data-a-mel="yan@example.com"]', e => e.click()); await sleep(2500);
+  ok(!/Yan/.test(await p.$eval('#newsS', e => e.textContent)), 'retiré ici, encore annoncé');
+  /* un équipier, même avec la porte, n'en voit jamais rien */
+  const q = await page(); await porteOuvre(q, { porte: 'on', me: 'paul' }); ok(!(await has(q, '#newsS .neuf')), 'équipier : annonce'); await q.ctx.close();
+  return p;
+});
 T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {
   const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
   await p.evaluate(() => { localStorage.setItem('ion27:gg', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(3000);
@@ -5960,6 +5987,14 @@ T('E2404', 'Manœuvres : passer une amarre, la fixer, la défaire ; refusée loi
   await p.$eval(b('defaire'), e => { const t = () => e.closest('.mncase').querySelector('button:not([hidden])').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); t(); t(); }); await sleep(450); ok(/passee/.test(await cas()), 'amarre non défaite'); ok(await p.$eval('#manP [data-lg="ab"] b', e => / : 2,3 m/.test(e.textContent)), 'le double appui a raccourci l\'amarre');
   await p.tap(b('fixer')); await sleep(2700); ok(/Réussi/.test(await txt(p, '#manP .mnfin')), 'fin : ' + await txt(p, '#manP .mnfin'));
   return p;
+});
+T('E2408', 'Manœuvres, la jambe : collé contre un bateau sans pare-battage, arrêté, pousser écarte sans faute ; hors de portée, le bouton répond la distance (#637)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="pareb-entrer:cata"]', e => e.click()); await sleep(600);
+  const met = x => p.$eval('#manB', (e, x) => Object.assign(e.man, { x, y: 43, h: 0, u: 0, v: 0, r: 0, immune: 0 }), x), ou = () => p.$eval('#manB', e => ({ x: e.man.x, chocs: e.man.chocs })), J = '#manP [data-mn="jambe"]';
+  await met(15.5); await sleep(700); ok(await p.$eval(J, b => !b.disabled && b.classList.contains('loin')), 'bouton mort hors de portée'); await p.tap(J); await sleep(300); ok(/Voisin à 2,\d m : la jambe porte à 1,20 m/.test(await txt(p, '#manP .mnmsg')), 'distance pas dite : ' + await txt(p, '#manP .mnmsg')); ok((await ou()).chocs === 0, 'faute hors de portée');
+  await met(17.72); await sleep(900); const a = await ou(); ok(await p.$eval(J, b => !b.classList.contains('loin')), 'à portée mais pâle'); await p.tap(J); await sleep(300); ok(/Voisin repoussé/.test(await txt(p, '#manP .mnmsg')), 'message : ' + await txt(p, '#manP .mnmsg')); await shot(p, 'E2408_jambe'); await sleep(4500);
+  const b = await ou(); ok(a.x - b.x > .6 && b.chocs === a.chocs, 'écart ' + (a.x - b.x).toFixed(2) + ' m, fautes ' + a.chocs + ' puis ' + b.chocs); return p;
 });
 T('E2405', 'Manœuvres : un choc fait une grosse alerte rouge et coûte 2 points, le niveau continue ; la 4e faute le perd ; les pare-battages sortis se voient (#608)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');

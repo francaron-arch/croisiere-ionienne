@@ -78,6 +78,18 @@ assert.equal((await getDocs(collection(db, base + '/news'))).size, 1);
 // 5 bis. retours : ceux de la vraie appli et de la recette, sans clé ni prénom, journal en nombre
 await setDoc(doc(db, base + '/retours/r1'), { kind: 'souci', t: 'La carte est vide', v: 'v1', by: 'paul', at: 2 });
 await setDoc(doc(db, 'trips/rec_' + KEY + '/retours/r2'), { kind: 'idee', t: 'Un bouton', at: 3 });
+// 5 ter. nouveaux inscrits (#636) : premier passage, puis un seul nouveau ; ni adresse ni clé dans les fichiers
+{ const e = join(tmp, 'vus.json'), m = join(tmp, 'mot.json'), lancer = () => execFileSync('node', [join(B, 'equipiers.mjs'), e, m], { env: { ...process.env, GITHUB_REPOSITORY_OWNER: 'skip' }, encoding: 'utf8' });
+  const { initializeApp: ia } = await import('firebase-admin/app'), { getFirestore: gf, Timestamp } = await import('firebase-admin/firestore');
+  const adm = gf(ia({ projectId: 'demo-ion27' }, 'inscrits'));
+  await adm.doc('portes/' + KEY + '/membres/u1').set({ a: 'ana@example.com', n: 'Ana', at: Timestamp.fromMillis(0) });
+  await adm.doc('portes/rec_' + KEY + '/membres/u9').set({ a: 'essai@example.com', n: 'Essai', at: Timestamp.fromMillis(0) });
+  lancer(); assert.match(readFileSync(m, 'utf8'), /Premier passage : 1 personne déjà inscrite \(Ana\)/);
+  await adm.doc('portes/' + KEY + '/membres/u2').set({ a: 'bo@example.com', n: 'Bo', at: Timestamp.fromMillis(0) });
+  assert.match(lancer(), /Inscrits nouveaux : 1/); const mot = JSON.parse(readFileSync(m, 'utf8'));
+  assert.equal(mot.title, 'Nouveau à bord : Bo'); assert.ok(!/example|testvoyage|Essai/.test(readFileSync(m, 'utf8') + readFileSync(e, 'utf8')));
+  await adm.doc('portes/' + KEY + '/membres/u1').delete(); await adm.doc('portes/' + KEY + '/membres/u2').delete();
+  console.log('✓ nouveaux inscrits : annoncés une fois, prénoms seuls'); }
 const out = join(tmp, 'retours.json');
 const qlog = execFileSync('node', [join(B, 'retours.mjs'), out], { env, encoding: 'utf8' });
 assert.equal(qlog.trim(), 'Retours lus : 2');
