@@ -1162,7 +1162,7 @@ html.navG #rubB button.on b small{color:#fff}
   #splash:has(#instBan:not([hidden])) #marque{top:calc(var(--ib) + 72px)}
   #splash:has(#instBan:not([hidden])) .sptop{top:calc(var(--ibr) + 68px)}
   #splash:has(#instBan:not([hidden])) .spc{padding-top:calc(var(--ib) + 124px)!important}
-  html:not(.navG):not(.aporte):not(.aouv) body:not(:has(.panel.on,.dlg.on)) #splash:not(.off):has(#instBan:not([hidden]))~#urgTop{top:calc(var(--ib) + 70px)}
+  html:not(.navG):not(.aporte):not(.aouv) body:not(:has(.panel.on,.dlg.on,#coA)) #splash:not(.off):has(#instBan:not([hidden]))~#urgTop{top:calc(var(--ib) + 70px)}
 }
 /* petit écran debout : plus bas, sans image, pour que le bouton principal reste au-dessus de la barre (E506) */
 @media (orientation:portrait) and (max-height:600px){
@@ -1172,7 +1172,7 @@ html.navG #rubB button.on b small{color:#fff}
   #splash:has(#instBan:not([hidden])) #marque{top:calc(var(--ib) + 50px)}
   #splash:has(#instBan:not([hidden])) .sptop{top:calc(var(--ibr) + 44px)}
   #splash:has(#instBan:not([hidden])) .spc{padding-top:calc(var(--ib) + 90px)!important}
-  html:not(.navG):not(.aporte):not(.aouv) body:not(:has(.panel.on,.dlg.on)) #splash:not(.off):has(#instBan:not([hidden]))~#urgTop{top:calc(var(--ib) + 48px)}
+  html:not(.navG):not(.aporte):not(.aouv) body:not(:has(.panel.on,.dlg.on,#coA)) #splash:not(.off):has(#instBan:not([hidden]))~#urgTop{top:calc(var(--ib) + 48px)}
 }
 /* téléphone couché : il tient sur la ligne du haut, entre la marque et « Urgences », sans rien pousser */
 @media (orientation:landscape) and (max-height:500px){
