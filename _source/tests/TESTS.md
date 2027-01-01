@@ -198,7 +198,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
 | U4851 | La jambe : arrêté et collé, on s'écarte sans faute, tous les niveaux à voisins, pare-battages ou non, trois bateaux (#637) | unit |
 | U4852 | La jambe : le quai aussi ; hors de portée, la distance est dite ; coincé des deux bords, c'est dit (#637) | unit |
-| U4853 | « Pendille avec courant » : suivre la consigne mène à la réussite, même plaqué contre le voisin, sans demander la jambe sur un bateau qui bouge, trois bateaux (#633) | unit |
+| U4853 | « Pendille avec courant » : suivre la consigne mène à la réussite, même plaqué contre le voisin, sans demander la jambe sur un bateau qui bouge, trois bateaux ; à 4 m, réussite exigée du catamaran seulement (#633) | unit |
 | U4854 | Manœuvres : bloqué contre un obstacle, moteur au ralenti ou vent sans pare-battage, immobile : aucune faute (#637) | unit |
 | U4855 | La jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637) | unit |
 | U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
