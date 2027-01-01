@@ -7629,6 +7629,38 @@ T('E647', 'Proposer un lieu : même écran depuis la carte et une journée, dist
   } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
 
+T('E6470', 'Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l\'endroit », nom tapé pendant l\'arrivée des résultats ou introuvable, hors ligne) (#647)', async () => {
+  const lente = [/nominatim/, () => new Promise(r => setTimeout(() => r([]), 2500))], vide = [/photon\.komoot/, () => ({ features: [] })];
+  MOCK.unshift(lente, vide);
+  try {
+    const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p);
+    const quoi = () => p.$eval('#ideaF [name="t"]', e => e.value), clic = async s => { await p.$eval(s, e => e.click()); await sleep(600); };
+    const questions = []; p.on('dialog', d => { questions.push(d.message()); d.dismiss().catch(() => {}); });
+    const autour = async v => { await p.$eval('#xpNear', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await sleep(300); };
+    /* le nom tapé pendant que les résultats arrivent reste */
+    await clic('#ideaB'); await autour('kioni'); await p.click('#xpQ'); await p.type('#xpQ', 'Chez Zzz'); await sleep(5000);
+    ok(await p.$eval('#xpQ', e => e.value === 'Chez Zzz' && document.activeElement === e), 'nom tapé effacé');
+    /* introuvable, autour d'un point posé à la main : le nom et le point suivent dans la fiche */
+    await autour('__pin'); await sleep(400); ok(await cls(p, '#placeB', 'on'), 'pas de placement'); await p.mouse.click(150, 300); await sleep(900); ok(!(await cls(p, '#placeB', 'on')), 'point pas posé'); await sleep(6000); await clic('#xpBL'); ok(/Ton point/.test(await p.$eval('#xpNear', e => e.selectedOptions[0].text)), 'avant recherche : ' + await p.$eval('#xpNear', e => e.selectedOptions[0].text)); await p.$eval('#xpQ', e => { e.value = 'Chez Zzz'; e.form.requestSubmit(); }); await sleep(6000);
+    ok(/Ton point/.test(await p.$eval('#xpNear', e => e.selectedOptions[0].text)), 'point oublié dans « Autour de » : ' + await p.$eval('#xpNear', e => e.selectedOptions[0].text) + ' / ' + await txt(p, '#shB .edb'));
+    await clic('#shB [data-xn]'); ok(await quoi() === 'Chez Zzz', 'nom : ' + await quoi()); ok(/Placée|Déplacer|placé/i.test(await txt(p, '#ideaF')), 'point perdu : ' + await txt(p, '#ideaF'));
+    /* depuis la fiche, un autre nom introuvable remplace l'ancien */
+    await clic('#shB [data-a3]'); await p.$eval('#xpQ', e => { e.value = 'Chez Yyy'; }); await clic('#shB [data-xn]'); ok(await quoi() === 'Chez Yyy', 'ancien nom revenu : ' + await quoi());
+    /* une idée sans jour attend : rouvrir « Proposer » ne la jette pas, et elle revient après l'envoi d'une autre */
+    await clic('#shB [data-a3]'); await p.click('#shX'); await sleep(600); ok(await has(p, '#ideaF'), 'la saisie ne revient pas'); await clic('#shB [data-a3]');
+    await clic('#ideaB'); ok(await has(p, '#shB [data-xb]'), '« Revenir à mon idée » disparu');
+    await clic('#shB [data-xb]'); ok(await quoi() === 'Chez Yyy', 'saisie perdue : ' + await quoi());
+    /* « Montrer l'endroit » puis « Placer ici » : la fiche remplie ne se ferme pas sans demander */
+    await clic('#shB [data-a3]'); await clic('#shB [data-xmap]'); await p.mouse.click(150, 300); await sleep(500); await clic('#placeOk');
+    questions.length = 0; await p.click('#shX'); await sleep(600); ok(questions.length === 1 && await has(p, '#ideaF'), 'fermée sans demander');
+    /* sans réseau, le nom validé se propose quand même */
+    const p2 = await page(); await open(p2, { me: 'paul', db: DBE() }); await enter(p2); await p2.$eval('#ideaB', e => e.click()); await sleep(600);
+    await p2.setOfflineMode(true); await p2.$eval('#xpQ', e => { e.value = 'Sans réseau'; e.form.requestSubmit(); }); await sleep(800);
+    ok(await has(p2, '#xpR [data-xn]'), 'hors ligne : pas de « Proposer quand même »'); await p2.setOfflineMode(false);
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(lente), 1); MOCK.splice(MOCK.indexOf(vide), 1); }
+});
+
 T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un résumé fait défiler la liste, et passe à la carte suivante', async () => {
   const p = await page(); await p.setViewport({ width: 412, height: 860, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: { lea: { name: 'Léa' } } }, essai: true }); await entre(p);
   await onglet(p, '#goProg'); await sleep(800);

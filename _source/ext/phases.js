@@ -118,16 +118,17 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
     IDR=null;S.editing=false;toast(!navigator.onLine?"Gardée : elle sera partagée au retour du réseau":d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");
     /* depuis une journée : on reste dans la liste, à la même place (#316) */
     /* l'idée neuve doit se voir : le jour s'ouvre en entier. Venu d'une recherche autour d'un point : on quitte le point, la liste revient */
-    if(d.from){const attend=XP.from&&XP.brouillon&&XP.sale;JOUR_OUVERT.add(data.day);if(!attend)closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();
+    if(d.from){const attend=xpAttend();JOUR_OUVERT.add(data.day);if(!attend)closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();
       if(attend)rendreAttente();return}
     if(neuve&&XP.pin)pinEnd(); /* la recherche est finie : l'épingle ne reste pas sous l'idée */
+    if(neuve&&xpAttend()){rendreAttente();return} /* sans jour aussi (#647) */
     const id=d.id;setTimeout(()=>openIdea(id),150)})}
 /* une autre idée attendait, mise de côté pour chercher un lieu : elle revient au lieu d'être abandonnée (#521).
    Son « Proposer » tombe sous le doigt qui vient d'envoyer : il reste sourd un instant (double toucher, #140). */
 function rendreAttente(){xpReprend();const b=$("ideaF").querySelector(".acts .btn:not(.s)");b.disabled=true;setTimeout(()=>b.disabled=false,800);
   toast((navigator.onLine?"Idée partagée.":"Gardée pour le retour du réseau.")+" Voici celle qui attendait.",5000)}
-function startIdeaPlacing(d,retour){const deFiche=S.editing;const s=BY[d.near],o=d.la!=null?{at:[d.la,d.lo]}:s?{seed:[+(s.la+0.003).toFixed(5),+(s.lo+0.004).toFixed(5)]}:{};
-  startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d);if(deFiche)voirPosition('[data-a="ideaPlace"]')},S.editing?()=>ideaForm(d):retour||null,o)}
+function startIdeaPlacing(d,retour,pose){const deFiche=S.editing;const s=BY[d.near],o=d.la!=null?{at:[d.la,d.lo]}:s?{seed:[+(s.la+0.003).toFixed(5),+(s.lo+0.004).toFixed(5)]}:{};
+  startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d);if(pose)pose();if(deFiche)voirPosition('[data-a="ideaPlace"]')},S.editing?()=>ideaForm(d):retour||null,o)}
 function onIdeaAction(t,e){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
   if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
