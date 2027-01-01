@@ -935,7 +935,8 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 :is(#todoH,#accP) .pas small{font-size:11.5px;font-weight:600;opacity:.85}
 :is(#todoH,#accP) .pas button[data-todo="qui"]{background:var(--accent);color:var(--fonce);border-radius:12px;padding-inline:8px;text-shadow:none}
 #todoH .neuf{align-self:flex-start;min-height:36px;padding:4px 12px;border-radius:14px;background:rgba(3,20,31,.62);font-weight:800;font-size:13px}
-#todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain;background:rgba(3,20,31,.85);border-radius:14px;padding:8px 10px}
+/* pas d'overscroll-behavior (#638) : la liste des nouveautés est dans l'accueil, qui défile, voir .ovc .bd (app.css) */
+#todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;background:rgba(3,20,31,.85);border-radius:14px;padding:8px 10px}
 #todoH .vul button{min-height:44px;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
 :is(#todoH,#accP) .pas{margin:0}
 @media(max-width:340px){#todoH .pas b{font-size:14.5px}}

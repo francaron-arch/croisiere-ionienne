@@ -7500,6 +7500,12 @@ T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un 
     const a = await ou(); await glisse(liste ? 0 : 240, liste ? 240 : 0); const b = await ou(), i = liste ? 1 : 0;
     ok(b[i] > a[i] + 50, (liste ? 'liste' : 'cartes') + ' : rien ne défile, ' + a + ' → ' + b);
   }
+  /* sur petit écran, le résumé plus haut que sa carte défile toujours */
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(800); await amener(); await sleep(900);
+  const haut = () => p.$$eval('#cards .card.ovc .bd', a => { const e = a.find(x => x.querySelector('.wk')); return [e.scrollHeight - e.clientHeight, e.scrollTop]; });
+  const h = await haut(); ok(h[0] > 20, 'le résumé ne déborde pas : ' + h); await glisse(0, 120); ok((await haut())[1] > 20, 'le résumé ne défile plus : ' + await haut());
+  /* même règle pour la liste des nouveautés de l'accueil, prise dans l'écran qui défile */
+  ok((await p.evaluate(() => { const d = document.createElement('div'); d.className = 'vul'; document.getElementById('todoH').appendChild(d); const v = getComputedStyle(d).overscrollBehaviorY; d.remove(); return v; })) === 'auto', 'nouveautés : défilement retenu');
   return p;
 });
 
