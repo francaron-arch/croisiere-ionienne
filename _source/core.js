@@ -1412,13 +1412,13 @@ const MV_NIVEAUX=(()=>{const X=MV_PLACES[1],Q=MV_SCENE.quai,A="Vent de la gauche
   consigne:"Tu arrives lancé. Arrête-toi dans le rond, au point mort.",astuce:"Un bateau n'a pas de frein : au point mort il continue. Un coup d'arrière l'arrête."},
  {id:"vent",nom:"Le vent de travers",depart:{x:15,y:33,h:0},env:vent(8),but:{type:"place",x:20},guide:true,large:true,
   consigne:A+". Entre dans la place et tiens-la 2 secondes.",astuce:"Vise un peu au vent de ta place : le vent te ramène. Le nez tombe plus vite que l'arrière."},
- {id:"courant",nom:"Le courant",depart:{x:14,y:36,h:340},env:{courant:{vers:90,nd:.5}},but:{type:"place",x:20},guide:true,large:true,
+ {id:"courant",nom:"Le courant",depart:{x:17,y:36,h:350},env:{courant:{vers:90,nd:.3}},but:{type:"place",x:20},guide:true,large:true,
   consigne:"Le courant longe le quai vers la droite. Entre dans la place et tiens-la 2 secondes.",astuce:"Le courant emporte tout le bateau, moteurs ou pas : vise en amont."}]),
  ...G("Pare-battages",[
  pb("pareb-entrer","Protéger avant d'entrer",{},{x:X+.8,y:Q-14,h:0},"Place étroite entre deux voisins. Sors les trois pare-battages, recule et passe les amarres.",{besoin:["bab","tri","ar"]}),
  pb("pareb-cote","Le bon côté, sous le vent",vent(8),{x:X-.8,y:Q-14,h:350},"Deux pare-battages seulement, et le vent vient de la gauche : mets-les là où le bateau va toucher.",{besoin:["tri","ar"],pbMax:2}),
  pb("pareb-volant","Le pare-battage volant",vent(8),{x:X+.5,y:Q-15,h:355},"L'arrière est protégé. Un équipier tient un pare-battage volant : envoie-le du côté qui va toucher.",{volant:true}),
- {id:"voisins",nom:"Les voisins",depart:{x:10,y:16,h:90},env:vent(6),occupe:[0,1,3],but:{type:"place",x:24.5},guide:true,
+ {id:"voisins",nom:"Les voisins",depart:{x:22,y:30,h:20},env:vent(6),occupe:[0,1,3],but:{type:"place",x:24.5},guide:true,
   consigne:"Une seule place libre. Entre sans cogner : un contact très doux passe, les pare-battages sont là.",astuce:"Présente-toi bien dans l'axe avant de reculer : entre deux bateaux, on ne tourne plus."}]),
  ...G("Tenir et pivoter",[
  am("tenir-une","Tenir avec une amarre et le moteur",["ab"],vent(12),auVent,A+". Passe et fixe l'amarre au vent, puis un moteur en avant doucement : tiens le bateau droit 8 secondes.",
@@ -1614,10 +1614,10 @@ const mvDroit=B=>B.safran?25:18;
 /* arrivée « place » : écart permis en mètres et en degrés ; plus large sur les niveaux de début (#655) */
 const mvLarge=P=>P.niv.large?[2,20]:[1.2,10];
 const mvM=x=>Math.max(1,Math.round(x))+" m";
-function mvEtape(s,cmd,P,B){const N=P.niv;
+function mvEtape(s,cmd,P,B,env){const N=P.niv;
   if(s.alerte&&s.t-s.alerte.t<4)return s.alerte.texte;
   if(N.mouil)return mvEtapeMouil(s,cmd,P,B);
-  if(!N.lignes)return N.guide&&B.id==="cata"?mvGuide(s,cmd,P,B):"";
+  if(!N.lignes)return N.guide&&B.id==="cata"?mvGuide(s,cmd,P,B,env):"";
   const port=N.but.type==="port",cap=((s.h+540)%360)-180,quai=mvAuQuai(s,P,B),nom=k=>MV_LIGNES[k].nom,petit=k=>nom(k).toLowerCase(),
     g=B.safran?[cmd.l]:[cmd.l,cmd.r],enAr=g.some(v=>mvPousse(v)<0),enAv=g.some(v=>mvPousse(v)>0),
     ar=B.safran?"« Moteur ▼ »":"« Les deux ▼ »",av=B.safran?"« Moteur ▲ »":"« Les deux ▲ »",PM="Touche « Point mort ».",
@@ -1687,40 +1687,53 @@ function mvEtape(s,cmd,P,B){const N=P.niv;
   k=V.find(molle);if(k)return nom(k)+" molle : « Défaire » puis « − 1 m ».";
   return"Tout est fixé : « Point mort » et laisse le bateau s'arrêter."}
 /* pas à pas des niveaux sans lignes (#655), en catamaran seulement : le monocoque ne s'ouvre qu'après l'avoir réussi.
-   D'abord la consigne du niveau, puis un geste à la fois, calculé sur la position : se présenter, se tourner, reculer,
-   laisser courir. Le suivre mène à la réussite (U4850) */
-function mvGuide(s,cmd,P,B){if(s.t<3)return"";
-  const but=P.niv.but,[vx,vy]=mvFond(s,mvLocal(s,P.env,P.abris,B).env),l=mvPousse(cmd.l),r=mvPousse(cmd.r),
+   D'abord la consigne du niveau, puis un geste à la fois, calculé sur la position, avec le vent et le courant réglés
+   (env) : freiner, se présenter, se tourner, reculer, laisser courir. Le suivre mène à la réussite (U6550) */
+function mvGuide(s,cmd,P,B,env){if(s.t<4)return"";
+  env=env||P.env;
+  const but=P.niv.but,ici=mvLocal(s,env,P.abris,B).env,[vx,vy]=mvFond(s,ici),l=mvPousse(cmd.l),r=mvPousse(cmd.r),
     enAv=l>0&&r>0,enAr=l<0&&r<0,mis=!!(l||r),PM="Touche « Point mort ».",AV="Avance : « Les deux ▲ », un seul cran.",AR="Recule : « Les deux ▼ », un seul cran.",
-    laisse="Laisse courir, ne touche à rien.";
-  if(but.type==="zone"){const d=but.y-s.y; /* on arrive vers le bas de l'écran : d, ce qu'il reste à descendre */
-    if(Math.abs(d)<but.rayon-.5&&Math.abs(vy)<.2)return mis?PM:"Bien ! Ne touche plus.";
-    if(vy>.2&&d<vy*2.5+1)return enAr?"Garde la marche arrière : le bateau s'arrête.":"Coup de marche arrière pour casser l'erre : « Les deux ▼ ».";
-    if(vy<-.2&&d>-vy*2.5-1)return enAv?"Garde la marche avant : le bateau s'arrête.":"Coup de marche avant : « Les deux ▲ ».";
-    if(Math.abs(vy)<.2){if(d>0)return enAv?laisse:AV;return enAr?laisse:AR}
-    return mis?PM:laisse}
-  const c=((s.h+540)%360)-180,pred=c+s.r*80,q=mvAuQuai(s,P,B),dx=s.x-P.place,vit=Math.hypot(vx,vy),
-    tourne=(cible,marge)=>{const e=((cible-pred+540)%360)-180;if(Math.abs(e)<=marge)return null;
-      const droite=e>0;if(droite?l>0&&r<0:l<0&&r>0)return"Garde ces manettes : le nez tourne.";
-      return"Tourne le nez à "+(droite?"droite : manette bâbord vers AVANT, tribord vers ARRIÈRE.":"gauche : manette tribord vers AVANT, bâbord vers ARRIÈRE.")};
+    laisse="Laisse courir, ne touche à rien.",c=((s.h+540)%360)-180,pred=c+s.r*80,
+    a=s.h*Math.PI/180,erre=vx*Math.sin(a)-vy*Math.cos(a), /* vitesse dans l'axe du bateau, positive en avant */
+    freine=erre>0?enAr?"Garde la marche arrière : le bateau s'arrête.":"Casse l'erre : « Les deux ▼ ».":enAv?"Garde la marche avant : le bateau s'arrête.":"Casse l'erre : « Les deux ▲ ».",
+    tourne=(cible,marge)=>{const e=((cible-pred+540)%360)-180,tournant=l*r<0;if(Math.abs(e)<=(tournant?marge*.6:marge))return null;
+      return"Tourne le nez à "+(e>0?"droite : manette bâbord vers AVANT, tribord vers ARRIÈRE, d'un petit cran.":"gauche : manette tribord vers AVANT, bâbord vers ARRIÈRE, d'un petit cran.")},
+    vers=(x,y)=>Math.atan2(x-s.x,s.y-y)*180/Math.PI; /* cap à prendre pour aller vers ce point */
+  /* avant tout : ne pas sortir du plan d'eau */
+  const xf=s.x+vx*5,yf=s.y+vy*5,bord=xf<6||xf>P.l-6||yf<9;
+  if(bord){if(Math.abs(erre)>.2)return freine;
+    if(s.x<8||s.x>P.l-8||s.y<11){const t=tourne(vers(P.l/2,P.q-19),20);return t||(l*r<0?PM:enAv?"Continue : tu reviens vers ta place.":AV)}}
+  if(Math.abs(erre)>1.3)return freine;
+  /* après des gestes de travers, on peut tourner longtemps en rond : recommencer est alors le plus court */
+  if(s.t>100&&s.tenu===0&&(but.type==="zone"||mvAuQuai(s,P,B)>3||Math.abs(s.x-P.place)>3))return"Mal parti ? Touche ↺ pour recommencer, tu repars au départ.";
+  if(but.type==="zone"){const dx=but.x-s.x,dy=but.y-s.y,d=Math.hypot(dx,dy),vit=Math.hypot(vx,vy);
+    if(d<but.rayon-.5){if(mis)return vit>.5?freine:PM;return vit<.2?"Bien ! Ne touche plus.":vit>.6?freine:laisse}
+    /* sur la route du rond (devant ou derrière) : on garde le nez, on avance, on freine à temps */
+    const av=dx*Math.sin(a)-dy*Math.cos(a),ecart=Math.abs(dx*Math.cos(a)+dy*Math.sin(a));
+    if(ecart<but.rayon-1){if(erre*av>0&&Math.abs(erre)>.2&&Math.abs(av)<Math.abs(erre)*2.5+1)return freine;
+      if(Math.abs(erre)<.2)return av>0?enAv?laisse:AV:enAr?laisse:AR;
+      if(erre*av<0)return freine;
+      return mis?PM:laisse}
+    if(vit>.6)return freine;
+    const t=tourne(vers(but.x,but.y),10);return t||(l*r<0?PM:enAv?laisse:AV)}
+  const q=mvAuQuai(s,P,B),dx=s.x-P.place,
+    /* vent ou courant de travers (niveaux de début) : le nez un peu de côté pour tenir la route, viser un peu en amont */
+    derive=P.niv.large?Math.sign(mvVent(env)[0]+mvCourant(env)[0]):0;
   if(s.tenu>0)return mis?PM:"Bien ! Ne touche plus, encore un instant.";
-  /* loin de sa place : on va d'abord se présenter devant, en marche avant */
-  const px=P.place-dx*0,py=P.q-19,loin=Math.hypot(s.x-px,s.y-py);
-  if(q>9&&(Math.abs(dx)>6||s.y<py-7&&loin>7)){const cap=Math.atan2(px-s.x,s.y-py)*180/Math.PI;
-    if(vit>.9)return mis?PM:laisse;
-    return tourne(cap,15)||(l*r<0?PM:enAv?"Continue : tu vas te placer devant ta place.":AV)}
-  /* trop près et de travers : on ressort */
-  if(Math.abs(dx)>1.9&&q<(enAv?7:3.5))return tourne(0,15)||(l*r<0?PM:enAv?"Ressors encore un peu.":"Trop de côté : ressors, « Les deux ▲ ».");
+  /* loin de sa place, ou de travers près du quai : on va se présenter devant, un peu en amont */
+  const px=P.place-derive*1.5,py=P.q-19,presente=Math.abs(dx)>(q<9?enAv?2:3.5:7);
+  if(presente){
+    if(q<9&&Math.abs(c)<50&&s.y>py+5)return tourne(0,15)||(l*r<0?PM:enAv?"Ressors encore un peu.":"Trop de côté : ressors, « Les deux ▲ ».");
+    if(Math.hypot(s.x-px,s.y-py)>2.5){if(Math.abs(erre)>.9)return mis?PM:laisse;
+      return tourne(vers(px,py),15)||(l*r<0?PM:enAv?"Continue : tu vas te placer devant ta place.":AV)}}
   /* en reculant, le nez à droite envoie l'arrière à gauche : c'est ainsi qu'on se recentre */
-  /* avec du vent ou du courant de travers (niveaux de début) : le nez un peu de côté pour tenir la route, et viser un peu en amont */
-  const derive=P.niv.large?Math.sign(mvVent(P.env)[0]+mvCourant(P.env)[0]):0,pres=q<3.5,
-    cible=derive?Math.max(-35,Math.min(35,(dx+derive*.5)*4+derive*10)):Math.max(-1,Math.min(1,dx/3))*(pres?10:28),t=tourne(cible,derive?pres?5:7:pres?7:11);
+  const pres=q<3.5,cible=derive?Math.max(-35,Math.min(35,(dx+derive*.5)*4+derive*10)):Math.max(-1,Math.min(1,dx/3))*(pres?10:28),t=tourne(cible,derive?pres?5:7:pres?7:11);
   if(q<-.2)return enAv?"Garde la marche avant.":"Avance un peu : « Les deux ▲ ».";
   if(vy>(q>5?.55:.3))return q<2?enAv?"Arrête : « Point mort ».":"Trop vite près du quai : « Les deux ▲ » pour casser l'erre.":mis?PM:laisse;
   if(t)return t;
   if(l*r<0)return PM; /* le nez est où il faut : on arrête de tourner */
   if(q<=1.8)return mis?PM:laisse;
-  return enAr?"Recule doucement, encore "+mvM(q-1)+".":vy>.18?laisse:mis?PM:AR}
+  return enAr?vy>0?"Recule doucement, encore "+mvM(q-1)+".":"Recule doucement.":vy>.18?laisse:mis?PM:AR}
 function mvEtapeMouil(s,cmd,P,B){const N=P.niv,mono=!!B.safran,av=mono?"« Moteur ▲ »":"« Les deux ▲ »",ar=mono?"« Moteur ▼ »":"« Les deux ▼ »",
     g=mono?[cmd.l]:[cmd.l,cmd.r],enAv=g.some(v=>mvPousse(v)>0),enAr=g.some(v=>mvPousse(v)<0),vit=Math.hypot(s.u,s.v),PM="Touche « Point mort ».";
   if(N.partir){if(!s.ancre)return s.partie?"Ancre à poste. "+(mono?"Fais demi-tour":"Demi-tour (un moteur en avant, l'autre en arrière)")+" et sors par le bas.":"";

@@ -194,8 +194,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4846 | Mouillage : suivre la consigne mène à la réussite ; herbier, chaîne courte, limite de chaîne (#600) | unit |
 | U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
 | U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
-| U4850 | Manœuvres, débuts : suivre le pas à pas mène à la réussite sans faute, cinq niveaux en catamaran (#655) | unit |
-| U4851 | Manœuvres, débuts : amarres à quai d'abord ; arrivée plus large sur trois niveaux seulement (#655) | unit |
+| U6550 | Manœuvres, débuts : suivre le pas à pas mène à la réussite sans faute, cinq niveaux en catamaran (#655) | unit |
+| U6551 | Manœuvres, débuts : amarres à quai d'abord ; arrivée plus large sur trois niveaux seulement (#655) | unit |
 | U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
 | U6310 | « Bilan » : une case par jour, jamais zéro quand on ne sait pas ; nom et modèle du bateau (#631) | unit |
 | U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
@@ -1317,4 +1317,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
 | 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
-| 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U4850 et U4851 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |

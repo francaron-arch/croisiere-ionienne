@@ -141,7 +141,7 @@ function mnPose(){const{partie,niv,B,s}=MN,P=$("manP");mnCamera();mnOmbres();
   const t=mnq(".mntenu"),c=2*Math.PI*1.6,d=niv.mouil?3:2;t.setAttribute("transform","translate("+s.x+" "+s.y+") rotate(-90)");t.style.strokeDasharray=Math.min(1,s.tenu/d)*c+" "+c;t.style.display=s.tenu?"":"none";
   mnRose();mnGestes();mnDire();mnScore()}
 /* une seule ligne au-dessus de la mer : le geste suivant ; dans les niveaux sans lignes, la consigne ou le dernier message */
-function mnDire(){const{s,cmd,partie,B}=MN,e=s.fin?"":mvEtape(s,cmd,partie,B),t=(s.fin?"":e?"👉 "+e:MN.msg).replace(/« /g,"«\u00a0").replace(/ »/g,"\u00a0»"),z=mnq(".mnmsg");if(z.textContent!==t)z.textContent=t}
+function mnDire(){const{s,cmd,partie,B}=MN,e=s.fin?"":mvEtape(s,cmd,partie,B,MN.env),t=(s.fin?"":e?"👉 "+e:MN.msg).replace(/« /g,"«\u00a0").replace(/ »/g,"\u00a0»"),z=mnq(".mnmsg");if(z.textContent!==t)z.textContent=t}
 /* les points encore en jeu, toujours visibles ; une faute de plus : grosse alerte rouge, 3 secondes, et le niveau continue */
 function mnScore(){const{s,B,essai}=MN,n=s.chocs,perdu=s.fin==="faute",cata=B.id==="cata",z=mnq(".mnscore"),
     t=essai?"Essai":cata?(perdu?0:mvPts("cata",n))+" pts":perdu||n?"0 pt":"+"+MV_BONUS+" pts",c="mnscore"+(n>2?" peu":n?" moins":"");
