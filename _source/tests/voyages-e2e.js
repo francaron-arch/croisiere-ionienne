@@ -69,7 +69,7 @@ async function va(p, page) {
   if (await p.evaluate(() => typeof VYT !== 'undefined' && !!VYT.E.v && ['voyage', 'jour', 'carte', 'bateau', 'qui', 'partage', 'choix', 'retraits'].includes((VYT.haut() || {}).vue) && VYT.sommaire())) {
     const b = await p.$('#vyB .vyrub [data-id="' + page + '"], #vyB [data-vy="ong"][data-id="' + page + '"]'); if (b) { await b.evaluate(e => e.click()); await sleep(350); } }
 }
-const clic = async (p, s, ms = 350) => { const m = /data-vy="([a-z-]+)"/.exec(s); if (m && PAGE_DE[m[1]] && !(await vis(p, s))) await va(p, PAGE_DE[m[1]]); await p.$eval(s, e => e.click()); await sleep(ms); };
+const clic = async (p, s, ms = 350) => { const m = /data-vy="([a-z-]+)"/.exec(s); if (m && PAGE_DE[m[1]] && !(await vis(p, s))) await va(p, PAGE_DE[m[1]]); await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.click(); }, s); await sleep(ms); };
 const attend = async (p, f, msg, ms = 20000, ...a) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f, ...a)) return; await sleep(150); } throw new Error('attendu en vain : ' + msg + await p.evaluate(() => typeof VYT === 'undefined' ? '' : ' (écran ' + JSON.stringify([(VYT.haut() || {}).vue, VYT.E.etat, VYT.E.vEtat, VYT.E.lienE, VYT.E.lien.length, VYT.E.occupe]) + ', ' + location.hash.slice(0, 7) + ')').catch(() => '')); };
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/' + n + '.png' }); };
 const sansDebord = async (p, ou) => { const o = await p.evaluate(() => { const b = document.getElementById('vyB'); return Math.max(document.documentElement.scrollWidth - innerWidth, b ? b.scrollWidth - b.clientWidth : 0); }); ok(o <= 1, ou + ' : déborde de ' + o + ' px'); };
@@ -1237,6 +1237,46 @@ T('E5110', 'Corriger : cocher plusieurs points (ou les douteux), changer leur ty
   await dansVoyage(q, DESIGNE, g2); await clic(q, '#vyB [data-vy="jour"][data-id="' + D + '"]', 700);
   ok(!(await has(q, '[data-vy="corriger"]')) && !/Douteux : Mouillage/.test(await txt(q, '#vyB')), 'désigné'); return q;
 });
+/* =================== PREMIER LOT DES RESTES (ticket 627) =================== */
+T('E6270', 'Corriger : une étape montée puis redescendue retrouve ses milles ; un vent hors limites est dit dès qu\'on touche une flèche (#627)', async () => {
+  const g = await graine(), id = Object.keys(g.voyages)[0], D = '2021-05-10';
+  g.voyages[id].cols.jours[D].etapes[1].trajet = { moyen: 'voilier', mn: 5, mnSource: 'saisi' };
+  const p = await page(); await dansVoyage(p, SK, g);
+  await clic(p, '#vyB [data-vy="jour"][data-id="' + D + '"]', 700); await clic(p, '[data-vy="corriger"]', 900);
+  const milles = () => p.$eval('#vyCoL [data-co="tmn"][data-e="e02"]', e => e.value);
+  await clic(p, '[data-vy="co-haut"][data-id="e02"]'); await clic(p, '[data-vy="co-bas"][data-id="e02"]');
+  ok(await milles() === '5', 'milles perdus : ' + await milles()); ok(await p.$eval('#vyCoL [data-vy="co-ok"]', b => b.disabled), 'rien n\'a changé, « Enregistrer » reste éteint');
+  await sel(p, '[data-co="vent"]', '900'); await clic(p, '[data-vy="co-haut"][data-id="e02"]');
+  ok(/Nombre hors limites/.test(await txt(p, '#vyCoL')), 'vent refusé sans le dire'); await shot(p, 'E6270-hors'); return p;
+});
+T('E6271', 'Retirer un ajout, changer de jour puis revenir : « Annuler le retrait » est encore là et remet l\'ajout (#627)', async () => {
+  const { g, id } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g);
+  const A = async () => Object.values((await etat(p)).voyages[id].cols.ajouts || {});
+  await clic(p, '#vyB [data-vy="jour"][data-id="2021-05-10"]', 700); await clic(p, '#vyB [data-vy="ajout"]', 700);
+  await sel(p, '[data-fo="nom"]', 'Sam'); await sel(p, '[data-fo="texte"]', 'Note inventée'); await clic(p, '[data-vy="fo-ok"]', 1500);
+  await clic(p, '[data-vy="aj-ret"]', 300); await clic(p, '[data-vy="aj-oui"]', 900); ok(!(await A()).length, 'pas retiré');
+  await clic(p, '#vyB .vyfr [data-id="2021-05-11"]', 900); ok(!(await has(p, '[data-vy="aj-annul"]')), 'proposé sur un autre jour');
+  await clic(p, '#vyB .vyfr [data-id="2021-05-10"]', 900); await clic(p, '[data-vy="aj-annul"]', 1500); ok((await A()).length === 1, 'pas remis'); return p;
+});
+T('E6272', '« Retour » avec des photos cochées : on demande avant de les perdre ; sans coche, rien (#627)', async () => {
+  const g = await graine(), p = await page(); await dansVoyage(p, SK, g);
+  await clic(p, '#vyB [data-vy="choix"]', 900); await clic(p, '[data-vy="ch-multi"]'); await retour(p);
+  ok(!p.dialogues.length, 'question sans rien de coché : ' + p.dialogues);
+  await clic(p, '#vyB [data-vy="choix"]', 900); await clic(p, '[data-vy="ch-multi"]'); await clic(p, '[data-vy="ch-coche"]:not([disabled])');
+  await retour(p); ok(p.dialogues.some(t => /photos cochées/.test(t)), 'coches perdues sans question : ' + p.dialogues); return p;
+});
+T('E6273', 'Panne de la 3.0 après l\'ouverture : dite à l\'écran ; « Rouvrir sans Mes voyages » rouvre l\'appli (#627)', async () => {
+  const p = await page(); await ouvre(p);
+  /* une faute dans un script de la page (celle d'un essai injectée de l'extérieur n'aurait pas de pile lisible) */
+  const jette = code => p.evaluate(c => { const s = document.createElement('script'); s.textContent = c; document.body.appendChild(s); }, code);
+  await jette('setTimeout(function(){throw new Error("réseau")})'); await sleep(200); ok(!(await has(p, '#pa3')), 'toute erreur ne compte pas');
+  await jette('setTimeout(function(){const vyEssai=function vyEssai(){null.x};vyEssai()})'); await sleep(300);
+  ok(/a eu une panne/.test(await txt(p, '#pa3')), 'rien de dit'); await shot(p, 'E6273-panne');
+  await Promise.all([p.waitForNavigation(), p.evaluate(() => document.querySelector('#pa3 [data-pa="1"]').click())]); await sleep(1500);
+  ok(await p.evaluate(() => typeof VYT === 'undefined') && !(await has(p, '#pa3')), 'pas rouverte sans la 3.0');
+  p.errs = p.errs.filter(e => !/réseau|null|a eu une panne|porte|secours/i.test(e)); return p;
+});
+
 T('E4061', 'Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; retirer et annuler ; une autre personne ne peut que cacher ; le skipper nomme et retire', async () => {
   const { g, id } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g);
   const A = async () => Object.values((await etat(p)).voyages[id].cols.ajouts || {});

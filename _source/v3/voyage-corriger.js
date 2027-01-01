@@ -27,6 +27,7 @@ function vyCoNom(e){const L=Object.assign({},VYE.v.lieux,VYE.co.lieux);return vo
 /* ---------- écran ---------- */
 const vyCoChamp=(c,lib,val,type,plus)=>'<label class="vych1"><span>'+lib+'</span>'+(type==="zone"?'<textarea rows="2" data-co="'+c+'"'+(plus||"")+' maxlength="600">'+esc(val||"")+'</textarea>':'<input data-co="'+c+'" '+(plus||"")+' type="'+(type||"text")+'"'+(type==="number"?' step="0.1" min="0" inputmode="decimal"':' maxlength="80"')+' value="'+esc(val===undefined?"":String(val))+'">')+'</label>';
 const vyCoChoix=(c,lib,val,L,plus)=>'<label class="vych1"><span>'+lib+'</span><select data-co="'+c+'"'+(plus||"")+'>'+L.map(([k,t])=>'<option value="'+k+'"'+((val||"")===k?" selected":"")+'>'+t+'</option>').join("")+'</select></label>';
+const VY_HORS="Nombre hors limites, il n'est pas pris : milles 0 à 400, vent 0 à 150 nœuds, houle 0 à 20 m.";
 function vyCoMoyens(){return[["","(non dit)"]].concat(voyEnums().moyen.map(m=>[m,m]))}
 function vyCorrigeHtml(d){const C=VYE.co;if(!C||C.d!==d||!VYE.v||!VYE.v.mien)return"";
   return'<h1>Corriger</h1><h2>'+esc(voyJourNom(d))+'</h2><div class="vycarte" id="vyCarte"><div id="vyFond"></div><div id="vyCoSvg"></div><small class="vycred" id="vyCred"></small></div><p class="hint2" id="vyCarteNote">Touche la carte pour ajouter un point, fais glisser un point pour le déplacer. La carte simple n\'a pas toutes les îles.</p><div id="vyCoL">'+vyCoListe()+'</div>'}
@@ -55,7 +56,8 @@ function vyCoListe(){const C=VYE.co,j=C.jour,m=j.meteo||{},E=vyCoEtapes(),dis=C.
     vyCoChoix("lot-moyen","Changer le trajet",undefined,[["","Choisir…"]].concat(voyEnums().moyen.map(m=>[m,m])))+'</div>'+
     lot("co-lot-sur","✓ Vérifiés")+lot("co-lot-ote","Retirer ("+nbC+")","d")+'</div>';
   return h+(E.length?"":'<p class="hint2">Aucune étape. Touche la carte pour en ajouter une.</p>')+'<p class="vybar"><button class="btn skm" data-vy="co-ok"'+(vyCoChange()&&!C.envoi?"":" disabled")+dis+'>Enregistrer</button></p>'}
-function vyCoMaj(){if((vyHaut()||{}).vue!=="corriger"||!$("vyCoL"))return;VYE.co.hors={}; /* redessiné : les champs montrent les valeurs gardées */$("vyCoL").innerHTML=vyCoListe();vyCoPoints()}
+function vyCoMaj(){if((vyHaut()||{}).vue!=="corriger"||!$("vyCoL"))return;/* redessiné : les champs montrent les valeurs gardées, un nombre refusé disparaît ; on le dit */
+  if(voyCles(VYE.co.hors).length){VYE.co.msg=VY_HORS;toast(VY_HORS,6000)}else if(VYE.co.msg===VY_HORS)VYE.co.msg="";VYE.co.hors={};$("vyCoL").innerHTML=vyCoListe();vyCoPoints()}
 
 /* ---------- carte ---------- */
 function vyCoReperes(){return vyCoEtapes().map((e,i)=>({e,i,l:vyCoLieu(e)})).filter(x=>x.l)}
@@ -99,7 +101,8 @@ async function vyCoApres(){const C=VYE.co,el=$("vyFond"),tour=++VYC.tour;if(!C||
 function vyCoChoisit(id){const C=VYE.co;C.sel=id;C.deplace=false;vyCoMaj();const s=document.querySelector('#vyB [data-etape="'+id+'"]');if(s)s.scrollIntoView({block:"nearest"})}
 /* un geste qui change les étapes : les trajets qui ne tiennent plus perdent tracé et milles tout de suite ; ce
    qui est tapé ensuite est gardé */
-function vyCoRefait(apres,bougees){const C=VYE.co,veille=vyCoVeille(C.d,VYE.v.jours),ev=veille&&veille.id||"";C.jour.etapes=voyTrajetsSurs(vyCoEtapes(),apres,ev,ev,bougees)}
+function vyCoRefait(apres,bougees){const C=VYE.co,veille=vyCoVeille(C.d,VYE.v.jours),ev=veille&&veille.id||"",avant=vyCoEtapes(),tous=L=>Object.assign({},VYE.v.lieux,L);
+  C.jour.etapes=voyTrajetsRendus(C.base.jour.etapes,avant,voyTrajetsSurs(avant,apres,ev,ev,bougees),ev,tous(C.base.lieux),tous(C.lieux))}
 /* un toucher sur la carte : place l'étape choisie, ou en ajoute une à la fin */
 function vyCoTouche(p){const C=VYE.co;if(!C||C.envoi||!voyNombre(p.a,-90,90)||!voyNombre(p.o,-180,180))return;
   if(C.deplace&&vyCoEtape(C.sel)){C.deplace=false;vyCoDeplace(C.sel,p);return}
@@ -146,7 +149,7 @@ function vyCoNet(j,lieux){const n=vyCoCopie(j),txt=(o,k,m)=>{if(o[k]===undefined
   delete n.rev;const L=vyCoCopie(lieux);for(const id of voyCles(L))txt(L[id],"nom",80);
   return{jour:n,lieux:L}}
 async function vyCoEnregistre(){const C=VYE.co;if(!C||C.envoi||!vyCoChange())return;
-  if(voyCles(C.hors).length){C.hors={};C.msg="Nombre hors limites, il n'est pas pris : milles 0 à 400, vent 0 à 150 nœuds, houle 0 à 20 m.";vyCoMaj();return}
+  if(voyCles(C.hors).length){C.hors={};C.msg=VY_HORS;vyCoMaj();return}
   const d=C.d,N=vyCoNet(C.jour,C.lieux),base=C.base,vu=C.rev,mnTape=C.mnTape,sur=C.sur;C.envoi=true;C.msg="";C.conflit=false;vyCoMaj();
   const code=await vyEcrit(f=>{const cur=f.jours[d];if(((cur&&cur.rev)||"")!==vu)return{erreur:"change"};
     const jour=vyCoCopie(N.jour),E=[],attendus=[],avant=[],rev=voyMarque(),

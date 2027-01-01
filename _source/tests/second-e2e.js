@@ -60,7 +60,7 @@ const second = (x = {}) => Object.assign({ ['ion27db:' + K2]: JSON.stringify({ v
 const lien = '#w=trips/rec_' + K2;
 const note = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
-const clic = async (p, s, ms = 400) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+const clic = async (p, s, ms = 400) => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.click(); }, s); await sleep(ms); };
 const met = (p, s, v) => p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, v);
 const titre = p => txt(p, '#splash .spc h1');
 const sac = p => p.evaluate(() => window.COT.sac());

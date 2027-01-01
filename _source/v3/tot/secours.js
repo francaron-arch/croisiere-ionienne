@@ -11,7 +11,7 @@ const bloc=document.currentScript.previousElementSibling,N="ion27:secours";
 /* un navigateur qui bloque les données du site refuse jusqu'au mot « sessionStorage » : il n'est lu que dans le try */
 const LO=()=>localStorage,SE=()=>sessionStorage,lit=(s,k)=>{try{return s().getItem(k)}catch(_){return null}},pose=(s,k,v)=>{try{if(v==null)s().removeItem(k);else s().setItem(k,v)}catch(_){/* stockage refusé */}};
 /* la note est relue ici : un bloc qui ne se lit pas du tout (faute d'écriture, vieux navigateur) n'a pas pu poser SECOURS */
-const enSecours=!!window.SECOURS||lit(SE,N)!=null;if(window.OUVERT&&!enSecours)return;
+const enSecours=!!window.SECOURS||lit(SE,N)!=null;
 
 /* ---------- choix du téléphone ---------- le voyage principal, pour que la même panne ne revienne pas à chaque ouverture.
    La liste des voyages, elle, n'est pas touchée. Un lien de second voyage quitte l'adresse ; écrit à l'ancienne (#k=), il
@@ -47,6 +47,21 @@ function sansLa3(t){const coupe=(t,a,b,par)=>{const i=t.indexOf(a),j=t.indexOf(b
   /* les données d'abord dans la page ne se posent qu'une fois : on les reprend seulement si rien n'a été lu */
   if(window.APPV)t=t.slice(t.indexOf("\n/*@appli*/\n"));
   return coupe(coupe(t,"/*@choix*/","/*@fin-choix*/",UN_VOYAGE.replace("coLS=l=>l","coLS=l=>"+NOTES).replace("coCles=()=>[]","coCles="+CLES)),"/*@v3*/","/*@fin-v3*/",APRES)}
+
+/* ---------- panne après l'ouverture (ticket 627) ---------- l'appli a fini de s'ouvrir, puis une faute de code passe par
+   la 3.0 (arrivée des données, carte d'un second voyage) : l'écran pouvait rester figé sans un mot. On le dit, et on
+   propose de rouvrir sans elle ; rien ne se recharge sans un toucher, une saisie en cours n'est jamais perdue. Seules
+   les fautes de code comptent (pas un réseau qui manque), reconnues aux noms de fonctions de la 3.0 dans la pile. */
+function panne3(e){return!!e&&/^(TypeError|ReferenceError|RangeError|SyntaxError)$/.test(e.name)&&
+  /(?:^|\n)\s*(?:at (?:async )?(?:[\w$]+\.)?)?(?:voy|vy|vav|cv|co|hi|bt|ne)[A-Z][\w$]*(?: \(|@)/.test(String(e.stack||""))}
+function dire(e){if(!panne3(e)||$P("pa3"))return;const b=document.createElement("div");b.id="pa3";b.setAttribute("role","alert");
+  b.style.cssText="position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:9998;background:var(--panel);color:var(--ink);border:2px solid #e0795f;border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.35)";
+  b.innerHTML='<p style="margin:0 0 8px">Une partie de l\'appli a eu une panne. Si l\'écran ne répond plus, rouvre-la sans « Mes voyages ».</p><button class="btn sm" data-pa="1">Rouvrir sans « Mes voyages »</button> <button class="btn s sm" data-pa="0">Continuer</button>';
+  b.addEventListener("click",x=>{const t=x.target.closest("[data-pa]");if(!t)return;if(t.dataset.pa==="0"){b.remove();return}
+    principal();pose(SE,N,String(e.message||"panne").slice(0,200));location.reload()});
+  document.body.appendChild(b)}
+const $P=id=>document.getElementById(id);
+if(window.OUVERT&&!enSecours){addEventListener("error",x=>dire(x.error));addEventListener("unhandledrejection",x=>dire(x.reason));return}
 
 /* ---------- lancement ---------- */
 const NOTE=lit(SE,N);pose(SE,N,null);

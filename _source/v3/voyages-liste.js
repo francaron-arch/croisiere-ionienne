@@ -104,6 +104,7 @@ function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
   if(h==="neuf")return NE.occ?(toast("Création en cours : encore un instant"),false):!neSale()||confirm("Quitter sans créer le voyage ?");
   if(h==="corriger")return!VYE.co||!vyCoChange()||confirm("Quitter sans enregistrer ?");
   if(h==="ajout")return!F||!(F.texte||F.imgs.length)||confirm("Quitter sans envoyer ?");
+  if(h==="choix"&&C&&C.coche&&C.coche.length&&!C.envoi)return confirm("Quitter et perdre les photos cochées ?");
   if(h==="choix"&&C&&C.envoi){if(!confirm("Arrêter l'ajout ? Les photos déjà envoyées restent."))return false;C.stop=true}
   return true}
 /* Ma fiche de skipper (une par compte, commune à la vraie appli et à la recette) ne prend le nom de la croisière ouverte que

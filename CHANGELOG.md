@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.0.3 · 01/01
+- Voyages passés : une étape montée puis redescendue garde ses milles, « Annuler le retrait » reste là, et « retour » demande avant de perdre des photos cochées.
+- Les adresses sans « http » sont retirées à l'import, et une panne est dite à l'écran.
+
 ## 4.0.2 · 01/01
 - Carte : dézoomer à fond en pinçant ne fait plus disparaître la croisière.
 

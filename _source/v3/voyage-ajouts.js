@@ -99,7 +99,9 @@ async function vyBrVide(){if(!navigator.onLine||!vyBase())return;const uid=vyBas
   if((parti||change)&&["liste","cartes","annees","voyage","jour"].indexOf((vyHaut()||{}).vue)>=0)vyDessine()}
 
 /* ---------- les ajouts d'une journée ---------- */
-async function vyAjCharge(d){const v=VYE.v,B=vyBase();if(!v||!B||v.copie)return;const A=VYE.aj={v:v.id,d,L:[],noms:{},etat:"charge",sel:"",conf:"",msg:""};
+/* le dernier retrait de chaque journée, en mémoire : « Annuler le retrait » reste proposé en revenant sur le jour */
+const VY_ANNULS={};
+async function vyAjCharge(d){const v=VYE.v,B=vyBase();if(!v||!B||v.copie)return;const cle=(B.moi().uid||"")+"|"+v.id+"|"+d,A=VYE.aj={v:v.id,d,cle,annul:VY_ANNULS[cle]||null,L:[],noms:{},etat:"charge",sel:"",conf:"",msg:""};
   try{const[L,N]=await voyAppel(Promise.all([B.ajouts(v.id,v.mien,{jour:d}),B.dossier(v.id,"equipage")]));if(VYE.aj!==A)return;A.L=cleanVAjouts(L,v.fiche).filter(a=>!a.cachee);A.noms=voyNoms(N);A.etat="ok"}
   catch(_){if(VYE.aj!==A)return;A.etat="reseau"}
   if((vyHaut()||{}).vue==="jour")vyDessine()}
@@ -128,7 +130,7 @@ async function vyAjRetire(id){const A=VYE.aj,v=VYE.v,B=vyBase();if(!A||!v||A.occ
     /* le sien : supprimé avec sa marque ; celui d'un autre : caché, le skipper décidera */
     if(sien&&!v.mien){await B.oterAjout(v.id,id);A.annul={neuf:a}}
     else{await B.cacher(v.id,id,v.mien,"ajouts");A.annul={cache:id}}
-    A.L=A.L.filter(x=>x.id!==id);A.msg="Retiré."}
+    VY_ANNULS[A.cle]=A.annul;A.L=A.L.filter(x=>x.id!==id);A.msg="Retiré."}
   catch(e){A.msg=voyIssue(e)==="inconnu"?"On ne sait pas encore si c'est passé : rouvre la journée.":"Ça n'a pas marché."}
   A.occupe=false;A.conf="";if(VYE.aj===A)vyDessine()}
 /* remettre : un ajout supprimé se réécrit sous un numéro neuf (l'ancien est marqué), un ajout caché redevient visible */
@@ -137,7 +139,7 @@ async function vyAjAnnule(){const A=VYE.aj,v=VYE.v,B=vyBase();if(!A||!A.annul||!
   A.occupe=true;
   try{if(x.cache)await B.annulerCacher(v.id,x.cache,"ajouts");
     else{const a=x.neuf,b={k:a.par+"|"+v.id+"|"+voyMarque(),uid:a.par,v:v.id,titre:v.fiche.titre,jour:a.jour,etape:a.etape||"",nom:a.nom,texte:a.texte,imgs:a.img?[a.img]:[],fait:0,etat:"attente"};await vyBrPose(b);await vyBrEnvoie(b.k);await vyBrCharge()}
-    A.annul=null;A.occupe=false;VYE.aj=null;vyDessine()}
+    delete VY_ANNULS[A.cle];A.annul=null;A.occupe=false;VYE.aj=null;vyDessine()}
   catch(e){A.occupe=false;A.msg="Trop tard pour annuler, ou pas de réseau.";vyDessine()}}
 /* le skipper nomme une personne : ce nom remplace celui qu'elle s'est donné */
 async function vyAjNomme(el){const A=VYE.aj,v=VYE.v,B=vyBase(),uid=el.dataset.aj,n=voyTexte(el.value,40);if(!A||!v||!v.mien)return;

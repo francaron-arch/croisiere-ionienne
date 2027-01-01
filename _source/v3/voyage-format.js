@@ -37,7 +37,11 @@ function voyTexte(v,max,R){if(typeof v!=="string")return"";
   if(v.length>max*4+400){v=v.slice(0,max*4+400);if(R)R.coupes++}
   /* caractères de commande ôtés (sauf saut de ligne), espaces resserrés */
   let s="";for(const c of v){const n=c.codePointAt(0);s+=n===10?"\n":n<32||n===127?" ":c}
-  const sans=s.replace(/\b(?:https?:\/\/|www\.)\S+/gi,"").replace(/\S+@\S+\.\S+/g,"");
+  /* adresses e-mail d'abord (sinon leur domaine partirait seul). Puis les liens : écrits avec « http » ou « www »,
+     suivis d'un chemin (un album, une carte), ou nus en minuscules avec une terminaison qui n'est pas un mot. */
+  const sans=s.replace(/\b(?:https?:\/\/|www\.)\S+/gi,"").replace(/\S+@\S+\.\S+/g,"")
+    .replace(/\b(?:[a-z0-9-]+\.)+(?:com|fr|gr|gl|org|net|io|ly|app|me|eu|be|it|co|info)\/\S*/gi,"")
+    .replace(/\b(?:[a-z0-9-]+\.)+(?:com|fr|gr|org)\b/g,"");
   if(sans!==s&&R)R.liens++;
   s=sans.replace(/[ \t]+/g," ").trim();
   if(s.length>max){if(R)R.coupes++;s=Array.from(s).slice(0,max).join("").trim()}

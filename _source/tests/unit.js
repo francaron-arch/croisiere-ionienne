@@ -1970,7 +1970,7 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, TextDecoder, Uint8Array, atob, btoa, crypto: require('node:crypto').webcrypto, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js', 'voyage-bateau-regles.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{arbreVoyage,voyQui,voyQuiNet,voyStatut,voyPrenom,albumOk,albumFerme,albumOuvre,voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyTraitsVent,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyDouteux,voyLot,voyAlertesLevees,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
+    ';Object.assign(globalThis,{arbreVoyage,voyQui,voyQuiNet,voyStatut,voyPrenom,albumOk,albumFerme,albumOuvre,voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyTraitsVent,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyTrajetsRendus,voyDouteux,voyLot,voyAlertesLevees,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2479,6 +2479,35 @@ test('U4040 choisir (#404) : trois couvertures montrées au plus, une retirée n
   assert.match(VF.voyCouvBascule([], P, 'f').erreur, /montrée/); assert.deepEqual(plain(VF.voyCouvBascule(['a', 'b'], P, 'a')), { vedettes: ['b'] });
   const R = plain(VF.voyRangements({ etapes: [{ id: 'e1', lieu: 'l1', preuve: 'saisi', nom: 'Anse' }] }, { l1: { nom: 'x' } }));
   assert.deepEqual(R.map(r => r.id), ['', 'e1']);
+});
+test('U6270 corriger : une étape revenue à son départ reprend son trajet ; un nombre effacé exprès le reste (#627)', () => {
+  const E = [{ id: 'a', lieu: 'l1' }, { id: 'b', lieu: 'l2', trajet: { moyen: 'voilier', mn: 12, mnSource: 'saisi' } }], L = { l1: { a: 1, o: 1 }, l2: { a: 2, o: 2 } };
+  const haut = plain(VF.voyTrajetsSurs(E, VF.voyMonte(E, 'b', -1), '', '', {})), bas = plain(VF.voyTrajetsSurs(haut, VF.voyMonte(haut, 'b', 1), '', '', {}));
+  assert.equal(bas[1].trajet.mn, undefined, 'sans le rendu, les milles sont perdus');
+  assert.deepEqual(plain(VF.voyTrajetsRendus(E, haut, bas, '', L, L)), E);
+  const vide = [E[0], { id: 'b', lieu: 'l2', trajet: { moyen: 'voilier' } }];
+  assert.deepEqual(plain(VF.voyTrajetsRendus(E, vide, vide, '', L, L)), vide, 'effacé exprès : rien ne revient');
+  assert.equal(plain(VF.voyTrajetsRendus(E, haut, bas, '', L, { l1: { a: 1, o: 1 }, l2: { a: 3, o: 2 } }))[1].trajet.mn, undefined, 'point déplacé');
+});
+test('U6271 textes : une adresse sans « http » ni « www » est retirée, une phrase reste entière (#627)', () => {
+  const n = { liens: 0, coupes: 0 };
+  assert.equal(VF.voyTexte('Album photos.app.goo.gl/AbC12 du jour', 200, n), 'Album du jour');
+  assert.equal(VF.voyTexte('Voir exemple.fr et maps.app.goo.gl/x', 200, n), 'Voir et');
+  assert.equal(VF.voyTexte('Écrire à a.b@exemple.com demain', 200, n), 'Écrire à demain');
+  for (const t of ['Vent calme.Net changement', 'Départ à 8 h. Puis 12.5 nd/15', 'Booking : complet, voir le port.Fr']) assert.equal(VF.voyTexte(t, 200, n), t);
+});
+test('U6272 aucun message de l’appli ne renvoie « dans le fil » (#627)', () => {
+  const v3 = path.join(__dirname, '..', 'v3');
+  for (const f of fs.readdirSync(v3).filter(f => f.endsWith('.js'))) assert.ok(!/dis-le dans le fil/.test(fs.readFileSync(path.join(v3, f), 'utf8')), f);
+});
+test('U6273 panne après l’ouverture : seules les fautes de code passées par la 3.0 comptent (#627)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3/tot/secours.js'), 'utf8'), m = /function panne3\(e\)\{[\s\S]*?\}\n/.exec(src);
+  const panne3 = new Function(m[0] + 'return panne3')();
+  assert.equal(panne3({ name: 'TypeError', stack: 'TypeError: x\n    at coRecu (index.html:1:2)' }), true);
+  assert.equal(panne3({ name: 'ReferenceError', stack: 'vyCarteApres@index.html:1:2' }), true);
+  assert.equal(panne3({ name: 'TypeError', stack: 'TypeError: x\n    at confirm (index.html:1:2)\n    at render (a:1)' }), false);
+  assert.equal(panne3({ name: 'Error', stack: 'Error\n    at vyLit (index.html:1:2)' }), false);
+  assert.equal(panne3(null), false);
 });
 test('U4050 corriger (#405) : un trajet dont le départ change perd milles et tracé ; milles tapés gardés ; vol d\'oiseau', () => {
   const E = [{ id: 'a', lieu: 'l1' }, { id: 'b', lieu: 'l2', trajet: { moyen: 'voilier', mn: 12, points: [{ a: 1, o: 1 }] } }, { id: 'c', lieu: 'l3', trajet: { moyen: 'voilier', mn: 8 } }];

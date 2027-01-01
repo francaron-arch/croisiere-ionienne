@@ -856,7 +856,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ✅ v3.0.0, 27/12/2026 : la 3.0 est dans l'appli elle-même, sans bouton « Essayer la 3.0 ». Ses fichiers sont dans `_source/v3/` ; la démo n'en porte rien. La recette garde en plus sa base inventée et ses prises d'essai (`_source/v3/essais/`), que la vraie appli n'a pas. U3201 le vérifie.
 - Quand la mise à jour arrive, je garde mon prénom, mes votes, mes badges et mon sac (E4611).
 - La connexion des voyages passés ne s'ouvre pas au lancement : seulement par « Mes voyages », le menu du skipper, ou pour envoyer un ajout écrit sans réseau, à la réouverture ou au retour du réseau.
-- ✅ v3.0.1, 27/12/2026, ouverture de secours (#466) : si l'appli ne finit pas de s'ouvrir, elle se recharge une fois et se rouvre sans la 3.0, sur la croisière principale, réseau ou pas. Un message dit que « Mes voyages » manque et que le programme peut dater. L'ouverture suivante réessaie en entier, sans rouvrir le second voyage qui était choisi ; il reste dans la liste. Pendant ce temps, le lien visiteur garde sa dernière vue, sans être republié (E4660 à E4665, F22, U4660). Une croisière rangée en historique ne s'ouvre pas dans ce mode : la lecture seule est dans la 3.0 ; un écran le dit et propose de réessayer. La panne est envoyée au skipper comme les autres erreurs (sauf croisière rangée). Ce mode couvre les pannes jusqu'à la fin de l'ouverture ; une panne plus tard, à l'arrivée des données, ne le déclenche pas. Code : `_source/v3/tot/secours.js`, posé par `build_repo.py`.
+- ✅ v3.0.1, 27/12/2026, ouverture de secours (#466) : si l'appli ne finit pas de s'ouvrir, elle se recharge une fois et se rouvre sans la 3.0, sur la croisière principale, réseau ou pas. Un message dit que « Mes voyages » manque et que le programme peut dater. L'ouverture suivante réessaie en entier, sans rouvrir le second voyage qui était choisi ; il reste dans la liste. Pendant ce temps, le lien visiteur garde sa dernière vue, sans être republié (E4660 à E4665, F22, U4660). Une croisière rangée en historique ne s'ouvre pas dans ce mode : la lecture seule est dans la 3.0 ; un écran le dit et propose de réessayer. La panne est envoyée au skipper comme les autres erreurs (sauf croisière rangée). Ce mode couvre les pannes jusqu'à la fin de l'ouverture ; une panne plus tard ne le déclenche pas toute seule. 🧪 v4.0.3 (#627) : si une faute de code passe par la 3.0 après l'ouverture, un encadré le dit et propose « Rouvrir sans « Mes voyages » » ou « Continuer » ; rien ne se recharge sans un toucher. Code : `_source/v3/tot/secours.js`, posé par `build_repo.py`.
 - Équipier sans compte désigné : « Mes voyages » montre la croisière et l'invitation à se connecter, aucun voyage passé. Visiteur : pas de bouton (F20).
 
 ### Vérifier mon compte (skipper)
@@ -1089,19 +1089,20 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Choisir les photos (#404), skipper**
 - Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
-- « Montrer plusieurs photos » (✅ 3.0.9, 27/12, #504) : je coche des photos « Toi seul », ou « Tout le jour », puis « Montrer N photos » et une seule confirmation (300 au plus à la fois). Si des photos proposées « pour toi seul » sont cochées, la confirmation le dit et permet de les laisser de côté. « Annuler » les referme toutes ; tout est enregistré ou rien.
+- « Montrer plusieurs photos » (✅ 3.0.9, 27/12, #504) : je coche des photos « Toi seul », ou « Tout le jour », puis « Montrer N photos » et une seule confirmation (300 au plus à la fois). Si des photos proposées « pour toi seul » sont cochées, la confirmation le dit et permet de les laisser de côté. « Annuler » les referme toutes ; tout est enregistré ou rien. 🧪 v4.0.3 (#627) : « retour » avec des photos cochées demande avant de les perdre.
 - Je mets jusqu'à trois couvertures parmi les photos montrées, je choisis la photo du jour, je range une photo dans une autre étape, j'en retire ou j'en ajoute depuis le téléphone (« Ajouter et montrer » ou « pour moi seul », 400 photos au plus par voyage).
 - « Annuler » défait la dernière action, puis la précédente, tant que l'appli n'est pas fermée.
 
 **Corriger une journée (#405), skipper**
 - Titre, transport, note, vent, houle, milles du jour ; étapes : nom, type, heure, note, moyen et milles du trajet, ordre, retrait, ajout et déplacement d'un point sur la carte.
-- Rien ne part avant « Enregistrer ». Un trajet dont le départ ou la position change perd ses milles. Aucun chemin en mer n'est calculé : les milles se tapent, la distance à vol d'oiseau est proposée.
+- Rien ne part avant « Enregistrer ». Un trajet dont le départ ou la position change perd ses milles ; 🧪 v4.0.3 (#627) : il les retrouve si l'étape revient à son départ et à sa place avant l'enregistrement. Un vent, une houle ou des milles hors limites sont dits dès que l'écran se redessine. Aucun chemin en mer n'est calculé : les milles se tapent, la distance à vol d'oiseau est proposée.
 - Journée changée sur un autre appareil : je choisis d'appliquer mes changements par-dessus, ou de garder les leurs.
 - Une relance d'import ne remplace pas ce que j'ai corrigé, mes couvertures ni mes photos ajoutées.
 
 **Ajouter (#406), personne désignée**
 - « ＋ Ajouter ma photo ou ma note » : un jour, une étape si je veux, des photos (20 au plus, réduites, sans position ni date), une note, mon nom. Les personnes du voyage le voient tout de suite, sans relecture.
 - Sans réseau, l'ajout reste « Pas encore envoyé » sur le téléphone et part au retour du réseau, une seule fois.
+- 🧪 v4.0.3 (#627) : « Annuler le retrait » reste proposé quand je change de jour et reviens.
 - Je retire le mien (avec « Annuler ») ; toute personne du voyage peut cacher un ajout, le skipper décide dans « Photos retirées » et peut nommer les personnes.
 - Les ajouts ne sont pas dans la copie gardée pour la mer. Le skipper n'ajoute pas de note : ses textes vont dans la journée.
 

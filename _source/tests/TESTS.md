@@ -232,6 +232,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4030 | Voyages passés, 3.0 : garder (#403) : complet se compte sur les images présentes ; une copie ne s'efface que sur une réponse sûre du serveur | unit |
 | U4040 | Voyages passés, 3.0 (#404) : trois couvertures montrées au plus, une retirée ne compte plus, rangements d'un jour | unit |
 | U4050 | Voyages passés, 3.0 (#405) : un trajet dont le départ change perd milles et tracé ; milles tapés gardés ; vol d'oiseau | unit |
+| U6270 | Voyages passés : une étape revenue à son départ reprend son trajet ; un nombre effacé exprès le reste ; un point déplacé non (#627) | unit |
+| U6271 | Textes : une adresse sans « http » ni « www » est retirée, une phrase reste entière (#627) | unit |
+| U6272 | Aucun message de l'appli ne renvoie « dans le fil » (#627) | unit |
+| U6273 | Panne après l'ouverture : seules les fautes de code passées par la 3.0 comptent (#627) | unit |
 | U4051 | Voyages passés, 3.0 (#405) : relance d'import après des corrections : journées et lieux corrigés, couvertures et photos ajoutées restent | unit |
 | U4052 | Voyages passés, 3.0 (#405) : écriture refusée si le document a changé, rien n'est écrit à moitié | unit |
 | U4053 | Voyages passés, 3.0 (#405) : « appliquer quand même » ne pose que ce qui a été changé ; un total de milles tapé reste | unit |
@@ -847,6 +851,10 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4051 | Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; saisie au doigt ; enregistrer puis annuler ; journée changée ailleurs : on choisit ; aucun bouton chez la personne désignée (#405) | auto (voyages-e2e.js) |
 | E5110 | Corriger : cocher plusieurs points (ou les douteux), changer leur type, les retirer d'un coup, annuler, enregistrer ; les points non touchés gardent leur alerte ; aucun bouton chez la personne désignée (#511) | auto (voyages-e2e.js) |
 | E4061 | Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; la même note sur une autre étape est un second ajout ; retirer et annuler ; le skipper nomme et retire (#406) | auto (voyages-e2e.js) |
+| E6270 | Corriger : une étape montée puis redescendue retrouve ses milles ; un vent hors limites est dit dès qu'on touche une flèche (#627) | auto (voyages-e2e.js) |
+| E6271 | Retirer un ajout, changer de jour puis revenir : « Annuler le retrait » est encore là (#627) | auto (voyages-e2e.js) |
+| E6272 | « Retour » avec des photos cochées : on demande avant de les perdre ; sans coche, rien (#627) | auto (voyages-e2e.js) |
+| E6273 | Panne de la 3.0 après l'ouverture : dite à l'écran ; « Rouvrir sans Mes voyages » rouvre l'appli (#627) | auto (voyages-e2e.js) |
 | E4062 | Ajout écrit sans réseau, appli fermée puis rouverte avec du réseau : il part seul, sans ouvrir « Mes voyages », puis plus rien ne rouvre la connexion (#461) | auto (voyages-e2e.js) |
 | E4731 | Journée d'un voyage passé : photo de tête en grand ; sans réseau, la vignette reste, sans message (#498) | auto (voyages-e2e.js) |
 | E4730 | Voyage passé de 21 jours : frise sur une ligne qui montre le jour ouvert, météo inconnue en tiret (#473) | auto (voyages-e2e.js) |
@@ -1275,3 +1283,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.0.1 | Voyage passé en grand écran (#587) : E5870 nouveau (croix et « Urgences », numéros devant le voyage) ; E5820, E5101 et les tests unitaires rejoués ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.2 | Dézoom de la carte (#414) : U414 et E414 nouveaux (E414 échoue sans la correction : 0 repère à l'écran) ; unitaires et essais de carte ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.2 | Contrôle des bibliothèques de la carte (#350), sans changement de l'appli : controles-test.py, 21 cas au vert (le nouveau échoue sans la correction). |
+| 01/01/2027 | v4.0.3 | Restes des voyages passés, premier lot (#627) : U6270 à U6273 et E6270 à E6273 nouveaux ; unitaires, E4051, E4061, E4062, E4740 et E5110 rejoués ici, toute la suite par GitHub. |

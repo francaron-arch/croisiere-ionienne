@@ -33,6 +33,16 @@ function voyTrajetsSurs(avant,apres,entreeAvant,entreeApres,bougees){const prec=
     if(!change||!e.trajet)return e;
     const t=Object.assign({},e.trajet);delete t.mn;delete t.mnEstime;delete t.mnSource;delete t.source;delete t.points;
     const r=Object.assign({},e);if(voyCles(t).length)r.trajet=t;else delete r.trajet;return r})}
+/* Une étape qui retrouve le départ et la place qu'elle avait à l'ouverture de la journée (montée puis redescendue)
+   reprend son trajet : sinon ses milles et son tracé restaient perdus. « avant » : les étapes d'avant le geste ; seules
+   celles qui s'étaient éloignées de « base » sont rendues, un nombre effacé exprès le reste. */
+function voyTrajetsRendus(base,avant,apres,entree,lieuxBase,lieux){const ou=(L,e)=>{const i=L.findIndex(x=>x.id===e.id);return i<0?null:{e:L[i],d:i?L[i-1]:null,p:i?L[i-1].id:entree||""}},
+    pos=(T,id)=>{const l=id&&T[id];return l?l.a+","+l.o:""},
+    meme=(a,b)=>!!(a&&b)&&a.p===b.p&&(a.e.lieu||"")===(b.e.lieu||"")&&pos(lieux,a.e.lieu)===pos(lieuxBase,b.e.lieu)&&(!a.d||pos(lieux,a.d.lieu)===pos(lieuxBase,a.d.lieu));
+  return(apres||[]).map(e=>{const b=ou(base||[],e),a=ou(apres,e),v=ou(avant||[],e),t=e.trajet||{};
+    if(!b||!b.e.trajet||!meme(a,b)||meme(v,b)||t.mn!==undefined||t.points||(t.moyen||"")!==(b.e.trajet.moyen||""))return e;
+    const rendu=Object.assign({},e,{trajet:JSON.parse(JSON.stringify(b.e.trajet))}),sans=x=>JSON.stringify(Object.keys(x).sort().map(k=>[k,x[k]]));
+    return sans(rendu)===sans(b.e)?JSON.parse(JSON.stringify(b.e)):rendu})}
 function voyMonte(L,id,pas){const i=L.findIndex(e=>e.id===id),j=i+pas;if(i<0||j<0||j>=L.length)return L;const r=L.slice();r[i]=L[j];r[j]=L[i];return r}
 /* distance à vol d'oiseau en milles marins, au dixième : une aide à la saisie, jamais écrite seule */
 function voyVol(A,B){if(!A||!B)return 0;const R=Math.PI/180,x=Math.sin((B.a-A.a)*R/2),y=Math.sin((B.o-A.o)*R/2),h=x*x+Math.cos(A.a*R)*Math.cos(B.a*R)*y*y;
