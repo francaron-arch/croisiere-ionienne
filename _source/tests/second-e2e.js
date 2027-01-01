@@ -47,9 +47,10 @@ async function tel(vp = MOB) {
   p.on('request', r => { const u = r.url(); if (p.ports && u.startsWith('https://photon.komoot.io/')) return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(p.ports) });
     if (u.startsWith(BASE + '/carreau/')) p.carreaux.push(u);
     if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue();
-    /* la carte du monde, simulée : la fiche des carreaux puis des carreaux vides ; p.monde « panne » : carreaux refusés */
+    /* la carte du monde, simulée : la fiche des carreaux puis des carreaux vides ; p.monde « panne » : carreaux refusés.
+       Carte saine : aucun carreau avant le zoom 12, car l'interception en laisse parfois un sans suite (carte jamais finie). */
     if (u.startsWith('https://tiles.openfreemap.org/')) { p.carreaux.push(u); const tete = { 'Access-Control-Allow-Origin': '*' };
-      if (p.monde && /\/planet$/.test(u)) return r.respond({ status: 200, contentType: 'application/json', headers: tete, body: JSON.stringify({ tilejson: '3.0.0', tiles: [BASE + '/carreau/' + (p.monde === true ? 'ok' : 'panne') + '/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14 }) }); }
+      if (p.monde && /\/planet$/.test(u)) return r.respond({ status: 200, contentType: 'application/json', headers: tete, body: JSON.stringify({ tilejson: '3.0.0', tiles: [BASE + '/carreau/' + (p.monde === true ? 'ok' : 'panne') + '/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14, ...(p.monde === true ? { minzoom: 12 } : {}) }) }); }
     r.abort(); });
   return p;
 }
@@ -279,7 +280,8 @@ T('E6400', 'Voyage hors des zones préparées : vraie carte en ligne, dessin hor
   await p.setOfflineMode(true); await sleep(800); e = await etat(p); ok(!e.monde && e.terre && e.simpl && !e.credit, 'hors ligne : ' + JSON.stringify(e));
   await p.setOfflineMode(false); await arrive(); e = await etat(p); ok(e.monde && !e.terre, 'réseau revenu : ' + JSON.stringify(e));
   /* le service lâche après l'affichage : le dessin reprend, jamais de la terre à la place de la mer */
-  PANNE = true; for (let i = 0; i < 3; i++) await clic(p, '#zIn', 700); await sleep(1500); e = await etat(p); PANNE = false;
+  PANNE = true; for (let i = 0; i < 8; i++) await clic(p, '#zIn', 300);
+  await p.waitForFunction(() => !document.getElementById('mapbox').classList.contains('monde'), { timeout: 20000 }).catch(() => {}); e = await etat(p); PANNE = false;
   ok(!e.monde && e.terre && !e.credit, 'panne après affichage : ' + JSON.stringify(e)); p.errs = p.errs.filter(x => !/AJAXError|Failed to fetch|net::ERR|carreau/i.test(x));
   /* un panneau ouvert depuis l'accueil recouvre la carte : rien n'est demandé */
   const u = await tel(); u.monde = true; await ouvre(u, lien, ion('eq', second()), 4000); await sansPres(u);
