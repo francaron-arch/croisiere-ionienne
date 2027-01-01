@@ -55,9 +55,9 @@ function vyPanneau(){let p=$("vyP");if(p)return p;
 function vyOuvrir(){const p=vyPanneau();VYE.pile=[{vue:"liste"}];VYE.msg="";p.classList.add("on");vyDessine();vyCharge();syncHist();
   setTimeout(()=>{const b=p.querySelector('[data-vy="fermer"]');if(b)b.focus()},60)}
 /* à la fermeture, tout est lâché : liste, voyage ouvert, images, carte */
-function vyFermer(){const p=$("vyP");btLache();vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.veut={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;vyBilOte();VYC.vue=null;
+function vyFermer(){const p=$("vyP");btLache();vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.veut={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;vyBilOte();
   if(HI.recharge){location.reload();return} /* téléphone vidé pendant que ce panneau était ouvert */
-  vyCarteOte();if(p){p.classList.remove("on");$("vyM").innerHTML="";$("vyM").hidden=true;$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
+  vyCarteOte();VYC.vue=null;if(p){p.classList.remove("on");$("vyM").innerHTML="";$("vyM").hidden=true;$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
 /* ouvrir un écran : la place de lecture de celui qu'on quitte est retenue, pour y revenir au même endroit */
 function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
   /* liste, carte de tous les voyages, années : trois façons de voir le même écran, une seule à la fois */
@@ -82,6 +82,7 @@ function vyRetour(){
   if(h.vue==="lien"){VYE.tourL++;vyLienOte()}
   VYE.pile.pop();if(!vyPaVue())VYE.pa=null;vyPaRange();VYE.groupe=null;VYE.choix=null;vyCarteOte();
   const n=vyHaut();if(!n){vyFermer();return}
+  if(n.vue==="annees")vyBilRates();
   vyDessine();$("vyP").scrollTop=n.pos||0;syncHist();
   /* de retour sur la liste après un import ou un effacement : elle est relue */
   if(n.vue==="histo")hiCharge(); /* des accès ont pu changer */
@@ -266,7 +267,8 @@ function vyGroupeMontre(){const el=$("vyGr"),g=vyToutesModele().G[VYE.groupe];if
   document.querySelectorAll('#vyB [data-vy="groupe"]').forEach(p=>p.classList.toggle("on",+p.dataset.id===VYE.groupe))}
 function vyToutesApres(){const{G,cadre}=vyToutesModele();if(!G.length)return;
   vyFondMonte({cadre,cle:G.map(g=>g.a+" "+g.o).join("|"),
-    pret:(m,M)=>{G.forEach((g,i)=>{const b=document.createElement("button");b.className="vymk"+(i===VYE.groupe?" on":"");b.dataset.vy="groupe";b.dataset.id=i;b.textContent=g.voyages.length>1?g.voyages.length:"";b.setAttribute("aria-label",vyGroupeNom(g));new M.Marker({element:b}).setLngLat([g.o,g.a]).addTo(m)})},
+    pret:(m,M)=>{$("vyFond").removeAttribute("aria-hidden"); /* ici les points de la carte sont le seul accès : le dessin est caché */
+      G.forEach((g,i)=>{const b=document.createElement("button");b.className="vymk"+(i===VYE.groupe?" on":"");b.dataset.vy="groupe";b.dataset.id=i;b.textContent=g.voyages.length>1?g.voyages.length:"";b.setAttribute("aria-label",vyGroupeNom(g));new M.Marker({element:b}).setLngLat([g.o,g.a]).addTo(m)})},
     note:"Touche un point pour voir le voyage. Fond détaillé demandé à OpenFreeMap : il reçoit les régions regardées, pas tes voyages."})}
 
 /* ---------- démarrage ----------

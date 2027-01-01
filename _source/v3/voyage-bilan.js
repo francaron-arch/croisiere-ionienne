@@ -11,8 +11,8 @@ const vyBilCompte=()=>{const B=vyBase(),m=B&&B.moi();return(m&&m.google&&m.uid)|
 function vyBilDe(){const u=vyBilCompte();if(VYBI.de!==u){vyBilOte();VYBI.de=u}}
 /* une correction, un bateau remplacé ou le passage à la copie du téléphone font relire */
 const vyBilCle=v=>[v.maj||0,v.rev||"",v.bat&&v.bat.v||"",v.copie?"c":""].join(" ");
-/* les lectures ratées sont retentées à la prochaine visite et au retour du réseau */
-function vyBilRates(){for(const id of Object.keys(VYBI.D))if(VYBI.D[id].err)delete VYBI.D[id]}
+/* les lectures ratées, ou faites dans la copie faute de réseau, sont refaites à la prochaine visite et au retour du réseau */
+function vyBilRates(){for(const id of Object.keys(VYBI.D))if(VYBI.D[id].err||VYBI.D[id].copie)delete VYBI.D[id]}
 
 /* ---------- dessin ---------- */
 function vyBilDedans(v){const D=VYBI.D[v.id],d=D&&D.cle===vyBilCle(v)?D:null,e=vyEtatTxt(v),b=d&&d.bat,img=d&&d.img;
@@ -33,17 +33,17 @@ function vyBilPose(v){document.querySelectorAll('#vyB [data-bil]').forEach(el=>{
 
 /* ---------- lecture d'un voyage ----------
    Les mêmes portes et les mêmes filtres que la page du voyage et celle du bateau : ce qui est refusé là l'est ici.
-   Sans réseau, ou pour un voyage affiché depuis le téléphone : sa copie, si on l'a gardé. */
-async function vyBilLit(v){let jours,bat=null,de=v;
-  const C=v.copie||!navigator.onLine?await vyCopieLire(v.id):null;
-  if(C){jours=C.jours;bat=C.bateau;de=C}
-  else{if(!navigator.onLine||!await vyPrete())throw voyErreur("reseau");const B=vyBase();
-    jours=cleanVJours(await voyAppel(B.dossier(v.id,"jours")),v);
-    if(v.bat)bat=cleanBat(await voyAppel(B.trace(v.id,"bateau")))}
-  /* une photo qui manque n'empêche pas le reste ; le plan n'est pas une photo */
-  const p=bat&&bat.photos.find(p=>!p.plan);let img=null;
+   Sans réseau, avec un réseau muet, ou pour un voyage affiché depuis le téléphone : sa copie, si on l'a gardé. */
+async function vyBilLit(v){if(!v.copie&&navigator.onLine)try{return await vyBilEnLigne(v)}
+    catch(e){if(e&&e.code==="refus")throw e;const C=await vyCopieLire(v.id);if(!C)throw e;return vyBilRend(C,C.jours,C.bateau,true)}
+  const C=await vyCopieLire(v.id);if(C)return vyBilRend(C,C.jours,C.bateau,!v.copie);
+  if(!navigator.onLine)throw voyErreur("reseau");return vyBilEnLigne(v)}
+async function vyBilEnLigne(v){if(!await vyPrete())throw voyErreur("reseau");const B=vyBase(),jours=cleanVJours(await voyAppel(B.dossier(v.id,"jours")),v);
+  return vyBilRend(v,jours,v.bat?cleanBat(await voyAppel(B.trace(v.id,"bateau"))):null,false)}
+/* une photo qui manque n'empêche pas le reste ; le plan n'est pas une photo */
+async function vyBilRend(de,jours,bat,copie){const p=bat&&bat.photos.find(p=>!p.plan);let img=null;
   if(p)try{img=await btImage(de,p,bat.v)}catch(_){/* sans photo */}
-  return{jours,bat,img,credit:p&&p.credit||""}}
+  return{jours,bat,img,credit:p&&p.credit||"",copie}}
 
 /* ---------- la file ---------- un seul voyage à la fois, une seule file par compte ouvert */
 async function vyBilCharge(){vyBilDe();const gen=VYBI.gen;if(VYBI.run===gen)return;VYBI.run=gen;

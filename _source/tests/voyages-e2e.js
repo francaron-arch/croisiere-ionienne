@@ -564,11 +564,23 @@ T('E6311', '« Bilan » : bateau, modèle, photo et vent de chaque jour ; touche
   await sansDebord(p, 'bilan'); await shot(p, 'E6311-bilan');
   await clic(p, '#vyB .vyb[data-vy="ouvrir"]', 900); ok(await vue(p) === 'voyage', 'voyage non ouvert : ' + await vue(p));
   await retour(p); ok(await vue(p) === 'annees' && await has(p, '#vyB .vybj'), 'retour : ' + await vue(p));
+  /* une journée corrigée ailleurs : la fiche change, la carte est relue */
+  await p.evaluate(() => { const B = VYT.base(), v = VYT.E.liste[0]; v.maj = (v.maj || 0) + 1; B._vent = B.dossier; B.dossier = async (i, c) => { const L = await B._vent(i, c); if (c === 'jours') L.forEach(j => { if (j.id === '2021-05-10') j.meteo.vent = 31; }); return L; }; VYT.dessine(); });
+  await attend(p, () => /^31/.test((document.querySelector('#vyB .vybj') || {}).textContent || ''), 'relu après correction');
+  /* gardé sur le téléphone puis réseau muet : la copie prend le relais */
+  await clic(p, '[data-vy="mode"][data-id="liste"]', 500); await ouvreVoyage(p); await clic(p, '#vyB [data-vy="garder"]', 800); await clic(p, '#vyB [data-vy="g-oui"]', 2500); await retour(p); await aLaListe(p);
+  await p.evaluate(() => { VYT.base().dossier = () => Promise.reject({ code: 'unavailable' }); VYT.E.liste.forEach(v => { v.maj = (v.maj || 0) + 1; }); });
+  await clic(p, '[data-vy="mode"][data-id="annees"]', 500); await attend(p, () => !!document.querySelector('#vyB .vybj') && !!document.querySelector('#vyB .vybt img'), 'la copie, réseau muet');
+  await p.evaluate(() => { VYT.base().dossier = VYT.base()._vent; });
   /* sans réseau, sans copie : la carte le dit, la phrase de la semaine reste */
-  await p.setOfflineMode(true); await p.evaluate(() => { VYT.E.liste.forEach(v => { v.rev = 'autre0'; }); VYT.dessine(); }); await sleep(500);
+  await p.setOfflineMode(true); await p.evaluate(() => { VYT.E.liste.forEach(v => { v.rev = 'autre0'; v.id = 'rec-' + 'cd'.repeat(10);; }); VYT.dessine(); }); await sleep(500);
   const h = await txt(p, '#vyB'); ok(/il faut du réseau/.test(h) && /Au plus fort/.test(h), 'hors ligne : ' + h); await p.setOfflineMode(false);
   await p.evaluate(() => VYT.base()._moi({ uid: 'u-autre', mel: 'autre@example.com', chef: false })); await sleep(900);
   const a = await txt(p, '#vyB'); ok(!/Bernache|Inventées/.test(a), 'un autre compte voit encore : ' + a);
+  /* une personne désignée : le même voyage, et lui seul */
+  const s = await partage(); await ouvre(p, { sk: false, me: 'paul', moi: DESIGNE, graine: s.g }); await mesVoyages(p); await listePrete(p);
+  await clic(p, '[data-vy="mode"][data-id="annees"]', 500); await attend(p, () => !!document.querySelector('#vyB .vybj'), 'désigné : jours');
+  ok((await p.$$eval('#vyB .vyb[data-bil]', l => l.length)) === 1, 'désigné : plus d\'un voyage');
   return p;
 });
 T('E3982', 'Carte du voyage : toucher un point ou une ligne de la liste montre l\'étape ; fond détaillé demandé sans rien dire du voyage, et le dessin simple reste s\'il ne vient pas', async () => {
