@@ -3792,3 +3792,9 @@ test('U414 zoom de la carte : la largeur est bornée avant de placer la vue (#41
   // de même au zoom maximal
   assert.deepEqual(plain(C.vueZoom(50, 80, 100, 200, 400, 0.01, 2, 120)), plain(C.vueZoom(50, 80, 100, 200, 400, 2, 2, 120)));
 });
+
+test('U635 : bandeau d’installation, montré tant que l’appli n’est pas installée, jamais en démo, en visiteur ni après la croix (#635)', () => {
+  const base = { installee: false, demo: false, visiteur: false, ferme: undefined };
+  assert.equal(C.bandeauInstall(base), true);
+  for (const autre of [{ installee: true }, { demo: true }, { visiteur: true }, { ferme: true }]) assert.equal(C.bandeauInstall({ ...base, ...autre }), false);
+});

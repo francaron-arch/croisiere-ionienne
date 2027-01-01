@@ -273,6 +273,8 @@ function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]
 function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
 /* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
    donné de prénom. Ni visiteur, ni personne sans lien. */
+/* bandeau d'installation de l'accueil (#635) : jamais dans l'appli installée, en démonstration, en visiteur, ni après la croix */
+function bandeauInstall({installee,demo,visiteur,ferme}){return!installee&&!demo&&!visiteur&&!ferme}
 function doitPresenter({vis,tk,me,vu}){return!vis&&!!tk&&!me&&!vu}
 
 /* ---------- textes ---------- */

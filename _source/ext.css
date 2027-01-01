@@ -1142,3 +1142,40 @@ html.navG #rubB button.on b small{color:#fff}
 .mbo i::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--bg)}.mbo i>span{position:relative}.mbo[aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:1px}
 .mbf{scroll-margin-bottom:90px;margin-top:9px;border:2px solid var(--line);border-radius:16px;padding:8px 11px}.mbf b{display:block;font-size:16px}.mbf p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}.mbf s{text-decoration:none;color:var(--ink);font-weight:700}.mbf .btn{float:right;margin:0 0 4px 8px}
 #rubX[hidden]{display:none!important}
+
+/* Bandeau d'installation (#635), en haut de l'accueil. Il ne couvre rien : la marque, le compte à rebours, le texte
+   et « Urgences » descendent d'autant. --ib : son bord haut, plus bas en recette à cause de l'étiquette « RECETTE ». */
+:root{--ib:max(8px,env(safe-area-inset-top))}
+:root.isRec{--ib:calc(env(safe-area-inset-top) + 24px)}
+#instBan{position:absolute;z-index:4;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:var(--ib);max-width:520px;margin:0 auto;box-sizing:border-box;height:60px;display:flex;align-items:center;gap:10px;padding:0 2px 0 10px;border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:var(--sh);font-family:var(--fh)}
+#instBan[hidden]{display:none}
+#instBan img{flex:none;width:40px;height:40px;border-radius:10px}
+#instBan div{flex:1;min-width:0;line-height:1.2}
+#instBan b{display:block;font-size:15px;font-weight:800}
+#instBan span{display:block;font-size:12px;color:var(--muted)}
+#instBan button{flex:none;position:relative;border:0;cursor:pointer;font:800 14px var(--fh)}
+#ibGo{height:36px;padding:0 14px;border-radius:10px;background:var(--fort);color:var(--sur-fort)}
+#ibGo::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+#ibX{width:40px;height:44px;background:none;color:var(--muted);font-size:17px!important}
+@media (orientation:portrait),(min-height:501px){
+  #splash:has(#instBan:not([hidden])) #marque{top:calc(var(--ib) + 72px)}
+  #splash:has(#instBan:not([hidden])) .sptop{top:68px}
+  #splash:has(#instBan:not([hidden])) .spc{padding-top:calc(var(--ib) + 124px)!important}
+  html:not(.navG) #splash:not(.off):has(#instBan:not([hidden]))~#urgTop{top:calc(var(--ib) + 70px)}
+}
+/* petit écran debout : plus bas, sans image, pour que le bouton principal reste au-dessus de la barre (E506) */
+@media (orientation:portrait) and (max-height:600px){
+  #instBan{height:46px}
+  #instBan img,#instBan span{display:none}
+  #splash:has(#instBan:not([hidden])) #marque{top:calc(var(--ib) + 54px)}
+  #splash:has(#instBan:not([hidden])) .sptop{top:50px}
+  #splash:has(#instBan:not([hidden])) .spc{padding-top:calc(var(--ib) + 102px)!important}
+  html:not(.navG) #splash:not(.off):has(#instBan:not([hidden]))~#urgTop{top:calc(var(--ib) + 52px)}
+}
+/* téléphone couché : il tient sur la ligne du haut, entre la marque et « Urgences », sans rien pousser */
+@media (orientation:landscape) and (max-height:500px){
+  #instBan{left:calc(env(safe-area-inset-left) + 150px);right:calc(env(safe-area-inset-right) + 136px);top:4px;height:44px}
+  #instBan img,#instBan span{display:none}
+  /* le compte à rebours, sur la même ligne, revient quand le bandeau est fermé */
+  #splash:has(#instBan:not([hidden])) .sptop{display:none}
+}

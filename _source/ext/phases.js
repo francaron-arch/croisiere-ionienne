@@ -181,8 +181,12 @@ document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 /* le bouton de « Plus » et le grand bouton de l'accueil : visibles tant que l'appli n'est pas ouverte depuis son icône.
    Su dès l'ouverture, donc rien ne bouge ensuite sous le doigt (#420). La démo ne s'installe pas. */
-function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goInst","instB"]){const b=$(id);if(b)b.hidden=h}}
-function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted")toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
+function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goInst","instB"]){const b=$(id);if(b)b.hidden=h}
+  $("instBan").hidden=!bandeauInstall({installee:isStandalone(),demo:!!window.DEMO,visiteur:!!VIS,ferme:IBFERME})}
+/* le bandeau du haut (#635) : fermé (croix, ou installation acceptée) jusqu'à la prochaine ouverture ; rien n'est gardé sur le téléphone */
+var IBFERME;
+function ibFerme(){IBFERME=true;updInst()}
+function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted"&&(IBFERME=true))toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
 function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
   let steps;
   if(ios)steps=['Touche le bouton <b>Partager</b> <span class="kb">⬆︎</span> '+(safari?'en bas de Safari':'du navigateur'),'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>','Touche <b>Ajouter</b> : l\'icône du voilier apparaît'];
@@ -194,8 +198,8 @@ function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.tes
   $("instD").innerHTML=h;$("instM").classList.add("on")}
 $("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
   if(t&&t.dataset.a==="instCopy"){copy(ISSK&&SKC?skLink():crewLink());toast(ISSK?"Lien skipper copié":"Lien d'invitation copié")}});
-$("goInst").onclick=doInstall;$("instB").onclick=doInstall;
-addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
+$("goInst").onclick=doInstall;$("instB").onclick=doInstall;$("ibGo").onclick=doInstall;$("ibX").onclick=ibFerme;
+addEventListener("appinstalled",()=>{DEFERRED=null;ibFerme();toast("C'est installé : l'icône est sur ton écran d'accueil")});
 updInst();
 
 

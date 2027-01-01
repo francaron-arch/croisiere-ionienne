@@ -27,7 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v4.1)
+## Fonctions (v4.2)
+
+- **Bandeau d'installation** (v4.2, #635, `ext/phases.js`) : `#instBan` dans `#splash`, montré par `updInst` selon `bandeauInstall` (core.js) ; la croix et une installation acceptée le ferment en mémoire seulement. « Installer » appelle `doInstall`, comme le bouton du bas. Tout ce qui se place en haut de l'accueil doit descendre quand il est là (`ext.css`).
 
 - **« Bilan »** (v4.1, #631, `v3/voyage-bilan.js`) : troisième façon de voir « Mes voyages » (vue `annees` dans le code) ; la fiche suffit au premier dessin, puis jours, bateau et une photo, un voyage à la fois, en mémoire et pour un seul compte (`VYBI`). « Carte » de tous les voyages et carte d'un voyage montent leur fond par `vyFondMonte` (`v3/voyage-carte.js`).
 - **Importer un voyage à venir** (v3.12, #572, `v3/voyage-avenir.js`) : `vavPrepare` fait d’un fichier filtré le contenu d’un second voyage (`cvNeuf` le relit) ; brouillon à part `ion27:voyimp`, gardé avec ce contenu ; hors du cadre des côtes, `resegment` ne trace pas (`d.loin`, `horsGrille`, `grandDetour`). Détails dans SPECS.md.

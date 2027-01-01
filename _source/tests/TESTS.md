@@ -104,6 +104,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U107 | Synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
 | U538 | Rubriques de l’accueil selon la phase et la personne (remplace U121, « à faire ») (#538) | unit |
+| U635 | Bandeau d’installation : jamais dans l’appli installée, en démo, en visiteur ni après la croix (#635) | unit |
 | U545 | Arborescence : tout s'atteint à chaque période ; visiteur et pas encore entré ne voient que ce qui leur est ouvert (#545) | unit |
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
@@ -496,6 +497,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E42 | Idée écartée pendant que sa fiche est ouverte : message, pas d'erreur | auto |
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
 | E506 | Installer : grand bouton, ou case de la barre sur écran court, sans repousser le bouton principal (#506) | auto |
+| E635 | Bandeau d’installation : ne couvre rien aux quatre tailles, « Installer », croix jusqu’à l’ouverture suivante, absent une fois installée (#635) | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
 | E3670 | Carnet : la correction du skipper refusée après coup lui est rendue (proposition et page publiée), sans rien republier ni écraser une saisie en cours (#367) | auto |
@@ -1290,3 +1292,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.0.3 | Restes des voyages passés, premier lot (#627) : U6270 à U6273 et E6270 à E6273 nouveaux ; unitaires, E4051, E4061, E4062, E4740 et E5110 rejoués ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.4 | Reprendre tout le mou d'une pendille (#630) : U4850 nouveau (échoue sans la correction) ; unitaires et E2403 à E2405 ici. E2821 rouge par moments depuis la 3.0.3 : vraie course dans l'appli, corrigée, E2822 nouveau (échoue sans la correction), toute la suite par GitHub. |
 | 01/01/2027 | v4.1.0 | « Bilan » à la place d'« Années », vraie carte de tous les voyages (#631) : U6310 et E6311 nouveaux, E4001 suit le nouveau nom ; `voyages-e2e.js` et unitaires ici, toute la suite par GitHub. Le fond de carte réel reste à essayer sur téléphone. |
+| 01/01/2027 | v4.2.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais complets ici, puis par GitHub. |

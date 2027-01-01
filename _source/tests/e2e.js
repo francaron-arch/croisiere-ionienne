@@ -2717,6 +2717,34 @@ T('E506', 'Installer : le bouton reste sur l’accueil à toutes les tailles, sa
   }
   return p;
 });
+T('E635', 'Bandeau d’installation : à chaque ouverture, au-dessus de tout le haut de l’accueil, fermé par la croix jusqu’à la suivante (#635)', async () => {
+  let p;
+  for (const [width, height] of [[390, 844], [320, 568], [568, 320], [1280, 800]]) {
+    p = await page({ width, height, isMobile: width < 900, hasTouch: width < 900 }); await open(p, { me: 'paul', db: { crew: CREW } });
+    ok(await vis(p, '#instBan'), width + '×' + height + ' : pas de bandeau');
+    /* ni la marque, ni « Urgences », ni le compte à rebours, ni le bouton principal ne sont couverts */
+    const sous = await p.evaluate(() => { const a = document.getElementById('instBan').getBoundingClientRect();
+      return ['#marque', '#urgTop', '#splash .sptop > span:last-child', '#goB'].filter(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left < a.right - 1 && r.right > a.left + 1 && r.top < a.bottom - 1 && r.bottom > a.top + 1; }); });
+    ok(!sous.length, width + '×' + height + ' : couvert ' + sous.join(', '));
+    ok(await p.$eval('#ibX', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), width + '×' + height + ' : croix pas touchable');
+    await shot(p, 'E635-' + width + 'x' + height);
+  }
+  p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.click('#ibGo'); await sleep(400); ok(await cls(p, '#instM', 'on'), '« Installer » n’ouvre pas l’aide');
+  await p.$eval('#instD [data-a="instOk"]', e => e.click()); await sleep(200);
+  ok(await vis(p, '#instBan'), 'le bandeau part sans la croix');
+  await p.click('#ibX'); ok(!(await vis(p, '#instBan')), 'la croix ne ferme pas');
+  ok(await vis(p, '#instB'), 'le bouton de l’accueil a disparu avec le bandeau');
+  await enter(p); await p.$eval('[data-home]', e => e.click()); await sleep(600);
+  ok(!(await vis(p, '#instBan')), 'revenu dès le retour à l’accueil');
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(await vis(p, '#instBan'), 'pas revenu à l’ouverture suivante');
+  /* installation faite depuis le navigateur : il s’en va */
+  await p.evaluate(() => dispatchEvent(new Event('appinstalled'))); ok(!(await vis(p, '#instBan')), 'reste après installation');
+  /* appli ouverte depuis son icône */
+  const q = await page(); await q.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = m => /standalone/.test(m) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, m); });
+  await open(q, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(q, '#instBan')), 'bandeau dans l’appli installée'); await q.ctx.close();
+  return p;
+});
 T('E44', 'Accueil 360 × 640 avec une annonce non lue : « Urgences » visible sans défiler', async () => {
   const db = { news: { n1: { t: 'Pensez à prendre l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { db });
