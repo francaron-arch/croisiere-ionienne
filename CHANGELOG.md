@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.4.1 · 01/01
+- Manœuvres, débuts plus faciles : « Amarres à quai » passe en premier ; aux niveaux « manettes », « vent » et « courant », départ plus près et arrivée plus large ; en catamaran, les niveaux de début et « Les voisins » disent le geste à faire, un à la fois. Points et badges gagnés gardés.
+
 ## 4.4.0 · 01/01
 - Équipage : les petits pictogrammes laissent la place à trois rangées de ronds sous chaque prénom (Quiz, Manœuvres, Nœuds). Un toucher dit ce qui est gagné et ce qui reste.
 - Nœuds : chaque nœud fini « De mémoire », avec une erreur au plus, donne un badge.

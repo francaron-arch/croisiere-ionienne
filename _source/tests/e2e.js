@@ -6004,6 +6004,16 @@ T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau g
   await jeu(p, 'classement'); ok(/10 points/.test(await txt(p, '#crB')), 'classement : ' + await txt(p, '#crB'));
   return p;
 });
+T('E655', 'Manœuvres, débuts : « Amarres à quai » d\'abord ; aux manettes, la consigne puis le geste à faire, arrivée plus large à l\'écran (#655)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  ok(await p.$eval('#crB details.qfam[open]', d => d.dataset.mnfam) === 'Amarres à quai', 'la première famille ouverte'); await shot(p, 'E655_liste');
+  await p.$eval('#crB details[data-mnfam="Prise en main"] > summary', s => s.click()); await sleep(200);
+  await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(700);
+  ok(/Entre dans la place/.test(await txt(p, '#manP .mnmsg')), 'la consigne d\'abord : ' + await txt(p, '#manP .mnmsg'));
+  ok(await p.$eval('#manP .mnmer rect[stroke-dasharray]', r => r.getAttribute('width')) === '10.4', 'rectangle d\'arrivée');
+  await sleep(3200); ok(/^👉/.test(await txt(p, '#manP .mnmsg')), 'pas de geste : ' + await txt(p, '#manP .mnmsg')); await noOverflow(p, 'pas à pas'); await shot(p, 'E655_guide');
+  return p;
+});
 T('E2401', 'Manœuvres : un réglage changé fait un entraînement, rien n\'est compté ; « retour » ferme la partie ; téléphone couché sans débordement (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
   await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);

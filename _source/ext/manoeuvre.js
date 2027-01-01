@@ -52,7 +52,7 @@ function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.typ
   /* le mouillage : la plage en haut, les taches d'herbier où l'ancre ne tient pas */
   if(niv.mouil)h+='<rect width="'+partie.l+'" height="'+MV_MOUIL.plage+'" fill="#e8d29a"/>'+(niv.herbiers||[]).map(([x,y,a,b])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="#2f6b57" opacity=".7"/>').join("");
   if(but.type==="zone")h+='<circle cx="'+but.x+'" cy="'+but.y+'" r="'+but.rayon+'" fill="none" stroke="#1f7a52" stroke-width=".35" stroke-dasharray="1 .8"/>';
-  else if(voir)h+='<rect x="'+(partie.place-4.3)+'" y="'+(Q-12.6)+'" width="8.6" height="12.6" fill="none" stroke="#1f7a52" stroke-width=".3" stroke-dasharray="1 .8"/>';
+  else if(voir){const e=niv.large?5.2:4.3;h+='<rect x="'+(partie.place-e)+'" y="'+(Q-12.6)+'" width="'+2*e+'" height="12.6" fill="none" stroke="#1f7a52" stroke-width=".3" stroke-dasharray="1 .8"/>'}
   /* les voisins et leurs chaînes (foncée : haute, près de l'étrave) */
   for(const v of partie.voisins){if(niv.chaines||ancre)h+='<path d="M'+v.x+' '+v.haut[0][1]+'V'+v.chaine[1][1]+'" stroke="#5d7b8c" stroke-width=".2" stroke-dasharray=".5 .5"/><path d="M'+v.x+' '+v.haut[0][1]+'V'+v.haut[1][1]+'" stroke="#3d352c" stroke-width=".5" stroke-dasharray=".7 .3"/>';
     if(pend)h+='<path d="M'+v.haut[0]+'v-5" stroke="#7d5ba6" stroke-width=".25" stroke-dasharray=".6 .3"/>';
