@@ -89,7 +89,7 @@ function startPlacing(msg,cb,back,o={}){const pt=o.at||o.seed||null;
   $("placeB").classList.add("on");$("placeB").classList.toggle("pose",!o.direct);$("app").classList.toggle("pose",!o.direct);$("placeOk").hidden=!!o.direct;
   placeBar();svg.classList.add("placing");closeSheetRaw();syncVue();
   if(pt)goV(placeView(Math.min(S.vb.w,o.at?3:5)));else draw()}
-function endPlacing(){S.placing=null;$("placeB").classList.remove("on","pose");$("app").classList.remove("pose");svg.classList.remove("placing");syncVue();draw()}
+function endPlacing(){S.placing=null;S.finPose=Date.now();$("placeB").classList.remove("on","pose");$("app").classList.remove("pose");svg.classList.remove("placing");syncVue();draw()}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 function placeBar(){const p=S.placing;$("placeT").textContent=p.pt&&!p.direct?"Glisse l'épingle ou touche la carte":p.msg;$("placeOk").disabled=!p.pret}
 /* la vue qui met l'épingle au milieu de ce qui reste au-dessus de la barre */

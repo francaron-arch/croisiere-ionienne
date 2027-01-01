@@ -6,8 +6,8 @@ Dans la vraie appli : 3.11.3
 
 ## 4.4.1 · 01/01
 - Manœuvres, débuts plus faciles : « Amarres à quai » passe en premier ; aux niveaux « manettes », « vent » et « courant », départ plus près, arrivée plus large, vent et courant plus doux ; « Les voisins » part aussi plus près ; en catamaran, les niveaux de début et « Les voisins » disent le geste à faire, un à la fois. Points et badges gagnés gardés.
-
-## 4.4.0 · 01/01
+- Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
+- Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
 - Équipage : les petits pictogrammes laissent la place à trois rangées de ronds sous chaque prénom (Quiz, Manœuvres, Nœuds). Un toucher dit ce qui est gagné et ce qui reste.
 - Nœuds : chaque nœud fini « De mémoire », avec une erreur au plus, donne un badge.
 
