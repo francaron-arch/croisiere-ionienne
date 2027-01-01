@@ -5988,6 +5988,14 @@ T('E2404', 'Manœuvres : passer une amarre, la fixer, la défaire ; refusée loi
   await p.tap(b('fixer')); await sleep(2700); ok(/Réussi/.test(await txt(p, '#manP .mnfin')), 'fin : ' + await txt(p, '#manP .mnfin'));
   return p;
 });
+T('E2408', 'Manœuvres, la jambe : collé contre un bateau sans pare-battage, arrêté, pousser écarte sans faute ; hors de portée, le bouton répond la distance (#637)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="pareb-entrer:cata"]', e => e.click()); await sleep(600);
+  const met = x => p.$eval('#manB', (e, x) => Object.assign(e.man, { x, y: 43, h: 0, u: 0, v: 0, r: 0, immune: 0 }), x), ou = () => p.$eval('#manB', e => ({ x: e.man.x, chocs: e.man.chocs })), J = '#manP [data-mn="jambe"]';
+  await met(15.5); await sleep(700); ok(await p.$eval(J, b => !b.disabled && b.classList.contains('loin')), 'bouton mort hors de portée'); await p.tap(J); await sleep(300); ok(/Voisin à 2,\d m : la jambe porte à 1,20 m/.test(await txt(p, '#manP .mnmsg')), 'distance pas dite : ' + await txt(p, '#manP .mnmsg')); ok((await ou()).chocs === 0, 'faute hors de portée');
+  await met(17.72); await sleep(900); const a = await ou(); ok(await p.$eval(J, b => !b.classList.contains('loin')), 'à portée mais pâle'); await p.tap(J); await sleep(300); ok(/Voisin repoussé/.test(await txt(p, '#manP .mnmsg')), 'message : ' + await txt(p, '#manP .mnmsg')); await shot(p, 'E2408_jambe'); await sleep(4500);
+  const b = await ou(); ok(a.x - b.x > .6 && b.chocs === a.chocs, 'écart ' + (a.x - b.x).toFixed(2) + ' m, fautes ' + a.chocs + ' puis ' + b.chocs); return p;
+});
 T('E2405', 'Manœuvres : un choc fait une grosse alerte rouge et coûte 2 points, le niveau continue ; la 4e faute le perd ; les pare-battages sortis se voient (#608)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
   await p.$eval('#crB [data-man="pareb-entrer:cata"]', e => e.click()); await sleep(600);

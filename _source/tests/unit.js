@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{badgesABord,badgesRares,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
+  ';Object.assign(globalThis,{badgesABord,badgesRares,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
 const C = box;
 /* un moment dit à l'heure grecque d'été (+03:00) : les essais de date ne dépendent pas du réglage de la machine (#344) */
 const surPlace = (a, m, j, h = 0, mi = 0) => new Date(Date.UTC(a, m, j, h - 3, mi));
@@ -3626,7 +3626,7 @@ test('U4841 manœuvres : les points et badges de la 3.10 restent acquis quand un
 test('U4842 manœuvres : la jambe sur un bateau qui bouge trop est une faute ; sinon elle pousse, sans faute (#608)', () => {
   const [cata] = C.MV_BATEAUX, P = C.mvPartie(mvNiv('voisins')), v = P.voisins[2], a = { x: v.x - v.large / 2 - cata.large / 2 - .5, y: v.y, h: 0, r: 0 };
   const pousse = e => C.mvPousser({ ...C.mvDepart(P, cata), ...a, ...e }, P, cata, {}).s;
-  assert.equal(pousse({ u: 0, v: 0 }).chocs, 0); assert.ok(pousse({ u: 0, v: 0 }).v < -.1);
+  let d = pousse({ u: 0, v: 0 }); assert.equal(d.chocs, 0); for (let i = 0; i < 200; i++) d = C.mvTour(d, {}, P, .02, C.MV_REG, cata, {}); assert.ok(a.x - d.x > .7, 'écart : ' + (a.x - d.x)); assert.equal(d.chocs, 0);
   assert.equal(pousse({ u: .8, v: 0 }).chocs, 1); assert.match(pousse({ u: .8, v: 0 }).raison, /avance/); assert.match(pousse({ u: 0, v: 0, r: .2 }).raison, /tourne/);
   assert.equal(C.mvPousser({ ...C.mvDepart(P, cata), x: 20, y: 15, u: 1 }, P, cata, {}).s.chocs, 0, 'rien à portée : rien à perdre');
 });
@@ -3654,19 +3654,23 @@ test('U4844 manœuvres : pare-battages en nombre limité, volant en 2 secondes ;
   s = C.mvAncre({ ...s, y: 20 }, 'mouiller', P, cata); assert.ok(s.ancre); s = C.mvAncre(s, 'reprendre', P, cata); assert.equal(s.liens.length, 1);
 });
 /* un équipier qui fait exactement ce que dit la consigne et tient son cap comme un barreur moyen */
-const mvSuit = (id, B, vise) => { const P = C.mvPartie(mvNiv(id), () => .1); let s = C.mvDepart(P, B), m = 0, att = 0, der = '', duo = null; const N = P.niv, vu = [];
+const mvSuit = (id, B, vise, depuis) => { const P = C.mvPartie(mvNiv(id), () => .1); let s = { ...C.mvDepart(P, B), ...depuis && depuis(P) }, m = 0, att = 0, der = '', duo = null; const N = P.niv, vu = [];
   if (N.volant) s = C.mvPareb(s, 'tri', P);
   while (s.t < 200 && !s.fin) { let but = 0, loin = 0; if (vise && !s.ancre) { const dx = N.but.x - s.x, dy = N.but.y + B.long / 2 + .5 - s.y; loin = Math.hypot(dx, dy); if (loin > 1 && dy < 0) but = Math.atan2(dx, -dy) * 180 / Math.PI; }
+    /* en amont : en reculant avec du courant, il vise un peu au-dessus de sa place, comme le dit le niveau */
+    else if (N.env.courant && !s.liens.length && C.mvAuQuai(s, P, B) > 4) but = Math.max(-25, Math.min(25, (s.x - P.place + 1) * 10));
     const cap = ((s.h - but + 540) % 360) - 180, k = Math.max(-.3, Math.min(.3, cap / 40 + s.r)), cmd = B.safran ? { l: m, r: 0, barre: Math.max(-1, Math.min(1, (-cap / 15 - s.r * 4) * (s.u < 0 ? -1 : 1))), etr: B.etrave && m && Math.abs(cap) > 6 ? -Math.sign(cap) : 0 } : duo ? { l: duo[0], r: duo[1] } : { l: m ? m - k : 0, r: m ? m + k : 0 };
     const e = C.mvEtape(s, cmd, P, B); if (e !== der) { der = e; vu.push(e); att = .5; }
     if ((att -= .1) < 0) { att = .5; const nom = Object.keys(C.MV_LIGNES).find(x => e.includes(C.MV_LIGNES[x].nom)), g = a => { s = C.mvLigne(s, nom, a, cmd, P, B); }, mo = a => { s = C.mvMouille(s, a, P, B); };
       if (/Sors le pare/.test(e)) s = C.mvPareb(s, /bâbord/.test(e) ? 'bab' : /tribord/.test(e) ? 'tri' : 'ar', P);
+      else if (/^Sors les pare/.test(e)) for (const k of ['bab', 'tri', 'ar']) s = s.pb[k] ? s : C.mvPareb(s, k, P);
       else if (N.mouil) { if (/^Avance/.test(e)) m = loin > 8 ? .5 : .3; else if (/Point mort/.test(e)) m = 0; else if (/^Coup de marche arr|^Marche arrière|^Trop haut/.test(e)) m = -.3; else if (/« ▼ Mouiller/.test(e)) mo('mouiller'); else if (/Filer/.test(e)) { m = N.env.vent ? 0 : -.18; mo('filer'); } else if (/^Pose/.test(e)) mo('patte'); }
       else if (N.tenir && /^Marche avant, trois|^Encore un cran/.test(e)) { m = Math.min(1, m + .2); if (m > .5) m = .6; }
       else if (/Point mort »\.$|au point mort avant/.test(e) && !/puis « Point/.test(e) || /laisse le bateau/.test(e)) m = 0;
       else if (/^Recule|^Reviens|Encore/.test(e)) m = C.mvAuQuai(s, P, B) > 5 ? -.4 : -.18;
       else if (/Coup de marche avant/.test(e)) m = .18;
       else if (N.tenir && /^Pousse le moteur tribord|^Touche « Les deux ▲/.test(e)) m = .25;
+      else if (/Pousser à la jambe/.test(e)) s = C.mvPousser(s, P, B, P.env).s;
       else if (/« Passer »|« Prendre »/.test(e)) g('passer'); else if (/Défaire/.test(e)) { g('defaire'); g('moins'); }
       else if (/« − 1 m »/.test(e)) g('moins'); else if (/« \+ 1 m »/.test(e)) g('plus'); else if (/« Fixer »/.test(e)) g('fixer'); }
     /* deux moteurs différents, comme demandé */
@@ -3744,6 +3748,36 @@ test('U4850 pendilles : « − 1 m » reprend tout le mou même loin du quai, pu
     for (const k of pd) { for (let i = 0; i < 5; i++) s = C.mvLigne(s, k, 'moins', nul, P, B); assert.ok(C.mvLgLien(k, s).long - C.mvLgDist(k, s, P, B) < .2, dit + ' : reste du mou'); if (fixe) s = C.mvLigne(s, k, 'fixer', nul, P, B); }
     for (let t = 0; t < 1500 && C.mvAuQuai(s, P, B) > 1.1; t++) s = C.mvTour(s, ar, P, .02, C.MV_REG, B);
     assert.ok(C.mvAuQuai(s, P, B) <= 1.1, dit + ' : bloqué à ' + C.mvAuQuai(s, P, B)); for (const k of pd) assert.ok(!C.mvLgMolle(k, s, P, B), dit + ' : molle à quai'); }
+});
+
+test('U4851 la jambe : arrêté et collé, on s’écarte sans faute, dans tous les niveaux à voisins, pare-battages ou non, trois bateaux (#637)', () => {
+  const nul = { l: 0, r: 0, barre: 0, etr: 0 };
+  for (const niv of C.MV_NIVEAUX.filter(n => !n.mouil && n.but.type !== 'port')) for (const B of C.MV_BATEAUX) for (const cote of [-1, 1]) for (const pare of [true, false]) { const P = C.mvPartie(niv), v = P.voisins.filter(v => Math.sign(v.x - P.place) === cote).sort((a, b) => Math.abs(a.x - P.place) - Math.abs(b.x - P.place))[0]; if (!v) continue;
+    const dit = [niv.id, B.id, cote, pare].join(' ');
+    let s = { ...C.mvDepart(P, B), x: v.x - cote * (v.large / 2 + B.large / 2 + .02), y: P.q - B.long / 2 - 2.5, h: 0, u: 0, v: 0, r: 0, pb: { bab: pare, tri: pare, ar: pare } };
+    for (let i = 0; i < 100; i++) s = C.mvTour({ ...s, chocs: 0 }, nul, P, .02, C.MV_REG, B); const c0 = s.chocs, x0 = s.x; s = { ...s, immune: 0 };
+    const r = C.mvPousser(s, P, B); assert.equal(r.s.chocs, c0, dit + ' : faute à l’arrêt'); assert.ok(r.s.pousse, dit + ' : ' + r.msg); s = r.s; let max = 0; for (let i = 0; i < 170; i++) { s = C.mvTour(s, nul, P, .02, C.MV_REG, B); max = Math.max(max, Math.abs(s.x - x0)); }
+    assert.ok(max > (P.env.vent || P.env.courant ? .5 : .8) && max < 1.6, dit + ' : écart de ' + max.toFixed(2) + ' m'); assert.equal(s.chocs, c0, dit + ' : pousser compté comme un choc'); }
+});
+test('U4852 la jambe : le quai se repousse aussi ; hors de portée, la distance est dite, sans faute ; coincé des deux bords, c’est dit (#637)', () => {
+  const [cata] = C.MV_BATEAUX; let { P, s } = mvQuai('tenir-une', cata, .05); assert.equal(C.mvAppui(s, P, cata).nom, 'Quai'); const y = s.y; let r = C.mvPousser(s, P, cata, {}); assert.match(r.msg, /^Quai repoussé/); s = r.s; for (let i = 0; i < 200; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, {}); for (let i = 0; i < 500; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, {}); assert.ok(y - s.y > .6 && y - s.y < 1.6, 'quai : ' + (y - s.y)); assert.equal(s.chocs, 0);
+  ({ P, s } = mvQuai('pareb-entrer', cata, 2.5)); r = C.mvPousser(s, P, cata, {}); assert.match(r.msg, /^Voisin à 2,\d m : la jambe porte à 1,20 m\.$/); assert.equal(r.s.chocs, 0); assert.ok(!r.s.pousse);
+  const serre = { ...P, voisins: P.voisins.map(v => ({ ...v, coins: v.coins.map(([x, y]) => [x + Math.sign(P.place - v.x) * 2.2, y]) })) }; r = C.mvPousser(s, serre, cata, {}); assert.match(r.msg, /Pas la place/); assert.ok(!r.s.pousse);
+});
+test('U4853 « Pendille avec courant » : la consigne suivie mène à la réussite, même plaqué contre le voisin, sans jamais demander la jambe trop tôt, trois bateaux (#633)', () => {
+  const juge = (B, dit, depuis, court) => { const { s, vu } = mvSuit('pendille-courant', B, null, depuis); if (!court) assert.equal(s.fin, 'ok', B.id + dit + ' : ' + (s.fin || 'pas fini') + ' ' + s.raison + ' ' + vu.slice(-4).join(' / ')); assert.doesNotMatch(s.raison || '', /jambe/, B.id + dit); };
+  for (const B of C.MV_BATEAUX) { juge(B, ''); for (const recul of [1.2, 2.5, 4]) for (const dx of [-1.5, 0, 1.5]) for (const h of [0, 348]) juge(B, ' ' + [recul, dx, h], P => ({ x: P.place + dx, y: P.q - B.long / 2 - recul, h, u: 0, v: 0, pb: { bab: true, tri: true, ar: true } }), /* emporté de côté avant la première amarre, il faut se représenter, et ce barreur ne sait pas : on vérifie alors seulement la jambe */ recul === 4 && (dx > 0 || !!B.safran)); }
+});
+test('U4854 bloqué contre un obstacle, moteur au ralenti ou vent de côté sans pare-battage : immobile, aucune faute (#637)', () => {
+  for (const B of C.MV_BATEAUX) {
+    const essai = (id, e, cmd, pare) => { const P = C.mvPartie(mvNiv(id), () => .1); let s = { ...C.mvDepart(P, B), u: 0, v: 0, r: 0, annonce: true, pb: { bab: pare, tri: pare, ar: pare }, ...e(P) }; for (let i = 0; i < 1500; i++) s = C.mvTour(s, cmd, P, .02, C.MV_REG, B); assert.equal(s.chocs, 0, [id, B.id, s.raison].join(' ')); assert.equal(s.fin, '', id); };
+    essai('amarre-une', P => { const v = P.voisins[P.voisins.length - 1]; return { x: v.x - v.large / 2 - B.long / 2 - .1, y: v.y, h: 90 }; }, { l: .25, r: .25 }, true);
+    essai('amarre-vent', P => { const v = P.voisins.find(v => v.x > P.place); return { x: v.x - v.large / 2 - B.large / 2 - .02, y: P.q - B.long / 2 - 2, h: 0 }; }, {}, false);
+  }
+});
+test('U4855 la jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637)', () => {
+  for (const B of C.MV_BATEAUX) { const P = C.mvPartie(mvNiv('pareb-entrer')), v = P.voisins.find(v => v.x > P.place); let s = { ...C.mvDepart(P, B), x: v.x - v.large / 2 - B.large / 2 - .05, y: P.q - B.long / 2 - 2.5, h: 0, u: 0, v: 0, r: 0, pb: { bab: true, tri: true, ar: true } };
+    s = C.mvPousser(s, P, B).s; assert.ok(s.pousse); for (let i = 0; i < 400 && !s.chocs; i++) s = C.mvTour(s, { l: -1, r: -1 }, P, .02, C.MV_REG, B); assert.equal(s.chocs, 1, B.id); }
 });
 
 /* ---------- importer un voyage à venir (#572) ---------- fonctions pures de v3/voyage-avenir.js ; voyage inventé */
