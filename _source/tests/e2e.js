@@ -705,6 +705,10 @@ T('E6360', 'Skipper (#636) : « Nouveau à bord » sur l\'accueil pour un inscri
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); delete d.porte.membres.zed; localStorage.setItem('ion27db:demo', JSON.stringify(d));
     const n = Date.now; Date.now = () => n() + 120000; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1000);
   ok(!(await has(p, '#newsS .neuf')), 'retiré, encore annoncé : ' + await txt(p, '#newsS'));
+  /* retiré sur ce téléphone : la carte part sans attendre la relecture */
+  await relance(); await arrive('yan', 'Yan'); await relance(); await skmenu(p); await sleep(1200); await skPage(p, 'acces', 'equipage');
+  await p.$eval('#crB [data-po="retirer"][data-a-mel="yan@example.com"]', e => e.click()); await sleep(2500);
+  ok(!/Yan/.test(await p.$eval('#newsS', e => e.textContent)), 'retiré ici, encore annoncé');
   /* un équipier, même avec la porte, n'en voit jamais rien */
   const q = await page(); await porteOuvre(q, { porte: 'on', me: 'paul' }); ok(!(await has(q, '#newsS .neuf')), 'équipier : annonce'); await q.ctx.close();
   return p;

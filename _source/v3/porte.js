@@ -205,7 +205,9 @@ $("crewP").addEventListener("submit",e=>{if(e.target.id!=="attF")return;e.preven
 let poLit=false;
 async function porteLire(){if(poLit)return;poLit=true;
   try{const[m,b,a]=await Promise.all([ST.porte.membres(),ST.porte.bannis(),
-      ST.porte.attendus().then(l=>{PO.attRefus=false;return l},e=>{PO.attRefus=!!e&&e.code==="permission-denied";return[]})]);PO.att=a;PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
+      ST.porte.attendus().then(l=>{PO.attRefus=false;return l},e=>{PO.attRefus=!!e&&e.code==="permission-denied";return[]})]);PO.att=a;PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode();
+      /* retiré ici même : la carte « Nouveau à bord » suit tout de suite (#636) */
+      if(PN&&PN.L.length){PN.L=PN.L.filter(x=>PO.membres.some(y=>y.id===x.id));showNews()}}
   catch(e){console.warn("porte",e);if(!Array.isArray(PO.membres)){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
   PO.lu=Date.now();poLit=false;if(CT==="skipper")renderCrew()}
 async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);if(CT==="skipper")renderCrew(); /* le mail préparé porte le lien */toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
