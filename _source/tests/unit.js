@@ -3757,16 +3757,27 @@ test('U4851 la jambe : arrêté et collé, on s’écarte sans faute, dans tous 
     let s = { ...C.mvDepart(P, B), x: v.x - cote * (v.large / 2 + B.large / 2 + .02), y: P.q - B.long / 2 - 2.5, h: 0, u: 0, v: 0, r: 0, pb: { bab: pare, tri: pare, ar: pare } };
     for (let i = 0; i < 100; i++) s = C.mvTour({ ...s, chocs: 0 }, nul, P, .02, C.MV_REG, B); const c0 = s.chocs, x0 = s.x; s = { ...s, immune: 0 };
     const r = C.mvPousser(s, P, B); assert.equal(r.s.chocs, c0, dit + ' : faute à l’arrêt'); assert.ok(r.s.pousse, dit + ' : ' + r.msg); s = r.s; let max = 0; for (let i = 0; i < 170; i++) { s = C.mvTour(s, nul, P, .02, C.MV_REG, B); max = Math.max(max, Math.abs(s.x - x0)); }
-    assert.ok(max > .5, dit + ' : écart de ' + max.toFixed(2) + ' m'); assert.equal(s.chocs, c0, dit + ' : pousser compté comme un choc'); }
+    assert.ok(max > (P.env.vent || P.env.courant ? .5 : .8) && max < 1.6, dit + ' : écart de ' + max.toFixed(2) + ' m'); assert.equal(s.chocs, c0, dit + ' : pousser compté comme un choc'); }
 });
 test('U4852 la jambe : le quai se repousse aussi ; hors de portée, la distance est dite, sans faute ; coincé des deux bords, c’est dit (#637)', () => {
-  const [cata] = C.MV_BATEAUX; let { P, s } = mvQuai('tenir-une', cata, .05); assert.equal(C.mvAppui(s, P, cata).nom, 'Quai'); const y = s.y; let r = C.mvPousser(s, P, cata, {}); assert.match(r.msg, /^Quai repoussé/); s = r.s; for (let i = 0; i < 200; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, {}); assert.ok(y - s.y > .6, 'quai : ' + (y - s.y)); assert.equal(s.chocs, 0);
+  const [cata] = C.MV_BATEAUX; let { P, s } = mvQuai('tenir-une', cata, .05); assert.equal(C.mvAppui(s, P, cata).nom, 'Quai'); const y = s.y; let r = C.mvPousser(s, P, cata, {}); assert.match(r.msg, /^Quai repoussé/); s = r.s; for (let i = 0; i < 200; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, {}); for (let i = 0; i < 500; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, {}); assert.ok(y - s.y > .6 && y - s.y < 1.6, 'quai : ' + (y - s.y)); assert.equal(s.chocs, 0);
   ({ P, s } = mvQuai('pareb-entrer', cata, 2.5)); r = C.mvPousser(s, P, cata, {}); assert.match(r.msg, /^Voisin à 2,\d m : la jambe porte à 1,20 m\.$/); assert.equal(r.s.chocs, 0); assert.ok(!r.s.pousse);
   const serre = { ...P, voisins: P.voisins.map(v => ({ ...v, coins: v.coins.map(([x, y]) => [x + Math.sign(P.place - v.x) * 2.2, y]) })) }; r = C.mvPousser(s, serre, cata, {}); assert.match(r.msg, /Pas la place/); assert.ok(!r.s.pousse);
 });
-test('U4853 « Pendille avec courant » : la consigne suivie mène à la réussite, même plaqué contre le voisin, trois bateaux (#633)', () => {
-  for (const B of C.MV_BATEAUX) { const { s, vu } = mvSuit('pendille-courant', B); assert.equal(s.fin, 'ok', B.id + ' : ' + (s.fin || 'pas fini') + ' ' + vu.slice(-4).join(' / ')); }
-  for (const B of C.MV_BATEAUX) for (const recul of [1.2, 2.5, 3.2]) for (const dx of [-1.5, 0, 1.5]) { const { s, vu } = mvSuit('pendille-courant', B, null, P => ({ x: P.place + dx, y: P.q - B.long / 2 - recul, h: 0, u: 0, v: 0, pb: { bab: true, tri: true, ar: true } })); assert.equal(s.fin, 'ok', [B.id, recul, dx].join(' ') + ' : ' + (s.fin || 'pas fini') + ' ' + vu.slice(-4).join(' / ')); }
+test('U4853 « Pendille avec courant » : la consigne suivie mène à la réussite, même plaqué contre le voisin, sans jamais demander la jambe trop tôt, trois bateaux (#633)', () => {
+  const juge = (B, dit, depuis, court) => { const { s, vu } = mvSuit('pendille-courant', B, null, depuis); if (!court) assert.equal(s.fin, 'ok', B.id + dit + ' : ' + (s.fin || 'pas fini') + ' ' + s.raison + ' ' + vu.slice(-4).join(' / ')); assert.doesNotMatch(s.raison || '', /jambe/, B.id + dit); };
+  for (const B of C.MV_BATEAUX) { juge(B, ''); for (const recul of [1.2, 2.5, 4]) for (const dx of [-1.5, 0, 1.5]) for (const h of [0, 348]) juge(B, ' ' + [recul, dx, h], P => ({ x: P.place + dx, y: P.q - B.long / 2 - recul, h, u: 0, v: 0, pb: { bab: true, tri: true, ar: true } }), /* emporté de côté avant la première amarre, il faut se représenter, et ce barreur ne sait pas : on vérifie alors seulement la jambe */ recul === 4 && (dx > 0 || !!B.safran)); }
+});
+test('U4854 bloqué contre un obstacle, moteur au ralenti ou vent de côté sans pare-battage : immobile, aucune faute (#637)', () => {
+  for (const B of C.MV_BATEAUX) {
+    const essai = (id, e, cmd, pare) => { const P = C.mvPartie(mvNiv(id), () => .1); let s = { ...C.mvDepart(P, B), u: 0, v: 0, r: 0, annonce: true, pb: { bab: pare, tri: pare, ar: pare }, ...e(P) }; for (let i = 0; i < 1500; i++) s = C.mvTour(s, cmd, P, .02, C.MV_REG, B); assert.equal(s.chocs, 0, [id, B.id, s.raison].join(' ')); assert.equal(s.fin, '', id); };
+    essai('amarre-une', P => { const v = P.voisins[P.voisins.length - 1]; return { x: v.x - v.large / 2 - B.long / 2 - .1, y: v.y, h: 90 }; }, { l: .25, r: .25 }, true);
+    essai('amarre-vent', P => { const v = P.voisins.find(v => v.x > P.place); return { x: v.x - v.large / 2 - B.large / 2 - .02, y: P.q - B.long / 2 - 2, h: 0 }; }, {}, false);
+  }
+});
+test('U4855 la jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637)', () => {
+  for (const B of C.MV_BATEAUX) { const P = C.mvPartie(mvNiv('pareb-entrer')), v = P.voisins.find(v => v.x > P.place); let s = { ...C.mvDepart(P, B), x: v.x - v.large / 2 - B.large / 2 - .05, y: P.q - B.long / 2 - 2.5, h: 0, u: 0, v: 0, r: 0, pb: { bab: true, tri: true, ar: true } };
+    s = C.mvPousser(s, P, B).s; assert.ok(s.pousse); for (let i = 0; i < 400 && !s.chocs; i++) s = C.mvTour(s, { l: -1, r: -1 }, P, .02, C.MV_REG, B); assert.equal(s.chocs, 1, B.id); }
 });
 
 /* ---------- importer un voyage à venir (#572) ---------- fonctions pures de v3/voyage-avenir.js ; voyage inventé */

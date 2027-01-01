@@ -198,7 +198,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
 | U4851 | La jambe : arrêté et collé, on s'écarte sans faute, tous les niveaux à voisins, pare-battages ou non, trois bateaux (#637) | unit |
 | U4852 | La jambe : le quai aussi ; hors de portée, la distance est dite ; coincé des deux bords, c'est dit (#637) | unit |
-| U4853 | « Pendille avec courant » : suivre la consigne mène à la réussite, même plaqué contre le voisin, trois bateaux (#633) | unit |
+| U4853 | « Pendille avec courant » : suivre la consigne mène à la réussite, même plaqué contre le voisin, sans demander la jambe sur un bateau qui bouge, trois bateaux (#633) | unit |
+| U4854 | Manœuvres : bloqué contre un obstacle, moteur au ralenti ou vent sans pare-battage, immobile : aucune faute (#637) | unit |
+| U4855 | La jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637) | unit |
 | U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
 | U5991 | Nœuds : le bout ne saute pas de brin et s'arrête avant un choix (#599) | unit |
 | U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
@@ -1294,4 +1296,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.0.3 | Restes des voyages passés, premier lot (#627) : U6270 à U6273 et E6270 à E6273 nouveaux ; unitaires, E4051, E4061, E4062, E4740 et E5110 rejoués ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.0.4 | Reprendre tout le mou d'une pendille (#630) : U4850 nouveau (échoue sans la correction) ; unitaires et E2403 à E2405 ici. E2821 rouge par moments depuis la 3.0.3 : vraie course dans l'appli, corrigée, E2822 nouveau (échoue sans la correction), toute la suite par GitHub. |
 | 01/01/2027 | v4.1.0 | « Bilan » à la place d'« Années », vraie carte de tous les voyages (#631) : U6310 et E6311 nouveaux, E4001 suit le nouveau nom ; `voyages-e2e.js` et unitaires ici, toute la suite par GitHub. Le fond de carte réel reste à essayer sur téléphone. |
-| 01/01/2027 | v4.1.1 | La jambe (#637) et « Pendille avec courant » (#633) : U4851 à U4853 et E2408 nouveaux (échouent sans la correction) ; U4842 mesure l'écart au lieu de l'élan, la poussée durant maintenant 3 secondes ; unitaires et E2403 à E2405 ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.1.1 | La jambe (#637) et « Pendille avec courant » (#633) : U4851 à U4855 et E2408 nouveaux (échouent sans la correction) ; U4842 mesure l'écart au lieu de l'élan, la poussée durant maintenant 3 secondes ; unitaires et E2403 à E2405 ici, toute la suite par GitHub. |
