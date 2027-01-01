@@ -3512,6 +3512,41 @@ T('E65', 'Dernier programme reçu affiché quand la base ne répond pas, sans mo
   return p;
 });
 
+T('E6482', 'Démarrage : aucun bandeau avec du réseau ; sans réseau une mention qui ne couvre ni ne déplace rien (#648)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, prog: { abelike: { name: 'Crique gardée' } } } });
+  const vu = () => p.$eval('#hlD', e => e.hidden ? '' : e.textContent);
+  /* la base ne rend que sa copie : c'est le cas qui affichait le bandeau au bout de 3 s */
+  await p.evaluate(() => localStorage.setItem('ion27:cache', '1')); await p.reload(); await sleep(4000);
+  ok(!/Programme reçu|le réseau répond/.test(await txt(p, '#toast')), 'bandeau avec du réseau : ' + await txt(p, '#toast'));
+  ok(await vu() === '', 'mention affichée avec du réseau : ' + await vu());
+  /* toute la place de chaque bouton : haut, gauche, largeur, hauteur */
+  const place = () => p.$$eval('#splash .spc button', l => l.filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.id, r.x, r.y, r.width, r.height].map(v => typeof v === 'number' ? Math.round(v) : v).join(':'); }).join());
+  /* le texte de la mention contre le texte de chaque bouton, et contre les boutons encadrés */
+  const dessus = () => p.$eval('#hlD', e => { const boite = n => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()]; };
+    const m = boite(e), autres = [...document.querySelectorAll('#splash .spc button, #accB button, #urgTop')].filter(b => b.offsetParent).flatMap(b => b.closest('#duoH') ? boite(b) : [b.getBoundingClientRect()]);
+    return m.some(a => autres.some(r => r.width && a.right > r.left && a.left < r.right && a.bottom > r.top + 1 && a.top < r.bottom - 1)) || m.some(a => a.left < 0 || a.right > innerWidth); });
+  for (const [w, h] of [[390, 844], [360, 640], [320, 568]]) for (const installer of [true, false]) {
+    const cas = w + 'x' + h + (installer ? ' avec « Installer »' : ' appli installée');
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.$eval('#instB', (e, i) => { e.hidden = !i; }, installer); await sleep(400);
+    const avant = await place();
+    await p.setOfflineMode(true); await sleep(500);
+    ok(/^Hors ligne · programme d'aujourd'hui \d+ h \d\d$/.test(await vu()), cas + ' : mention absente sans réseau : ' + await vu());
+    ok(await place() === avant, cas + ' : un bouton a bougé : ' + avant + ' / ' + await place());
+    ok(!await dessus(), cas + ' : la mention mord sur un bouton ou sort de l\'écran');
+    await shot(p, 'E6482-' + w + (installer ? '' : '-installee'));
+    await p.setOfflineMode(false); await sleep(500); ok(await vu() === '' && await place() === avant, cas + ' : au retour du réseau : ' + await vu());
+  }
+  /* parti, revenu, reparti : la date suit la dernière réponse du serveur */
+  await p.evaluate(() => { const vrai = Date.now; Date.now = () => vrai() + 864e5; });
+  await p.setOfflineMode(true); await sleep(500); ok(/programme d'hier /.test(await vu()), 'lendemain : ' + await vu()); await p.setOfflineMode(false);
+  /* rien de reçu un jour : rien à dater */
+  await p.evaluate(() => localStorage.removeItem('ion27:snap:demo')); await p.reload(); await sleep(1500);
+  await p.setOfflineMode(true); await sleep(500); ok(await vu() === '', 'mention sans programme reçu : ' + await vu()); await p.setOfflineMode(false);
+  await open(p, { hash: 'v=vitrine123', db: { crew: CREW }, query: '?local' }); await p.setOfflineMode(true); await sleep(500);
+  ok(await vu() === '', 'visiteur : mention affichée'); await p.setOfflineMode(false);
+  return p;
+});
+
 T('E66', 'Ma position pour la radio : degrés et minutes à la demande, rien d\'enregistré (#146)', async () => {
   const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
   await p.setGeolocation({ latitude: 38.705, longitude: 20.7357, accuracy: 12 });

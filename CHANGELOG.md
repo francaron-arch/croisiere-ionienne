@@ -10,6 +10,7 @@ Dans la vraie appli : 3.11.3
 ## 4.2.0 · 01/01
 - Skipper : l'accueil annonce « Nouveau à bord » quand quelqu'un vient de s'inscrire avec Google.
 - Programme : le doigt fait de nouveau défiler la liste et les cartes quand il part du texte d'un résumé (la semaine, une journée), comme depuis la liste des nouveautés de l'accueil.
+- Plus de bandeau « Programme reçu… » au démarrage. Sans réseau, une petite ligne sur l'accueil dit de quand date le programme.
 
 ## 4.1.1 · 01/01
 - Manœuvres, la jambe : bateau arrêté, elle écarte d'environ 1 m, sans faute, même collé contre un voisin. Elle marche aussi contre le quai, et le bouton dit la distance quand c'est trop loin.

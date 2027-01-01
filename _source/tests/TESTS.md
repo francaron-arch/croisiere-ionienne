@@ -202,6 +202,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4851 | La jambe : arrêté et collé, on s'écarte sans faute, tous les niveaux à voisins, pare-battages ou non, trois bateaux (#637) | unit |
 | U4852 | La jambe : le quai aussi ; hors de portée, la distance est dite ; coincé des deux bords, c'est dit (#637) | unit |
 | U4853 | « Pendille avec courant » : suivre la consigne mène à la réussite, même plaqué contre le voisin, sans demander la jambe sur un bateau qui bouge, trois bateaux ; à 4 m, réussite exigée du catamaran seulement (#633) | unit |
+| U6481 | Mention hors ligne : aujourd'hui, hier, jour de la semaine puis date ; rien si rien reçu (#648) | unit |
 | U4854 | Manœuvres : bloqué contre un obstacle, moteur au ralenti ou vent sans pare-battage, immobile : aucune faute (#637) | unit |
 | U4855 | La jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637) | unit |
 | U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
@@ -549,6 +550,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E63 | Carnet : la photo choisie reste quand une donnée arrive pendant le choix (#97) | auto |
 | E64 | Placer sur la carte puis renoncer rend la saisie ; « Annuler » d’une résa demande ; « retour » ferme le journal d’abord (#58, #158) | auto |
 | E65 | Dernier programme reçu affiché quand la base ne répond pas, sans modification possible (#137) | auto |
+| E6482 | Démarrage : aucun bandeau avec du réseau ; sans réseau une mention qui ne couvre ni ne déplace rien (#648) | auto |
 | E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
 | E507 | Un souci emporte le journal récent : montré avant d’envoyer, sans texte tapé ni prénom ; une idée n’en emporte pas (#507) | auto |
 | E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
@@ -1305,4 +1307,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.1.1 | La jambe (#637) et « Pendille avec courant » (#633) : U4851 à U4855 et E2408 nouveaux (échouent sans la correction) ; U4842 mesure l'écart au lieu de l'élan, la poussée durant maintenant 3 secondes ; unitaires et E2403 à E2405 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.2.0 | « Nouveau à bord » et mail au skipper (#636) : U6360, U6361, E6360 nouveaux, nouveaux inscrits dans `backup-emu.mjs` ; unitaires, E5354, E6360 et émulateur ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.2.0 | Défilement bloqué depuis le texte des résumés (#638) : E6380 nouveau (échoue sans la correction) ; lui et les unitaires ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
