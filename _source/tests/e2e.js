@@ -686,6 +686,24 @@ T('E5356', 'Pas encore entré (#535) : « Infos » ne montre que « Sécurité �
   v = await montre(); ok(v.includes('depart') && v.includes('abord'), 'à bord : ' + v);
   return p;
 });
+T('E6360', 'Skipper (#636) : « Nouveau à bord » sur l\'accueil pour un inscrit pas encore vu ; « OK, vu » tient ; « Voir » ouvre « Qui a accès » ; jamais pour un équipier', async () => {
+  const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
+  await p.evaluate(() => localStorage.setItem('ion27:gg', '1')); await p.reload({ waitUntil: 'load' }); await sleep(3000);
+  const arrive = (id, n) => p.evaluate((id, n) => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.porte.membres[id] = { uid: id, a: id + '@example.com', n }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); }, id, n);
+  const relance = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3000); };
+  ok(!(await has(p, '#newsS .neuf')), 'annonce sans personne');
+  await arrive('nina', 'Nina'); await relance();
+  ok(/Nina s’est inscrit avec Google/.test(await txt(p, '#newsS .neuf')), 'pas d\'annonce : ' + await txt(p, '#newsS'));
+  ok(!/@/.test(await txt(p, '#newsS')), 'adresse sur l\'accueil'); await p.$eval('#ouv .btn', e => e.click()).catch(() => {}); await sleep(800); await noOverflow(p, 'accueil'); await shot(p, 'E6360-neuf');
+  await p.$eval('#newsS [data-neuf="ok"]', e => e.click()); ok(!(await has(p, '#newsS .neuf')), 'OK, vu sans effet');
+  await relance(); ok(!(await has(p, '#newsS .neuf')), 'revenue après relance');
+  await arrive('leo', ''); await relance(); ok(/Quelqu’un sans prénom/.test(await txt(p, '#newsS .neuf')), 'sans prénom : ' + await txt(p, '#newsS'));
+  await p.$eval('#newsS [data-neuf="voir"]', e => e.click()); await sleep(1500);
+  ok(/Entrés par ton lien/.test(await txt(p, '#crB')) && /leo@example\.com/.test(await txt(p, '#crB')), '« Voir » : ' + await txt(p, '#crB'));
+  /* un équipier, même avec la porte, n'en voit jamais rien */
+  const q = await page(); await porteOuvre(q, { porte: 'on', me: 'paul' }); ok(!(await has(q, '#newsS .neuf')), 'équipier : annonce'); await q.ctx.close();
+  return p;
+});
 T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {
   const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });
   await p.evaluate(() => { localStorage.setItem('ion27:gg', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(3000);

@@ -399,6 +399,11 @@ function ouvertureEtat({ms,su,reseau,deja}){const hors=deja?"hors":"premiere";re
 function introSansLien({vis,tk,me,vu,recette,sk,recu,passes,voy}){return!me&&!vu&&!passes&&!voy&&pasRelie({vis,tk,recette,sk,recu})}
 /* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
 function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
+/* « Nouveau à bord » (#636) : les inscrits que ce téléphone du skipper n'a pas encore vus. fiches : porteFiches ; vus : les
+   identifiants déjà vus, ou null la toute première fois (tous ceux qui sont là sont alors tenus pour connus) ; moi : le skipper. */
+function nouveauxInscrits(fiches,vus,moi){const L=(fiches||[]).filter(x=>x.id&&x.id!==moi);
+  if(!Array.isArray(vus))return{neufs:[],vus:L.map(x=>x.id)};
+  return{neufs:L.filter(x=>!vus.includes(x.id)),vus}}
 /* « Déjà dans tes équipages » : les adresses que le skipper connaît et qui n'ont pas encore accès au voyage v.
    acces : tous les accès donnés [{v,a,n}] ; membres : les inscrits de la croisière (fiches filtrées par porteFiches) ;
    titres : {id de voyage : titre} ; ecarter : adresses à ne pas proposer (la sienne, les demandes en attente).

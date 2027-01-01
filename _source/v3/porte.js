@@ -112,6 +112,7 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
       if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(poRefuse)}
       const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(ok=>{if(ok!==false)LS.set(porteCle("nomme"),n)})}
     if(moi.membre||proprio)poCode().catch(()=>{});
+    if(proprio)showNews(); /* le rôle est connu : le skipper voit qui s'est inscrit (#636) */
     /* porte éteinte ou pas encore posée : tout est comme avant, un nouveau téléphone n'a pas besoin de Google */
     /* les pages de présentation restent sous les yeux (les retirer ressortait l'ancienne présentation) ; l'entrée n'a plus d'objet */
     if(PO.vue&&!google&&poLibre()){if(/^p[123]$/.test(PO.vue))poMontre(PO.vue);else poFini(false)}
@@ -218,6 +219,30 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
   else if(a==="retirer"||a==="oublier"){const mel=b.dataset.aMel;if(!confirm("Retirer "+mel+" ? Cette adresse ne pourra plus "+(a==="oublier"?"entrer.":"lire ni écrire. Ce qui est déjà sur son téléphone y reste.")))return;
     ST.porte.retirer(mel).then(async()=>{if(confirm("Couper aussi le lien ? Sinon la personne peut revenir avec un autre compte Google."))
       await poCouper().catch(x=>{console.warn("porte",x);toast("Retiré, mais le lien n'est pas coupé : réessaie avec du réseau",6000)});relis()}).catch(rate)}});
+
+/* ---------- skipper : qui vient de s'inscrire (#636) ---------- */
+/* var : showNews peut passer avant la lecture de ce fichier. lu : dernière lecture (une par minute au plus) ;
+   vus : gardés sur le téléphone, identifiants seuls (ni adresse ni prénom) */
+var PN;
+const poNEtat=()=>PN||(PN={lu:0,L:[],vus:null});
+const poNCle=()=>porteCle("inscrits");
+const poNSkipper=()=>!!(ISSK&&OWNER===UID&&ST&&ST.porte);
+function poNVus(){const e=poNEtat();try{const v=JSON.parse(LS.get(poNCle()));if(Array.isArray(v))e.vus=v}catch(_){}return e.vus}
+function poNGarde(v){poNEtat().vus=v;LS.set(poNCle(),JSON.stringify(v.slice(-200)))}
+/* hors ligne ou refus : rien n'est montré ni retenu, on relira */
+async function poNLire(){try{const m=porteFiches(await ST.porte.membres()),r=nouveauxInscrits(m,poNVus(),UID);
+    poNGarde(r.vus);poNEtat().L=r.neufs;if(r.neufs.length)showNews()}catch(_){}}
+/* la carte de l'accueil, dessinée avec les annonces ; suite : il y a des annonces derrière */
+function porteNouveaux(suite){if(!poNSkipper())return"";const e=poNEtat();
+  if(Date.now()-e.lu>60000){e.lu=Date.now();poNLire()}
+  if(!e.L.length)return"";
+  const noms=e.L.map(m=>m.n||"quelqu’un sans prénom"),qui=noms.length>1?noms.slice(0,-1).join(", ")+" et "+noms[noms.length-1]:noms[0];
+  return'<div class="newsb neuf"><b>👋 Nouveau à bord</b><p>'+esc(qui.charAt(0).toUpperCase()+qui.slice(1))+(noms.length>1?" se sont inscrits":" s’est inscrit")+' avec Google.</p><button type="button" data-neuf="ok">OK, vu</button> <button type="button" class="neufv" data-neuf="voir">Voir qui a accès</button>'+(suite?'<span class="newsh">glisse pour la suite →</span>':'')+'</div>'}
+function poNVu(){const e=poNEtat();poNGarde((poNVus()||[]).concat(e.L.map(m=>m.id)));e.L=[];showNews()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-neuf]");if(!b)return;const voir=b.dataset.neuf==="voir";poNVu();
+  if(voir){PO.membres=null;openSkipper(false);skVa("acces","equipage")}});
+/* l'appli reprise après un moment : on regarde de nouveau */
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&poNSkipper())showNews()});
 
 addEventListener("online",()=>{if(PO.prete)porteDemarre().catch(e=>console.warn("porte",e))});
 /* première ouverture tout de suite ; la suite dès que la base répond */

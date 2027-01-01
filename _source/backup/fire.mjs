@@ -34,6 +34,9 @@ export function connect() {
     /* les voyages (clés des liens), y compris ceux sans document propre ; la recette est ignorée,
        sauf pour les retours (avecRecette) : c'est là que François essaie le bouton */
     async trips(avecRecette) { return (await db.collection('trips').listDocuments()).map(d => d.id).filter(id => avecRecette || !id.startsWith('rec_')); },
+    /* les inscrits avec Google (#535), recette ignorée : portes/<clé>/membres */
+    async portes() { return (await db.collection('portes').listDocuments()).map(d => d.id).filter(id => !id.startsWith('rec_')); },
+    async membres(k) { return (await db.collection('portes/' + k + '/membres').get()).docs.map(d => ({ uid: d.id, ...d.data() })); },
     async read(k, c) { const s = await db.collection('trips/' + k + '/' + c).get(); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
     /* propriétaire Google du voyage (identifiant technique) ; lu seul, sans ouvrir le reste de « meta » */
     async owner(k) { const s = await db.doc('trips/' + k + '/meta/owner').get(); return s.exists ? String(s.data().uid || '') : ''; },
