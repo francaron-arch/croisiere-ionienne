@@ -59,6 +59,7 @@ jobs:
       # Nouveaux inscrits avec Google (#636) : greffés sur ce passage, pour ne pas compter de minutes en plus.
       # Le script lit la base sans le jeton GitHub ; la fiche créée ensuite envoie le mail. Un raté n'arrête pas les retours.
       - name: Nouveaux inscrits
+        timeout-minutes: 1
         id: lit
         continue-on-error: true
         env:
@@ -68,6 +69,7 @@ jobs:
           if [ ! -f "$s" ]; then echo "La version en production ne le fait pas encore."; exit 0; fi
           mkdir -p inscrits && node "$s" inscrits/vus.json "$RUNNER_TEMP/mot.json"
       - name: Fiche pour le skipper
+        timeout-minutes: 1
         id: dit
         if: steps.lit.outcome == 'success'
         continue-on-error: true
@@ -80,6 +82,7 @@ jobs:
           git add inscrits/vus.json
           git diff --cached --quiet || { git -c core.hooksPath=/dev/null commit -qm "Inscrits" && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" pull --rebase -q && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q; }
       - name: Panne signalée une seule fois
+        timeout-minutes: 1
         if: steps.lit.outcome == 'failure' || steps.dit.outcome == 'failure'
         continue-on-error: true   # GitHub en panne ne doit pas priver les retours de leurs tickets
         env:
