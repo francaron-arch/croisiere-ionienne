@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{badgesABord,badgesRares,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
+  ';Object.assign(globalThis,{badgesABord,badgesRares,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
 const C = box;
 /* un moment dit à l'heure grecque d'été (+03:00) : les essais de date ne dépendent pas du réglage de la machine (#344) */
 const surPlace = (a, m, j, h = 0, mi = 0) => new Date(Date.UTC(a, m, j, h - 3, mi));
@@ -3827,6 +3827,16 @@ test('U414 zoom de la carte : la largeur est bornée avant de placer la vue (#41
   assert.deepEqual(plain(C.vueZoom(50, 80, 100, 200, 400, 0.01, 2, 120)), plain(C.vueZoom(50, 80, 100, 200, 400, 2, 2, 120)));
 });
 
+test('U6481 mention hors ligne : aujourd\'hui, hier, jour de la semaine puis date ; rien si rien reçu (#648)', () => {
+  const t = new Date(2027, 7, 24, 21, 40).getTime(), m = (j, h = 22) => C.mentionHorsLigne(t, new Date(2027, 7, 24 + j, h, 0).getTime());
+  assert.equal(m(0), 'Hors ligne · programme d\'aujourd\'hui 21 h 40');
+  assert.equal(m(1, 0), 'Hors ligne · programme d\'hier 21 h 40');
+  assert.equal(m(3), 'Hors ligne · programme de mardi 21 h 40');
+  assert.equal(m(6), 'Hors ligne · programme de mardi 21 h 40');
+  assert.equal(m(7), 'Hors ligne · programme du 24 août 21 h 40');
+  for (const rien of [0, undefined, null]) assert.equal(C.mentionHorsLigne(rien, t), '');
+});
+
 /* ---------- nouveaux inscrits (#636) ---------- */
 test('U6360 nouveau à bord : rien à la première lecture, ensuite les seuls pas encore vus, jamais le skipper (#636)', () => {
   const F = [{ id: 'moi', a: 's@example.com', n: 'Skip' }, { id: 'a', a: 'a@example.com', n: 'Ana' }];
@@ -3845,4 +3855,10 @@ test('U6361 robot des inscrits : prénom seul et nettoyé, une annonce par adres
   assert.equal(BK.motInscrits([], false, 'x'), null);
   const m = BK.motInscrits(['Ana', ''], false, 'skip'); assert.equal(m.title, 'Nouveau à bord : Ana, quelqu’un sans prénom'); assert.ok(m.body.startsWith('@skip\n') && /se sont inscrits/.test(m.body));
   assert.match(BK.motInscrits([], true, 'skip').body, /Premier passage : personne/); assert.match(BK.motInscrits(['Ana'], false, 'skip').body, /Ana s’est inscrit avec Google/);
+});
+
+test('U635 : bandeau d’installation, montré tant que l’appli n’est pas installée, jamais en démo, en visiteur ni après la croix (#635)', () => {
+  const base = { installee: false, demo: false, visiteur: false, ferme: undefined };
+  assert.equal(C.bandeauInstall(base), true);
+  for (const autre of [{ installee: true }, { demo: true }, { visiteur: true }, { ferme: true }]) assert.equal(C.bandeauInstall({ ...base, ...autre }), false);
 });

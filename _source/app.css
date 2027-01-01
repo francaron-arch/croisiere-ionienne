@@ -104,7 +104,9 @@ a{color:#0a6f96;color:light-dark(#0a6f96,#62cdea)}
 .tg .sw{flex:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .2s}
 .tg .sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:8px;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .tg.on .sw{background:#7a1faf}.tg.on .sw::after{transform:translateX(14px)}
-.ovc .bd{max-height:62%;overflow-y:auto;overscroll-behavior:contain}
+/* pas d'overscroll-behavior ici (#638) : quand le texte tient dans la carte, Chrome (depuis sa version 144) bloquait le
+   défilement de la liste et des cartes sous le doigt */
+.ovc .bd{max-height:62%;overflow-y:auto}
 #dock.mini .card{height:auto}
 #dock.mini .im{flex:none;height:0}
 #dock.mini .ovc .im{height:64px}#dock.mini .ovt{bottom:8px}#dock.mini .ovt small{display:none}#dock.mini .ovt h3{font-size:18px}#dock.mini .ty,#dock.mini .when,#dock.mini .cred{display:none}

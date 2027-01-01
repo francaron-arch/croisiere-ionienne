@@ -66,6 +66,8 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <div id="splash" role="dialog" aria-label="Accueil">
   <div id="slides"></div>
   <div id="marque"><img src="icons/icon-192.png" alt="" onerror="this.remove()"><span aria-label="Kairos">kair<b></b>s</span></div>
+<!-- bandeau d'installation (#635) : à chaque ouverture tant que l'appli n'est pas installée ; la croix le ferme pour cette fois (updInst) -->
+  <div id="instBan" role="region" aria-label="Installer l'appli" hidden><img src="icons/icon-192.png" alt="" onerror="this.remove()"><div><b>Installer Kairos</b><span>Et tout marche sans réseau</span></div><button type="button" id="ibGo">Installer</button><button type="button" id="ibX" aria-label="Fermer le bandeau">✕</button></div>
 <!--@inclure donnees/accueil-bateau.html-->
   <div class="spc">
     <div id="lienH"></div>
@@ -73,7 +75,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <div id="majH"></div>
     <div id="todoH"></div>
     <!-- toujours sur l'accueil (#538) : « Une remarque » et, tant que l'appli n'est pas installée (updInst), « Installer » -->
-    <div id="duoH"><button type="button" class="rem" data-ret hidden>💬 Une remarque</button><button type="button" id="instB" hidden>📲 Installer l'appli</button></div>
+    <div id="duoH"><button type="button" class="rem" data-ret hidden>💬 Une remarque</button><button type="button" id="instB" hidden>📲 Installer l'appli</button><span id="hlD" role="status" hidden></span></div>
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     <div class="spft"><div class="spcred" id="spCred"></div><div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button></div>
   </div>

@@ -37,7 +37,7 @@ const UN_VOYAGE=__UN_VOYAGE__;
 const NOTES='{const g=k=>{try{return localStorage.getItem(k)}catch(_){return null}},a=g("ion27:premier"),h=/[#&]k=([^&]+)/.exec(location.hash),id=h?h[1]:/[#&]v=/.test(location.hash)?"":g("ion27:k")||"",n=k=>/^ion27:(brevet|brevetof|sac|props|met:[\\w-]+)$/.test(k)&&id&&a&&a!==id?k+":"+id:k;return{get:k=>l.get(n(k)),set:(k,v)=>l.set(n(k),v)}}';
 /* sans la 3.0, l'appli ne connaît que le voyage écrit dans son code : le publier effacerait, chez les visiteurs, celui de la base */
 const APRES='\n{const non="La vue visiteur attend que l\'appli s\'ouvre en entier";pubNow=async()=>non;creeVis=async()=>({err:non});}'+
-  /* après le message « Programme reçu… » du départ sans réseau (3 s, socle.js), qui l'effacerait */
+  /* après les messages du démarrage, qui l'effaceraient */
   'setTimeout(()=>toast("Une partie de l\'appli n\'a pas pu s\'ouvrir"+(VIS?"":" : « Mes voyages » manque et le programme peut dater")+". Ferme puis rouvre l\'appli pour réessayer.",9000),3300);'+
   /* la première page n'a pas eu le temps d'envoyer l'erreur : elle part d'ici, comme les autres (retours.js) */
   'signaleErreur("Ouverture de secours : "+(window.PANNE||"cause inconnue"));\n';

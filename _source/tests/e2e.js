@@ -2744,6 +2744,44 @@ T('E506', 'Installer : le bouton reste sur l’accueil à toutes les tailles, sa
   }
   return p;
 });
+T('E635', 'Bandeau d’installation : à chaque ouverture, au-dessus de tout le haut de l’accueil, fermé par la croix jusqu’à la suivante (#635)', async () => {
+  let p;
+  for (const [width, height] of [[390, 844], [320, 568], [568, 320], [1280, 800]]) {
+    p = await page({ width, height, isMobile: width < 900, hasTouch: width < 900 }); await open(p, { me: 'paul', db: { crew: CREW } });
+    ok(await vis(p, '#instBan'), width + '×' + height + ' : pas de bandeau');
+    /* ni la marque, ni « Urgences », ni le compte à rebours, ni le bouton principal ne sont couverts */
+    const sous = await p.evaluate(() => { const a = document.getElementById('instBan').getBoundingClientRect();
+      return ['#marque', '#urgTop', '#splash .sptop > span:last-child', '#goB'].filter(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left < a.right - 1 && r.right > a.left + 1 && r.top < a.bottom - 1 && r.bottom > a.top + 1; }); });
+    ok(!sous.length, width + '×' + height + ' : couvert ' + sous.join(', '));
+    ok(await p.$eval('#ibX', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), width + '×' + height + ' : croix pas touchable');
+    await shot(p, 'E635-' + width + 'x' + height);
+  }
+  p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.click('#ibGo'); await sleep(400); ok(await cls(p, '#instM', 'on'), '« Installer » n’ouvre pas l’aide');
+  await p.$eval('#instD [data-a="instOk"]', e => e.click()); await sleep(200);
+  ok(await vis(p, '#instBan'), 'le bandeau part sans la croix');
+  await p.click('#ibX'); ok(!(await vis(p, '#instBan')), 'la croix ne ferme pas');
+  ok(await vis(p, '#instB'), 'le bouton de l’accueil a disparu avec le bandeau');
+  await enter(p); await p.$eval('[data-home]', e => e.click()); await sleep(600);
+  ok(!(await vis(p, '#instBan')), 'revenu dès le retour à l’accueil');
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(await vis(p, '#instBan'), 'pas revenu à l’ouverture suivante');
+  /* installation faite depuis le navigateur : il s’en va */
+  await p.evaluate(() => dispatchEvent(new Event('appinstalled'))); ok(!(await vis(p, '#instBan')), 'reste après installation');
+  /* appli ouverte depuis son icône */
+  const q = await page(); await q.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = m => /standalone/.test(m) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, m); });
+  await open(q, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(q, '#instBan')), 'bandeau dans l’appli installée'); await q.ctx.close();
+  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Passés » ni sous une fenêtre */
+  const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } });
+  const urg = () => r.$eval('#urgTop', e => e.getBoundingClientRect().top);
+  ok(await urg() > 60, '« Urgences » pas descendu sur l’accueil');
+  await r.$eval('#goPlus', e => e.click()); await sleep(400); ok(await urg() < 30, '« Urgences » descendu sous « Mon profil »');
+  await r.$eval('#plusX', e => e.click()); await sleep(300);
+  await r.evaluate(() => { const v = document.createElement('aside'); v.className = 'panel on'; v.id = 'essaiP'; document.body.appendChild(v); }); ok(await urg() < 30, '« Urgences » descendu sur un panneau');
+  await r.evaluate(() => { document.getElementById('essaiP').remove(); document.documentElement.classList.add('isRec'); });
+  await r.setViewport({ width: 640, height: 360, isMobile: true, hasTouch: true }); await sleep(600);
+  ok(await r.$eval('#instBan', e => e.getBoundingClientRect().top >= 20), 'recette couchée : bandeau sous l’étiquette'); await r.ctx.close();
+  return p;
+});
 T('E44', 'Accueil 360 × 640 avec une annonce non lue : « Urgences » visible sans défiler', async () => {
   const db = { news: { n1: { t: 'Pensez à prendre l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { db });
@@ -3474,6 +3512,41 @@ T('E65', 'Dernier programme reçu affiché quand la base ne répond pas, sans mo
   return p;
 });
 
+T('E6482', 'Démarrage : aucun bandeau avec du réseau ; sans réseau une mention qui ne couvre ni ne déplace rien (#648)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, prog: { abelike: { name: 'Crique gardée' } } } });
+  const vu = () => p.$eval('#hlD', e => e.hidden ? '' : e.textContent);
+  /* la base ne rend que sa copie : c'est le cas qui affichait le bandeau au bout de 3 s */
+  await p.evaluate(() => localStorage.setItem('ion27:cache', '1')); await p.reload(); await sleep(4000);
+  ok(!/Programme reçu|le réseau répond/.test(await txt(p, '#toast')), 'bandeau avec du réseau : ' + await txt(p, '#toast'));
+  ok(await vu() === '', 'mention affichée avec du réseau : ' + await vu());
+  /* toute la place de chaque bouton : haut, gauche, largeur, hauteur */
+  const place = () => p.$$eval('#splash .spc button', l => l.filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.id, r.x, r.y, r.width, r.height].map(v => typeof v === 'number' ? Math.round(v) : v).join(':'); }).join());
+  /* le texte de la mention contre le texte de chaque bouton, et contre les boutons encadrés */
+  const dessus = () => p.$eval('#hlD', e => { const boite = n => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()]; };
+    const m = boite(e), autres = [...document.querySelectorAll('#splash .spc button, #accB button, #urgTop')].filter(b => b.offsetParent).flatMap(b => b.closest('#duoH') ? boite(b) : [b.getBoundingClientRect()]);
+    return m.some(a => autres.some(r => r.width && a.right > r.left && a.left < r.right && a.bottom > r.top + 1 && a.top < r.bottom - 1)) || m.some(a => a.left < 0 || a.right > innerWidth); });
+  for (const [w, h] of [[390, 844], [360, 640], [320, 568]]) for (const installer of [true, false]) {
+    const cas = w + 'x' + h + (installer ? ' avec « Installer »' : ' appli installée');
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.$eval('#instB', (e, i) => { e.hidden = !i; }, installer); await sleep(400);
+    const avant = await place();
+    await p.setOfflineMode(true); await sleep(500);
+    ok(/^Hors ligne · programme d'aujourd'hui \d+ h \d\d$/.test(await vu()), cas + ' : mention absente sans réseau : ' + await vu());
+    ok(await place() === avant, cas + ' : un bouton a bougé : ' + avant + ' / ' + await place());
+    ok(!await dessus(), cas + ' : la mention mord sur un bouton ou sort de l\'écran');
+    await shot(p, 'E6482-' + w + (installer ? '' : '-installee'));
+    await p.setOfflineMode(false); await sleep(500); ok(await vu() === '' && await place() === avant, cas + ' : au retour du réseau : ' + await vu());
+  }
+  /* parti, revenu, reparti : la date suit la dernière réponse du serveur */
+  await p.evaluate(() => { const vrai = Date.now; Date.now = () => vrai() + 864e5; });
+  await p.setOfflineMode(true); await sleep(500); ok(/programme d'hier /.test(await vu()), 'lendemain : ' + await vu()); await p.setOfflineMode(false);
+  /* rien de reçu un jour : rien à dater */
+  await p.evaluate(() => localStorage.removeItem('ion27:snap:demo')); await p.reload(); await sleep(1500);
+  await p.setOfflineMode(true); await sleep(500); ok(await vu() === '', 'mention sans programme reçu : ' + await vu()); await p.setOfflineMode(false);
+  await open(p, { hash: 'v=vitrine123', db: { crew: CREW }, query: '?local' }); await p.setOfflineMode(true); await sleep(500);
+  ok(await vu() === '', 'visiteur : mention affichée'); await p.setOfflineMode(false);
+  return p;
+});
+
 T('E66', 'Ma position pour la radio : degrés et minutes à la demande, rien d\'enregistré (#146)', async () => {
   const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
   await p.setGeolocation({ latitude: 38.705, longitude: 20.7357, accuracy: 12 });
@@ -3854,6 +3927,12 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
     await open(p, { me, db: { crew: CREW, news: { a: { t: 'Pensez à l\'assurance annulation', at: Date.now() } } } });
     const r = await p.evaluate(() => { const b = document.getElementById('urgTop'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { dessus: e === b, bas: r.bottom, h: innerHeight }; });
     ok(r.dessus && r.bas <= r.h, w + '×' + h + ' : Urgences cachée ' + JSON.stringify(r));
+    /* avec le bandeau d'installation (#635), le compte à rebours descend avec lui mais reste au-dessus de l'annonce ;
+       à 320 points il est sous le bandeau, couché il s'efface jusqu'à la croix. La croix : il reprend sa place. */
+    const d = await p.evaluate(() => { const b = document.getElementById('instBan').getBoundingClientRect(), r = document.getElementById('spCount').getBoundingClientRect(), n = document.getElementById('newsS').getBoundingClientRect();
+      return { ban: b.height, bas: r.bottom, haut: r.top, sousBan: b.bottom, sous: n.top }; });
+    ok(d.ban > 0 && (w > h || (d.haut >= d.sousBan && d.bas <= d.sous + 1)), w + '×' + h + ' : compte à rebours sous le bandeau ' + JSON.stringify(d));
+    await p.$eval('#ibX', e => e.click()); await sleep(200);
     const c = await p.$eval('#spCount', e => { const r = e.getBoundingClientRect(), n = document.getElementById('newsS').getBoundingClientRect(); return { haut: r.top, bas: r.bottom, sous: n.top, t: e.textContent }; });
     ok(c.haut >= 0 && c.bas <= c.sous + 1 && c.bas < 70, w + '×' + h + ' : compte à rebours caché ' + JSON.stringify(c));
   }
@@ -7515,6 +7594,33 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
+});
+
+T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un résumé fait défiler la liste, et passe à la carte suivante', async () => {
+  const p = await page(); await p.setViewport({ width: 412, height: 860, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: { lea: { name: 'Léa' } } }, essai: true }); await entre(p);
+  await onglet(p, '#goProg'); await sleep(800);
+  const cdp = await p.createCDPSession();
+  /* un vrai glissé, depuis le milieu du texte du résumé de la semaine : un défilement posé par script ne verrait pas le blocage */
+  const glisse = async (dx, dy) => {
+    const [x, y] = await p.$$eval('#cards .card.ovc .bd', a => { const r = a.find(e => e.querySelector('.wk')).getBoundingClientRect(); return [r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 120)]; });
+    const doigt = async (type, k) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x - dx * (k - .5), y: y - dy * (k - .5) }] });
+    await doigt('touchStart', 0); for (let i = 1; i <= 10; i++) { await doigt('touchMove', i / 10); await sleep(16); } await doigt('touchEnd', 1); await sleep(900);
+  };
+  const amener = () => p.$$eval('#cards .card', a => { const c = a.find(e => e.querySelector('.wk')), l = c.parentElement, liste = document.getElementById('app').classList.contains('liste'); if (liste) l.scrollTop = c.offsetTop - 12; else l.scrollTo({ left: c.offsetLeft - (l.clientWidth - c.offsetWidth) / 2, behavior: 'instant' }); });
+  const ou = () => p.$eval('#cards', l => [Math.round(l.scrollLeft), Math.round(l.scrollTop)]);
+  for (const liste of [true, false]) {
+    if ((await cls(p, '#app', 'liste')) !== liste) { await p.click('#vueB'); await sleep(800); }
+    await amener(); await sleep(900);
+    const a = await ou(); await glisse(liste ? 0 : 240, liste ? 240 : 0); const b = await ou(), i = liste ? 1 : 0;
+    ok(b[i] > a[i] + 50, (liste ? 'liste' : 'cartes') + ' : rien ne défile, ' + a + ' → ' + b);
+  }
+  /* sur petit écran, le résumé plus haut que sa carte défile toujours */
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(800); await amener(); await sleep(900);
+  const haut = () => p.$$eval('#cards .card.ovc .bd', a => { const e = a.find(x => x.querySelector('.wk')); return [e.scrollHeight - e.clientHeight, e.scrollTop]; });
+  const h = await haut(); ok(h[0] > 20, 'le résumé ne déborde pas : ' + h); await glisse(0, 120); ok((await haut())[1] > 20, 'le résumé ne défile plus : ' + await haut());
+  /* même règle pour la liste des nouveautés de l'accueil, prise dans l'écran qui défile */
+  ok((await p.evaluate(() => { const d = document.createElement('div'); d.className = 'vul'; document.getElementById('todoH').appendChild(d); const v = getComputedStyle(d).overscrollBehaviorY; d.remove(); return v; })) === 'auto', 'nouveautés : défilement retenu');
+  return p;
 });
 
 /* ---------- exécution ---------- */
