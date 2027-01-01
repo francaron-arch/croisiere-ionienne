@@ -278,6 +278,7 @@ T('E6400', 'Voyage hors des zones préparées : vraie carte en ligne, dessin hor
   const arrive = () => p.waitForFunction(() => { const m = document.getElementById('whoM'); if (m) m.classList.remove('on'); return document.getElementById('mapbox').classList.contains('monde'); }, { timeout: 30000, polling: 300 }).catch(() => {});
   /* ce qu'il faut savoir quand la carte ne vient pas */
   const pourquoi = () => p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 3); return JSON.stringify({ au_dessus: t && (t.closest('[id]') || {}).id, fond: !!document.getElementById('fond'), trois_d: !!document.createElement('canvas').getContext('webgl2'), biblio: !!window.maplibregl }); });
+  ok(await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2')), 'pas d\'affichage 3D sur cette machine : la carte du monde ne peut pas être essayée');
   await clic(p, '#goB', 500); await arrive(); let e = await etat(p); ok(e.monde && !e.terre && !e.simpl && /OpenStreetMap.*OpenFreeMap/.test(e.credit), 'carte du monde absente : ' + JSON.stringify(e) + ' ' + await pourquoi() + ' demandes ' + p.carreaux.length);
   ok(!p.carreaux.some(u => /invent|47\.5|-3\.1/i.test(u)), 'le voyage part dans une adresse'); await p.screenshot({ path: SHOTS + '/E6400.png' });
   await p.setOfflineMode(true); await sleep(800); e = await etat(p); ok(!e.monde && e.terre && e.simpl && !e.credit, 'hors ligne : ' + JSON.stringify(e));
@@ -319,7 +320,7 @@ T('E4432', 'Importer un voyage à venir : aperçu, création coupée puis repris
 });
 
 (async () => {
-  fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] }); let rate = 0;
+  fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé, la carte du monde (E6400) */; let rate = 0;
   const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number); /* une part des essais, les autres sur d'autres machines (ecrans.yml) */
   for (const [id, nom, f] of TESTS.filter((t, i) => i % lots === lot && t[0].startsWith(ONLY))) { ouverts = [];
     try { await f(); const e = ouverts.flatMap(x => x.errs); ok(!e.length, 'erreurs JS : ' + e.join(' | ')); console.log('ok   ' + id + ' ' + nom); }
