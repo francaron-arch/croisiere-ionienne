@@ -910,6 +910,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4432 | Importer un voyage à venir : aperçu, création coupée puis reprise, programme dans le voyage, trajet loin « non calculé » ; un fichier passé reste un souvenir (#572) | auto (second-e2e.js) |
 | E4611 | Mise à jour de la 2.27.15 à la 3.0 sur la page de l'équipage : badges, sac, votes et prénom restent à l'Ionienne, par son lien, par l'icône ou en ouvrant d'abord le lien d'un second voyage (#461) | auto (second-e2e.js) |
 | E4431 | Second voyage : base dans la zone de l'Ionienne : la carte détaillée reste proposée ; ailleurs non ; petit écran : l'accueil donne les dates (#441) | auto (second-e2e.js) |
+| E6400 | Voyage hors des zones préparées : vraie carte en ligne, dessin hors ligne ou en panne ; rien de demandé depuis l'accueil ni pour l'Ionienne (#640) | auto (second-e2e.js) |
 | E4071 | En historique : le skipper prépare, voit qui perd l'accès, confirme : l'accueil change, la croisière se relit, rien n'est modifié en base (#407) | auto (histoire-e2e.js) |
 | E4072 | En historique : en historique, le skipper ne modifie plus rien par erreur ; rouvrir rend tout ; repasser retombe sur la même copie (#407) | auto (histoire-e2e.js) |
 | E4073 | En historique : équipier, simple code skipper : pas de bouton ; hors ligne ou base muette : refus expliqué, rien de changé, puis ça reprend (#407) | auto (histoire-e2e.js) |
@@ -1301,3 +1302,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.1.0 | « Bilan » à la place d'« Années », vraie carte de tous les voyages (#631) : U6310 et E6311 nouveaux, E4001 suit le nouveau nom ; `voyages-e2e.js` et unitaires ici, toute la suite par GitHub. Le fond de carte réel reste à essayer sur téléphone. |
 | 01/01/2027 | v4.1.1 | La jambe (#637) et « Pendille avec courant » (#633) : U4851 à U4855 et E2408 nouveaux (échouent sans la correction) ; U4842 mesure l'écart au lieu de l'élan, la poussée durant maintenant 3 secondes ; unitaires et E2403 à E2405 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.2.0 | « Nouveau à bord » et mail au skipper (#636) : U6360, U6361, E6360 nouveaux, nouveaux inscrits dans `backup-emu.mjs` ; unitaires, E5354, E6360 et émulateur ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.2.0 | Vraie carte pour un voyage hors zone (#640) : E6400 nouveau (carte du monde simulée), essayée aussi avec les vrais carreaux sur Dunkerque ; unitaires et essais ciblés ici, toute la suite par GitHub. |

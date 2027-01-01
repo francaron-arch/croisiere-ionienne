@@ -5,6 +5,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 3.11.3
 
 ## 4.2.0 · 01/01
+- Nouveau voyage hors de la zone ionienne : avec du réseau, la vraie carte OpenStreetMap, aussi pour poser l'épingle.
 - Skipper : l'accueil annonce « Nouveau à bord » quand quelqu'un vient de s'inscrire avec Google.
 - Manœuvres, la jambe : bateau arrêté, elle écarte d'environ 1 m, sans faute, même collé contre un voisin. Elle marche aussi contre le quai, et le bouton dit la distance quand c'est trop loin.
 - « Pendille avec courant » se termine, même plaqué contre le voisin, et on peut reculer en glissant le long de lui.

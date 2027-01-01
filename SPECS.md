@@ -950,7 +950,8 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Une fenêtre rechargée garde son voyage. L'icône rouvre le dernier voyage d'équipage ouvert.
 - « Retirer de ce téléphone » enlève un second voyage de la liste avec le prénom, le code, le dernier programme, les badges et le sac gardés sur le téléphone ; un brouillon de carnet, une remarque ou une correction pas encore partis y restent. Rien n'est effacé en base. Son lien le rouvre.
 - Le bateau s'appelle « nom du bateau » tant que le skipper n'a pas rempli sa fiche. Sur un petit écran, l'accueil donne les dates du voyage.
-- Base dans la zone de l'Ionienne : la carte détaillée reste proposée. Hors de cette zone, la carte montre des côtes simplifiées et le dit.
+- Base dans la zone de l'Ionienne : la carte détaillée reste proposée. Hors de cette zone, sans réseau, la carte montre des côtes simplifiées et le dit.
+- 🧪 v4.2.0 (#640, 01/01/2027) : hors de cette zone, avec du réseau, la carte du programme (et le placement d'un spot) montre la vraie carte OpenStreetMap, demandée à OpenFreeMap pour la région affichée, seulement quand la carte est à l'écran. Rien n'est gardé : sans réseau ou si elle ne vient pas, le dessin reste. Après « Ma position », elle n'est pas redemandée tant qu'on n'a pas touché la carte. Fichier : `ext/fond.js`.
 
 **Importer un voyage à venir (#572)** 🧪 v3.12.0, 31/12/2026. Fichiers `v3/voyage-avenir.js`, `second-creer.js` ; plan : `_source/plans/2026-12-29-importer-un-voyage-a-venir.md`.
 - Quand le skipper choisit dans « Importer un voyage » un fichier qui finit aujourd'hui ou plus tard, il voit un aperçu « Voyage à venir » : départ, port, retour, heure sur place (modifiable), ce qui entre, ce qui n'entre pas, et les notes, qui seront lues par l'équipage et les visiteurs. Rien n'est créé avant « Créer le voyage ». Un fichier passé entre comme souvenir, comme avant.
@@ -961,7 +962,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Dans un second voyage, un trajet qui sort des côtes connues autour du port de départ n'est pas tracé : « trajet non calculé ».
 
 **Liens** : `#w=trips/<clé>` (équipage), `#x=pub/<clé>` (visiteurs). Une version sans la 3.0 ouvre l'Ionienne et n'écrit rien. Un voyage créé en recette ne s'ouvre pas dans la vraie appli.
-**Pas encore** : changer les dates ou supprimer un voyage créé ; carte détaillée hors de l'Ionienne ; import d'un voyage passé depuis un second voyage. Des textes généraux (sécurité, quiz) citent encore la Grèce.
+**Pas encore** : changer les dates ou supprimer un voyage créé ; carte détaillée hors ligne hors de l'Ionienne ; import d'un voyage passé depuis un second voyage. Des textes généraux (sécurité, quiz) citent encore la Grèce.
 **Sauvegarde** : un seul voyage peut être restauré, par son repère ; les autres ne bougent pas.
 
 ### Passer la croisière en historique (#407)
