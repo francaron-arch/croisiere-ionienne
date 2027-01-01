@@ -1497,7 +1497,7 @@ function mvLgPose(s,k,long,fixe,P,B){const[av,lat]=mvLgAttache(k,B),[x,y]=mvLgFi
 const mvLgMolle=(k,s,P,B)=>{const l=mvLgLien(k,s);return l.long-mvLgDist(k,s,P,B)>(MV_LIGNES[k].av?.5:1.8)};
 /* distance de l'arrière au quai */
 const mvAuQuai=(s,P,B)=>P.q-(s.y+B.long/2*Math.cos(s.h*Math.PI/180));
-/* jusqu'où une pendille se laisse soulever en reculant au moteur : la longueur qui la tend, l'arrière à 1 m du quai */
+/* jusqu'où une pendille se laisse soulever en reculant au moteur : la longueur qui la tend, l'arrière à 1 m du quai ; plus près, elle suit le bateau */
 const mvLgMin=(k,s,P,B)=>{const q=P.q-(s.y+B.long/2);return q<=1.5?mvLgDist(k,s,P,B):mvLgDist(k,{...s,y:s.y+q-1},P,B)+.1};
 const mvBord=(k,B)=>B.safran?"":MV_LIGNES[k].c<0?" bâbord":" tribord";
 /* le moteur du bord de cette ligne est-il embrayé ? (un seul moteur en monocoque) */
@@ -1524,7 +1524,7 @@ function mvLigne(s,k,g,cmd,P,B){const L=MV_LIGNES[k],non=t=>mvAlerte(s,t);
   if(g==="plus")return pose({...s,donne:{...s.donne,[k]:true}},Math.min(60,l.long+1),false);
   if(g==="moins"){/* on ne hale pas le bateau à la main : on ne reprend que le mou, à toute distance du quai (#630) */
     const n=Math.min(l.long,Math.max(d,l.long-1));
-    return l.long-n>.15?pose(s,n,false):non(L.nom+(L.av?" : elle est tendue. Recule au moteur, elle se laisse soulever.":" : elle est tendue, rapproche d'abord le bateau pour la raccourcir."))}
+    return l.long-n>.15?pose(s,n,false):non(L.nom+(L.av?" : elle est déjà tendue.":" : elle est tendue, rapproche d'abord le bateau pour la raccourcir."))}
   return s}
 /* un pare-battage sorti ou rentré ; nombre limité, ou un seul, volant, qu'un équipier change de bord en 2 secondes */
 function mvPareb(s,k,P){const N=P.niv;if(s.fin||!N.parebat||N.volant&&k==="ar")return s;
