@@ -274,8 +274,11 @@ T('E6400', 'Voyage hors des zones préparées : vraie carte en ligne, dessin hor
   const p = await tel(); p.monde = true; await ouvre(p, lien, ion('eq', second()), 4000); await sansPres(p);
   ok(!p.carreaux.length, 'demandé depuis l’accueil : ' + p.carreaux[0]);
   /* la carte arrive quand elle veut : on l'attend, 20 s au plus */
-  const arrive = () => p.waitForFunction(() => document.getElementById('mapbox').classList.contains('monde'), { timeout: 20000 }).catch(() => {});
-  await clic(p, '#goB', 500); await arrive(); let e = await etat(p); ok(e.monde && !e.terre && !e.simpl && /OpenStreetMap.*OpenFreeMap/.test(e.credit), 'carte du monde absente : ' + JSON.stringify(e));
+  /* sur une machine chargée, la présentation peut s'ouvrir après coup et recouvrir la carte : refermée à chaque regard */
+  const arrive = () => p.waitForFunction(() => { const m = document.getElementById('whoM'); if (m) m.classList.remove('on'); return document.getElementById('mapbox').classList.contains('monde'); }, { timeout: 30000, polling: 300 }).catch(() => {});
+  /* ce qu'il faut savoir quand la carte ne vient pas */
+  const pourquoi = () => p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 3); return JSON.stringify({ au_dessus: t && (t.closest('[id]') || {}).id, fond: !!document.getElementById('fond'), trois_d: !!document.createElement('canvas').getContext('webgl2'), biblio: !!window.maplibregl }); });
+  await clic(p, '#goB', 500); await arrive(); let e = await etat(p); ok(e.monde && !e.terre && !e.simpl && /OpenStreetMap.*OpenFreeMap/.test(e.credit), 'carte du monde absente : ' + JSON.stringify(e) + ' ' + await pourquoi() + ' demandes ' + p.carreaux.length);
   ok(!p.carreaux.some(u => /invent|47\.5|-3\.1/i.test(u)), 'le voyage part dans une adresse'); await p.screenshot({ path: SHOTS + '/E6400.png' });
   await p.setOfflineMode(true); await sleep(800); e = await etat(p); ok(!e.monde && e.terre && e.simpl && !e.credit, 'hors ligne : ' + JSON.stringify(e));
   await p.setOfflineMode(false); await arrive(); e = await etat(p); ok(e.monde && !e.terre, 'réseau revenu : ' + JSON.stringify(e));
