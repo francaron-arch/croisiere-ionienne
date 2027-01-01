@@ -3733,11 +3733,11 @@ test('U5724 le lieu quitté ne compte pas pour la nuit ; le brouillon d’un imp
 });
 
 test('U414 zoom de la carte : la largeur est bornée avant de placer la vue (#414)', () => {
-  /* sous la borne : le point visé reste sous le doigt */
+  // sous la borne : le point visé reste sous le doigt
   assert.deepEqual(plain(C.vueZoom(50, 80, 100, 200, 400, 40, 2, 120)), { x: 40, y: 60, w: 40 });
-  /* au dézoom maximal, demander toujours plus large ne déplace plus rien */
+  // au dézoom maximal, demander toujours plus large ne déplace plus rien
   const a = plain(C.vueZoom(50, 80, 100, 200, 400, 120, 2, 120));
   assert.deepEqual(plain(C.vueZoom(50, 80, 100, 200, 400, 900, 2, 120)), a);
-  /* de même au zoom maximal */
+  // de même au zoom maximal
   assert.deepEqual(plain(C.vueZoom(50, 80, 100, 200, 400, 0.01, 2, 120)), plain(C.vueZoom(50, 80, 100, 200, 400, 2, 2, 120)));
 });
