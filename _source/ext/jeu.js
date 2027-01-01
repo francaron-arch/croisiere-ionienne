@@ -196,7 +196,7 @@ function tBadges(){const done=myBadges().mine,F=mvFamilles(mnDoc()),miens=earned
       return'<button class="mbt'+(a?" ok":"")+'"'+attrs(id,b.nom)+'><span aria-hidden="true">'+b.icone+'</span>'+nb(id)+'</button>'}).join("")+'</div>'}).join("");
   const manoeuvres=F.map(f=>{const k=mbCle(f),p=bord?(members().length?n(k)/members().length:0):f.n/f.total;
     return'<button class="mbo'+((bord?n(k):f.fini)?" ok":"")+'"'+attrs(k,f.nom)+'><i style="--p:'+Math.round(p*100)+'"><span aria-hidden="true">'+mnIco[f.nom]+'</span>'+nb(k)+'</i>'+esc(mnCourt[f.nom]||f.nom)+(bord?'':'<small>'+f.n+'/'+f.total+'</small>')+'</button>'}).join("");
-  const noeuds=NDS.map(x=>'<button class="mbo'+((bord?n(x.id):done.includes(x.id))?" ok":"")+'"'+attrs(x.id,x.nom)+'><i style="--p:'+(bord?Math.round(n(x.id)/members().length*100):done.includes(x.id)?100:0)+'"><span aria-hidden="true">'+x.icone+'</span>'+nb(x.id)+'</i>'+esc(x.nom.replace("Nœud de ","").replace("Nœud en ","").replace(/^./,c=>c.toUpperCase()))+'</button>').join(""),
+  const noeuds=NDS.map(x=>'<button class="mbo'+((bord?n(x.id):done.includes(x.id))?" ok":"")+'"'+attrs(x.id,x.nom)+'><i style="--p:'+(bord?Math.round(n(x.id)/members().length*100):done.includes(x.id)?100:0)+'"><span aria-hidden="true">'+x.icone+'</span>'+nb(x.id)+'</i>'+esc(noCourt(x))+'</button>').join(""),
     nds=NDS.map(x=>x.id);
   return'<div class="mbp"><h2 id="mesBadges">'+(bord?'À bord : '+couverts(cles)+' sur '+total:miens.length?'Mes badges : '+miens.length+' sur '+total:sur?'Gagne ton premier badge':'Mes badges')+'</h2>'+
     (!bord&&miens.length===total?'<p class="sbrevet">Mousse paré !</p>':'')+

@@ -6129,8 +6129,12 @@ T('E654', 'Badges des nœuds et des manœuvres : « De mémoire » donne le rond
   await jeu(p, 'noeuds');
   const ou = () => p.$eval('#noS', e => +e.getAttribute('aria-valuenow')), badges = async () => ((await DB(p)).crew.paul.badges || []).join();
   const avance = async n => { await p.$eval('#noS', e => e.focus()); for (let i = 0; i < n; i++) await p.keyboard.press('ArrowRight'); };
-  /* un premier passage apprend les bonnes réponses ; avec deux erreurs ou plus, pas de badge */
   await p.$eval('#crB [data-nomode="1"]', e => e.click()); await sleep(200); const bon = [];
+  /* « Montre-moi » jusqu'au bout : aucun badge */
+  await p.$eval('#crB [data-novoir]', e => e.click()); await p.waitForFunction(() => +document.querySelector('#noS').getAttribute('aria-valuenow') === 100, { timeout: 20000 }); await sleep(300);
+  ok(await badges() === '', '« Montre-moi » a donné le badge : ' + await badges());
+  await p.$eval('#crB [data-nore]', e => e.click()); await sleep(200);
+  /* un premier passage apprend les bonnes réponses ; avec deux erreurs ou plus, pas de badge */
   for (let i = 0; i < 80 && await ou() < 100; i++) { await avance(4); if (await p.$eval('#crB [data-noz="1"]', e => e.disabled)) continue;
     await p.$eval('#crB [data-noz="1"]', e => e.click()); let z = '1'; if (/Non, essaie/.test(await txt(p, '#noD'))) { z = '-1'; await p.$eval('#crB [data-noz="-1"]', e => e.click()); } bon.push(z); }
   const refait = async () => { await p.$eval('#crB [data-nore]', e => e.click()); await sleep(200); let k = 0;
@@ -6143,8 +6147,16 @@ T('E654', 'Badges des nœuds et des manœuvres : « De mémoire » donne le rond
   await jeu(p, 'badges'); ok(/Mes badges : 1 sur 34/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
   await toucher(p, '#crB .mbo[data-mbk="nd-chaise"]'); ok(/Nœud de chaise/.test(await txt(p, '#crB .mbf b')) && /De mémoire/.test(await txt(p, '#crB .mbf')), 'fiche : ' + await txt(p, '#crB .mbf'));
   await toucher(p, '#crB .mbf [data-novu]'); await sleep(300); ok(await p.$eval('#crB [data-noeud="chaise"]', e => e.getAttribute('aria-pressed') === 'true'), '« Voir » n\'ouvre pas le nœud');
+  ok(await p.$eval('#crB [data-nomode="1"]', e => e.getAttribute('aria-pressed') === 'true'), '« Voir » n\'ouvre pas « De mémoire »');
   await ctab(p, 'crew'); ok((await ronds('paul')).join() === '0,0,1', 'rond du nœud : ' + await ronds('paul'));
   await noOverflow(p, 'Équipage'); await shot(p, 'E654_equipage');
+  /* skipper, petit écran : les ronds ne passent pas sous « Retirer » */
+  for (const w of [360, 320]) {
+    const s = await page({ width: w, height: 640, isMobile: true, hasTouch: true }); await open(s, { me: 'fran', sk: true, db: { crew: cr } });
+    await s.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(s, 'crew');
+    const pris = await s.$$eval('#crB [data-a="delM"]', l => l.map(x => { const g = x.getBoundingClientRect().left; return Math.max(...[...x.parentElement.querySelectorAll('.bdg .med')].map(m => m.getBoundingClientRect().right - g)); }));
+    ok(pris.length && pris.every(d => d <= 0), 'ronds sous « Retirer » à ' + w + ' : ' + pris); await s.$$eval('#crB [data-a="delM"]', l => l[0].scrollIntoView({ block: 'center' })); await shot(s, 'E654_skipper_' + w); await s.ctx.close();
+  }
   return p;
 });
 T('E2240', 'Idée « Resto » devenue escale (port, puis nuit) puis redevenue simple idée : « Resto » est toujours coché (#224)', async () => {

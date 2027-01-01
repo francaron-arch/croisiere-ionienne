@@ -189,14 +189,14 @@ const badgesDe=m=>earned(m.id===ME?myBadges().mine:m.badges);
 const brutsDe=m=>m.id===ME?myBadges().mine:m.badges||[];
 function crewRonds(m){const moi=m.id===ME,doc=moi?mnDoc():DATA.manoeuvres.find(d=>d.id===m.id);
   return[{t:"Quiz",l:superBadges(CATEGORIES,badgesDe(m).map(b=>b.id))},
-    /* manœuvres des autres pas encore reçues : on ne dit pas « à gagner » à tort */
-    {t:"Manœuvres",l:moi||GOT.manoeuvres?mvRonds(mvFamilles(doc||{m:{}})):null},
+    /* manœuvres pas encore reçues : on ne dit pas « à gagner » à tort */
+    {t:"Manœuvres",l:GOT.manoeuvres||moi&&Object.keys(doc.m).length?mvRonds(mvFamilles(doc||{m:{}})):null},
     {t:"Nœuds",l:NDS.map(n=>({nom:n.nom,icone:n.icone,fini:brutsDe(m).includes(n.id)}))}]}
 /* touché : la carte se déplie et nomme ce qui est gagné, puis ce qui reste */
 function crewDetail(R){const noms=(l,fini)=>l.filter(x=>x.fini===fini).map(x=>esc(x.nom)).join(", ");
   return'<div class="bdet">'+R.map(r=>'<p><b>'+r.t+'</b> '+(!r.l?'en cours de réception.':(noms(r.l,true)?'gagné : '+noms(r.l,true)+'. ':'')+(noms(r.l,false)?'À gagner : '+noms(r.l,false)+'.':''))+'</p>').join("")+'</div>'}
 function crewBadges(m){const R=crewRonds(m),ouvert=SEC.bdg===m.id;
-  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'" aria-expanded="'+ouvert+'">'+R.map(r=>'<span class="brow"><u>'+r.t+'</u>'+(!r.l?'<em>…</em>':r.l.map(c=>{const t=c.nom+(c.fini?' : gagné':' : à gagner');return'<i class="med sup mini'+(c.fini?' on':'')+'" role="img" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+c.icone+'</i>'}).join(""))+'</span>').join("")+'</button>'+(ouvert?crewDetail(R):'')}
+  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'" aria-expanded="'+ouvert+'">'+R.map(r=>'<span class="brow"><u>'+r.t+'</u><span>'+(!r.l?'<em>…</em>':r.l.map(c=>{const t=c.nom+(c.fini?' : gagné':' : à gagner');return'<i class="med sup mini'+(c.fini?' on':'')+'" role="img" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+c.icone+'</i>'}).join(""))+'</span></span>').join("")+'</button>'+(ouvert?crewDetail(R):'')}
 function tCrew(){
   const ms=members();
   let h='<h2>L\'équipage</h2>'+TETE_CREW.map(f=>f()).join("")+syncLine()+(ISSK?'<p class="hint2 skleg"><span class="skm">Liseré doré</span> = réservé au skipper, les autres ne le voient pas.</p>':'');

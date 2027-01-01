@@ -3,6 +3,8 @@
 /* Tracés et croisements : NOEUDS, noCourbe, noCroise, noQuestion et noTire dans core.js, testés à part. La partie
    vit le temps de la visite ; seul le badge est gardé (noGagne, #654), avec ceux du quiz (winBadge). */
 
+/* « Nœud en huit » : « Huit », pour les boutons */
+const noCourt=n=>n.nom.replace("Nœud de ","").replace("Nœud en ","").replace(/^./,c=>c.toUpperCase());
 /* ---------- la partie ---------- */
 /* k : le nœud, S : son chemin, X : ses croisements, pos : où en est le bout, faits : les croisements déjà réglés,
    demo : la démonstration en cours, memoire : le niveau sans le chemin */
@@ -43,7 +45,7 @@ function noMaj(){const s=$("noS");if(!s)return;noFin();s.innerHTML=noDessin();s.
 /* ---------- la page ---------- */
 function tNoeuds(){if(!NO)noNeuf("huit");const q=!noAttend();
   const a=VIS?[]:myBadges().mine;
-  return'<h2>Nœuds</h2><div class="mbsw">'+NOEUDS.map(n=>'<button type="button" data-noeud="'+n.id+'" aria-pressed="'+(n===NO.k)+'">'+esc(n.nom.replace("Nœud de ","").replace("Nœud en ","").replace(/^./,c=>c.toUpperCase()))+(a.includes("nd-"+n.id)?' <span role="img" aria-label="badge gagné">✓</span>':'')+'</button>').join("")+'</div>'+
+  return'<h2>Nœuds</h2><div class="mbsw">'+NOEUDS.map(n=>'<button type="button" data-noeud="'+n.id+'" aria-pressed="'+(n===NO.k)+'">'+esc(noCourt(n))+(a.includes("nd-"+n.id)?' <span role="img" aria-label="badge gagné">✓</span>':'')+'</button>').join("")+'</div>'+
     '<div class="mbsw">'+[["","Guidé"],["1","De mémoire"]].map(([v,t])=>'<button type="button" data-nomode="'+v+'" aria-pressed="'+(!!v===NO.memoire)+'">'+t+'</button>').join("")+'</div>'+
     /* de mémoire, les deux réponses sont au-dessus du dessin : on le voit en choisissant, même sur un petit téléphone */
     (NO.memoire?'':'<p class="hint2">'+esc(NO.k.nom)+' : '+esc(NO.k.sert)+'.</p>')+'<p class="nodit" id="noD" role="status">'+esc(noDit())+'</p>'+
@@ -63,7 +65,10 @@ $("crB").addEventListener("pointermove",ev=>{if(NO&&NO.doigt===ev.pointerId&&$("
 for(const t of["pointerup","pointercancel"])addEventListener(t,ev=>{if(NO&&NO.doigt===ev.pointerId){NO.doigt=null;noMaj()}});
 $("crB").addEventListener("keydown",ev=>{if(!NO||NO.demo||ev.target.id!=="noS"||!["ArrowRight","ArrowUp"].includes(ev.key))return;ev.preventDefault();
   const q=noAttend(),n=Math.min(NO.S.length-1,NO.pos+3,q?Math.max(NO.pos,q.j-2):Infinity);NO.pos=n;noMaj()});
-$("crB").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||!NO)return;const d=b.dataset;
+$("crB").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
+  /* « Voir » depuis « Mes badges » : le nœud, « De mémoire », là où le badge se gagne */
+  if(d.novu){noNeuf(d.novu,true);SEC.page="noeuds";renderCrew();$("crewP").scrollTop=0;return}
+  if(!NO)return;
   if("noeud" in d||"nomode" in d){noNeuf(d.noeud||NO.k.id,"nomode" in d?!!d.nomode:NO.memoire);const sel="noeud" in d?'[data-noeud="'+d.noeud+'"]':'[data-nomode="'+d.nomode+'"]';renderCrew();const f=$("crB").querySelector(sel);if(f)f.focus({preventScroll:true})}
   else if("nore" in d){noNeuf(NO.k.id,NO.memoire);noMaj()}
   else if("novoir" in d)noMontre();

@@ -491,7 +491,7 @@ body:has(#placeB.on) #app{bottom:0}
 .med.sup.on{filter:none;opacity:1;border:4px double #b98500;background:#ffd23f}
 .bwin .med.sup{width:62px;height:62px;font-size:31px;border:4px double #b98500;background:#ffd23f}.bsup{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 0}
 /* équipage : trois rangées nommées, quiz, manœuvres, nœuds (#654) */
-button.bdg .brow{display:flex;align-items:center;gap:3px;min-height:27px}button.bdg u{flex:none;width:76px;text-decoration:none;font-size:13px}button.bdg em{font-style:normal}button.bdg i.med.sup.mini{display:inline-grid;width:24px;height:24px;font-size:12px;margin:0}
+button.bdg .brow{display:flex;flex-wrap:wrap;align-items:center;gap:0 3px;min-height:27px}button.bdg u{flex:none;width:68px;white-space:nowrap;text-decoration:none;font-size:12px}button.bdg .brow>span{display:flex;flex:none;gap:1px}button.bdg em{font-style:normal}button.bdg i.med.sup.mini{display:inline-grid;width:23px;height:23px;font-size:12px;margin:0}
 .bdet{font-size:13.5px;border-top:1px solid var(--line);margin-top:4px}.bdet p{margin:5px 0 0}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
 .schoix:disabled{opacity:.55;border-color:var(--turq)}
 /* Grand quiz : une forme et une couleur par réponse (la forme suffit sans la couleur). */
