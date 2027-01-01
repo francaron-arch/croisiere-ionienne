@@ -2,13 +2,13 @@
    Sauvegarde : fonctions pures (testées par _source/tests/unit.js).
    Aucune donnée personnelle ne doit sortir de summary() : seulement des nombres.
    ===================================================================== */
-const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes', 'photos', 'voyage', 'manoeuvres'];
+const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes', 'voyage', 'manoeuvres'];
 /* Dossiers que l'appli écrit et que la sauvegarde laisse exprès (#274, un test vérifie que rien d'autre ne manque) :
    retours et usage sont relevés par leurs robots ; meta et skdev sont des droits (de « meta »,
    seul le propriétaire est gardé, à part, #308) ;
    pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
 const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
-const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf', 'voyage', 'photos']; // écriture réservée au skipper (« voyage » : à fermer dans les règles avant que l'appli l'écrive, #32)
+const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf', 'voyage']; // écriture réservée au skipper (« voyage » : à fermer dans les règles avant que l'appli l'écrive, #32)
 const DAY = 864e5, AVANT = /avant-restauration/;
 
 /* Nom d'une copie, d'après sa date UTC : sauvegarde-2027-01-04 (suffixe -2, -3… si plusieurs le même jour). */
@@ -160,9 +160,9 @@ const VOY_CONTENU = ['jours', 'lieux', 'traces', 'equipage', 'textes', 'photos',
 /* La clé des albums (#512) ne sort jamais de la base : une copie ne doit pas ouvrir les liens qu'elle contient. Ni les
    demandes de lecture (#535) : des adresses en attente d'une réponse. */
 const voyACopier = v => Object.fromEntries(Object.entries(v).filter(([c]) => c !== 'cle' && c !== 'demandes'));
-/* Petits dossiers à la racine : histoire (voyage fermé à son lien) et declares (voyages à venir acceptés par les règles), rangés par empreinte ; createurs (qui peut créer un voyage, 4.0), par compte.
+/* Petits dossiers à la racine : histoire (voyage fermé à son lien) et declares (voyages à venir acceptés par les règles), rangés par empreinte.
    Le dossier « acces » de la racine (qui voit quoi) n'est ni copié ni remis. */
-const RACINE = ['histoire', 'declares', 'createurs'];
+const RACINE = ['histoire', 'declares'];
 const VOY_RETIRABLE = ['photos', 'grandes', 'ajouts']; // une marque « retraits » du même identifiant les tient à l'écart
 const VOY_FICHE = '_fiche'; // la fiche du voyage lui-même, rangée comme un dossier d'un seul document
 /* Repère d'un voyage dans les journaux : ni son titre, ni son identifiant, qu'on ne peut pas retrouver. */

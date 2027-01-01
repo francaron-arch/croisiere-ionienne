@@ -42,14 +42,11 @@ if (process.argv[2] === 'autre') {
   await setDoc(at('trips/' + K + '/meta/skkey'), { code: CODE }); await setDoc(at('trips/' + K + '/skdev/' + S.uid), { code: CODE }); await setDoc(at('trips/' + K + '/meta/owner'), { uid: S.uid });
   await setDoc(at('trips/rec_' + R + '/meta/owner'), { uid: S.uid }); await setDoc(at('skippers/' + S.uid), { k: K });
   assert.deepEqual(await S.chefDe(R), { proprio: 0, rattache: 0 }, 'N7 : rien sous la clé de recette sans rec_');
-  await setDoc(at('skippers/' + S.uid), { k: 'rec_' + R }); await code(S.creerVoyage(cle('n8'), cle('n8s'), CONTENU), 'pas-chef', 'N7 : fiche écrasée par la clé de recette');
-  assert.equal((await getDoc(at('skippers/' + S.uid))).data().k, 'rec_' + R, 'N7 : un refus a réécrit la fiche'); assert.ok(!(await getDoc(at('trips/rec_' + cle('n8') + '/meta/owner'))).exists(), 'N7 : voyage refusé mais commencé');
-  await setDoc(at('skippers/' + S.uid), { k: K });
   const k = cle('n7'); assert.equal(await S.creerVoyage(k, cle('n7s'), CONTENU), true, 'N7 : création');
   assert.equal((await getDoc(at('trips/rec_' + k + '/meta/owner'))).data().uid, S.uid, 'N7 : propriétaire'); assert.ok((await getDoc(at('trips/rec_' + k + '/voyage/contenu'))).exists(), 'N7 : contenu');
   assert.equal((await getDoc(at('skippers/' + S.uid))).data().k, K, 'N7 : la fiche a été touchée'); assert.equal((await getDocs(collection(db, 'trips/' + K + '/voyage'))).size, 0, 'N7 : la vraie croisière a changé');
-  /* le droit de créer (4.0), posé à la première création, ne dépend plus de la fiche */
-  await setDoc(at('skippers/' + S.uid), { k: 'rec_' + R }); assert.equal(await S.creerVoyage(cle('n9'), cle('n9s'), CONTENU), true, 'N7 : droit déjà acquis'); assert.equal((await getDoc(at('skippers/' + S.uid))).data().k, 'rec_' + R, 'N7 : fiche touchée');
+  await setDoc(at('skippers/' + S.uid), { k: 'rec_' + R }); await code(S.creerVoyage(cle('n8'), cle('n8s'), CONTENU), 'pas-chef', 'N7 : fiche écrasée par la clé de recette');
+  assert.equal((await getDoc(at('skippers/' + S.uid))).data().k, 'rec_' + R, 'N7 : un refus a réécrit la fiche'); assert.ok(!(await getDoc(at('trips/rec_' + cle('n8') + '/meta/owner'))).exists(), 'N7 : voyage refusé mais commencé');
   console.log('ok N7 recette sur une autre clé'); process.exit(0);
 }
 

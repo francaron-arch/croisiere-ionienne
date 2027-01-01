@@ -3,12 +3,10 @@
 /* Le choix du voyage est fait bien avant, dans tot/choix.js (CO : le second voyage ouvert, ou null). */
 
 /* ---------- résumé reçu, lien coupé ---------- */
-/* Le principal converti (4.0) garde son résumé dans sa propre note, jamais dans la liste des seconds voyages. */
-function coGarde(o,f){if(!o.principal)return coAjoute(o,f);COL.pose(coConvCle(o.k),JSON.stringify(f));return cvJ(coConv(o.k))===cvJ(f)}
 /* Appelé par contenu-base.js à chaque contenu vérifié. Rend vrai si l'appli va repartir : le voyage n'était pas encore
    connu ici, tout doit se recalculer sur ses jours et sa base. */
-function coRecu(c,voy){const f=coResumeDe(c,voy,!!CO.principal),a=CO.f;if(!f||(a&&cvJ(a)===cvJ(f)))return false;
-  const range=coGarde(CO,f);if(a){CO.f=range?f:a;return false} /* nom ou dates changés : « Afficher » (cvNouveau) recharge */
+function coRecu(c,voy){const f=coResumeDe(c,voy),a=CO.f;if(!f||(a&&cvJ(a)===cvJ(f)))return false;
+  const range=coAjoute(CO,f);if(a){CO.f=range?f:a;return false} /* nom ou dates changés : « Afficher » (cvNouveau) recharge */
   if(!range){coEcran("Ce téléphone ne garde rien (navigation privée, ou mémoire pleine) : le voyage ne peut pas s'ouvrir ici.");return true}
   cvGarde(CV.doc); /* la copie est là dès le redémarrage */
   if(SS.get("ion27:cor")===cvJ(f)){coEcran("Ce voyage ne s'ouvre pas sur ce téléphone.");return true}
@@ -30,11 +28,10 @@ function coEcran(t){if(!CO||CO.f)return;let e=$("coA");
 if(CO&&!CO.f){coEcran();const tard=()=>coEcran(navigator.onLine?"Ce voyage ne répond pas. Le lien est peut-être incomplet ou coupé : redemande-le au skipper, ou réessaie.":undefined);
   let min=setTimeout(tard,navigator.onLine?15000:0);addEventListener("offline",()=>{clearTimeout(min);tard()});addEventListener("online",()=>{coEcran();clearTimeout(min);min=setTimeout(tard,15000)})}
 
-/* ---------- réglages du voyage du code ---------- ce que le code suppose encore de lui, sans objet pour un autre voyage.
-   Converti (4.0), le principal part du même point : son contenu redonne ensuite le nom du bateau et les canaux (cnvPropres). */
+/* ---------- réglages de l'Ionienne ---------- ce que le code suppose encore d'elle, sans objet pour un autre voyage */
 const coFitPts=fitPts,coMcons=mcons;
 if(CO){
-  if(coAutre())document.title=(window.RECETTE?"Recette · ":"")+(CO.f?CO.f.nom:"Voyage");
+  document.title=(window.RECETTE?"Recette · ":"")+(CO.f?CO.f.nom:"Voyage");
   /* sans trajet au programme, la carte se cadre sur la base (l'Ionienne en a toujours) */
   // eslint-disable-next-line no-func-assign
   fitPts=function(pts,pad,haut){const b=VOYAGE.roles&&BY[VOYAGE.roles.base];return pts.length||!b?coFitPts(pts,pad,haut):coFitPts([[b.la-.12,b.lo-.15],[b.la+.12,b.lo+.15]],pad,haut)};
@@ -45,20 +42,19 @@ if(CO){
   for(let i=SEC_CANAUX.length;i--;)if(/^(c12|c69)$/.test(SEC_CANAUX[i].id))SEC_CANAUX.splice(i,1);
   /* les listes de départ et les sondages sont ceux de l'Ionienne */
   // eslint-disable-next-line no-func-assign
-  if(!CO.principal)seed=function(){};
+  seed=function(){};
   /* hors de la zone de l'Ionienne, les côtes sont celles, très grossières, du dessin de l'Europe : le dire sur la carte */
   if(window.CADRE_CARTE){const c=document.createElement("p");c.id="coC";c.textContent=LAND.length?"Côtes simplifiées":"Côtes non dessinées ici";$("mapbox").appendChild(c)}
-  const h=document.querySelector("#splash .sptop>span");if(h)h.textContent="⛵ Notre bateau";
-  cnvPropres()}
+  const h=document.querySelector("#splash .sptop>span");if(h)h.textContent="⛵ Notre bateau"}
 
 /* ---------- voyages à venir ---------- */
 /* Ce que « Mes voyages » en montre : le principal (si le téléphone a son lien ; un visiteur, seulement s'il a un second voyage), puis les seconds. id : « p » ou « s<rang> »,
    jamais la clé, qui n'a rien à faire dans la page. */
 function coAVenir(){const p=coPrincipal(),L=coListe(),R=[];
-  if(CO?p.k||p.v:TK||(VIS&&L.length))R.push({id:"p",ici:!coAutre(),titre:COP.nom,debut:COP.jours[0].le,fin:COP.jours[COP.jours.length-1].le,centre:{a:COP.la,o:COP.lo},ph:COP.ph,vis:coAutre()?!p.k:VIS,hist:p.k?hiDe(p.k):""});
+  if(CO?p.k||p.v:TK||(VIS&&L.length))R.push({id:"p",ici:!CO,titre:COP.nom,debut:COP.jours[0].le,fin:COP.jours[COP.jours.length-1].le,centre:{a:COP.la,o:COP.lo},ph:COP.ph,vis:CO?!p.k:VIS,hist:p.k?hiDe(p.k):""});
   L.forEach((x,i)=>{const f=x.f,ici=!!CO&&!CO.ap&&coId(x)===coId(CO);R.push({id:"s"+i,ici,titre:f?f.nom:"Voyage pas encore ouvert",debut:f?f.jours[0].le:"",fin:f?f.jours[f.jours.length-1].le:"",centre:f?{a:f.base.la,o:f.base.lo}:null,ph:"",vis:x.q==="x",hist:x.q==="w"?hiDe(x.k):""})});
   /* le programme en base peut avoir changé le nom ou les dates de l'Ionienne ouverte */
-  if(!coAutre()&&R.length&&R[0].id==="p")Object.assign(R[0],{titre:VOYAGE.nom,debut:VOYAGE.jours[0].le,fin:VOYAGE.jours[VOYAGE.jours.length-1].le});
+  if(!CO&&R.length&&R[0].id==="p")Object.assign(R[0],{titre:VOYAGE.nom,debut:VOYAGE.jours[0].le,fin:VOYAGE.jours[VOYAGE.jours.length-1].le});
   return R}
 function coCarte(v){return'<div class="coV"><button class="vyc vyav" data-vy="aller" data-id="'+v.id+'"><span class="vyci">'+(v.ph&&img(v.ph)?'<img src="'+esc(img(v.ph))+'" alt="">':"")+'</span><span class="vyct">'+(v.ici?"<i>Ouvert</i>":"")+"<b>"+esc(v.titre)+"</b><span>"+esc(v.debut?voyPeriode(v.debut,v.fin):"")+(v.vis?" · en visiteur":"")+"</span>"+(v.ici?"":"<em>Ouvrir ›</em>")+"</span></button>"+
     (v.id==="p"?"":'<button class="btn s sm" data-vy="aller-ote" data-id="'+v.id+'">Retirer de ce téléphone</button>')+"</div>"}

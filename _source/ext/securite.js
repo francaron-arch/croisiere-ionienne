@@ -34,11 +34,7 @@ function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),n=SAC.fi
     SAC_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="sac">'+SAC.filter(x=>x.groupe===g.id).map(x=>'<li><label><input type="checkbox" data-sac="'+x.id+'"'+(done.includes(x.id)?" checked":"")+'><span>'+esc(x.nom)+'</span></label></li>').join("")+'</ul>').join("")}
 $("sacP").addEventListener("change",e=>{const c=e.target.closest("[data-sac]");if(!c)return;const s=new Set(sacGet());if(c.checked)s.add(c.dataset.sac);else s.delete(c.dataset.sac);LS.set("ion27:sac",JSON.stringify([...s]));renderSac()});
 APRES_ONGLET.push(t=>{if(t==="urg")renderUrg();if(t==="sac")renderSac();if(t==="sec")renderSec()});
-$("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]")){
-  /* urgences ouvertes depuis les voyages passés (#587) : les consignes s'ouvriraient derrière. On ferme les voyages par leur
-     croix, cachée ou non, qui demande d'abord si un import ou une saisie est en cours ; « non » laisse sur les numéros */
-  const v=$("vyP");if(v&&v.classList.contains("on")){v.querySelector('[data-vy="fermer"]').click();if(v.classList.contains("on"))return}
-  /* sans onglets (#545) : au téléphone la liste de Sécurité, en large la page, avec le menu à côté */if(navLarge())setTab("sec");else navOuvre("secu")}else if(e.target.closest("[data-radio]"))radioAsk()});
+$("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]")){/* sans onglets (#545) : au téléphone la liste de Sécurité, en large la page, avec le menu à côté */if(navLarge())setTab("sec");else navOuvre("secu")}else if(e.target.closest("[data-radio]"))radioAsk()});
 
 /* ---------- sécurité à bord et VHF ----------
    Contenu dans securite.js. Cinq rubriques ; les fiches d'urgence sont la première, sans passer

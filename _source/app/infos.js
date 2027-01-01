@@ -27,22 +27,20 @@ $("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
 $("infoB").onclick=()=>openInfo();$("inX").onclick=()=>userClose("info");
 $("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;SKRET=false;/* le fond ferme tout : pas de retour à l'équipage (#363) */closeSheet();if(w)userClose(w);closeInfo();closeCrew();usFerme()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on")&&!$("instM").classList.contains("on")){if(!presBloque())$("whoM").classList.remove("on")}else if(S.placing){$("placeX").click()}else if($("plusM").classList.contains("on"))$("plusM").classList.remove("on");else if($("instM").classList.contains("on")){$("instM").classList.remove("on")}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if($("rubP").classList.contains("on")&&!navLarge())goHome();else if(!$("splash").classList.contains("off")&&$("goB").offsetParent)$("goB").click()/* comme le bouton : « retour » ramène à l'accueil (#213) */}});
-/*@inclure donnees/vol.js*/
-/* le vol sur la carte d'Europe ; le cadre s'élargit si une des deux villes en sort */
-function dessineVol(v){
- const W=600,H=340,lo0=Math.min(-6,v.a.lo-4,v.b.lo-4),lo1=Math.max(26,v.a.lo+4,v.b.lo+4),la0=Math.max(52,v.a.la+3,v.b.la+3),la1=Math.min(35.5,v.a.la-3,v.b.la-3),kx=W/(lo1-lo0),ky=H/(la0-la1);
+{ /* vol */
+ const W=600,H=340,lo0=-6,lo1=26,la0=52,la1=35.5,kx=W/(lo1-lo0),ky=H/(la0-la1);
  const Q=(la,lo)=>[((lo-lo0)*kx).toFixed(1),((la0-la)*ky).toFixed(1)];
  let g='<rect width="600" height="340" fill="#0d4a6e"/>'+EUROPE.map(r=>'<path d="M'+r.map(p=>Q(p[0],p[1]).join(" ")).join("L")+'Z" fill="#1d6a8f" stroke="#3a86ab" stroke-width=".8"/>').join("");
- const A=[v.a.la,v.a.lo],B=[v.b.la,v.b.lo],r=Math.PI/180,pts=[];
- const s=(la,lo)=>[Math.cos(la*r)*Math.cos(lo*r),Math.cos(la*r)*Math.sin(lo*r),Math.sin(la*r)],a=s(...A),b=s(...B),om=Math.acos(Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2]))||1e-6;
+ const A=[48.7262,2.3652],B=[38.9255,20.7653],r=Math.PI/180,pts=[];
+ const v=(la,lo)=>[Math.cos(la*r)*Math.cos(lo*r),Math.cos(la*r)*Math.sin(lo*r),Math.sin(la*r)],a=v(...A),b=v(...B),om=Math.acos(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]);
  for(let i=0;i<=40;i++){const t=i/40,s1=Math.sin((1-t)*om)/Math.sin(om),s2=Math.sin(t*om)/Math.sin(om),x=s1*a[0]+s2*b[0],y=s1*a[1]+s2*b[1],z=s1*a[2]+s2*b[2];pts.push(Q(Math.atan2(z,Math.hypot(x,y))/r,Math.atan2(y,x)/r))}
  g+='<path d="M'+pts.map(p=>p.join(" ")).join("L")+'" fill="none" stroke="#ff6a3d" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>';
  const pa=Q(...A),pb=Q(...B),pm=pts[20];
  g+='<circle cx="'+pa[0]+'" cy="'+pa[1]+'" r="6" fill="#fff"/><circle cx="'+pb[0]+'" cy="'+pb[1]+'" r="7" fill="#ff6a3d" stroke="#fff" stroke-width="2"/>';
- g+='<g font-family="Figtree,system-ui,sans-serif" font-weight="800" fill="#fff"><text x="'+(+pa[0]+10)+'" y="'+(+pa[1]-8)+'" font-size="18">'+esc(v.de)+'</text><text x="'+(+pb[0]-12)+'" y="'+(+pb[1]+24)+'" font-size="18" text-anchor="end">'+esc(v.vers)+'</text>';
- g+='<text x="'+pm[0]+'" y="'+(+pm[1]-14)+'" font-size="15" text-anchor="middle" fill="#ffd2c2">'+(v.dit?"✈ "+esc(v.dit):"")+'</text></g>';
- $("fmap").innerHTML=g;$("fmap").setAttribute("aria-label","Trajet en avion de "+v.de+" à "+v.vers)}
-dessineVol(VOL);
+ g+='<g font-family="Figtree,system-ui,sans-serif" font-weight="800" fill="#fff"><text x="'+(+pa[0]+10)+'" y="'+(+pa[1]-8)+'" font-size="18">Paris-Orly</text><text x="'+(+pb[0]-12)+'" y="'+(+pb[1]+24)+'" font-size="18" text-anchor="end">Préveza · Lefkada</text>';
+ g+='<text x="'+pm[0]+'" y="'+(+pm[1]-14)+'" font-size="15" text-anchor="middle" fill="#ffd2c2">✈ 2 h 50 · 1 840 km</text></g>';
+ $("fmap").innerHTML=g;
+}
 renderNights();
 /*@inclure donnees/budget.js*/
 $("water").innerHTML=EAU.map(w=>'<i class="'+w[1]+'" title="'+esc(w[2]||"")+'"><em>'+w[0]+(w[2]?" 💧":"")+'</em></i>').join("");

@@ -93,7 +93,7 @@ const VY = acces(sk), ID = VF.voyIdDe(sha(sk.uid + ':iles-inventees'), false);
   assert.ok(await VF.voyGrande(A, ID, 'p001'), 'grande image de la photo ouverte');
   assert.equal(await VF.voyGrande(A, ID, 'p003'), null, 'grande image d\'une photo fermée'); assert.equal(await VF.voyGrande(A, ID, 'p002'), null, 'grande image d\'une photo cachée');
   await refuse(A.photo(ID, 'p003'), 'photo fermée'); await refuse(A.dossier(ID, 'prive'), 'dossier réservé'); await refuse(A.photos(ID, true), 'toutes les photos');
-  await assert.rejects(A.lot(ID, [['jours', '2021-05-10', { titre: 'pirate' }, 'fusion']]), 'un désigné écrit'); await assert.rejects(A.majFiche(ID, { titre: 'pirate' }), 'un désigné change la fiche');
+  await assert.rejects(A.lot(ID, [['jours', '2031-05-10', { titre: 'pirate' }, 'fusion']]), 'un désigné écrit'); await assert.rejects(A.majFiche(ID, { titre: 'pirate' }), 'un désigné change la fiche');
   await assert.rejects(VF.voyLire(acces(autre), ID, false), e => e.code === 'refus', 'désigné ailleurs');
   /* inachevé : le désigné ne lit plus rien, ni fiche ni contenu */
   await updateDoc(doc(sk.db, 'voyages/' + ID), { etat: 'import' });

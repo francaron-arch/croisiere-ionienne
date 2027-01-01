@@ -181,7 +181,7 @@ PLANCHES.push(() => {
     ['carnetp', 'propositions pour le carnet : day, text, img, pos (lieu, facultatif), by, at', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at ; pos (lieu) ; météo (« meteo-jour »), lieux « pos-… », livre de bord « bord-jour »', 'équipage', 'skipper'],
     ['boat', 'fiche : nom, indicatif, MMSI, personnes à bord, matériel ; photo-… : photos du bateau remplacées', 'équipage', 'skipper'],
-    ['retours', 'remarque ou erreur, version, écran, auteur, journal des 10 dernières minutes (souci, erreur) ; jamais relus par l\'appli', 'personne (robot seul)', 'équipage, ajout seul'],
+    ['retours', 'remarque ou erreur, version, écran, auteur, journal des 10 dernières minutes (souci, erreur) ; jamais relus par l\'appli', 'équipage', 'équipage'],
     ['usage / {lundi}', 'trente-trois totaux de la semaine, sans nom ni téléphone', 'skipper, semaine close', 'équipage : +1 seulement'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
     ['meta / owner', 'uid du compte Google propriétaire', 'équipage', 'créé une fois, compte Google'],

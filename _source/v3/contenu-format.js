@@ -1,15 +1,12 @@
 //~ Le contenu d'un voyage à venir, rangé en base (3.0, ticket 440) : règles pures. Testées par unit.js.
 //~ Sommaire : outils · textes à balises légères · filtre (tout ou rien) · blocs → HTML · champs modifiables
-//~   · changer, annuler, remettre l'origine · vitrine des visiteurs · contenu de départ d'un second voyage · conversion (4.0).
+//~   · changer, annuler, remettre l'origine · vitrine des visiteurs · contenu de départ d'un second voyage.
 /* Ni écran, ni base, ni téléphone. Que des déclarations « function » (voir voyage-format.js).
    Le document « contenu » de trips/<clé>/voyage : {format, voy, rev, at, src, c, histo}. Il porte TOUT le contenu : il
-   remplace le précédent en entier, on ne complète jamais ce qui manque avec les données du code.
-   Deux formats se lisent (4.0, #574) : 1, qui s'appuie sur les trajets et les photos de l'appli ; 2, converti, qui les
-   porte lui-même (traces, photos, vol, galerie, canaux, nom du bateau). On ne passe à 2 que par la conversion. */
+   remplace le précédent en entier, on ne complète jamais ce qui manque avec les données du code. */
 
 /* ---------- outils ---------- */
-/* format : celui des contenus neufs ; lu : le plus récent que cette version comprend */
-function cvMax(){return{format:1,lu:2,c:200000,doc:700000,histo:250000,gestes:20,changements:20,lieux:24,image:200000}}
+function cvMax(){return{format:1,c:200000,doc:700000,histo:250000,gestes:20,changements:20,lieux:24,image:200000}}
 /* texte d'une valeur, clés rangées : la base ne rend pas les champs dans l'ordre où on les a écrits */
 function cvJ(v){return JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((r,k)=>{r[k]=x[k];return r},{}):x)}
 function cvCopie(v){return JSON.parse(JSON.stringify(v))}
@@ -61,8 +58,7 @@ function cvBloc(page){return(v,ou)=>{const b=v&&v.b,F=cvLignes()[b],id=cvId();
   if(!F)cvNon(ou,"bloc inconnu");
   const l={};F.forEach(([k,,m])=>{l[k]=cvTB(m)});return cvO({id,b:cvT(20),"s?":s,l:cvL(cvO(l),40)})(v,ou)}}
 
-/* les champs du format 2 (4.0) ; en format 1, ils sont laissés de côté comme tout champ inconnu */
-function cvForme(format){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),date=cvR(/^20\d\d-\d\d-\d\d$/,"date"),heure=cvR(/^20\d\d-\d\d-\d\dT\d\d:\d\d$/,"date et heure"),
+function cvForme(){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),date=cvR(/^20\d\d-\d\d-\d\d$/,"date"),heure=cvR(/^20\d\d-\d\d-\d\dT\d\d:\d\d$/,"date et heure"),
   la=cvN(-90,90),lo=cvN(-180,180),pt=cvO({la,lo}),t=cvT(3000),court=cvT(120),dit=cvT(300,1),coul=cvR(/^#[0-9a-f]{6}$/i,"couleur"),cle=cvId(),url=(v,ou)=>cvLienOk(v)?v:cvNon(ou,"lien https attendu"),
   horaires=cvL(cvO({h:cvT(40),x:cvT(300)}),40),
   lieu=x=>cvO(Object.assign({id:cle,la,lo,short:cvT(60,1),name:cvT(120,1),day:cvR(/^([a-z0-9]{3}|long)$/,"jour"),when:court,pitch:cvT(400),desc:t,"ph?":cvT(64),"span?":cvN(0.1,50),"star?":cvB(),"tip?":cvT(1000),"warn?":cvT(1000)},x)),
@@ -70,8 +66,8 @@ function cvForme(format){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),d
   sortie=lieu({type:cvParmi(["rando","visite","vue","resto"]),near:cle,"dur?":court,"dist?":court,"dplus?":court,"lvl?":cvParmi(["","Facile","Moyen","Sportif"]),"from?":cvT(600),"need?":cvT(600),"path?":cvL(pt,200)}),
   trajet=(v,ou)=>{const r=cvL(cle,2,2)(v,ou);return r},groupes=cvL(cvO({id:cle,titre:cvT(60,1)}),12);
   const pages={};for(const p in cvPagesFixes())pages[p]=cvL(cvBloc(p),40);
-  return cvO(Object.assign(format===2?cvForme2(cle,pt):{},{
-    voyage:cvO({nom:cvTS(80,1),zone:cle,depart:heure,retour:heure,jours:cvL(cvO({id:jour,le:date}),40,2),fuseau:cvR(/^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/,"fuseau"),decalage:cvR(/^[+-](0\d|1[0-4]):[0-5]\d$/,"décalage horaire"),
+  return cvO({
+    voyage:cvO({nom:cvTS(80,1),zone:cle,depart:heure,retour:heure,jours:cvL(cvO({id:jour,le:date}),40,2),fuseau:cvR(/^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/,"fuseau"),decalage:cvR(/^[+-]\d\d:\d\d$/,"décalage horaire"),
       roles:cvO({premier:jour,dernier:jour,finNav:jour,parDefaut:jour,"avantLongues?":jour,"longues?":cvL(jour,2),base:cle,"premierSoir?":cle,"debutLongue?":cvO({"escales?":cvL(cle,20),"sorties?":cvL(cle,20)})}),
       "longue?":cvO({legende:court,semaine:court,jours:cvM(court,2)}),"cadres?":cvO({"premier?":cvL(pt,20,2),"dernier?":cvL(pt,20,2)}),noeuds:cvN(1,30),
       "regles?":cvO({"milles?":cvN(1,300),"nuit?":cvB(),"premier?":cvO({milles:cvN(0,300),dit}),"retour?":cvO({heures:cvN(0,24),escaleH:cvN(0,24),dit})}),
@@ -86,24 +82,16 @@ function cvForme(format){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),d
     sacg:groupes,sac:cvL(cvO({id:cle,groupe:cle,nom:cvTS(100,1)}),80),
     urgg:groupes,urg:cvL(cvO({id:cle,groupe:cle,nom:cvT(80,1),tel:cvR(/^\+?[0-9 ]{2,20}$/,"numéro"),sur:cvB(),"feuille?":cvB()}),40,1),
     budget:cvO({paye:cvN(0,1e6),pack:cvN(0,1e6),vol:cvN(0,1e5),parts:cvN(1,50),lignes:cvL(cvO({n:court,v:court}),20)}),eau:cvL(cvO({j:cvT(6,1),f:cvParmi(["f",""]),x:cvT(40)}),40),
-    accueil:cvO({accroche:cvTB(80),titre:cvTB(90,1),texte:cvTB(400)}),pages:cvO(pages)}))}
-function cvForme2(cle,pt){return{
-  traces:cvM(cvL(pt,400,2),120),
-  /* photos : nom dans « ph » ou dans la galerie → fiche du dossier photos/ (l'empreinte de l'image : jamais réécrite) */
-  photos:cvM(cvR(/^[a-f0-9]{24}$/,"photo"),120),
-  "vol?":cvO({de:cvT(40,1),vers:cvT(40,1),a:pt,b:pt,dit:cvT(60)}),
-  "galerie?":cvO({credit:cvT(120),aide:cvT(200),l:cvL(cvO({f:cle,alt:cvT(160),mot:cvT(120),"haut?":cvB(),"plan?":cvB()}),40,1)}),
-  "entete?":cvTB(80,1),"bateau?":cvT(60,1),
-  "canaux?":cvL(cvO({id:cle,canal:cvR(/^\d{1,2}[AB]?$/,"canal"),usage:cvT(120,1),sur:cvB()}),10)}}
+    accueil:cvO({accroche:cvTB(80),titre:cvTB(90,1),texte:cvTB(400)}),pages:cvO(pages)})}
 
 /* ctx : {id, jours, lieux, sorties : ce que le code connaît ; traces, photos : ce que l'appli sait dessiner} */
 function cvLire(brut,ctx){try{
   if(!brut||typeof brut!=="object")cvNon("contenu","vide");
-  if(brut.format!==1&&brut.format!==2)cvNon("contenu","version plus récente que l'appli");
+  if(brut.format!==cvMax().format)cvNon("contenu","version plus récente que l'appli");
   if(brut.voy!==ctx.id)cvNon("contenu","autre voyage");
   if(typeof brut.rev!=="string"||!/^[a-z0-9]{6,20}$/.test(brut.rev))cvNon("contenu","version illisible");
   if(JSON.stringify(brut.c||0).length>cvMax().c)cvNon("contenu","trop gros");
-  return{c:cvAccorde(cvForme(brut.format)(brut.c,"contenu"),ctx),rev:brut.rev}}catch(e){return{erreur:e.message}}}
+  return{c:cvAccorde(cvForme()(brut.c,"contenu"),ctx),rev:brut.rev}}catch(e){return{erreur:e.message}}}
 /* les renvois : un contenu bien formé mais bancal ferait planter le dessin */
 function cvAccorde(c,ctx){const V=c.voyage,R=V.roles,ids=V.jours.map(j=>j.id),J={},S={},T={},uns=(L,ou)=>{const r={};L.forEach(x=>{if(r[x.id])cvNon(ou,"identifiant en double ("+x.id+")");r[x.id]=x});return r};
   uns(V.jours,"voyage.jours");Object.assign(J,uns(c.jours,"jours"));Object.assign(S,uns(c.stops,"escales"));Object.assign(T,S,uns(c.pois,"sorties"));
@@ -130,7 +118,6 @@ function cvAccorde(c,ctx){const V=c.voyage,R=V.roles,ids=V.jours.map(j=>j.id),J=
   photo(V.photos.semaine,"photos");photo(V.photos.incontournables,"photos");
   c.slides.forEach(x=>{if(x.indexOf("l_")===0){if(!T[x.slice(2)])cvNon("photos d'accueil","lieu inconnu")}else photo(x,"photos d'accueil")});
   [["sacg","sac"],["urgg","urg"]].forEach(([g,l])=>{const G=uns(c[g],l);uns(c[l],l);c[l].forEach(x=>{if(!G[x.groupe])cvNon(l,"groupe inconnu")})});
-  if(c.galerie)c.galerie.l.forEach(x=>{if(!c.photos[x.f])cvNon("photos du bateau","photo inconnue ("+x.f+")")});if(c.canaux)uns(c.canaux,"canaux radio");
   const F=cvPagesFixes();for(const p in F){uns(c.pages[p],"page "+p);if(c.pages[p].filter(b=>b.b==="fixe").map(b=>b.w).sort().join()!==F[p].slice().sort().join())cvNon("page "+p,"un élément manque")}
   return c}
 
@@ -196,8 +183,7 @@ function cvVisiteur(c0,rev,ctx){const c=cvCopie(c0),net=o=>{for(const k in o)if(
   c.budget={paye:0,pack:0,vol:0,parts:1,lignes:[]};c.pages.budget=c.pages.budget.filter(b=>b.b==="fixe");
   c.slides=c.slides.filter(x=>x.indexOf("l_")!==0);if(!c.slides.length)c.slides=[c.voyage.photos.semaine];
   if(!c.accueil.titre.trim())c.accueil.titre=c.voyage.nom||"Croisière";
-  /* toujours au format 1, même converti (4.0) : le visiteur a encore les trajets et les photos dans l'appli, et une version d'avant le lit */
-  const d={format:1,voy:ctx.id,rev,c},r=cvLire(d,ctx);return r.erreur?null:Object.assign(d,{c:r.c})}
+  const d={format:cvMax().format,voy:ctx.id,rev,c};return cvLire(d,ctx).erreur?null:d}
 
 /* ---------- photos d'un lieu ----------
    « ph-<lieu> » {im, mot, o, maj} dit quelle image montrer ; « im-<hasard> » {img, at} porte l'image. Changer de photo
@@ -230,8 +216,7 @@ function cvDefait(g,actuel,origine,at){const e=[];for(const x of g.e){let av,ap;
 /* Le contenu d'un second voyage n'est pas dans le code : ce qu'on attend de lui (jours, photos) vient de lui-même. voy :
    son identifiant une fois connu ; à la première réception, n'importe lequel, sauf l'Ionienne. */
 function cvCtxLibre(d,voy){const c=d&&d.c||{},J=c.voyage&&Array.isArray(c.voyage.jours)?c.voyage.jours:[],v=voy||(d&&cvIdOk(d.voy)&&d.voy!=="ionienne"?d.voy:"");
-  const noms=x=>d&&d.format===2&&x&&typeof x==="object"?Object.keys(x):[];
-  return{id:v,jours:J.map(j=>j&&j.id),lieux:[],sorties:[],traces:noms(c.traces),photos:["fond"].concat(noms(c.photos))}}
+  return{id:v,jours:J.map(j=>j&&j.id),lieux:[],sorties:[],traces:[],photos:["fond"]}}
 /* Le contenu de départ : les jours vides autour de la base. Le même sert à créer le voyage et, sur chaque téléphone, à
    dessiner l'appli avant que le vrai contenu ne soit posé. f : résumé vérifié (coResume, tot/choix.js). */
 function cvDepart(f){const C=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#b84a82","#2fa86e","#d99a00"],n=f.jours.length,b=f.base.id,
@@ -253,17 +238,3 @@ function cvDepart(f){const C=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d",
     sac:[["identite","papiers","Carte d'identité ou passeport"],["sac-souple","bord","Sac souple (pas de valise rigide)"],["frontale","bord","Lampe frontale"],["creme","bord","Crème solaire"],["pull","bord","Un pull pour le soir"],["medicaments","bord","Médicaments personnels et mal de mer"],["gourde","terre","Gourde"]].map(([id,groupe,nom])=>({id,groupe,nom})),
     urgg:[{id:"mer",titre:"En mer et à terre"}],urg:[{id:"europe",groupe:"mer",nom:"Urgence (Europe)",tel:"112",sur:true}],
     budget:{paye:0,pack:0,vol:0,parts:1,lignes:[]},eau:[],accueil:{accroche:court(0)+" au "+court(n-1)+" "+f.jours[n-1].le.slice(0,4),titre:f.nom,texte:"Le programme s'écrit petit à petit."},pages}}
-
-/* ---------- conversion (4.0, #574) ---------- le voyage livré avec l'appli devient un voyage comme les autres : son contenu
-   porte ce que l'appli gardait pour lui. doc : le document en base, ou null ; c0 : le contenu du code, seulement si la base
-   n'en a pas ; plus : {traces, photos, vol, galerie, entete, bateau, canaux} pris dans l'appli. Rend {doc, avant} : avant
-   garde l'original entier, avec son format ; si la base n'avait rien, doc est null et c dit d'où l'on est parti. */
-function cvConvertit(doc,c0,plus,ctx,at,rev){if(doc&&doc.format===2)return{erreur:"deja",dit:"ce voyage est déjà converti"};
-  const lu=doc?cvLire(doc,ctx):cvLire({format:1,voy:ctx.id,rev,c:cvCopie(c0)},ctx);if(lu.erreur)return{erreur:"illisible",dit:lu.erreur};
-  const c=Object.assign(cvCopie(lu.c),cvCopie(plus));
-  /* « contenu entier » : un retour au format 1 par la liste perdrait les trajets ; seul « Annuler la conversion » le fait */
-  const n=Object.assign({},doc||{src:cvEmpreinte(cvJ(lu.c))},{format:2,voy:ctx.id,rev,at,c,histo:(doc&&Array.isArray(doc.histo)?doc.histo:[]).filter(x=>x&&x.ch!=="*")}),r=cvFini(n,cvCtxLibre(n,ctx.id));
-  return r.erreur?r:{doc:r.doc,avant:Object.assign({at,doc:doc||null},doc?{}:{c:lu.c})}}
-/* ce qui a changé depuis la conversion, en clair : on le montre avant de l'annuler. avant : le document gardé */
-function cvDepuis(doc,avant){const b=avant.doc?avant.doc.c:avant.c,noms=Object.fromEntries(cvPagesNoms());
-  return cvChamps(doc.c).filter(x=>cvJ(cvLit(doc.c,x.ch))!==cvJ(cvLit(b,x.ch))).map(x=>noms[x.page]+" · "+x.lib)}

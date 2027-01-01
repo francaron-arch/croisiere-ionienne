@@ -34,15 +34,11 @@ function lienSaisi(x){const u=avecHttps(x);return u?okLien(u)||null:""}
 function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","dist","dplus","lvl","need","path"].forEach(k=>delete r[k]);return r}
 /* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
    (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
-   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia), une apostrophe droite si elle est
-   au milieu, sauf s'il suit une autre adresse (#378). Les signes sont comptés une seule fois puis décomptés : recompter à chaque signe retiré
-   figeait la fiche sur des milliers de parenthèses (#378). Les morceaux recollés redonnent le texte. */
-function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'’<>`\\«»]+(?:['’](?![,;]?['‘’]?https:\/\/)[^\s"'’<>`\\«»]*)*/g;let fin=0,m;
-  while((m=re.exec(t))){const v=m[0],n={"(":0,")":0,"[":0,"]":0};let i=v.length;
-    for(const c of v)if(c in n)n[c]++;
-    for(;i;i--){const c=v[i-1];
-      if(c===")"&&n[")"]>n["("])n[")"]--;else if(c==="]"&&n["]"]>n["["])n["]"]--;else if(!/[.,;:!?…'’]/.test(c))break}
-    const u=v.slice(0,i);
+   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+/g;let fin=0,m;
+  const nb=(u,c)=>u.split(c).length-1;
+  while((m=re.exec(t))){let u=m[0];
+    for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
     if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[\u0080-\uffff]/.test(u))continue;
     if(m.index>fin)out.push([t.slice(fin,m.index),false]);
     out.push([u,true]);fin=m.index+u.length}
@@ -57,11 +53,9 @@ const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
    (bouton de l'accueil selon la phase, boutons de la carte détaillée) sera à redessiner à ce moment-là. Pas de
    « const X=…VOYAGE… » en tête de fichier (U435 le vérifie). Des « function » et non des constantes :
    app/infos.js s'en sert avant que ce fichier-ci ne soit déroulé. */
-/* Heure du voyage (#344) : un moment « AAAA-MM-JJTHH:MM » est l'heure sur place (VOYAGE.decalage), et le jour
-   qu'il est se lit dans VOYAGE.fuseau (dateVoyage). Jamais à l'heure du téléphone : resté à l'heure de Paris,
-   il changeait de jour une heure après les autres. Le décalage est toujours écrit dans le texte lu. */
-function voyageLe(t){return new Date(Date.parse(t+":00"+VOYAGE.decalage))}
-function dateVoyage(t){return mtIci(t,VOYAGE.fuseau).date}
+/* date d'un moment « AAAA-MM-JJTHH:MM », à l'heure du téléphone. Découpé à la main : « new Date(texte) » a
+   longtemps varié d'un navigateur à l'autre. */
+function voyageLe(t){const[a,m,j,h,n]=t.split(/\D/).map(Number);return new Date(a,m-1,j,h,n)}
 function departVoyage(){return voyageLe(VOYAGE.depart).getTime()}
 function finVoyage(){return voyageLe(VOYAGE.retour).getTime()}
 /* identifiants des jours du voyage, dans l'ordre, et de ceux ouverts aux escales (ni l'arrivée ni le départ) */
@@ -73,10 +67,10 @@ function joursLongs(){return VOYAGE.roles.longues||[]}
 function dateDuJour(day){const j=VOYAGE.jours.find(x=>x.id===day);return j?j.le:""}
 function dateNuit(day){return day===VOYAGE.roles.dernier?"":dateDuJour(day)}
 /* nom d'un jour d'après sa date (« vendredi »), et les jours où une escale se propose (« du dimanche au vendredi ») (#113) */
-function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date(t+"T12:00Z").getUTCDay()]:""}
+function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][voyageLe(t+"T12:00").getDay()]:""}
 function plageEscale(){const J=joursEscale();return J.length>1?"du "+nomJour(J[0])+" au "+nomJour(J[J.length-1]):J.length?"le "+nomJour(J[0]):"entre l'arrivée et le départ"}
-/* jour du voyage à un instant, qui change à minuit sur place ; le carnet, lui, attend 4 h (cnJour) */
-function jourLe(d){const le=dateVoyage(d.getTime()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
+/* jour du voyage à une date du téléphone, qui change à minuit ; le carnet, lui, attend 4 h (cnJour) */
+function jourLe(d){const n=x=>String(x).padStart(2,"0"),le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
 /* « 21 – 28 août 2027 », « 28 août – 4 septembre 2027 », « 30 décembre 2027 – 2 janvier 2028 » (#315, #448) */
 function periode(a,b,sep){const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
   const[A,B]=[a,b].map(t=>t.split("-").map(Number)),an=A[0]!==B[0];
@@ -198,15 +192,6 @@ function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.
 /* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
 function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
 function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
-/* Une résa telle que le formulaire la montre : textes rognés, type par défaut. L'adresse n'est pas complétée ici : une
-   ancienne sans « https:// » part ainsi réparée à l'enregistrement. */
-function docChamps(d){const o={};DOC_STR.forEach(k=>o[k]=txtOf(d&&d[k]).replace(/\r\n?/g,"\n").trim());o.cat=o.cat||"autre";return o}
-/* Enregistrer une résa sans écraser le changement d'un autre (#484). base : la fiche à l'ouverture ; cur : la fiche
-   maintenant ; vu : ce que le formulaire montrait à l'ouverture ; mien : ce qu'il contient. patch : les seuls champs que
-   j'ai changés ; conflits : ceux que quelqu'un d'autre a changés aussi, avec une autre valeur que la mienne. */
-function docFusion(base,cur,vu,mien){const a=docChamps(base),b=docChamps(cur),m=docChamps(mien),v=docChamps(vu),patch={},conflits=[];
-  DOC_STR.forEach(k=>{if(m[k]===v[k]||m[k]===b[k])return;patch[k]=m[k];if(b[k]!==a[k])conflits.push(k)});
-  return{patch,conflits}}
 /* Ordre de « Résas & infos » (#526) : les lignes datées d'abord, par date et heure ; les autres ensuite, dans l'ordre
    d'ajout. Pas de caractère bouche-trou : localeCompare range « ~ » avant les chiffres. */
 function triResas(l){const q=x=>/^\d{4,}-\d\d-\d\d/.test(x.when||"")?x.when:"";
@@ -700,10 +685,6 @@ function crossesLand(land,a,b){const x0=Math.min(a[1],b[1]),x1=Math.max(a[1],b[1
     if(Math.max(p[1],q[1])<x0||Math.min(p[1],q[1])>x1||Math.max(p[0],q[0])<y0||Math.min(p[0],q[0])>y1)continue;
     if(segCross(a,b,p,q))return true}
   return false}
-/* une position hors du cadre des côtes connues (#572) : on n'y trace pas de route en mer. G : {la0, lo0, dla, dlo, h, w} */
-function horsGrille(G,o){return o.la<G.la0||o.la>G.la0+G.h*G.dla||o.lo<G.lo0||o.lo>G.lo0+G.w*G.dlo}
-/* le seul passage en mer resté dans le cadre fait-il un détour absurde (le tour d'une île) ? r : la route, liste de points [lat, lon] */
-function grandDetour(r){let s=0;for(let i=1;i<r.length;i++)s+=distNm(r[i-1],r[i]);return s>3*distNm(r[0],r[r.length-1])+10}
 /* a, b : [latitude, longitude]. Rend la liste des points du trajet, extrémités comprises. */
 function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
   const pt=k=>{const x=k%w;return[+(la0+(k-x)/w*dla).toFixed(4),+(lo0+x*dlo).toFixed(4)]};
@@ -945,9 +926,9 @@ function errGate(etat,m,jour){
   return s.includes(sig)||s.length>=5?null:{j:jour,s:[...s,sig]}}
 
 /* ---------- accueil (#124, #105) ---------- */
-/* Jours calendaires avant le départ (dates sur place, #344), pas des tranches de 24 h :
+/* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
-function joursAvant(depart,maintenant){const j=t=>Date.parse(dateVoyage(t)+"T00:00Z");return Math.round((j(depart)-j(maintenant))/864e5)}
+function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";if(n>0)return"J − "+n;if(n===0)return"C'est le jour J !";return retour?"Jour "+(1-n)+" sur "+(joursAvant(retour,depart)+1):"Bon vent !"}
 /* Où en est un voyage, d'après ses dates « AAAA-MM-JJ » (#473) : « avenir », « encours » (jour du retour
    compris) ou « fini ». Sans dates (voyage pas encore ouvert) : « avenir ». */
@@ -1078,10 +1059,6 @@ function setP(o,path,v){const ks=String(path).split(".");let t=o;
 function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
 function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
 function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
-/* Zoom de la carte : le point (px,py) de la carte reste sous le point (cx,cy) de l'écran, large de W points. La largeur
-   demandée est bornée AVANT de placer la vue (#414) : bornée après, la carte continuait de glisser au dézoom maximal,
-   comme si elle rétrécissait encore, et la croisière sortait de l'écran. */
-function vueZoom(px,py,cx,cy,W,w,min,max){const n=Math.min(max,Math.max(min,w));return{x:px-cx*n/W,y:py-cy*n/W,w:n}}
 function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
 /* Cadrage sans repère sous un bouton (#470). pts : repères à montrer, en unités de carte ; v : la vue prévue
    {x,y,w} ; W : largeur de l'écran en pixels ; bas : limite basse de la carte visible (au-dessus des fiches) ;
@@ -1180,7 +1157,7 @@ const mtPos=(la,lo)=>(+la).toFixed(3)+","+(+lo).toFixed(3);
 const mtPlus=(date,n)=>new Date(Date.parse(date+"T12:00Z")+n*864e5).toISOString().slice(0,10);
 /* date et heure « au lieu du voyage » : la réponse du service est dans ce fuseau, pas dans celui du téléphone */
 function mtIci(t,fuseau){let p;try{p=new Intl.DateTimeFormat("en-CA",{timeZone:fuseau,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t))}
-  catch(_){return fuseau==="UTC"?{date:"",heure:0}:mtIci(t,"UTC")} /* date illisible : pas de rappel sans fin (#344) */
+  catch(_){return mtIci(t,"UTC")}
   const v=k=>(p.find(x=>x.type===k)||{}).value;return{date:v("year")+"-"+v("month")+"-"+v("day"),heure:+v("hour")%24}}
 /* Les lieux à télécharger : un par identifiant, les jours couverts d'abord, puis la suite, jamais les jours passés ;
    40 au plus, et les autres sont rendus pour être nommés à l'écran. */

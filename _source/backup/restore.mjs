@@ -55,8 +55,6 @@ if (laisses.size) console.log('Absents de la copie, laissés tels quels : ' + [.
 if (rendus.histoire) console.log('Passage en historique : marque remise (' + rendus.histoire + ' voyage(s)).');
 if (absents.histoire) console.log('ATTENTION : ' + absents.histoire + ' voyage(s) en historique dans la copie, pas aujourd\'hui : marque non remise (restauration par parties).');
 if (absents.declares) console.log('Voyages déclarés dans la copie, absents aujourd\'hui, non remis : ' + absents.declares + '.');
-if (absents.createurs) console.log('Droits de créer un voyage dans la copie, absents aujourd\'hui, non remis : ' + absents.createurs + '.');
-if (rendus.createurs) console.log('Droits de créer un voyage : ' + rendus.createurs + ' remis.');
 if (rendus.declares) console.log('Voyages déclarés : ' + rendus.declares + ' remis.');
 console.log('Restauration terminée.');
 for (const l of journalRole(role, complet)) console.log(l);

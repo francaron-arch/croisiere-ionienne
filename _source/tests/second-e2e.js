@@ -60,7 +60,7 @@ const second = (x = {}) => Object.assign({ ['ion27db:' + K2]: JSON.stringify({ v
 const lien = '#w=trips/rec_' + K2;
 const note = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
-const clic = async (p, s, ms = 400) => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.click(); }, s); await sleep(ms); };
+const clic = async (p, s, ms = 400) => { await p.$eval(s, e => e.click()); await sleep(ms); };
 const met = (p, s, v) => p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, v);
 const titre = p => txt(p, '#splash .spc h1');
 const sac = p => p.evaluate(() => window.COT.sac());
@@ -205,7 +205,7 @@ T('E4425', 'Version d’avant (2.27.15) encore sur un téléphone : le lien du s
 T('E4611', 'Mise à jour de la 2.27.15 à la 3.0 sur la page de l’équipage : badges, sac, votes et prénom restent à l’Ionienne, par son lien, par l’icône ou en ouvrant d’abord le lien d’un second voyage', async () => {
   for (const [nom, h] of [['son lien', '#k=' + K1], ['l’icône', ''], ['le second voyage', '#w=trips/' + K2]]) { const p = await tel();
     const lance = await miseAJour(p, '#k=' + K1, ion('eq', second({ 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul', 'ion27:sac': '["gourde"]' })));
-    await lance(h); ok(/^v?[3-9]\.\d/.test(await p.evaluate(() => window.APPV)) && !await p.evaluate(() => window.RECETTE), nom + ' : pas la page de l’équipage'); ok((await titre(p) === RESUME.nom) === /#w/.test(h), nom + ' : mauvais voyage : ' + await titre(p));
+    await lance(h); ok(/3\.\d/.test(await p.evaluate(() => window.APPV)) && !await p.evaluate(() => window.RECETTE), nom + ' : pas la page de l’équipage'); ok((await titre(p) === RESUME.nom) === /#w/.test(h), nom + ' : mauvais voyage : ' + await titre(p));
     if (/#w/.test(h)) { ok(await note(p, 'ion27:brevet:' + K2) === null && await note(p, 'ion27:sac:' + K2) === null, nom + ' : notes copiées'); await lance('#k=' + K1); }
     const db = JSON.parse(await note(p, 'ion27db:' + K1)); ok(await titre(p) !== RESUME.nom && db.polls.v1.votes.paul === 1 && await note(p, 'ion27:me:' + K1) === 'paul' && await note(p, 'ion27:brevet') === '["quiz"]' && await note(p, 'ion27:sac') === '["gourde"]' && await note(p, 'ion27:k') === K1 && await note(p, 'ion27:premier') === K1, nom + ' : notes perdues');
     ok(await p.$('#goVoy'), nom + ' : « Mes voyages » absent'); ok(!await p.$eval('#whoM', e => e.classList.contains('on')), nom + ' : prénom redemandé'); }
@@ -258,28 +258,6 @@ T('E4431', 'Base dans la zone de l’Ionienne : la carte détaillée reste propo
   const p = await tel({ width: 320, height: 568, isMobile: true, hasTouch: true }); await ouvre(p, lien, ion('eq', { ['ion27db:' + K2]: JSON.stringify({ voyage: { contenu: c } }) }), 4000); ok((await p.evaluate(() => window.COT.zone()))[1] === true, 'zone perdue : ' + await p.evaluate(() => window.COT.zone()));
   ok(/30 mai au 2 juin 2031/i.test(await txt(p, '#splash')), 'accueil : ' + await txt(p, '#splash')); await p.screenshot({ path: SHOTS + '/E4431-320.png' });
   const q = await tel(); await ouvre(q, lien, ion('eq', second()), 4000); ok((await q.evaluate(() => window.COT.zone()))[1] === false, 'zone de l’Ionienne ailleurs'); return p;
-});
-
-T('E4432', 'Importer un voyage à venir : aperçu, création coupée puis reprise, programme dans le voyage ; un fichier passé reste un souvenir', async () => {
-  const paquet = o => { const j = JSON.stringify({ format: 1, paquet: [], photos: {}, ...o }), f = path.join(os.tmpdir(), 'essai-' + o.voyage.cle + '.voyage'); fs.writeFileSync(f, 'VOYAGE-PAQUET 1\n' + String(Buffer.byteLength(j)).padStart(10, '0') + '\n' + j); return f; };
-  const lieux = { port: { nom: 'Port Inventé', a: 47.5, o: -3.1, type: 'port' }, anse: { nom: 'Anse <b>Inventée', a: 47.45, o: -3.2, type: 'mouillage' }, loin: { nom: 'Île Lointaine', a: 45, o: -6, type: 'mouillage' } };
-  const jours = { '2031-05-30': { etapes: [{ id: 'a', lieu: 'port', type: 'depart', h: '14:00' }, { id: 'b', lieu: 'anse', type: 'nuit', h: '18:00', note: 'Mouiller dans le sable.' }] }, '2031-05-31': { titre: 'Vers le large', etapes: [{ id: 'c', lieu: 'loin', type: 'nuit' }] } };
-  const fichier = paquet({ voyage: { cle: 'avenir', titre: 'Essai à venir', debut: '2031-05-30', fin: '2031-06-02' }, lieux, jours }), p = await tel();
-  await p.evaluateOnNewDocument(() => { window.VY_MOI = { uid: 'u-skipper', google: true, mel: 'skipper@example.com', chef: true }; });
-  await ouvre(p, '#k=demo&s=codeskipper123', {}, 3500); await mesVoyages(p); await clic(p, '[data-vy="importer"]', 700);
-  await (await p.$('#vyFichier')).uploadFile(fichier); await sleep(1500);
-  const a = await txt(p, '#vyB'); ok(/Voyage à venir/.test(a) && /14:00, Port Inventé/.test(a) && /seront lus par ton équipage/.test(a), 'aperçu : ' + a); await p.screenshot({ path: SHOTS + '/E4432-apercu.png', fullPage: true });
-  await p.evaluate(() => localStorage.setItem('ion27:deny', 'coupe')); await clic(p, '[data-vy="ne-imp"]', 1500);
-  ok(await note(p, 'ion27:voyimp') && /Reprendre/.test(await txt(p, '#vyB')), 'brouillon : ' + await txt(p, '#vyB')); ok(!await note(p, 'ion27:voyneuf'), 'ancienne note utilisée');
-  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await clic(p, '[data-vy="ne-envoi"]', 1500);
-  ok(!await note(p, 'ion27:voyimp') && await p.$$eval('#vyB .coV', l => l.length) === 2, 'créé une fois');
-  const c = await p.evaluate(() => { for (const k in localStorage) if (/ion27db:/.test(k)) { const d = JSON.parse(localStorage.getItem(k.replace(/^rec:/, ''))); if (d.voyage && d.voyage.contenu && d.voyage.contenu.c.voyage.nom === 'Essai à venir') return d.voyage.contenu.c; } });
-  ok(c && c.stops.length === 3 && c.jours[0].horaires.some(h => /sable/.test(h.x)), 'programme : ' + JSON.stringify(c && c.stops));
-  await p.evaluate(() => [...document.querySelectorAll('#vyB .coV [data-vy="aller"]')].pop().click()); await sleep(4500); ok(await titre(p) === 'Essai à venir', 'ouvert : ' + await titre(p));
-  await clic(p, '#whoM button.s', 300).catch(() => {}); await clic(p, '#goB', 1500); const un = await toutTexte(p); ok(/Anse <b>Inventée/.test(un), 'escales : ' + un.slice(0, 600)); await clic(p, '#dayBar .dseg[data-d="j02"]', 1200); const deux = await toutTexte(p); ok(/trajet non calculé/.test(deux) && /Vers le large/.test(deux), 'jour 2 : ' + deux.slice(0, 600)); ok(!/Horaires à revoir/.test(deux), 'jour 2 : dit à revoir sans changement'); await p.screenshot({ path: SHOTS + '/E4432-voyage.png' });
-  const q = await tel(); await q.evaluateOnNewDocument(() => { window.VY_MOI = { uid: 'u-skipper', google: true, mel: 'skipper@example.com', chef: true }; });
-  await ouvre(q, '#k=demo&s=codeskipper123', {}, 3500); await mesVoyages(q); await clic(q, '[data-vy="importer"]', 700); await (await q.$('#vyFichier')).uploadFile(paquet({ voyage: { cle: 'passe', titre: 'Essai passé', debut: '2020-05-30', fin: '2020-06-02' }, lieux, jours: {} })); await sleep(1500);
-  ok(await q.$('[data-vy="imp-go"]') && !await q.$('[data-vy="ne-imp"]'), 'fichier passé : ' + await txt(q, '#vyB')); return p;
 });
 
 (async () => {

@@ -5,8 +5,7 @@
    du contenu ne touche que « im-… ». Le visiteur ne lit pas ce dossier : sa page ne change pas. */
 /* « var » et « function » : le contenu du voyage peut arriver quand l'ouverture a échoué avant ce fichier (#466) */
 var BA={imp:null};
-/* un voyage converti (4.0) garde sa bande de photos du bateau : pas de seconde page à côté */
-function baIci(){return!!BA&&!!(CO&&CO.f)&&!VIS&&!(CV.c&&CV.c.galerie)}
+function baIci(){return!!BA&&!!(CO&&CO.f)&&!VIS}
 const baDoc=id=>(CV.docs||[]).find(d=>d.id===id);
 function baLu(){const d=baDoc("bateau");return d?cleanBat(d):null}
 const baImg=p=>{const d=baDoc(p.id);return d&&voyImgOk(d.img,voyMax().grande*2)?d.img:""};

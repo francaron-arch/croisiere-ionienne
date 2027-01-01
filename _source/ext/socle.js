@@ -35,8 +35,7 @@ function routeDays(clone){
   Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
   DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.dernier){d.segs=[];return}
     /* le premier jour ne navigue pas, sauf si le skipper y a changé les étapes : le lendemain part alors de là */
-    if(d.id===VOYAGE.roles.premier){d.segs=[];/* un second voyage importé (#572) peut naviguer dès le premier jour, depuis son port */
-      if(d.edited||!BY[d.night]||coAutre()&&d.stops.length>1)resegment(d,VOYAGE.roles.base,d.id);return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+    if(d.id===VOYAGE.roles.premier){d.segs=[];if(d.edited||!BY[d.night])resegment(d,VOYAGE.roles.base,d.id);return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
   /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
   const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=joursLongs().length?DAY[VOYAGE.roles.avantLongues].night:null;
   joursLongs().forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
@@ -46,16 +45,13 @@ function routeDays(clone){
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
 function resegment(d,start,tag){
   if(!BY[start])start=undefined; /* nuit de la veille supprimée : la journée part de sa première étape */
-  const long=tag==="L";let prev=start;const segs=[];d.loin=0;
+  const long=tag==="L";let prev=start;const segs=[];
   d.stops.forEach(s=>{if(!prev||s===prev){prev=s;return}
     let k=Object.keys(SEGS).find(x=>(x[0]==="L")===long&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]&&!stopMoved(prev)&&!stopMoved(s));
     if(k&&!long&&k.slice(0,3)!==d.id){const a=d.id+"~"+prev+"~"+s;ROUTES[a]=ROUTES[k];LEN[a]=LEN[k];k=a}
     if(!k){const A=BY[prev],B=BY[s];if(!A||!B){prev=s;return}
-      /* second voyage, loin de son port de départ : la route passerait à travers les terres */
-      if(coAutre()&&(horsGrille(SEA,A)||horsGrille(SEA,B))){d.loin=1;prev=s;return}
       const key=[A.la,A.lo,B.la,B.lo].join(),memo=applyProg.memo||(applyProg.memo={});
       if(!memo[key])memo[key]=seaRoute(applyProg.grid||(applyProg.grid=seaGrid(LAND)),[A.la,A.lo],[B.la,B.lo]);
-      if(coAutre()&&grandDetour(memo[key])){d.loin=1;prev=s;return}
       k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
     segs.push(k);prev=s});
   d.segs=segs;
@@ -286,12 +282,12 @@ const lienDit=()=>SS.get("ion27:lienfaux")==="seul";
 let LIENV=0,LIENT=false; /* LIENT : la réponse tarde, on propose de revenir */
 const lienTout=()=>["prog","days",...DOSSIERS];
 /* la note du lien pas encore vérifié ne parle que du voyage principal, pas d'un second voyage ouvert */
-const lienAvant=()=>coAutre()?null:coAvant();
+const lienAvant=()=>CO?null:coAvant();
 const lienFaux=owner=>lienVide({sk:skReel(),code:SKC,owner,n:NSRV,dossiers:lienTout()});
 /* la note n'est levée que si une autre fenêtre n'a pas ouvert un autre lien entre-temps */
 function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien()}
 let LIENR=0;
-async function lienControle(){if(LIENV||!coRemet||coAutre()||!ST)return;
+async function lienControle(){if(LIENV||!coRemet||CO||!ST)return;
   /* sans vraie base (démo, essais), un voyage vide est normal ; les tests posent ion27:verif. Celui que la recette crée toute seule aussi */
   const sans=ST.mode==="local"&&LS.get("ion27:verif")!=="1"||window.RECETTE&&TK.startsWith("essai-");
   if(sans||SKC||skReel()||OWNER||lienTout().some(c=>NSRV[c]>0)){lienBon();return}

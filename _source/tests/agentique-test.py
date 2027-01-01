@@ -536,11 +536,9 @@ class Parallele(unittest.TestCase):
             self.assertRegex(etapes[poser[0]], r'^id: v\n        run: echo "v\$\{\{ matrix\.machine \}\}=1" >> "\$GITHUB_OUTPUT"\n\s*(?:#.*|\w+:)?\s*$')  # rien d'autre dans l'étape, surtout pas un « if: »
             for e in etapes[1:poser[0]]: self.assertNotRegex(e, r'(?m)^ *if:')  # un essai sauté passerait pour réussi
         joues = set(re.findall(r'[\w-]+-emu\.mjs|[\w-]*e2e\.js', re.sub('(?m)^ *#.*', '', y)))
-        # tout fichier de code du dossier est joué par les robots, ou connu ici : outils et données d'essai, unit.js (joué par checks.yml), règles importées par owner-emu.mjs, conversion lancée par contenu-emu.mjs
+        # tout fichier de code du dossier est joué par les robots, ou connu ici : outils et données d'essai, unit.js (joué par checks.yml), règles importées par owner-emu.mjs
         presents = {f for f in os.listdir(os.path.join(R, '_source/tests')) if re.search(r'\.[mc]?js$', f)}
-        self.assertLessEqual(presents - joues, {'unit.js', 'ecrans.js', 'fond-mer.js', 'contenu-invente.js', 'voyage-invente.js', 'regles-emu.mjs', 'rules-emu.mjs', 'voyages-emu.mjs', 'conversion-emu.mjs'})
-        # vraiment lancée, et son échec fait échouer la suite
-        self.assertRegex(self.lit('_source/tests/contenu-emu.mjs'), r"(?m)^if \(spawnSync\(process\.execPath, \[fileURLToPath\(new URL\('\./conversion-emu\.mjs', import\.meta\.url\)\)\].*\.status\) process\.exit\(1\);$")
+        self.assertLessEqual(presents - joues, {'unit.js', 'ecrans.js', 'fond-mer.js', 'contenu-invente.js', 'voyage-invente.js', 'regles-emu.mjs', 'rules-emu.mjs', 'voyages-emu.mjs'})
         for f in ('rules-emu.mjs', 'voyages-emu.mjs'): self.assertRegex(self.lit('_source/tests/owner-emu.mjs') + self.lit('_source/tests/voyages-emu.mjs'), r"import\(?\s*'\./" + re.escape(f))
         for robot in (c, d):
             self.assertIn('uses: ./.github/workflows/ecrans.yml', robot); self.assertIn(self.VERTS, robot); self.assertIn('node --test _source/tests/unit.js', robot)

@@ -9,7 +9,7 @@ on:
         description: "Copie à restaurer (ex. sauvegarde-2027-01-04), ou « derniere »"
         default: derniere
       parties:
-        description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days,envies,carnet,carnetp,boat,quiz,notes,photos,voyage,manoeuvres (un dossier absent de la copie est laissé tel quel) ; aucune : voyages passés seulement"
+        description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days,envies,carnet,carnetp,boat,quiz,notes,voyage,manoeuvres (un dossier absent de la copie est laissé tel quel) ; aucune : voyages passés seulement"
         default: tout
       voyage:
         description: "Voyage à venir : tous, ou le repère d'un seul (8 caractères, dans le résumé de la copie) ; les autres ne bougent pas"

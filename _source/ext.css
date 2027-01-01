@@ -631,14 +631,6 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
   #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
 }
-/* couché très bas (568×320, #387) : la longue annonce gardait ses trois lignes mais poussait le bouton principal sous la barre
-   du bas ; ce sont les blancs de son cadre qui se tassent, et la pastille « Programme modifié » attend le « OK, vu » (comme les
-   pastilles à faire). 640×360 et au-delà ne bougent pas */
-@media(orientation:landscape) and (max-height:350px){
-  .spc .newsb{padding-block:3px}#splash .newsb p{margin:2px 0 4px!important}
-  .spc>#newsS .newsc,.spc>#newsS>.newsb{margin-bottom:4px}
-  .spc:has(.newsb) #majH{display:none}
-}
 /* bas de chaque journée, en liste (#316) : discret, à part des boutons « Fiche » */
 .jour{flex:none;display:flex;flex-direction:column;gap:6px}
 .jour .jt{margin:0 2px;font-size:13px;color:var(--muted)}

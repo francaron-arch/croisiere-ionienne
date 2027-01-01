@@ -5,16 +5,16 @@
 function voyage() {
   return {
     format: 1,
-    voyage: { cle: 'iles-inventees', titre: 'Îles Inventées', debut: '2021-05-10', fin: '2021-05-14', zone: 'Mer imaginaire', bateau: 'voilier',
+    voyage: { cle: 'iles-inventees', titre: 'Îles Inventées', debut: '2031-05-10', fin: '2031-05-14', zone: 'Mer imaginaire', bateau: 'voilier',
       resume: 'Cinq jours autour de trois îles qui n\'existent pas.', vedettes: ['p002'], mn: 52, mnSource: 'calcul', eau: 'fraîche', vols: ['aller le 10', 'retour le 14'] },
     jours: {
-      '2021-05-10': { ordre: 1, titre: 'Départ', moyen: 'voilier', mn: 12, mnSource: 'calcul',
+      '2031-05-10': { ordre: 1, titre: 'Départ', moyen: 'voilier', mn: 12, mnSource: 'calcul',
         meteo: { ciel: 'soleil', tmin: 16, tmax: 22, vent: 8, rafales: 11, ventDe: 'E', houle: 0.4, eau: 18, niveau: 1 },
         etapes: [
           { id: 'e01', lieu: 'l01', nom: 'Port Factice', type: 'depart', preuve: 'position', h: '10:30' },
           { id: 'e02', lieu: 'l02', nom: 'Anse du Leurre', type: 'nuit', preuve: 'photo',
             trajet: { moyen: 'voilier', mn: 12, mnSource: 'calcul', source: 'positions', points: [{ a: 39.52, o: 12.05 }, { a: 39.56, o: 12.12 }] } }] },
-      '2021-05-11': { ordre: 2, moyen: 'voilier', mn: 18,
+      '2031-05-11': { ordre: 2, moyen: 'voilier', mn: 18,
         meteo: { ciel: 'nuageux', tmin: 15, tmax: 20, vent: 17, rafales: 24, ventDe: 'NO', houle: 1.3, niveau: 3 },
         etapes: [
           { id: 'e03', lieu: 'l02', type: 'depart', preuve: 'position' },
@@ -22,12 +22,12 @@ function voyage() {
             trajet: { moyen: 'voilier', mn: 10, source: 'positions', points: [{ a: 39.63, o: 12.2 }] } },
           { id: 'e05', lieu: 'l02', type: 'nuit', preuve: 'position', trajet: { moyen: 'voilier', mnEstime: 8, source: 'estime' } }] },
       /* un jour dont on ne sait rien : la route s'interrompt */
-      '2021-05-12': { ordre: 3, moyen: 'voilier', etapes: [{ id: 'e06', type: 'inconnu', preuve: 'aucune', nom: 'À deviner' }] },
-      '2021-05-13': { ordre: 4, moyen: 'voilier', mn: 22,
+      '2031-05-12': { ordre: 3, moyen: 'voilier', etapes: [{ id: 'e06', type: 'inconnu', preuve: 'aucune', nom: 'À deviner' }] },
+      '2031-05-13': { ordre: 4, moyen: 'voilier', mn: 22,
         etapes: [
           { id: 'e07', lieu: 'l04', nom: 'Cap Mirage', type: 'nuit', preuve: 'position' },
           { id: 'e08', lieu: 'l05', nom: 'Village Perché', type: 'passage', preuve: 'photo', trajet: { moyen: 'taxi', points: [{ a: 39.8, o: 12.5 }] } }] },
-      '2021-05-14': { ordre: 5, moyen: 'avion', etapes: [{ id: 'e09', lieu: 'l01', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry', points: [{ a: 39.7, o: 12.3 }, { a: 39.6, o: 12.1 }] } }] },
+      '2031-05-14': { ordre: 5, moyen: 'avion', etapes: [{ id: 'e09', lieu: 'l01', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry', points: [{ a: 39.7, o: 12.3 }, { a: 39.6, o: 12.1 }] } }] },
     },
     lieux: {
       l01: { nom: 'Port Factice', a: 39.5, o: 12.0, type: 'port', preuve: 'position' },
@@ -37,13 +37,13 @@ function voyage() {
       l05: { nom: 'Village Perché', a: 39.82, o: 12.52, type: 'ville', preuve: 'photo' },
     },
     photos: {
-      p001: { jour: '2021-05-10', lieu: 'l01', ordre: 1, legende: 'Le ponton', genre: 'lieu', vis: 'voyage', l: 320, h: 240, octets: 1 },
-      p002: { jour: '2021-05-10', etape: 'e02', lieu: 'l02', ordre: 2, legende: 'L\'anse au soir', genre: 'paysage', vis: 'voyage', vedette: true, l: 320, h: 240, octets: 1 },
-      p003: { jour: '2021-05-11', lieu: 'l03', ordre: 1, genre: 'gens', vis: 'moi', pourquoiMoi: 'visage de près', l: 240, h: 320, octets: 1 },
-      p004: { jour: '2021-05-11', ordre: 2, legende: 'En route', genre: 'paysage', vis: 'voyage', l: 320, h: 240, octets: 1 },
-      p005: { jour: '2021-05-13', lieu: 'l05', ordre: 1, genre: 'interet', vis: 'voyage', l: 320, h: 240, octets: 1 },
+      p001: { jour: '2031-05-10', lieu: 'l01', ordre: 1, legende: 'Le ponton', genre: 'lieu', vis: 'voyage', l: 320, h: 240, octets: 1 },
+      p002: { jour: '2031-05-10', etape: 'e02', lieu: 'l02', ordre: 2, legende: 'L\'anse au soir', genre: 'paysage', vis: 'voyage', vedette: true, l: 320, h: 240, octets: 1 },
+      p003: { jour: '2031-05-11', lieu: 'l03', ordre: 1, genre: 'gens', vis: 'moi', pourquoiMoi: 'visage de près', l: 240, h: 320, octets: 1 },
+      p004: { jour: '2031-05-11', ordre: 2, legende: 'En route', genre: 'paysage', vis: 'voyage', l: 320, h: 240, octets: 1 },
+      p005: { jour: '2031-05-13', lieu: 'l05', ordre: 1, genre: 'interet', vis: 'voyage', l: 320, h: 240, octets: 1 },
     },
-    suppose: [{ ou: 'jours/2021-05-13/etapes/e08', quoi: 'nom du village déduit d\'une photo' }, { ou: 'photos/p004', quoi: 'jour supposé' }],
+    suppose: [{ ou: 'jours/2031-05-13/etapes/e08', quoi: 'nom du village déduit d\'une photo' }, { ou: 'photos/p004', quoi: 'jour supposé' }],
   };
 }
 /* Fausse image : la suite de segments d'un JPEG, sans image décodable. plus : segments ajoutés après l'en-tête

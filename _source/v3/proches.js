@@ -58,7 +58,7 @@ function procheChange(){PR.api.changer().then(()=>{LS.set("ion27:pub:"+VK,null);
 
 /* ---------- le skipper ---------- */
 /* null : pas de lien des proches ici (second voyage, démo, pas le propriétaire) */
-function prochesBase(){if(coAutre()||window.DEMO)return null;const e=prEssai();return e&&e.skipper||(ST&&ST.proches&&OWNER===UID?ST.proches:null)}
+function prochesBase(){if(CO||window.DEMO)return null;const e=prEssai();return e&&e.skipper||(ST&&ST.proches&&OWNER===UID?ST.proches:null)}
 /* la base répond sur les proches : sinon (règles d'avant, hors ligne) l'ancien lien garde tous ses boutons */
 function prochesEnService(){if(!prochesBase())return false;if(PR.liste===null)prochesLire();return Array.isArray(PR.liste)}
 const prLien=v=>location.origin+location.pathname+"#x=vues/"+v;

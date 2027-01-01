@@ -1,21 +1,18 @@
 /* L'Ionienne en base (3.0, ticket 440) sur un faux Firebase (émulateur), avec les règles firestore.rules en service.
    Voyage inventé. Vérifie que rien ne manque aux règles : le skipper écrit, un équipier ou un inconnu est refusé.
    Sommaire : K1 le skipper copie, change, range une photo et un geste · K2 refus pour l'équipier et l'inconnu
-              · K3 deux skippers en même temps · K4 vitrine lue sans invitation. D'abord : conversion-emu.mjs (V1 à V6, 4.0).
+              · K3 deux skippers en même temps · K4 vitrine lue sans invitation.
    Lancer : npx firebase emulators:exec --project demo-ion27 "node _source/tests/contenu-emu.mjs" */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, writeBatch, runTransaction } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
 import { declarer } from './regles-emu.mjs';
 
-if (spawnSync(process.execPath, [fileURLToPath(new URL('./conversion-emu.mjs', import.meta.url))], { stdio: 'inherit' }).status) process.exit(1);
 const CI = createRequire(import.meta.url)('./contenu-invente.js');
 const CVF = (() => { const b = {}; vm.createContext(b); vm.runInContext(readFileSync(new URL('../v3/contenu-format.js', import.meta.url), 'utf8') + ';globalThis.F={cvNeuf,cvChange,cvLire,cvJ,cvVisiteur}', b); return b.F; })();
 const K = 'voyage-cont-' + Date.now(), B = 'trips/' + K, CODE = 'codeskipper-test'; await declarer(K);
