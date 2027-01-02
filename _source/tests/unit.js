@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanDays,resteDoc,resteActif,resteDepuis,joursVitrine,resteRefus,resteBloque,resteCoupeLongue,mentionSansMilles,badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,adresseDe,gmapsLieu,gmapsRepare,placeEtiquettes,motRemplaceNom,typeSpot,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,retRejeu,retRemplace,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
+  ';Object.assign(globalThis,{resteDoc,resteActif,resteDepuis,joursVitrine,resteRefus,resteBloque,resteCoupeLongue,mentionSansMilles,badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,adresseDe,gmapsLieu,gmapsRepare,placeEtiquettes,articleDuLieu,surPlaceTexte,creditPhoto,motRemplaceNom,typeSpot,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,retRejeu,retRemplace,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
 const C = box;
 /* un moment dit à l'heure grecque d'été (+03:00) : les essais de date ne dépendent pas du réglage de la machine (#344) */
 const surPlace = (a, m, j, h = 0, mi = 0) => new Date(Date.UTC(a, m, j, h - 3, mi));
@@ -4091,6 +4091,18 @@ test('U6961 rester une nuit de plus : refus, retour bloqué, option longue, ment
   const pub = JSON.parse(JSON.stringify(C.joursVitrine({ mer: vu, lun: { t: 'Libre' } })));
   assert.equal(pub.mer.sp, 1); assert.ok(!pub.mer.reste && !pub.lun.sp); assert.equal(C.resteDepuis(C.cleanDays(pub).mer), 1); assert.ok(!C.resteCoupeLongue({ lun: doc }, ['mer', 'jeu', 'ven']));
   assert.equal(C.mentionSansMilles('nuit'), "à l'ancre"); assert.equal(C.mentionSansMilles('base'), 'à quai');
+
+test('U689 : fiche d\'un nouveau spot complétée : l\'article du lieu, le « sur place » et le crédit de la photo (#689)', () => {
+  const L = [{ t: 'Port', note: 'x' }, { t: 'Saint-Essai', note: 'Commune.' }, { t: 'Église Saint-Essai', note: 'Église.' }, { t: 'Saint-Essai (canton)', note: '' }];
+  assert.equal(C.articleDuLieu('Plage de Saint-Essai', L).note, 'Commune.');
+  assert.equal(C.articleDuLieu('Plage des Dunes', L), null);
+  assert.equal(C.articleDuLieu('Aéroport', L), null);
+  assert.equal(C.surPlaceTexte([3, 0, 1]), "À environ 1 km, d'après OpenStreetMap : 3 restos, 1 boulangerie.");
+  assert.match(C.surPlaceTexte([15, 0, 0]), /au moins 15 restos/);
+  assert.equal(C.surPlaceTexte([0, 0, 0]), '');
+  assert.equal(C.creditPhoto('', '', 'Anne'), 'Photo : Anne');
+  assert.equal(C.creditPhoto('Photo : au coucher du soleil\nPhoto : Anne', 'Anne', 'Marc'), 'Photo : au coucher du soleil\nPhoto : Marc');
+  assert.equal(C.creditPhoto('Arriver tôt\nPhoto : Anne', 'Anne', ''), 'Arriver tôt');
 });
 
 test('U6850 Manœuvres (#663) : le propulseur tourne le nez de 90° sur place en 4,5 à 7,5 s, du côté demandé, et ne fait plus rien à 3 nœuds', () => {
@@ -4127,4 +4139,63 @@ test('U691 : météo, le menu « Où » et « pas celle de ta semaine » (#691)'
   assert.equal(C.mtAvantVoyage('2027-01-02', '2027-01-02'), false, 'le premier jour, c\'est sa météo');
   assert.equal(C.mtAvantVoyage('2027-01-03', '2027-01-02'), false);
   assert.equal(C.mtAvantVoyage('2027-01-01', ''), false);
+});
+
+test('U692 courants : unité annoncée, jamais de zéro inventé, anciennes prévisions inchangées (#692)', () => {
+  const t = ['2027-01-06T09:00', '2027-01-06T10:00'];
+  const a = { hourly: { time: t, wind_speed_10m: [10, 12], wind_direction_10m: [270, 260] } };
+  const m = (u, v) => ({ hourly_units: { ocean_current_velocity: u }, hourly: { time: t, ocean_current_velocity: v, ocean_current_direction: [90, 100] } });
+  const s = C.mtPrevision([{ id: 'a', nom: 'A', la: 1, lo: 2 }], a, m('km/h', [1.852, 3.704]), 5, 'UTC').l[0].j['2027-01-06'][3];
+  assert.deepEqual(plain(s.slice(6)), [2, 100], 'le plus fort, en nœuds, vers où il porte');
+  assert.equal(C.mtCourants(m('kn', [1.25, null])).size, 1);
+  assert.equal(C.mtCourants(m('furlong', [1, 1])).size, 0, 'unité inconnue : rien');
+  assert.equal(C.mtCourants({ hourly: { time: t, ocean_current_velocity: [1, 1] } }).size, 0, 'unité absente : rien');
+  const sans = C.mtPrevision([{ id: 'a', nom: 'A', la: 1, lo: 2 }], a, m('kn', [null, null]), 5, 'UTC');
+  assert.equal(sans.l[0].j['2027-01-06'][3].length, 6); assert.equal(C.mtValide(plain(sans)).l[0].j['2027-01-06'][3].length, 6);
+  assert.equal(C.mtACourant(sans.l[0]), false);
+  assert.equal('courant' in C.mtPeriode(sans.l[0], [['2027-01-06', 3]]), false);
+  const zero = C.mtPrevision([{ id: 'a', nom: 'A', la: 1, lo: 2 }], a, m('kn', [0, 0]), 5, 'UTC');
+  assert.deepEqual(plain(C.mtPeriode(zero.l[0], [['2027-01-06', 3]]).courant), { kn: 0, dir: 90 }, 'un courant nul annoncé reste un chiffre');
+});
+test('U6920 carte du vent : cadre autour des escales, points en mer, une carte par prévision, résumé (#692)', () => {
+  const L = [{ la: 49.29, lo: -0.25 }, { la: 49.37, lo: 0.07 }], c = C.mtCadre(L);
+  for (const l of L) { const [x, y] = C.mtXY(c, l.la, l.lo); assert.ok(x > 20 && x < 320 && y > 20 && y < 360, x + ' ' + y); }
+  const un = C.mtCadre([L[0]]); assert.ok(un.e - un.o >= 0.2 - 1e-9, 'jamais trop près');
+  const g = C.mtGrille(L, c); assert.ok(g.pts.length >= 20 && g.pts.length <= 80, String(g.pts.length));
+  assert.ok(g.pts.every(p => C.mtDans(c, p.la, p.lo)));
+  const a = e => ({ elevation: e, hourly: { time: ['2027-01-06T00:00'], wind_speed_10m: [9], wind_direction_10m: [250] } });
+  const pts = [{ la: 1, lo: 1 }, { la: 2, lo: 2 }, { la: 3, lo: 3 }, { la: 4, lo: 4 }];
+  assert.equal(C.mtCarte(pts, [a(0), a(0), a(0), a(120)], 1, 'UTC').pts.length, 3, 'les points à terre partent');
+  assert.equal(C.mtCarte(pts, [a(0), a(90), a(90), a(120)], 1, 'UTC').pts.length, 4, 'trop peu en mer : tous');
+  const k = t => ({ t }), P = [k(5e6), k(4e6)];
+  assert.deepEqual(plain(C.mtCartesGarde([k(4e6 + 3000), k(1e6)], k(5e6), P).map(x => x.t)), [5e6, 4e6 + 3000], 'la carte sans prévision part');
+  assert.equal(C.mtCarteDe([k(1e6)], k(5e6)), null, 'jamais la carte d\'une autre');
+  assert.equal(C.mtResume([[8, 250], [17, 240]]), '8 à 17 nds, d\'ouest-sud-ouest');
+  assert.equal(C.mtResume([[8, 0], [8, 180]]), '8 nds, de directions variables');
+  assert.equal(C.mtDirMots(45), 'de nord-est');
+});
+
+test('U6921 carte du vent : la pointe montre où va le vent ; le courant, donné « vers où », n\'est pas retourné (#692)', () => {
+  assert.equal(C.mtCap(0), 180, 'vent du nord : la pointe au sud');
+  assert.equal(C.mtCap(270), 90, 'vent d\'ouest : la pointe à l\'est');
+  assert.equal(C.mtCap(90, true), 90);
+});
+
+test('U6922 houle : la direction de la plus haute est gardée, sur la carte aussi ; une prévision sans direction reste lisible (#692)', () => {
+  const time = ['2027-01-02T00:00', '2027-01-02T01:00'];
+  const a = { elevation: 0, hourly: { time, wind_speed_10m: [10, 10], wind_direction_10m: [300, 300] } };
+  const m = { hourly: { time, wave_height: [0.5, 1.2], wave_direction: [90, 270] } };
+  const s = C.mtTranches(a, m)['2027-01-02'][0];
+  assert.equal(s[3], 1.2); assert.equal(s[8], 270); assert.equal(s[6], null);
+  const p = { f: 1, t: 1, fuseau: 'UTC', l: [{ id: 'x', nom: 'X', p: '', j: { '2027-01-02': [s] } }] };
+  assert.equal(C.mtValide(p).l[0].j['2027-01-02'][0][8], 270);
+  assert.equal(C.mtPeriode(p.l[0], [['2027-01-02', 0]]).houle, 270);
+  const c = C.mtCarte([{ la: 1, lo: 1 }], a, 1, 'UTC', m);
+  assert.equal(JSON.stringify(C.mtCarteValide(c).j['2027-01-02'][0][0]), '[10,300,null,null,1.2,270]');
+  /* un courant nul reste un courant, même après la direction de la houle */
+  const z = C.mtTranches(a, { hourly_units: { ocean_current_velocity: 'kn' }, hourly: { ...m.hourly, ocean_current_velocity: [0, 0], ocean_current_direction: [90, 90] } })['2027-01-02'][0];
+  assert.equal(z[6], 0); assert.equal(z[8], 270);
+  delete m.hourly.wave_direction;
+  assert.equal(C.mtTranches(a, m)['2027-01-02'][0].length, 6);
+  assert.equal(C.mtResume([[0.4, 270], [1.2, 270]], 'm'), "0,4 à 1,2 m, d'ouest");
 });

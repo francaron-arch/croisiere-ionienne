@@ -647,6 +647,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U6960 | Rester une nuit de plus : journée écrite sans tableau imbriqué, filtre de `reste`, retour proposé tant que la journée n'a pas changé (#696) | unit |
 | U6961 | Rester une nuit de plus : jours refusés, retour bloqué, option longue coupée, « à l'ancre » sans milles (#696, #698) | unit |
 | E691 | Météo : autant de choix dans « Où » que de lieux téléchargés ; la phrase la veille, plus le premier jour (#691) | auto |
+| U692 | Courants : unité annoncée, sinon rien ; jamais de zéro inventé ; anciennes prévisions à six valeurs (#692) | unit |
+| U6920 | Carte du vent : cadre autour des escales, points en mer, une carte par prévision, résumé (#692) | unit |
+| U6921 | Carte du vent : la pointe montre où va le vent, le courant reste « vers où » (#692) | unit |
+| U6922 | Houle : direction de la plus haute gardée, sur la carte aussi ; ancienne prévision lisible (#692) | unit |
+| E6920 | Carte du vent : image gardée et relue hors ligne ; image ratée, dessin des côtes et écran qui le dit ; sens de la flèche (#692) | auto |
+| E692 | Carte du vent : escales nommées, jours, heures, escale touchée, courant, ancienne prévision, hors ligne ; sans courant rien d'affiché (#692) | auto |
 | E6960 | Rester une nuit de plus : aperçu, annulation, jour sur place, lendemain à revoir, option longue retirée, retour à l'identique (#696, #698) | auto |
 | E6961 | Rester deux nuits : retour dans l'ordre, vendredi refusé, sortie gardée (#696) | auto |
 | E6962 | Jour sur place chez l'équipier : lisible, sans bouton (#696) | auto |
@@ -657,6 +663,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U454 | Ligne « base » de la légende ; le filtre « base » prend aussi l'escale désignée comme base du voyage (#454) | unit |
 | U668 | Type d'un nouveau spot d'après le lieu choisi : un commerce n'est jamais une nuit (#668) | unit |
 | E668 | Nouveau spot depuis une journée : même écran de recherche (ports, baies), le lieu choisi remplit la fiche, fermer ramène à la journée (#668) | auto |
+| U689 | Fiche d'un nouveau spot complétée : l'article du lieu, le « sur place » et le crédit de la photo (#689) | unit |
+| E689 | Nouveau spot : bouton Navily, cases vides complétées et marquées « à vérifier », photos libres au choix avec crédit, photo du téléphone dès la création (#689) | auto |
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, « Proposer » à gauche, toujours là (#253, #647) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E282 | Lien coupé collé : l'appli dit qu'il ne mène à aucun voyage et laisse recoller ; bon lien ; lien visiteur (#282) | auto |
@@ -1363,6 +1371,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.5 | Lien Google Maps et étiquettes de distance (#666), recherche pour un nouveau spot (#668) : U666, U668, E666 et E668 nouveaux ; E73 et E549 suivent le nouvel écran ; essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.20 | Nouveau spot complété, photos au choix, Navily (#689) : U689 et E689 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.3 | Monocoque moins agile, safran, propulseur (#663) : U6630 et E6630 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
@@ -1383,4 +1392,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.18 | Prénom retrouvé d'un voyage à l'autre (#690) : U690 et E690 nouveaux, U4075 classe la nouvelle lecture ; unitaires et essais d'entrée ici, toute la suite par GitHub. La lecture par le compte Google sur la vraie base reste à essayer. |
 | 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.5.0 | Rester une nuit de plus (#696) : U6960, U6961, E6960 à E6963 nouveaux ; unitaires et essais nouveaux ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, U6921, U6922, E692, E6920 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.6.0 | Rester une nuit de plus (#696) : U6960, U6961, E6960 à E6963 nouveaux ; unitaires et essais nouveaux ici, toute la suite par GitHub. |

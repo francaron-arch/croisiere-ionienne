@@ -24,13 +24,13 @@ function vyMtDedans(v){if(VYMT.v!==v.id||VYMT.copie===null)return"";
   const o=tous.find(x=>x.id===VYMT.lieu)||tous[0],g=VYMT.L[VYMT.vu],l=emportLieuDe(g,o),auj=mtIci(Date.now(),fuseau).date;
   if(VYMT.vu>0&&g)h+='<div class="note mtancien">Tu lis une prévision ancienne, '+esc(emportQuand(g.t))+'. <button class="btn s sm" data-mts="voir" data-i="0">Revenir à la dernière</button></div>';
   h+='<label class="mtlieu">Lieu <select data-mtlieu>'+tous.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===o.id?" selected":"")+'>'+esc(x.nom)+'</option>').join("")+'</select></label>'+
-    emportReponses(o,l?{t:g.t,l}:null,VYMT.L,VYMT.vu,fuseau)+'<p class="hint2">Open-Meteo · ne remplace pas le bulletin officiel. Les positions des escales à venir lui sont envoyées.</p>'+
-    emportEtat(C,VYMT.L,VYMT.vu,VYMT.msg,"data-mts",Object.keys(v.jours),auj)+EMP_BLOCS.map(f=>f(VYMT.cle,VYMT.vu)).join("");
+    emportReponses(o,l?{t:g.t,l}:null,VYMT.L,VYMT.vu,fuseau)+'<p class="hint2">'+EMP_SOURCE+' Ne remplace pas le bulletin officiel. Les positions des escales à venir sont envoyées à Open-Meteo, et leur région à OpenFreeMap pour l\'image de la carte.</p>'+
+    emportEtat(C,VYMT.L,VYMT.vu,VYMT.msg,"data-mts",Object.keys(v.jours),auj)+EMP_BLOCS.map(f=>f(VYMT.cle,VYMT.vu,VYMT.L)).join("");
   /* jour par jour : au dernier lieu de chaque jour */
   const jours=new Map();for(const x of mtEtapesAVenir(v.jours,v.lieux,auj,true))jours.set(x.jour,x);
   return h+'<h3>Jour par jour</h3>'+[...jours].map(([le,x])=>{const lx=emportLieuDe(g,x),r=lx&&mtPeriode(lx,[2,3,4,5,6].map(i=>[le,i]));
     return'<button class="mtj'+(r?metAge(g.t,Date.now()).old?" mtvieux":"":" mtloin")+'" data-mts="lieu" data-i="'+esc(x.id)+'"><span><b>'+esc(emportJour(le))+'</b><br>'+esc(x.nom)+'</span><span>'+
-      (r?emportPastille(r.kn)+' '+esc(dirTxt(r.dir))+(r.rafales===null?"":'<br><small>rafales '+r.rafales+'</small>'):le>mtPlus(auj,MT_JOURS-1)?'Pas encore prévu<br><small>à regarder dès le '+esc(emportJour(mtDes(le)))+'</small>':'Pas sur ce téléphone')+'</span></button>'}).join("")}
+      (r?emportPastille(r.kn)+' '+esc(dirTxt(r.dir))+(r.rafales===null?"":'<br><small>rafales '+r.rafales+'</small>')+(r.courant?'<br><small>courant '+esc(emportKn(r.courant))+'</small>':""):le>mtPlus(auj,MT_JOURS-1)?'Pas encore prévu<br><small>à regarder dès le '+esc(emportJour(mtDes(le)))+'</small>':'Pas sur ce téléphone')+'</span></button>'}).join("")}
 
 /* ---------- télécharger ---------- tout ou rien, comme pour le voyage ouvert */
 async function vyMtTelecharger(){const v=VYE.v;if(!v||EMP.run||!VYMT.cle||VYMT.v!==v.id)return;
@@ -43,13 +43,13 @@ async function vyMtTelecharger(){const v=VYE.v;if(!v||EMP.run||!VYMT.cle||VYMT.v
     const vent=x=>emportDemande("https://api.open-meteo.com/v1/forecast?"+x+"&hourly="+EMP_VENT);
     let a=await vent(q);const fuseau=String([].concat(a)[0].timezone||"UTC"),qf=mtQuery(lieux,fuseau,2);
     if([].concat(a).some(x=>x.timezone&&x.timezone!==fuseau))a=await vent(qf);
-    const m=await emportDemande("https://marine-api.open-meteo.com/v1/marine?"+qf+"&hourly="+EMP_MER).catch(()=>null);
+    const m=await emportMer(qf,emportDemande).catch(()=>null);
     const p=mtPrevision(lieux,a,m,Date.now(),fuseau);if(!p)throw new Error("météo incomplète");
     const avant=await emportLire(run.cle);if(mtMerPerdue(m,avant,mtIci(Date.now(),fuseau).date))throw new Error("météo sans mer");
     const L=mtGarde(avant,p);if(run.stop)return;
     await emportEcrire(run.cle,L);if(run.stop){await emportOte(run.cle);return}
     if(pour()){VYMT.L=L;VYMT.vu=0}
-    for(const f of EMP_APRES)await f(run,lieux,fuseau);
+    run.t=p.t;for(const f of EMP_APRES)await f(run,lieux,fuseau);
     if(run.stop)return;
     if(run.msg){if(pour())VYMT.msg=run.msg}else toast("Météo emportée : elle se lit sans réseau",4000)}
   catch(e){console.warn("météo à emporter",e);if(pour())VYMT.msg=e&&e.message==="météo sans mer"?"La mer n'est pas arrivée : rien n'a changé, réessaie.":e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone : rien n'a été enregistré.":"Le téléchargement n'est pas arrivé au bout : rien n'a changé, réessaie."}

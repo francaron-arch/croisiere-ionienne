@@ -69,7 +69,48 @@ async function spotPris(r){const dd=XP.spot,n=++pickN;
   const t=r.t.slice(0,70),type=typeSpot(r);
   /* une photo « du coin » n'est pas ce lieu : pas reprise ; le crédit suit la photo reprise */
   const photo=okU(r.img)&&!r.autour&&!r.loin?r.img:"";
-  spotFiche(dd,{type,name:t,short:t.length>22?t.slice(0,21)+"…":t,la:+r.la.toFixed(5),lo:+r.lo.toFixed(5),pitch:r.note?r.note.split(/[.!?]/)[0].slice(0,160):"",desc:r.note||"",ph:photo,tip:photo?"Photo : "+(r.imgc||"Wikipédia / Wikimedia Commons"):""})}
+  spotFiche(dd,{type,name:t,short:t.length>22?t.slice(0,21)+"…":t,la:+r.la.toFixed(5),lo:+r.lo.toFixed(5),pitch:r.note?r.note.split(/[.!?]/)[0].slice(0,160):"",desc:r.note||"",ph:photo,tip:photo?"Photo : "+(r.imgc||"Wikipédia / Wikimedia Commons"):"",_cred:photo?r.imgc||"Wikipédia / Wikimedia Commons":"",_cimg:photo,_web:{nom:t,v:{}}});
+  spotSuite()}
+/* ---------- compléter la fiche avec le web (#689) ----------
+   Seules les cases vides sont remplies, une fois la fiche à l'écran : l'article Wikipédia dont le titre est dans le nom du
+   lieu (la commune d'une plage, par exemple), et ce qu'OpenStreetMap montre à moins d'un kilomètre. Tout est marqué
+   « à vérifier » ; « Mouillage & fonds » n'est jamais rempli : rien de fiable en ligne. */
+/* après chaque dessin de la fiche (premier, changement de type, « Déplacer ») : les photos, puis les cases à compléter */
+function spotSuite(){if(!EDR||!$("edF"))return;if(EDR.isNew&&EDR.afterDay||EDR.o._web)edPhotos(); /* tout spot neuf, placé à la main compris */
+  if(EDR.o._web)spotRemplit()}
+async function spotRemplit(){const f=$("edF"),o=EDR&&EDR.o,w=o&&o._web;if(!f||!w)return;const la=o.la,lo=o.lo,nom=w.nom;
+  /* le point a bougé : ce que le web avait écrit pour l'ancien endroit s'efface, sauf si on l'a retouché */
+  if(w.la!=null&&(w.la!==la||w.lo!==lo)){for(const k in w.v){const e=f.elements[k];if(e&&e.value.trim()===w.v[k])e.value=""}w.v={}}
+  w.la=la;w.lo=lo;if(navigator.onLine===false)return;
+  const vide=n=>f.isConnected&&f.elements[n]&&!f.elements[n].value.trim(),met=(n,v)=>{if(v&&vide(n)){f.elements[n].value=w.v[n]=v;return true}return false};
+  const note=()=>{const x=f.elements.warn;if(x&&!x.value.includes(SPOT_WEB))x.value=(x.value.trim()?x.value.trim()+" ":"")+SPOT_WEB};
+  try{if(vide("desc")){const a=articleDuLieu(nom,await wikiNear(la,lo,"fr"));
+    if(a){const d=met("desc",a.t+" : "+a.note+" (Wikipédia)");met("pitch",a.note.split(/[.!?]/)[0].slice(0,160));if(d)note()}}}catch(e){console.warn("fiche",e)}
+  try{if(vide("serv")){const box=boiteAutour(la,lo,.55),vu=[];
+    for(const q of["restaurant","supermarket","bakery"]){await new Promise(r=>setTimeout(r,Math.max(0,1100-(Date.now()-xpLast))));if(!f.isConnected)return;xpLast=Date.now();vu.push((await nomi(q,box)).length)}
+    if(met("serv",surPlaceTexte(vu)))note()}}catch(e){console.warn("fiche",e)}}
+const SPOT_WEB="Infos reprises du web, à vérifier.";
+/* ---------- photos autour du lieu, au choix (#689) ---------- */
+let EDPH=[],edPhN=0;
+async function edPhotos(){const box=$("edPh");if(!box||!EDR)return;const la=EDR.o.la,lo=EDR.o.lo,n=++edPhN,ici=()=>n===edPhN&&box.isConnected;
+  box.innerHTML='<p class="hint2">Recherche de photos autour…</p>';
+  try{let L=await commonsNear(la,lo,800);if(L.length<6)L=L.concat((await commonsNear(la,lo,4000)).filter(x=>!L.some(y=>y.img===x.img)));if(!ici())return;EDPH=L.slice(0,6);
+    box.innerHTML=EDPH.length?'<p class="hint2">Photos libres prises près du lieu, pas forcément le lieu lui-même. Touche celle qui convient.</p><div class="phg">'+EDPH.map((x,i)=>'<button type="button" data-edphi="'+i+'" aria-label="Photo '+(i+1)+'"><img src="'+esc(x.img)+'" alt="" loading="lazy"></button>').join("")+'</div>':'<p class="hint2">Aucune photo libre près d’ici.</p>'}
+  catch(e){console.warn("photos",e);if(ici())box.innerHTML='<p class="hint2">Recherche de photos impossible. Il faut du réseau.</p>'}}
+/* le crédit suit la photo : il part dès qu'une autre est choisie (liste, adresse tapée, téléphone) */
+function edCredit(c,img){const f=$("edF"),o=EDR&&EDR.o;if(!f||!o)return;const e=f.elements,url=e.ph.value==="url"?e.phu.value.trim():"";
+  /* fiche déjà enregistrée avec une photo du web : sa dernière ligne « Photo : » est son crédit */
+  if(o._cred===undefined&&!EDR.isNew&&/^https:/.test(o.ph||"")){const m=String(o.tip||"").match(/(?:^|\n)Photo : (.*)$/);o._cred=m?m[1]:"";o._cimg=o.ph}
+  if(c){o._cimg=img;if(e.tip)e.tip.value=creditPhoto(e.tip.value,o._cred,c);o._cred=c}
+  else if(o._cred&&url!==o._cimg){if(e.tip)e.tip.value=creditPhoto(e.tip.value,o._cred,"");o._cred=""}
+  $("edPh")&&$("edPh").querySelectorAll("[data-edphi]").forEach(b=>b.setAttribute("aria-pressed",EDPH[+b.dataset.edphi].img===url))}
+function edPhotoPrise(x){const f=$("edF");if(!f||!x)return;const e=f.elements;e.ph.value="url";e.phu.value=x.img;e.ph.dispatchEvent(new Event("change",{bubbles:true}));edCredit(x.c,x.img);SALE=true}
+$("shB").addEventListener("change",e=>{if(e.target.closest("#edF")&&(e.target.name==="ph"||e.target.name==="phu"))edCredit()});
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-edph],[data-edphi],[data-navily]");if(!t||!$("edF"))return;e.preventDefault();e.stopImmediatePropagation();
+  if(t.dataset.edph!=null)edPhotos();else if(t.dataset.edphi!=null)edPhotoPrise(EDPH[+t.dataset.edphi]);
+  else{const nom=$("edF").elements.name.value.trim();if(!nom){toast("Mets d'abord le nom du lieu");return}
+    /* Navily n'offre pas de recherche par lien : on passe par une recherche web, seul le nom part */
+    window.open("https://www.google.com/search?q="+encodeURIComponent("navily "+nom),"_blank","noopener")}},true);
 /* le nom du point de départ, tel qu'il s'écrit à l'écran */
 const xpDepart=()=>BY[XP.near]?BY[XP.near].short:"ton point";
 /* la fenêtre se ferme : une recherche ouverte depuis une escale (pas un point posé à la main) ne laisse pas d'épingle */

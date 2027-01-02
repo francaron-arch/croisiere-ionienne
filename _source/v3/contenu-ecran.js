@@ -133,7 +133,9 @@ if(CVOK&&!VIS&&!CV.hors){
   /* ---------- photo d'un lieu ---------- dans la fiche en cours de modification ; elle ne part qu'avec « Enregistrer » */
   const cvOpenEditor=openEditor;
   // eslint-disable-next-line no-func-assign
-  openEditor=function(id,draft){if(!S.editing)CV.pre=null;cvOpenEditor(id,draft);const s=$("edF")&&$("edF").elements.ph;if(!s||!EDR||EDR.isNew||!cvActif())return;const lieu=EDR.id;
+  openEditor=function(id,draft){if(!S.editing)CV.pre=null;cvOpenEditor(id,draft);const s=$("edF")&&$("edF").elements.ph;if(!s||!EDR||!cvActif())return;
+    /* un spot neuf reçoit son identifiant dès la fiche, pour que la photo le suive (#689) */
+    if(!EDR.id)EDR.id=EDR.o._id||"u"+rid(8);if(EDR.isNew)EDR.o._id=EDR.id;const lieu=EDR.id; /* _id suit le brouillon quand la fiche est redessinée */
     if(CV.pre&&CV.pre.id!==lieu)CV.pre=null;
     const p=CV.pre||CV.photos[lieu],k=cvPhCle(lieu),pose=()=>{let o=[...s.options].find(x=>x.value===k);if(!o){o=new Option("Photo de mon téléphone",k,true);s.add(o,1)}s.value=k};
     /* sans cette ligne, la liste retomberait sur « Aucune » et l'enregistrement effacerait la photo */
@@ -144,4 +146,4 @@ if(CVOK&&!VIS&&!CV.hors){
     $("cvPhM").oninput=()=>{SALE=true;const c=CV.pre||CV.photos[lieu];if(c)CV.pre={id:lieu,img:c.img,mot:$("cvPhM").value.trim()}};
     $("cvPhF").onchange=async()=>{const f=$("cvPhF").files[0];if(!f)return;if(!CV.photos[lieu]&&Object.keys(CV.photos).length>=cvMax().lieux){toast("Pas plus de "+cvMax().lieux+" photos de téléphone : remets-en une d'origine d'abord",6000);return}
       const go=$("edF").querySelector(".acts .btn:not(.s)");go.disabled=true;toast("Préparation de la photo…",2500);
-      try{const img=await shrink(f,1200,cvMax().image);if(!z.isConnected)return;CV.pre={id:lieu,img,mot:$("cvPhM").value.trim()};SALE=true;pose();$("cvPhI").src=img;maj()}catch(err){console.warn(err);toast(PHERR,6000)}finally{go.disabled=false}}}}
+      try{const img=await shrink(f,1200,cvMax().image);if(!z.isConnected)return;CV.pre={id:lieu,img,mot:$("cvPhM").value.trim()};SALE=true;pose();$("cvPhI").src=img;maj();s.dispatchEvent(new Event("change",{bubbles:true}))}catch(err){console.warn(err);toast(PHERR,6000)}finally{go.disabled=false}}}}
