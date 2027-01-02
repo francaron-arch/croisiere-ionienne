@@ -7415,6 +7415,7 @@ T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la j
   ok(/Aujourd'hui : Port Leone/.test(await txt(p, '#goB')), 'bouton : ' + await txt(p, '#goB'));
   ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goJeux,goPlus', 'barre du bas');
   ok(await vis(p, '#urgTop') && await vis(p, '#spVer') && await vis(p, '#spCred'), 'urgences, version ou crédit absents');
+  ok((await txt(p, '#goVoyB')).includes('Mes voyages'), 'libellé de la liste des voyages (#665) : ' + await txt(p, '#goVoyB'));
   await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on') && await vis(p, '#spRet'), '« Mon profil » incomplet');
   await retour(p); ok(!(await cls(p, '#plusM', 'on')) && !(await cls(p, '#splash', 'off')), '« retour » ne ferme pas « Plus »');
   await rub(p, 'abord'); await sleep(600); await p.click('#rubB [data-page="carnet"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'carnet pas ouvert');
