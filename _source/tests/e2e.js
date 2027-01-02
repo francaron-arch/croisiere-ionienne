@@ -2389,7 +2389,7 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
   const p = await page(); await open(p, { me: 'lea', db: { crew } }); await enter(p);
   await p.$eval('#goCrew', e => e.click()); await sleep(600);
   await ctab(p, 'crew');
-  ok((await p.$$('#crB .bdg .med.sup.mini')).length === 13 * Object.keys(crew).length, 'treize ronds par personne');
+  ok((await p.$$('#crB .bdg .med.sup.mini')).length === 12 * Object.keys(crew).length, 'douze ronds par personne');
   await jeu(p, 'badges'); await toucher(p, '#crB .mbt[data-mbk="noeuds"]'); ok(/Aussi à bord : /.test(await txt(p, '#crB .mbf')), 'badge d\'un autre équipier invisible : ' + await txt(p, '#crB .mbf'));
   await ctab(p, 'crew');
   await ctab(p, 'jeu');
@@ -5182,13 +5182,13 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: cr } });
   await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
   const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
-  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 34/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
-  ok((await p.$$('#crB .mbt')).length === 21 && (await p.$$('#crB .mbo')).length === 13 && (await p.$$('#crB .mbt.ok')).length === 1, 'les badges sur la page');
+  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 32/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  ok((await p.$$('#crB .mbt')).length === 21 && (await p.$$('#crB .mbo')).length === 11 && (await p.$$('#crB .mbt.ok')).length === 1, 'les badges sur la page');
   await shot(p, 'E236_badges');
   await toucher(p, '#crB .mbt[data-mbk="chaine"]'); ok(/La chaîne/.test(await txt(p, '#crB .mbf b')) && /Aussi à bord : Paul/.test(await txt(p, '#crB .mbf')), 'fiche de la chaîne : ' + await txt(p, '#crB .mbf'));
   ok(await p.$eval('#crB .mbf', e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 8)); }), 'fiche du badge cachée sous la barre');
   await toucher(p, '#crB [data-mbvue="bord"]');
-  ok(/À bord : 7 sur 34/.test(await txt(p, '#mesBadges')) && (await txt(p, '#crB .mbt[data-mbk="annexe"] em')) === '1' && (await p.$$('#crB .mbo em')).length === 13, 'à bord : ' + await txt(p, '#mesBadges'));
+  ok(/À bord : 7 sur 32/.test(await txt(p, '#mesBadges')) && (await txt(p, '#crB .mbt[data-mbk="annexe"] em')) === '1' && (await p.$$('#crB .mbo em')).length === 11, 'à bord : ' + await txt(p, '#mesBadges'));
   await toucher(p, '#crB .mbt[data-mbk="annexe"]'); ok(/L'annexe · 1 sur/.test(await txt(p, '#crB .mbf b')) && /que toi/.test(await txt(p, '#crB .mbf')), 'qui : ' + await txt(p, '#crB .mbf'));
   await noOverflow(p, 'Mes badges à bord'); await shot(p, 'E236-bord');
   await toucher(p, '#crB [data-mbvue="moi"]'); await noOverflow(p, 'Mes badges'); await shot(p, 'E236-ronds'); await jeu(p);
@@ -5207,7 +5207,7 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   await p.setOfflineMode(false);
   /* équipage : le même total, et un super badge acquis avant la mise à jour se voit sans rejouer */
   await ctab(p, 'crew');
-  ok((await p.$$('#crB [data-id="lea"] .med.sup.on')).length === 1 && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 13, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
+  ok((await p.$$('#crB [data-id="lea"] .med.sup.on')).length === 1 && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 12, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
   ok((await p.$eval('#crB [data-id="paul"] .med.sup.on', e => e.getAttribute('aria-label'))) === 'Mouillage et quai : gagné', 'super badge de Paul');
   await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200);
   ok(/Quiz gagné : Mouillage et quai\. À gagner : Voiles et vent/.test(await txt(p, '#crB .bdet')) && /Nœuds À gagner : Nœud en huit/.test(await txt(p, '#crB .bdet')), 'détail : ' + await txt(p, '#crB .bdet'));
@@ -6337,7 +6337,7 @@ T('E2407', 'Nœuds : le doigt mène le bout, « De mémoire » demande dessus ou
   await p.$eval('#crB [data-novoir]', e => e.click()); await sleep(600); ok(await ou() < 60, 'la démonstration ne repart pas du début'); ok(!((await DB(p)).manoeuvres || {}).paul && !((await DB(p)).crew.paul.badges || []).length, 'un nœud a été gagné en guidé, à plus d\'une erreur ou avec « Montre-moi »');
   return p;
 });
-T('E654', 'Badges des nœuds et des manœuvres : « De mémoire » donne le rond, les cinq ronds de manœuvres, « Mes badges » (#654)', async () => {
+T('E654', 'Badges des nœuds et des manœuvres : « De mémoire » donne le rond, les quatre ronds de manœuvres, « Mes badges » (#654)', async () => {
   const cr = JSON.parse(JSON.stringify(CREW));
   /* Léa a les deux familles du premier rond, François une seule : rien pour lui */
   const passes = g => Object.fromEntries(MANOEUVRES.filter(n => g.includes(n.groupe)).map(n => [n.id + ':cata:0:30', 1]));
@@ -6363,7 +6363,7 @@ T('E654', 'Badges des nœuds et des manœuvres : « De mémoire » donne le rond
   await shot(p, 'E654_huit');
   await refait(); await sleep(400); ok(/Badge déjà gagné/.test(await txt(p, '#noD')) && await badges() === 'nd-huit', 'rejeu : ' + await txt(p, '#noD'));
   await jeu(p, 'noeuds'); ok(/✓/.test(await txt(p, '#crB [data-noeud="huit"]')) && !/✓/.test(await txt(p, '#crB [data-noeud="chaise"]')), 'nœud acquis non marqué');
-  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 34/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  await jeu(p, 'badges'); ok(/Mes badges : 1 sur 32/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
   await toucher(p, '#crB .mbo[data-mbk="nd-chaise"]'); ok(/Nœud de chaise/.test(await txt(p, '#crB .mbf b')) && /De mémoire/.test(await txt(p, '#crB .mbf')), 'fiche : ' + await txt(p, '#crB .mbf'));
   await toucher(p, '#crB .mbf [data-novu]'); await sleep(300); ok(await p.$eval('#crB [data-noeud="chaise"]', e => e.getAttribute('aria-pressed') === 'true'), '« Voir » n\'ouvre pas le nœud');
   ok(await p.$eval('#crB [data-nomode="1"]', e => e.getAttribute('aria-pressed') === 'true'), '« Voir » n\'ouvre pas « De mémoire »');
