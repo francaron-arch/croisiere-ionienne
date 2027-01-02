@@ -58,7 +58,7 @@ L'appli n'envoie pas à ces services les données de l'équipage (l'export pour 
 | Suivi des tickets | à chaque mise en production | avance les tickets |
 | Sauvegarde | lundi 3 h UTC ; programmée aussi chaque nuit du 21 au 29 août à 2 h UTC | copie la base dans le dépôt privé ; les voyages passés, quand il y en aura, vont dans un second fichier |
 | Retours | toutes les 2 heures (souvent plus espacé en pratique) | transforme les remarques sur l'appli et les erreurs en tickets privés, avec le journal joint quand il y en a un |
-| Nouveaux inscrits | greffé sur « Retours » | ouvre une fiche privée que GitHub envoie par mail au skipper ; **pas encore installé** (02/01/2027) |
+| Nouveaux inscrits | greffé sur « Retours » | ouvre une fiche privée que GitHub envoie par mail au skipper ; installé le 02/01/2027 |
 | Usage | jeudi | relève des totaux sans nom, puis signale que la page privée « Ce qui sert » est à refaire (un fil la republie ; mise en route à vérifier) |
 | Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
 | Restauration | à la demande | remet les données d'une copie, sans rouvrir ni changer le lien visiteur |
