@@ -1,5 +1,5 @@
 [
- {"de": "4.5.0", "titre": "La météo sur la carte", "lignes": ["Vent, houle et courants sur une vraie carte, même sans réseau", "Touche une escale pour sa journée, heure par heure", "La houle avec sa direction, et la source des prévisions"]},
+ {"de": "4.5.0", "titre": "La météo sur la carte, et une nuit de plus", "lignes": ["Vent, houle et courants sur une vraie carte, même sans réseau", "Touche une escale pour sa journée, heure par heure", "Le skipper reste une nuit de plus en un geste, et peut revenir"]},
  {"de": "3.12.0", "titre": "Ton prochain voyage, importé", "lignes": ["Un fichier de voyage à venir arrive avec ses escales et ses nuits", "Un aperçu montre ce qui entre avant de créer", "Voyages passés : bateaux et vent réunis, sur une vraie carte"]},
  {"de": "3.11.0", "titre": "Amarres, mouillage et nœuds", "lignes": ["35 manœuvres : amarres, pendilles, pare-battages, mouillage", "Une faute coûte des points, et on continue", "Trois nœuds à faire au doigt, guidé ou de mémoire"]},
  {"de": "3.10.2", "titre": "Qui sait quoi à bord", "lignes": ["Tous tes badges sur une page, manœuvres comprises", "« À bord » : qui a chaque badge dans l'équipage", "Voyages passés : route plus nette et correction plus lisible"]},

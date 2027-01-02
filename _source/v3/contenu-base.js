@@ -239,7 +239,7 @@ progSet=function(c,id,patch){if(!cvActif()){cvProgSet(c,id,patch);return}
   if(majUtile(progAffiche(c,id),patch)){const t=now();patch={...patch,maj:t};majNoter([c+":"+id+":"+t])}
   cvEcrit(c,id,patch,true)};
 // eslint-disable-next-line no-func-assign
-progRetour=function(id){if(!cvActif()){cvProgRetour(id);return}const t=now();majNoter(["days:"+id+":"+t]);cvEcrit("days",id,{maj:t},false)};
+progRetour=function(id,doc){if(!cvActif()){cvProgRetour(id,doc);return}const t=now();majNoter(["days:"+id+":"+t]);cvEcrit("days",id,{...doc,maj:t},false)};
 /* la photo du téléphone ne passe jamais dans prog ; choisir une autre photo dans la fiche l'enlève. Elle fait partie du
    geste : « Annuler » rend la précédente. */
 function cvPhotoChoisie(id,patch){const p=CV.pre,k=cvPhCle(id),{ph,...r}=patch;
@@ -252,6 +252,8 @@ function cvDefaire(id){const g=CV.gestes.find(x=>x.id===id);if(!g||!cvActif()||p
   if(!navigator.onLine||!FRESH.prog||!FRESH.days){toast("Il faut du réseau pour annuler",5000);return}
   const r=cvDefait(g,cvBrut,STOPS0.concat(POIS0).map(o=>o.id),now());
   if(r.dit){toast("Pas annulé : "+r.dit,7000);return}
+  /* défaire un « On reste » depuis l'historique : même contrôle que « Revenir comme avant » (#696) */
+  for(const x of g.e){const r0=x.c==="days"&&resteActif(cleanDays({a:JSON.parse(x.ap)}).a);if(r0&&resteEmpeche(x.id,r0)){toast("Pas annulé : "+RESTE_NON[resteEmpeche(x.id,r0)],7000);return}}
   if(r.e.some(([c,,v])=>c==="voyage"&&v.im&&!CV.docs.some(d=>d.id===v.im))){toast("Pas annulé : cette photo n'est plus gardée",7000);return}
   majNoter(r.e.filter(x=>x[0]!=="voyage").map(([c,i,v])=>c+":"+i+":"+v.maj));
   const inv=r.e.map(([c,i,v],n)=>({c,id:i,av:g.e[n].ap,ap:cvJ(v)})),nom=/^Annulé : /.test(g.nom)?g.nom.slice(9):"Annulé : "+g.nom;

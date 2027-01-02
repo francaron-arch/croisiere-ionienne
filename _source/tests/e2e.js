@@ -8237,6 +8237,78 @@ T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un 
   return p;
 });
 
+/* ---------- rester une nuit de plus (#696) ---------- */
+const resteOuvre = async (p, d) => { await choisit(p, d); await p.$eval('#cards [data-reste="' + d + '"]', e => e.click()); await sleep(600); };
+const resteOui = async p => { await p.$eval('#shB [data-a="rok"]', e => e.click()); await sleep(1200); };
+const resume = p => p.$eval('#cards .card.ovc', e => e.innerText);
+const barre = async (p, d) => (await milles(p, d)).replace(/'/g, '’');
+T('E6960', 'Rester une nuit de plus : aperçu avant d\'écrire, jour sur place, lendemain à revoir, retour à l\'identique (#696, #698)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
+  await choisit(p, 'mer'); const avant = await resume(p), m0 = await milles(p, 'jeu');
+  ok(/Rester à Kioni une nuit de plus/.test(avant), 'bouton : ' + avant);
+  await resteOuvre(p, 'mer'); const apercu = await txt(p, '#shB');
+  ok(/On reste à Kioni mercredi/.test(apercu) && /Gidaki, Vathy, Sarakiniko/.test(apercu) && /au lieu de/.test(apercu) && /option longue/.test(apercu), 'aperçu : ' + apercu);
+  await p.$eval('#shB [data-a="rcancel"]', e => e.click()); await sleep(600); ok(await resume(p) === avant, 'renoncer a changé la journée');
+  await resteOuvre(p, 'mer'); await resteOui(p); await choisit(p, 'mer');
+  const apres = await resume(p); ok(/On reste à Kioni/.test(apres) && /Nuit : Kioni/.test(apres) && !/Départ de Kioni/.test(apres), 'sur place : ' + apres);
+  ok(/ancre/.test(await barre(p, 'mer')), 'barre : ' + await barre(p, 'mer')); ok(await milles(p, 'jeu') !== m0, 'jeudi inchangé');
+  await choisit(p, 'mar'); ok(/Nuit : Kioni/.test(await resume(p)), 'la veille a perdu sa nuit');
+  await choisit(p, 'jeu'); const j = await resume(p); ok(/Horaires à revoir/.test(j), 'jeudi : ' + j); ok(!/Option longue/.test(j), 'option longue encore là');
+  await choisit(p, 'mer'); await p.$eval('#cards [data-revenir="mer"]', e => e.click()); await sleep(1200); await choisit(p, 'mer');
+  ok(await resume(p) === avant, 'retour : ' + await resume(p)); ok(await milles(p, 'jeu') === m0, 'jeudi non rétabli');
+  return p;
+});
+T('E6961', 'Rester deux nuits de suite : retour dans l\'ordre ; vendredi refusé ; sorties gardées (#696)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
+  await resteOuvre(p, 'mer'); await p.$eval('#shB [data-garde]', e => e.click()); await sleep(300); await resteOui(p);
+  await resteOuvre(p, 'jeu'); await resteOui(p);
+  await choisit(p, 'jeu'); ok(/On reste à Kioni/.test(await resume(p)) && /Nuit : Kioni/.test(await resume(p)), 'troisième nuit : ' + await resume(p));
+  await choisit(p, 'mer'); await p.$eval('#cards [data-revenir="mer"]', e => e.click()); await sleep(700);
+  ok(/On reste à Kioni/.test(await resume(p)), 'mercredi défait avant jeudi');
+  await choisit(p, 'jeu'); await p.$eval('#cards [data-revenir="jeu"]', e => e.click()); await sleep(1200);
+  await choisit(p, 'mer'); await p.$eval('#cards [data-revenir="mer"]', e => e.click()); await sleep(1200);
+  await choisit(p, 'mer'); ok(/Sarakiniko/.test(await resume(p)), 'mercredi non rétabli');
+  await choisit(p, 'ven'); await p.$eval('#cards [data-reste="ven"]', e => e.click()); await sleep(500);
+  ok(/Impossible de rester vendredi/.test(await txt(p, '#shB')), 'vendredi : ' + await txt(p, '#shB')); ok(!(await has(p, '#shB [data-a="rok"]')), 'validation possible vendredi');
+  return p;
+});
+T('E6962', 'Rester une nuit de plus : l\'équipier lit la journée, sans bouton (#696)', async () => {
+  const days = { mer: { t: 'On reste à Kioni', horaires: [], seq: ['kioni'], reste: { ou: 'kioni', at: 1, sig: '["On reste à Kioni",[],["kioni"]]', sortis: [], avant: {} } } };
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, days } }); await ouvreCarte(p);
+  await choisit(p, 'mer'); const r = await resume(p); ok(/On reste à Kioni/.test(r) && /Nuit : Kioni/.test(r), 'équipier : ' + r);
+  ok(!(await has(p, '#cards [data-reste]')) && !(await has(p, '#cards [data-revenir]')), 'bouton chez l\'équipier');
+  return p;
+});
+
+T('E6963', 'Rester une nuit de plus : journée retouchée ensuite, proches, second skipper (#696)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
+  /* écrire dans la base d'essai comme le ferait un autre téléphone */
+  const ailleurs = d => p.evaluate(d => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.days = { ...x.days, mer: d }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: k })); }, d);
+  const seq = ['kioni'], doc = { t: 'On reste à Kioni', horaires: [], seq, reste: { ou: 'kioni', at: 5, sortis: ['gidaki'], avant: {}, sig: JSON.stringify(['On reste à Kioni', [], seq]) } };
+  /* l'autre skipper valide pendant que l'aperçu est ouvert : plus de bouton « On reste » */
+  await resteOuvre(p, 'mer'); await ailleurs(doc); await sleep(900);
+  await p.$eval('#shB [data-garde]', x => x.click()); await sleep(600);
+  ok(/Déjà sur place/.test(await txt(p, '#shB')) && !(await has(p, '#shB [data-a="rok"]')), 'second skipper : ' + await txt(p, '#shB'));
+  await p.$eval('#shB [data-a="rcancel"]', x => x.click()); await sleep(600);
+  /* un horaire ajouté : plus de retour, mais l'option longue ne revient pas et le bouton « Rester » non plus */
+  await ailleurs({ ...doc, horaires: [{ h: '10 h', x: 'Baignade' }] }); await sleep(900);
+  await choisit(p, 'mer'); ok(!(await has(p, '#cards [data-reste="mer"]')) && !(await has(p, '#cards [data-revenir="mer"]')), 'bouton après retouche');
+  await choisit(p, 'jeu'); ok(!/Option longue/.test(await resume(p)), 'option longue revenue');
+  /* la fiche : choisir jeudi dans « Jour » l'ajoute au jeudi sans retirer la nuit de mardi */
+  await choisit(p, 'mer'); await fiche(p, 'kioni'); await p.$eval('#shB [data-edit="kioni"]', x => x.click()); await sleep(600);
+  await p.$eval('#edF select[name="day"]', x => { x.value = 'jeu'; });
+  await p.$eval('#edF', f => f.requestSubmit()); await sleep(1500);
+  const j3 = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).days);
+  ok((j3.jeu.seq || []).includes('kioni') && !(j3.mar && j3.mar.seq && !j3.mar.seq.includes('kioni')), 'liste Jour : ' + JSON.stringify(j3));
+  await p.evaluate(() => document.getElementById('scrim').click()); await sleep(500);
+  /* chez les proches, la date seule suffit */
+  const v = await page(); await open(v, { hash: 'v=vitrine' });
+  await v.evaluate(d => localStorage.setItem('ion27:pub:vitrine', JSON.stringify(d)), { prog: {}, ideas: [], at: 6, days: { mer: { t: 'On reste à Kioni', horaires: [], seq, sp: 5 } } });
+  await v.reload({ waitUntil: 'load' }); await sleep(1500); await ouvreCarte(v); await choisit(v, 'jeu');
+  const j = await resume(v); ok(!/Option longue/.test(j) && /Horaires à revoir/.test(j), 'proches : ' + j);
+  await v.ctx.close(); return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé : la carte détaillée (#242) */;

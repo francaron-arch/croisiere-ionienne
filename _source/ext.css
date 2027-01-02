@@ -1221,3 +1221,6 @@ html.navG #rubB button.on b small{color:#fff}
 /* fenêtre trop petite pour le loger, ou navigateur sans « :has » (rien ne pourrait descendre) : le bouton du bas suffit */
 @media (orientation:landscape) and (max-width:519px){#instBan{display:none}}
 @supports not selector(:has(*)){#instBan{display:none}}
+/* rester une nuit de plus (#696) : l'aperçu avant de valider */
+.rstl{margin:0}.rstl dt{font-size:.75rem;font-weight:800;text-transform:uppercase;opacity:.65;margin-top:10px}.rstl dd{margin:0}
+.rstg{display:flex;gap:8px;align-items:center;min-height:44px}.rstg input{width:20px;height:20px}.rsta{font-weight:700}

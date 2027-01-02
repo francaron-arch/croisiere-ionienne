@@ -54,8 +54,10 @@ function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=E
   if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
   const intacte=jour&&jour.base===dayKey(jour.id); /* avant mes écritures : personne d'autre n'a touché à la journée ouverte (#159) */
   progSet("prog",id,patch);
-  const cur=dayOf(id);if(EDR.isNew||cur!==day){const nd=DAY[day];const seqN=seqOf(nd).filter(x=>x!==id).concat([id]);const upd={[day]:seqN};
-    if(!EDR.isNew&&DAY[cur]&&cur!==day)upd[cur]=seqOf(DAY[cur]).filter(x=>x!==id);
+  const cur=dayOf(id);/* un lieu déjà dans la journée choisie (jour sur place, #696) ne quitte pas la veille */
+  if((EDR.isNew||cur!==day)&&!seqOf(DAY[day]).includes(id)){const nd=DAY[day];const seqN=seqOf(nd).filter(x=>x!==id).concat([id]);const upd={[day]:seqN};
+    /* un lieu présent dans plusieurs journées (jour sur place) n'est retiré d'aucune */
+    if(!EDR.isNew&&DAY[cur]&&cur!==day&&DAYS.filter(k=>seqOf(k).includes(id)).length<2)upd[cur]=seqOf(DAY[cur]).filter(x=>x!==id);
     for(const d in upd)progSet("days",d,{seq:upd[d]})}
   if(EDR.fromIdea){keepLinked(EDR.fromIdea);ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
   S.editing=false;EDR=null;toast("Enregistré");
@@ -138,7 +140,7 @@ function saveDay(){if(!DED)return;syncDayInputs();const id=DED.id,seq=DED.seq.fi
   const avant=seqOf(DAY[id]),venus=[];
   progSet("days",id,packDay({t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq}));
   /* seules les escales ajoutées à cette journée quittent les autres : la base, commune à plusieurs jours, y reste (#275, #465). Une écriture par journée. */
-  seq.forEach(x=>{const o=BY[x];if(!avant.includes(x)&&x!==VOYAGE.roles.base&&o.day!==id&&o.day!=="long"){venus.push(x);progSet("prog",x,{day:id})}});
+  seq.forEach(x=>{const o=BY[x];if(!avant.includes(x)&&x!==VOYAGE.roles.base&&!DAYS.some(q=>resteDepuis(DAYO[q.id])&&(DAYO[q.id].reste||{}).ou===x)&&o.day!==id&&o.day!=="long"){venus.push(x);progSet("prog",x,{day:id})}});
   DAYS.forEach(d=>{if(d.id===id)return;const reste=seqOf(d).filter(y=>!venus.includes(y));if(reste.length<seqOf(d).length)progSet("days",d.id,{seq:reste})});
   DED=null;S.editing=false;closeSheet();toast("Journée enregistrée");setTimeout(()=>setDay(id),120)}
 function resetDay(id){const o=DAYS0.find(q=>q.id===id),ideas=allIdeas();
