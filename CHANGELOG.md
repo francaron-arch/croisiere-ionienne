@@ -4,9 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
-## 4.4.8 · 02/01
+## 4.4.9 · 02/01
 - Démo : sans réseau, changer de voyage affiche un message au lieu d'une page d'erreur ; sur petit téléphone, la languette jaune ne cache plus les boutons de la carte.
 
+## 4.4.8 · 02/01
 - « Voir comme mes proches » et les liens à envoyer aux proches s'ouvrent du premier coup, même juste après l'ouverture de l'appli : elle patiente quelques secondes au lieu de dire « Pas encore synchronisé ».
 
 ## 4.4.7 · 02/01
