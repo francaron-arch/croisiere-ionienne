@@ -44,7 +44,12 @@ const garderNom=(r,v,p,c)=>{window.name=JSON.stringify({demo:1,role:r,v,pref:p,c
 const voile=document.createElement("style");voile.textContent="html{background:"+(role?"#0a3b58":"#fff")+"}body{visibility:hidden!important}";document.head.append(voile);
 const montrerPage=()=>voile.remove();setTimeout(montrerPage,4000); /* filet : jamais d'écran vide plus de 4 s */
 history.replaceState(history.state,"",location.pathname+"#k=demo");
-const choisir=(r,v)=>{garderNom(r||null,v||voyage,r?pref:role||pref,carteVue);location.reload()};
+/* changer de voyage ou de rôle recharge la page, et la démo n'a pas de copie hors ligne (#413) : sans réseau, le
+   navigateur afficherait sa page d'erreur. On reste sur place et on le dit. */
+const sansReseau=()=>{let m=document.getElementById("demoH");if(!m){m=document.createElement("p");m.id="demoH";m.setAttribute("role","status");document.body.append(m)}
+  m.textContent="Pas de réseau : il en faut pour changer de voyage.";clearTimeout(m._t);m._t=setTimeout(()=>m.remove(),5000)};
+addEventListener("online",()=>{const m=document.getElementById("demoH");if(m)m.remove()});
+const choisir=(r,v)=>{if(navigator.onLine===false)return sansReseau();garderNom(r||null,v||voyage,r?pref:role||pref,carteVue);location.reload()};
 
 /* ---------- visite guidée ---------- */
 addEventListener("DOMContentLoaded",()=>{
@@ -64,7 +69,7 @@ addEventListener("DOMContentLoaded",()=>{
   if(!nap){const r=document.querySelector('.ipane[data-p="rythme"]');if(r)r.querySelectorAll(".tips,h3,h3+p,#checks").forEach(x=>x.hidden=true)}
   if(!role){document.body.append(entreeDemo(C,pref,carteVue,choisir,(p,c)=>{carteVue=c;garderNom(null,voyage,p,c)}));montrerPage();return}
   if(acc){const b=document.createElement("button");b.id="demoV";b.type="button";b.textContent="⛵ Voyages";b.onclick=e=>{e.stopPropagation();choisir(null)};acc.append(b)}
-  const p=document.createElement("button");p.id="demoP";p.type="button";p.textContent="DÉMO · visite";
+  const p=document.createElement("button");p.id="demoP";p.type="button";p.innerHTML="DÉMO<span> · visite</span>"; /* « · visite » s'efface sur les petits écrans bas (entree.js) */
   const g=document.createElement("div");g.id="demoG";g.setAttribute("role","dialog");g.setAttribute("aria-label","Visite de la démo");
   const montrer=v=>{g.hidden=!v;p.hidden=v};
   /* la bulle garde la même place et la même taille d'une étape à l'autre : seul son texte change */

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.8 · 02/01
+- Démo : sans réseau, changer de voyage affiche un message au lieu d'une page d'erreur ; sur petit téléphone, la languette jaune ne cache plus le bouton « Photos » de la carte.
+
 ## 4.4.7 · 02/01
 - Manœuvres : la chaîne et la pendille, même molles, freinent et redressent le bateau ; tirée trop fort, l'ancre prévient, puis glisse, et on voit son sillon.
 

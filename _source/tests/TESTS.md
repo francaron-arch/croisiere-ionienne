@@ -1008,6 +1008,8 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3920 | Nouveau dans l'appli : rien par-dessus une autre fenêtre ou après un toucher, rien pour le visiteur (#392) | auto |
 | E393 | Journal regroupé : replié, déroulé, refermé, liste à plat sans groupes, 320×568 (#393) | auto |
 | E345 | Démo : entrée « Mes voyages », visite en équipier sans rechargement, mémoire du téléphone intacte, aucune base jointe, ni bateau loué ni prix réel (#345) | auto |
+| E413 | Démo à 320 px : la languette ne recouvre ni « Photos », ni « Tout voir », ni « Ma position », de 460 à 640 px de haut (#413) | auto |
+| E4130 | Démo sans réseau : « Voyages », « Terminer » et le choix d'un voyage laissent sur place avec un message, puis remarchent (#413) | auto |
 | E3450 | Démo : en skipper, puis Naples avec sa carte et son carnet (#345) | auto |
 
 ## Lien visiteur
