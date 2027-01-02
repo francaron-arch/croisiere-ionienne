@@ -6494,6 +6494,11 @@ T('E528', 'Réseau muet : idée neuve sans jour, « Chercher un lieu » puis rec
   /* écrire soi-même ou montrer l'endroit : le mot cherché ne remplace pas le nom déjà tapé */
   await chercher(); await toucher('#shB h3.sec ~ [data-xn]'); ok((await saisie()) === ENTIERE, 'Écrire sans chercher : ' + await saisie());
   await chercher(); await toucher('#shB [data-xmap]'); await p.mouse.click(150, 300); await sleep(500); await toucher('#placeOk'); ok((await saisie()) === ENTIERE, "Montrer l'endroit : " + await saisie());
+  /* la recherche tourne encore (réseau qui ne répond pas) : le nom reste aussi */
+  await p.evaluate(() => { const f = window.fetch; window.__rate = f; window.fetch = (u, o) => /photon|nominatim|wikipedia|wikimedia/.test(String(u)) ? new Promise(() => {}) : f(u, o); });
+  await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(700); await p.$eval('#xpQ', e => { e.value = ''; }); await p.type('#xpQ', 'lent'); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(400); /* un mot neuf : la demande qui ne finit pas reste en mémoire */
+  ok(/Recherche…/.test(await txt(p, '#xpR')), 'pas en cours : ' + await txt(p, '#xpR')); await toucher('#shB h3.sec ~ [data-xn]'); ok((await saisie()) === ENTIERE, 'Pendant la recherche : ' + await saisie());
+  await p.evaluate(() => { window.fetch = window.__rate; });
   /* « Proposer « kioni » quand même » nomme ce qui sera proposé */
   await chercher(); await toucher('#xpR [data-xn]'); ok((await saisie()) === 'kioni|au citron|https://exemple.test/', 'Proposer quand même : ' + await saisie());
   ok(!questions.length, 'question posée : ' + questions.join(' | '));

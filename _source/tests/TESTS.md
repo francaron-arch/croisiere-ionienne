@@ -255,6 +255,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U6470 | Carré autour d'un point : le rayon en milles, élargi en longitude (#647) | unit |
 | U4051 | Voyages passés, 3.0 (#405) : relance d'import après des corrections : journées et lieux corrigés, couvertures et photos ajoutées restent | unit |
 | U666 | Lien Google Maps d'un lieu trouvé (adresse, sinon le point), ancien lien réparé, étiquettes de distance sans recouvrement (#666) | unit |
+| U528 | Mot cherché et nom d'une idée : recherche en cours, ratée ou partielle, le nom reste ; « quand même », mot introuvable, autre mot tapé ou idée sans nom, le mot le remplace (#528) | unit |
 | U4052 | Voyages passés, 3.0 (#405) : écriture refusée si le document a changé, rien n'est écrit à moitié | unit |
 | U4053 | Voyages passés, 3.0 (#405) : « appliquer quand même » ne pose que ce qui a été changé ; un total de milles tapé reste | unit |
 | U4054 | Voyages passés, 3.0 (#404) : relance d'import coupée deux fois : les couvertures choisies restent | unit |

@@ -301,9 +301,8 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-
   else if(t.dataset.xc&&XP.ctr){const f=t.dataset.xc;pinAt(XP.ctr[0],XP.ctr[1],XP.near);XP.f=f;if(PIN_G[f])renderExplore();else runPin()}
   else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
 /* écrire soi-même : le jour, l'escale ou le point de départ et le nom déjà tapé suivent dans la fiche.
-   Quand la recherche du mot a échoué (réseau muet), il ne remplace pas le « Quoi » d'une saisie venue de la fiche (#528),
-   sauf avec « Proposer « … » quand même » (cherche), qui le nomme. Un nom seulement tapé ou introuvable le remplace (#647). */
-const xpNom=(b,nom,cherche)=>nom&&(cherche||!(b&&b.t&&XP.err&&nom===XP.q))?{t:nom}:{};
+   Le mot cherché ne remplace pas toujours le « Quoi » d'une saisie venue de la fiche : motRemplaceNom (core.js, #528). */
+const xpNom=(b,nom,quandMeme)=>motRemplaceNom(b&&b.t,nom,XP,quandMeme)?{t:nom}:{};
 function xpEcrire(cherche){const b=XP.brouillon,from=XP.from,o=XP.pin||XP.ctr,pt=o&&!BY[XP.near]?{la:o[0],lo:o[1]}:{},near=BY[XP.near]?XP.near:"",nom=String(($("xpQ")||{}).value||XP.q).trim().slice(0,70);
   needMe(()=>{if(b&&XP.deFiche){XP.brouillon=null;ideaForm({...b,...pt,...xpNom(b,nom,cherche)});SALE=true;return}
     ideaForm({near,...(from?{from,day:from}:{}),...(nom?{t:nom}:{}),...pt});if(nom)SALE=true})}
