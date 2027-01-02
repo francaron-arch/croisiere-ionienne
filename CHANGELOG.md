@@ -4,8 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
-## 4.4.9 · 02/01
+## 4.4.10 · 02/01
 - Proposer un lieu : si la recherche échoue (réseau faible), le nom déjà écrit dans ton idée reste quand tu l'écris toi-même ou que tu montres l'endroit sur la carte.
+
+## 4.4.9 · 02/01
 - Démo : sans réseau, changer de voyage affiche un message au lieu d'une page d'erreur ; sur petit téléphone, la languette jaune ne cache plus les boutons de la carte.
 
 ## 4.4.8 · 02/01
