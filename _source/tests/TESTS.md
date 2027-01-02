@@ -872,7 +872,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4026 | Lien direct : il ouvre le voyage dès le premier toucher ; chez un visiteur, il ouvre sans l'inscrire, et « Mes voyages » reste sur l'accueil (#402) | auto (voyages-e2e.js) |
 | E4027 | Par personne : le rappel demandé pour une personne ne reste pas quand on passe à une autre ; l'accès ne part jamais à la mauvaise adresse (#402) | auto (voyages-e2e.js) |
 | E4028 | Adresse retouchée après « Tu voulais dire » : elle n'est pas perdue ; un échec dit après changement de personne ne se colle pas sous un autre nom (#402) | auto (voyages-e2e.js) |
-| E4031 | Garder : poids avant, avancement, « Complet » ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
+| E4031 | Garder : poids avant, avancement, copie complète ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
 | E4450 | Voyage gardé : avant, à la confirmation, une fois gardé et sur la journée lue sans réseau, l'écran dit que les photos et notes ajoutées n'y sont pas ; un ajout pas parti se voit une seule fois (#445) | auto (voyages-e2e.js) |
 | E4032 | Copie interrompue : « N photos manquent », « Reprendre » ne relit que le reste ; « Ne plus garder » rend la place et le voyage reste lisible (#403) | auto (voyages-e2e.js) |
 | E4033 | Copie et droits : accès retiré, elle s'efface à la prochaine ouverture avec réseau ; panne, réseau muet, quota ou voyage en cours de remplacement ne l'effacent pas ; une photo retirée en sort (#403) | auto (voyages-e2e.js) |
