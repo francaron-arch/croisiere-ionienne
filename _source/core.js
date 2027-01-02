@@ -1972,7 +1972,21 @@ const NOEUDS=[
    {d:"Remonte en biais devant, en croisant tout, et passe par-dessus la barre.",pts:[[38,70,2],[48,62,2],[58,52,2],[67,43,1],[72,40,0]]},
    {d:"Redescends derrière la barre.",pts:[[75,48,-1],[74,58,-1],[72,70,-1],[68,76,0]]},
    {d:"Remonte devant et glisse le bout SOUS la diagonale.",pts:[[62,73,1],[59,66,1],[55,56,1],[49,44,1],[47,30,1],[47,18,1]]}],
-  fin:"Serre : deux tours côte à côte et une diagonale qui coince le bout."}];
+  fin:"Serre : deux tours côte à côte et une diagonale qui coince le bout."},
+ /* taquet : le bout arrive du bas à droite, donc la corne « la plus loin » est celle de gauche. « barre » est la traverse
+    du taquet : hauteur -1, le bout passe sous les cornes (autour du pied) */
+ {id:"taquet",nom:"Nœud de taquet",sert:"amarrer le bateau : ça tient fort et se défait même sous tension",barre:[4,55,92,20],
+  depart:[[94,130,0],[86,115,0],[76,101,0]],
+  etapes:[
+   {d:"Un tour au pied : file d'abord vers la corne la plus loin, à gauche, passe dessous et reviens par la droite.",
+    pts:[[64,94,0],[50,93,0],[38,92,0],[30,86,0],[28,77,0],[28,69,-1],[28,61,-1],[29,52,-1],[37,43,0],[50,40,0],[63,43,0],[71,52,0],[72,61,-1],[72,69,-1],[71,79,0]]},
+   {d:"Le huit : traverse en biais par-dessus, jusqu'en haut à gauche, puis passe sous la corne.",
+    pts:[[68,83,1],[56,74,1],[44,65,0],[33,57,0],[24,51,1],[15,51,1],[11,60,-1],[11,69,-1],[14,78,0]]},
+   {d:"Repars en biais par-dessus le premier, puis passe sous la corne de droite.",
+    pts:[[21,76,1],[32,70,2],[43,65,2],[55,60,1],[66,55,1],[77,50,1],[85,52,1],[89,61,-1],[89,69,-1],[87,77,1]]},
+   {d:"La demi-clé : encore un biais vers la gauche, fais le tour de la corne et glisse le bout SOUS ce dernier biais.",
+    pts:[[80,74,2],[70,68,2],[55,59,2],[42,51,2],[31,46,2],[20,43,1],[10,47,0],[6,58,-1],[6,70,-1],[10,80,0],[17,73,1],[26,64,1],[36,57,1],[47,50,1],[59,44,1]]}],
+  fin:"Serre : un tour au pied, un huit, et le bout pris sous le dernier biais. Doigts loin de l'amarre tendue."}];
 /* courbe lisse (Catmull-Rom) passant par les points ; chaque échantillon garde son étape */
 function noCourbe(k){
   const P=[...k.depart.map(p=>[...p,-1]),...k.etapes.flatMap((e,i)=>e.pts.map(p=>[...p,i]))],S=[];
@@ -2000,7 +2014,7 @@ function noTire(S,pos,p,jusqua){const ici=S[pos];let but=-1,mieux=Math.min(9,Mat
 /* Les nœuds ont un badge (#654) : fini « De mémoire », une mauvaise réponse au plus, sans « Montre-moi ».
    Leurs identifiants rejoignent les badges de la fiche d'équipage. Liste à part de BREVETS : ils n'entrent
    ni dans les super badges du quiz ni dans son total. */
-const NDS=NOEUDS.map(k=>({id:"nd-"+k.id,noeud:k.id,nom:k.nom,icone:{huit:"8️⃣",chaise:"🛟",cabestan:"🪢"}[k.id]}));
+const NDS=NOEUDS.map(k=>({id:"nd-"+k.id,noeud:k.id,nom:k.nom,icone:{huit:"8️⃣",chaise:"🛟",cabestan:"🪢",taquet:"⚓"}[k.id]}));
 const noGagne=(id,memoire,vu,erreurs)=>memoire&&!vu&&erreurs<=1?"nd-"+id:null;
 /* ---------- manœuvres : les cinq ronds de l'équipage ----------
    Dix familles, c'est trop pour la liste : un rond pour deux familles entières (#654). « fini » vient de

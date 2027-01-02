@@ -3787,6 +3787,14 @@ test('U5990 nœuds : huit, chaise et cabestan sont les vrais nœuds, comparés �
   const cab = noInv([barre, clos(modele)].map(P => tour(P, .05, .08))); assert.equal(cab, '12,3,4');
   assert.equal(noInv([barre, clos(trace(N('cabestan'), p => (p.z + .5) * 4).map(([x, y, z]) => [x - 50, y + 56, z]))]), cab, 'cabestan');
 });
+test('U5992 taquet : un tour au pied par la corne la plus loin, un huit, et seul le dernier passage est sous le bout (#706)', () => {
+  const k = C.NOEUDS.find(n => n.id === 'taquet'), S = C.noCourbe(k), X = C.noCroise(S), [bx, by, bl, bh] = k.barre;
+  /* passages sous le taquet, dans l'ordre : gauche (la corne loin de l'arrivée), droite, gauche, droite, gauche */
+  const cotes = []; let dedans = false; for (const p of S) { const sous = p.z < 0 && p.y > by && p.y < by + bh && p.x > bx && p.x < bx + bl; if (sous && !dedans) cotes.push(p.x < bx + bl / 2 ? 'g' : 'd'); dedans = sous; }
+  assert.ok(S[0].x > bx + bl / 2, 'le bout n’arrive pas de la droite'); assert.equal(cotes.join(''), 'gdgdg');
+  /* demi-clé : le dernier croisement passe dessous, tous les autres dessus */
+  const dernier = Math.max(...X.map(c => c.j)); assert.deepEqual(plain(X.filter(c => !c.haut).map(c => c.j)), [dernier]); assert.equal(S[dernier].e, 3);
+});
 test('U5991 nœuds : chaque croisement a un dessus et un dessous ; le bout ne saute pas de brin et s’arrête avant un choix (#599)', () => {
   for (const k of C.NOEUDS) { const S = C.noCourbe(k), X = C.noCroise(S); assert.ok(X.length >= 2 && X.every(c => !c.egal), k.id);
     /* guidé au doigt : on suit chaque point, on arrive au bout */
@@ -3974,7 +3982,7 @@ test('U635 : bandeau d’installation, montré tant que l’appli n’est pas in
 });
 
 test('U654 badges des nœuds et ronds des manœuvres (#654)', () => {
-  assert.deepEqual(plain(C.NDS.map(n => n.id)), ['nd-huit', 'nd-chaise', 'nd-cabestan']);
+  assert.deepEqual(plain(C.NDS.map(n => n.id)), ['nd-huit', 'nd-chaise', 'nd-cabestan', 'nd-taquet']);
   assert.ok(C.NDS.every(n => n.icone && n.nom));
   assert.equal(C.noGagne('huit', true, false, 1), 'nd-huit');
   assert.equal(C.noGagne('huit', true, false, 2), null);
