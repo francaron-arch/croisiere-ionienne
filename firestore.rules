@@ -67,6 +67,14 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid));
     }
     function chef(k) { return chef1(k) && (!k.matches('rec_.*') || chef1(k.replace('^rec_', ''))); }
+    // Le chef d'un voyage écrit dans la liste des règles : ni sa recette, ni un voyage lui-même déclaré en base.
+    function droitListe(k) { return !k.matches('rec_.*') && ecrit(k) && chef(k); }
+    // Une image rangée seule dans sa fiche (4.0) : un JPEG, au plus 341 000 signes, et sa date.
+    function imageSeule() {
+      return request.resource.data.keys().hasOnly(['img', 'at']) && request.resource.data.keys().hasAll(['img', 'at'])
+        && request.resource.data.at is number && request.resource.data.img is string
+        && request.resource.data.img.size() <= 341000 && request.resource.data.img[0:23] == 'data:image/jpeg;base64,';
+    }
     // LE VOYAGE. {k} est la clé du lien d'invitation : sans elle, on ne trouve rien.
     // Chaque « allow » ci-dessous cite vivant(k) (directement, par lit() ou par skipper()), sauf meta/owner
     // (l'appli lit un refus comme « pas de propriétaire ») et l'ajout aux compteurs d'usage, jamais relus par le lien.
@@ -106,6 +114,12 @@ service cloud.firestore {
       match /boat/{id} { allow read: if lit(); allow write: if skipper(); }
       // Contenu du voyage en base (3.0, #32) : fiche, jours, lieux, photos. L'équipage lit, le skipper seul écrit.
       match /voyage/{id} { allow read: if lit(); allow write: if skipper(); }
+      // Photos d'un voyage converti (4.0), une par fiche, rangées sous l'empreinte de l'image.
+      match /photos/{id} {
+        allow read: if lit();
+        allow create, update: if skipper() && id.matches('[A-Za-z0-9_-]{1,64}') && imageSeule();
+        allow delete: if skipper();
+      }
       // Lien visiteur (conf/pub) : tout l'équipage lit, seul le skipper le crée, le change ou le coupe.
       match /conf/{id} { allow read: if lit(); allow write: if skipper(); }
       // Mesure d'usage : des totaux par semaine, sans nom ni téléphone. {lundi} est la date du lundi, « 2026-12-21 ».
@@ -189,8 +203,16 @@ service cloud.firestore {
       }
       // Tout le reste (équipage, idées, votes, caisse, courses, résas, notes) : ouvert à l'équipage,
       // sauf les dossiers protégés listés ci-dessus.
+      // Remarques sur l'appli et erreurs (#508) : on les dépose, on ne les relit pas. Personne ne les lit, ne les
+      // liste, ne les change ni ne les efface depuis l'appli, skipper compris ; le robot qui en fait des tickets
+      // passe par le compte de service. « update » à l'identique seulement : la base peut rejouer un envoi dont la
+      // réponse s'est perdue, et le refuser ferait croire à un échec, donc un doublon.
+      match /retours/{id} {
+        allow create: if signed() && declare(k) && vivant(k);
+        allow update: if signed() && declare(k) && vivant(k) && request.resource.data == resource.data;
+      }
       match /{col}/{id} {
-        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf', 'usage', 'voyage']); }
+        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf', 'usage', 'voyage', 'photos', 'retours']); }
         allow read: if ouvert() && vivant(k);
         allow write: if ouvert() && declare(k) && vivant(k);
       }
@@ -343,17 +365,35 @@ service cloud.firestore {
         allow create, update: if aMoi() && vif() && neuf().keys().hasOnly(['prog', 'days', 'ideas', 'voyage', 'at']);
         allow delete: if aMoi();
       }
+      // les photos de cette copie (4.0), une par fiche : seules celles que le skipper y a mises
+      match /page/{id} {
+        function photo() { return id.matches('ph-[a-z0-9]{1,64}'); }
+        allow get: if photo() && (aMoi() || (admis() && vif()));
+        allow list: if aMoi();
+        allow create, update: if photo() && aMoi() && vif() && imageSeule();
+        allow delete: if photo() && aMoi();
+      }
     }
     // ===== 3.0 : HISTORIQUE, VOYAGES PASSÉS, ACCÈS PAR PERSONNE (#32, #395, #401, #406, #407) =====
-    // Voyage à venir déclaré en base : declares/<empreinte de sa clé, sans « rec_ »> = {p, at}. Posé par le
-    // chef d'un voyage écrit dans la liste des règles (ni sa recette, ni un voyage lui-même déclaré en base).
+    // LE DROIT DE CRÉER UN VOYAGE (4.0) : createurs/<compte> = {at}. Chacun pose le sien, une fois, en étant le chef d'un
+    // voyage de la liste ; il vaut ensuite depuis n'importe lequel de ses voyages. Jamais listé, changé ni retiré d'ici.
+    match /createurs/{uid} {
+      function monK() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
+      allow get: if signed() && request.auth.uid == uid;
+      allow create: if google() && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/skippers/$(request.auth.uid)) && droitListe(monK())
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      allow list, update, delete: if false;
+    }
+    // Voyage à venir déclaré en base : declares/<empreinte de sa clé, sans « rec_ »> = {p, at}. Posé par
+    // qui a le droit de créer un voyage.
     match /declares/{h} {
       function monK() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
-      function peut(k) { return !k.matches('rec_.*') && ecrit(k) && chef(k); }
       allow read: if signed() && resource.data.p == request.auth.uid;
-      allow create: if signed() && h.matches('[0-9a-f]{64}') && exists(/databases/$(database)/documents/skippers/$(request.auth.uid))
-        && peut(monK()) && request.resource.data.keys().hasOnly(['p', 'at'])
-        && request.resource.data.p == request.auth.uid && request.resource.data.at == request.time;
+      allow create: if google() && h.matches('[0-9a-f]{64}') && request.resource.data.keys().hasOnly(['p', 'at'])
+        && request.resource.data.p == request.auth.uid && request.resource.data.at == request.time
+        && (exists(/databases/$(database)/documents/createurs/$(request.auth.uid))
+          || (exists(/databases/$(database)/documents/skippers/$(request.auth.uid)) && droitListe(monK())));
       allow update: if false;
       allow delete: if signed() && resource.data.p == request.auth.uid;
     }

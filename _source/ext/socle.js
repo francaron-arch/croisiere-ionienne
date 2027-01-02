@@ -35,7 +35,8 @@ function routeDays(clone){
   Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
   DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.dernier){d.segs=[];return}
     /* le premier jour ne navigue pas, sauf si le skipper y a changé les étapes : le lendemain part alors de là */
-    if(d.id===VOYAGE.roles.premier){d.segs=[];if(d.edited||!BY[d.night])resegment(d,VOYAGE.roles.base,d.id);return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+    if(d.id===VOYAGE.roles.premier){d.segs=[];/* un second voyage importé (#572) peut naviguer dès le premier jour, depuis son port */
+      if(d.edited||!BY[d.night]||coAutre()&&d.stops.length>1)resegment(d,VOYAGE.roles.base,d.id);return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
   /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
   const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=joursLongs().length?DAY[VOYAGE.roles.avantLongues].night:null;
   joursLongs().forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
@@ -45,13 +46,16 @@ function routeDays(clone){
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
 function resegment(d,start,tag){
   if(!BY[start])start=undefined; /* nuit de la veille supprimée : la journée part de sa première étape */
-  const long=tag==="L";let prev=start;const segs=[];
+  const long=tag==="L";let prev=start;const segs=[];d.loin=0;
   d.stops.forEach(s=>{if(!prev||s===prev){prev=s;return}
     let k=Object.keys(SEGS).find(x=>(x[0]==="L")===long&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]&&!stopMoved(prev)&&!stopMoved(s));
     if(k&&!long&&k.slice(0,3)!==d.id){const a=d.id+"~"+prev+"~"+s;ROUTES[a]=ROUTES[k];LEN[a]=LEN[k];k=a}
     if(!k){const A=BY[prev],B=BY[s];if(!A||!B){prev=s;return}
+      /* second voyage, loin de son port de départ : la route passerait à travers les terres */
+      if(coAutre()&&(horsGrille(SEA,A)||horsGrille(SEA,B))){d.loin=1;prev=s;return}
       const key=[A.la,A.lo,B.la,B.lo].join(),memo=applyProg.memo||(applyProg.memo={});
       if(!memo[key])memo[key]=seaRoute(applyProg.grid||(applyProg.grid=seaGrid(LAND)),[A.la,A.lo],[B.la,B.lo]);
+      if(coAutre()&&grandDetour(memo[key])){d.loin=1;prev=s;return}
       k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
     segs.push(k);prev=s});
   d.segs=segs;
@@ -75,7 +79,7 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:inscrits:<k> (skipper : inscrits déjà vus), ion27:visname (visiteur),
    ion27:avant (ce que le téléphone ouvrait avant un lien pas encore vérifié, v3/tot/choix.js),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=coQS(new URLSearchParams(location.hash.slice(1)));
@@ -102,7 +106,7 @@ if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get(
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
 const linkElsewhere=()=>coAilleurs(location.hash,{k:TK,s:SKC,v:VK,i:LS.get("ion27:i:"+TK)});
 /* VZ.pre : photo du bateau en aperçu, pas encore envoyée (#383) */
-const typing=()=>!!(VZ&&VZ.pre)||(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||cnBordChange()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
+const typing=()=>!!(VZ&&VZ.pre)||(S.editing&&SALE)||xpAttend()||!!S.placing||cnDirty()||cnBordChange()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
 const HASH0=location.hash;
 addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /* avec un état : « retour », voir fermer.js */
   if(typing()&&!confirm("Ouvrir ce lien ? Ta saisie en cours sera perdue.")){history.back();return}
@@ -241,7 +245,12 @@ function snapApply(){
   if(Array.isArray(SNAP.prog))PROG=cleanProg(toMap(SNAP.prog));
   if(Array.isArray(SNAP.days))DAYO=cleanDays(toMap(SNAP.days));
   schedRefresh();
-  setTimeout(()=>{if(!progReady()||SYNC.cache)toast("Programme "+metAge(SNAP.at,now()).text.replace("reçue","reçu")+" : mise à jour dès que le réseau répond",6000)},3000)}
+  horsLigneDit()}
+/* Avec du réseau, aucun message : le programme se met à jour tout seul. Sans réseau, une ligne au-dessus de « Une
+   remarque » dit de quand il date. Elle est hors de la mise en page : rien ne bouge quand le réseau change. */
+function horsLigneDit(){const e=$("hlD");if(!e)return;const t=!navigator.onLine&&!VIS&&TK?mentionHorsLigne(SNAP.at,now()):"";
+  e.textContent=t;e.hidden=!t}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")horsLigneDit()}); /* « d'aujourd'hui » devient « d'hier » */
 /* Faut-il prendre ce qui arrive ? Une liste vide venue de la seule copie de la base ne prouve rien
    (elle effacerait le dernier programme) ; une liste vide confirmée par le serveur, si. */
 function progTake(c,l,meta){
@@ -282,12 +291,12 @@ const lienDit=()=>SS.get("ion27:lienfaux")==="seul";
 let LIENV=0,LIENT=false; /* LIENT : la réponse tarde, on propose de revenir */
 const lienTout=()=>["prog","days",...DOSSIERS];
 /* la note du lien pas encore vérifié ne parle que du voyage principal, pas d'un second voyage ouvert */
-const lienAvant=()=>CO?null:coAvant();
+const lienAvant=()=>coAutre()?null:coAvant();
 const lienFaux=owner=>lienVide({sk:skReel(),code:SKC,owner,n:NSRV,dossiers:lienTout()});
 /* la note n'est levée que si une autre fenêtre n'a pas ouvert un autre lien entre-temps */
 function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien()}
 let LIENR=0;
-async function lienControle(){if(LIENV||!coRemet||CO||!ST)return;
+async function lienControle(){if(LIENV||!coRemet||coAutre()||!ST)return;
   /* sans vraie base (démo, essais), un voyage vide est normal ; les tests posent ion27:verif. Celui que la recette crée toute seule aussi */
   const sans=ST.mode==="local"&&LS.get("ion27:verif")!=="1"||window.RECETTE&&TK.startsWith("essai-");
   if(sans||SKC||skReel()||OWNER||lienTout().some(c=>NSRV[c]>0)){lienBon();return}
@@ -300,8 +309,10 @@ async function lienControle(){if(LIENV||!coRemet||CO||!ST)return;
   if(!lienFaux(o))return;
   LIENV=1;console.warn("lien d'invitation : aucun voyage à cette adresse");lienRemet(true)}
 let LIENRN=2000;addEventListener("online",()=>{LIENRN=2000;lienControle()});
-/* revenir à ce que le téléphone ouvrait. faux : le lien est faux, on le dira après le rechargement (notes.js) */
-function lienRemet(faux){const garde=coRemet(TK);SS.set("ion27:lienfaux",faux?(garde?"garde":"seul"):null);
+/* revenir à ce que le téléphone ouvrait. faux : le lien est faux, on le dira après le rechargement (notes.js). Une seule
+   fois : le réseau peut revenir pendant que la page s'en va, et le contrôle dirait « coupé » à qui vient de choisir (#630) */
+let LIENP=false;
+function lienRemet(faux){if(LIENP)return;LIENP=true;const garde=coRemet(TK);SS.set("ion27:lienfaux",faux?(garde?"garde":"seul"):null);
   history.replaceState({ion:0},"",location.pathname+location.search);location.reload()}
 setTimeout(()=>{LIENT=true;renderLien()},8000);
 
@@ -416,7 +427,7 @@ function refreshProg(){
   renderCards(fid&&BY[fid]?fid:null,true);
   if($("sheet").classList.contains("on")&&S.sheetId&&!S.editing){if(BY[S.sheetId])openSheet(S.sheetId,true);else closeSheet()}
 }
-function updDot(){const d=$("crewDot");if(!d)return;const pend=enAttente();
+function updDot(){horsLigneDit();const d=$("crewDot");if(!d)return;const pend=enAttente();
   d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
   d.hidden=!TK; /* sans lien de voyage, il n'y a rien à synchroniser */
   /* l'onglet Équipage n'est pas sur l'accueil (#538) : « à envoyer » se voit aussi sur « À venir » */

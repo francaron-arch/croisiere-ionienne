@@ -52,7 +52,7 @@ const tel1 = (role, photo, x = {}) => Object.assign({ 'ion27:k': K1, 'ion27:viss
 const MARQUE = JSON.stringify({ p: 'lskipper01' }), HISTL = 'ion27:histl:' + K1, DRAP = 'ion27:hist:rec_' + K1;
 const note = (p, k) => p.evaluate(k => localStorage.getItem(k), k), pose = (p, k, v) => p.evaluate((k, v) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v), k, v);
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
-const clic = async (p, s, ms = 500) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+const clic = async (p, s, ms = 500) => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.click(); }, s); await sleep(ms); };
 /* tout le menu du skipper, page par page : le texte de chacune, montrée ou non (#583) */
 const menuTout = p => p.$eval('#crB', e => [...e.querySelectorAll(':scope > *')].map(x => x.textContent).join('\n')).catch(() => '');
 async function jusque(f, quoi, ms = 12000) { const fin = Date.now() + ms; for (;;) { const r = await f().catch(() => null); if (r) return r; if (Date.now() > fin) throw new Error('jamais vu : ' + quoi); await sleep(100); } }

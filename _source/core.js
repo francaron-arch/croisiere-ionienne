@@ -34,11 +34,15 @@ function lienSaisi(x){const u=avecHttps(x);return u?okLien(u)||null:""}
 function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","dist","dplus","lvl","need","path"].forEach(k=>delete r[k]);return r}
 /* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
    (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
-   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
-function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+/g;let fin=0,m;
-  const nb=(u,c)=>u.split(c).length-1;
-  while((m=re.exec(t))){let u=m[0];
-    for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
+   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia), une apostrophe droite si elle est
+   au milieu, sauf s'il suit une autre adresse (#378). Les signes sont comptés une seule fois puis décomptés : recompter à chaque signe retiré
+   figeait la fiche sur des milliers de parenthèses (#378). Les morceaux recollés redonnent le texte. */
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'’<>`\\«»]+(?:['’](?![,;]?['‘’]?https:\/\/)[^\s"'’<>`\\«»]*)*/g;let fin=0,m;
+  while((m=re.exec(t))){const v=m[0],n={"(":0,")":0,"[":0,"]":0};let i=v.length;
+    for(const c of v)if(c in n)n[c]++;
+    for(;i;i--){const c=v[i-1];
+      if(c===")"&&n[")"]>n["("])n[")"]--;else if(c==="]"&&n["]"]>n["["])n["]"]--;else if(!/[.,;:!?…'’]/.test(c))break}
+    const u=v.slice(0,i);
     if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[\u0080-\uffff]/.test(u))continue;
     if(m.index>fin)out.push([t.slice(fin,m.index),false]);
     out.push([u,true]);fin=m.index+u.length}
@@ -53,9 +57,11 @@ const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
    (bouton de l'accueil selon la phase, boutons de la carte détaillée) sera à redessiner à ce moment-là. Pas de
    « const X=…VOYAGE… » en tête de fichier (U435 le vérifie). Des « function » et non des constantes :
    app/infos.js s'en sert avant que ce fichier-ci ne soit déroulé. */
-/* date d'un moment « AAAA-MM-JJTHH:MM », à l'heure du téléphone. Découpé à la main : « new Date(texte) » a
-   longtemps varié d'un navigateur à l'autre. */
-function voyageLe(t){const[a,m,j,h,n]=t.split(/\D/).map(Number);return new Date(a,m-1,j,h,n)}
+/* Heure du voyage (#344) : un moment « AAAA-MM-JJTHH:MM » est l'heure sur place (VOYAGE.decalage), et le jour
+   qu'il est se lit dans VOYAGE.fuseau (dateVoyage). Jamais à l'heure du téléphone : resté à l'heure de Paris,
+   il changeait de jour une heure après les autres. Le décalage est toujours écrit dans le texte lu. */
+function voyageLe(t){return new Date(Date.parse(t+":00"+VOYAGE.decalage))}
+function dateVoyage(t){return mtIci(t,VOYAGE.fuseau).date}
 function departVoyage(){return voyageLe(VOYAGE.depart).getTime()}
 function finVoyage(){return voyageLe(VOYAGE.retour).getTime()}
 /* identifiants des jours du voyage, dans l'ordre, et de ceux ouverts aux escales (ni l'arrivée ni le départ) */
@@ -67,10 +73,10 @@ function joursLongs(){return VOYAGE.roles.longues||[]}
 function dateDuJour(day){const j=VOYAGE.jours.find(x=>x.id===day);return j?j.le:""}
 function dateNuit(day){return day===VOYAGE.roles.dernier?"":dateDuJour(day)}
 /* nom d'un jour d'après sa date (« vendredi »), et les jours où une escale se propose (« du dimanche au vendredi ») (#113) */
-function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][voyageLe(t+"T12:00").getDay()]:""}
+function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date(t+"T12:00Z").getUTCDay()]:""}
 function plageEscale(){const J=joursEscale();return J.length>1?"du "+nomJour(J[0])+" au "+nomJour(J[J.length-1]):J.length?"le "+nomJour(J[0]):"entre l'arrivée et le départ"}
-/* jour du voyage à une date du téléphone, qui change à minuit ; le carnet, lui, attend 4 h (cnJour) */
-function jourLe(d){const n=x=>String(x).padStart(2,"0"),le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
+/* jour du voyage à un instant, qui change à minuit sur place ; le carnet, lui, attend 4 h (cnJour) */
+function jourLe(d){const le=dateVoyage(d.getTime()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
 /* « 21 – 28 août 2027 », « 28 août – 4 septembre 2027 », « 30 décembre 2027 – 2 janvier 2028 » (#315, #448) */
 function periode(a,b,sep){const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
   const[A,B]=[a,b].map(t=>t.split("-").map(Number)),an=A[0]!==B[0];
@@ -192,6 +198,15 @@ function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.
 /* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
 function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
 function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
+/* Une résa telle que le formulaire la montre : textes rognés, type par défaut. L'adresse n'est pas complétée ici : une
+   ancienne sans « https:// » part ainsi réparée à l'enregistrement. */
+function docChamps(d){const o={};DOC_STR.forEach(k=>o[k]=txtOf(d&&d[k]).replace(/\r\n?/g,"\n").trim());o.cat=o.cat||"autre";return o}
+/* Enregistrer une résa sans écraser le changement d'un autre (#484). base : la fiche à l'ouverture ; cur : la fiche
+   maintenant ; vu : ce que le formulaire montrait à l'ouverture ; mien : ce qu'il contient. patch : les seuls champs que
+   j'ai changés ; conflits : ceux que quelqu'un d'autre a changés aussi, avec une autre valeur que la mienne. */
+function docFusion(base,cur,vu,mien){const a=docChamps(base),b=docChamps(cur),m=docChamps(mien),v=docChamps(vu),patch={},conflits=[];
+  DOC_STR.forEach(k=>{if(m[k]===v[k]||m[k]===b[k])return;patch[k]=m[k];if(b[k]!==a[k])conflits.push(k)});
+  return{patch,conflits}}
 /* Ordre de « Résas & infos » (#526) : les lignes datées d'abord, par date et heure ; les autres ensuite, dans l'ordre
    d'ajout. Pas de caractère bouche-trou : localeCompare range « ~ » avant les chiffres. */
 function triResas(l){const q=x=>/^\d{4,}-\d\d-\d\d/.test(x.when||"")?x.when:"";
@@ -256,6 +271,8 @@ function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
    le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */
 function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
+/* bandeau d'installation de l'accueil (#635) : jamais dans l'appli installée, en démonstration, en visiteur, ni après la croix */
+function bandeauInstall({installee,demo,visiteur,ferme}){return!installee&&!demo&&!visiteur&&!ferme}
 /* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
    donné de prénom. Ni visiteur, ni personne sans lien. */
 function doitPresenter({vis,tk,me,vu}){return!vis&&!!tk&&!me&&!vu}
@@ -300,6 +317,13 @@ function radioPos(la,lo){
    t et now en millisecondes. « old » après 24 h : on ne rassure plus avec elle. */
 function metAge(t,now){const d=new Date(t),old=!(now-t<864e5); /* passé un jour, « mardi » seul tromperait */
   return{old,text:"reçue "+d.toLocaleDateString("fr-FR",old?{weekday:"long",day:"numeric",month:"long"}:{weekday:"long"})+" à "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}}
+
+/* Sans réseau, la mention de l'accueil : de quand date le programme affiché (`at`, dernière réponse du serveur).
+   Vide si rien n'a jamais été reçu. Le jour de la semaine seul tromperait après six jours : on écrit la date. */
+function mentionHorsLigne(at,now){if(!(at>0))return"";const d=new Date(at),j=t=>new Date(t).setHours(0,0,0,0),
+  n=Math.round((j(now)-j(at))/864e5), /* arrondi : un jour de changement d'heure ne fait pas 24 h */
+  quand=n===0?"d'aujourd'hui":n===1?"d'hier":n>1&&n<7?"de "+d.toLocaleDateString("fr-FR",{weekday:"long"}):"du "+d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
+  return"Hors ligne · programme "+quand+" "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}
 
 /* ---------- 👍 sur le programme ----------
    Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
@@ -384,6 +408,11 @@ function ouvertureEtat({ms,su,reseau,deja}){const hors=deja?"hors":"premiere";re
 function introSansLien({vis,tk,me,vu,recette,sk,recu,passes,voy}){return!me&&!vu&&!passes&&!voy&&pasRelie({vis,tk,recette,sk,recu})}
 /* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
 function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
+/* « Nouveau à bord » (#636) : les inscrits que ce téléphone du skipper n'a pas encore vus. fiches : porteFiches ; vus : les
+   identifiants déjà vus, ou null la toute première fois (tous ceux qui sont là sont alors tenus pour connus) ; moi : le skipper. */
+function nouveauxInscrits(fiches,vus,moi){const L=(fiches||[]).filter(x=>x.id&&x.id!==moi);
+  if(!Array.isArray(vus))return{neufs:[],vus:L.map(x=>x.id)};
+  return{neufs:L.filter(x=>!vus.includes(x.id)),vus}}
 /* « Déjà dans tes équipages » : les adresses que le skipper connaît et qui n'ont pas encore accès au voyage v.
    acces : tous les accès donnés [{v,a,n}] ; membres : les inscrits de la croisière (fiches filtrées par porteFiches) ;
    titres : {id de voyage : titre} ; ecarter : adresses à ne pas proposer (la sienne, les demandes en attente).
@@ -685,6 +714,10 @@ function crossesLand(land,a,b){const x0=Math.min(a[1],b[1]),x1=Math.max(a[1],b[1
     if(Math.max(p[1],q[1])<x0||Math.min(p[1],q[1])>x1||Math.max(p[0],q[0])<y0||Math.min(p[0],q[0])>y1)continue;
     if(segCross(a,b,p,q))return true}
   return false}
+/* une position hors du cadre des côtes connues (#572) : on n'y trace pas de route en mer. G : {la0, lo0, dla, dlo, h, w} */
+function horsGrille(G,o){return o.la<G.la0||o.la>G.la0+G.h*G.dla||o.lo<G.lo0||o.lo>G.lo0+G.w*G.dlo}
+/* le seul passage en mer resté dans le cadre fait-il un détour absurde (le tour d'une île) ? r : la route, liste de points [lat, lon] */
+function grandDetour(r){let s=0;for(let i=1;i<r.length;i++)s+=distNm(r[i-1],r[i]);return s>3*distNm(r[0],r[r.length-1])+10}
 /* a, b : [latitude, longitude]. Rend la liste des points du trajet, extrémités comprises. */
 function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
   const pt=k=>{const x=k%w;return[+(la0+(k-x)/w*dla).toFixed(4),+(lo0+x*dlo).toFixed(4)]};
@@ -783,6 +816,11 @@ function dayReset(orig,cur,others,fromIdea,typeOf,origType){
 function sortByDist(list,here,max){const vu=new Set();
   return list.map(r=>({...r,nm:distNm(here,[r.la,r.lo])})).filter(r=>r.nm<=max).sort((a,b)=>a.nm-b.nm)
     .filter(r=>{const k=r.t.toLowerCase();if(vu.has(k))return false;vu.add(k);return true})}
+
+/* Carré à interroger autour d'un point pour un rayon en milles (1 MN = 1 minute de latitude ;
+   les degrés de longitude rétrécissent vers les pôles) : "ouest,nord,est,sud". */
+function boiteAutour(la,lo,r){const dLa=r/60,dLo=dLa/Math.max(.2,Math.cos(la*Math.PI/180));
+  return[lo-dLo,la+dLa,lo+dLo,la-dLa].map(n=>+n.toFixed(4)).join(",")}
 
 /* Court descriptif d'un lieu à partir des champs libres d'OpenStreetMap (extratags) : texte,
    cuisine connue, horaires. Rien d'inventé : sans ces champs, rend "". */
@@ -926,9 +964,9 @@ function errGate(etat,m,jour){
   return s.includes(sig)||s.length>=5?null:{j:jour,s:[...s,sig]}}
 
 /* ---------- accueil (#124, #105) ---------- */
-/* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
+/* Jours calendaires avant le départ (dates sur place, #344), pas des tranches de 24 h :
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
-function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
+function joursAvant(depart,maintenant){const j=t=>Date.parse(dateVoyage(t)+"T00:00Z");return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";if(n>0)return"J − "+n;if(n===0)return"C'est le jour J !";return retour?"Jour "+(1-n)+" sur "+(joursAvant(retour,depart)+1):"Bon vent !"}
 /* Où en est un voyage, d'après ses dates « AAAA-MM-JJ » (#473) : « avenir », « encours » (jour du retour
    compris) ou « fini ». Sans dates (voyage pas encore ouvert) : « avenir ». */
@@ -1059,6 +1097,10 @@ function setP(o,path,v){const ks=String(path).split(".");let t=o;
 function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
 function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
 function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
+/* Zoom de la carte : le point (px,py) de la carte reste sous le point (cx,cy) de l'écran, large de W points. La largeur
+   demandée est bornée AVANT de placer la vue (#414) : bornée après, la carte continuait de glisser au dézoom maximal,
+   comme si elle rétrécissait encore, et la croisière sortait de l'écran. */
+function vueZoom(px,py,cx,cy,W,w,min,max){const n=Math.min(max,Math.max(min,w));return{x:px-cx*n/W,y:py-cy*n/W,w:n}}
 function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
 /* Cadrage sans repère sous un bouton (#470). pts : repères à montrer, en unités de carte ; v : la vue prévue
    {x,y,w} ; W : largeur de l'écran en pixels ; bas : limite basse de la carte visible (au-dessus des fiches) ;
@@ -1157,7 +1199,7 @@ const mtPos=(la,lo)=>(+la).toFixed(3)+","+(+lo).toFixed(3);
 const mtPlus=(date,n)=>new Date(Date.parse(date+"T12:00Z")+n*864e5).toISOString().slice(0,10);
 /* date et heure « au lieu du voyage » : la réponse du service est dans ce fuseau, pas dans celui du téléphone */
 function mtIci(t,fuseau){let p;try{p=new Intl.DateTimeFormat("en-CA",{timeZone:fuseau,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(t))}
-  catch(_){return mtIci(t,"UTC")}
+  catch(_){return fuseau==="UTC"?{date:"",heure:0}:mtIci(t,"UTC")} /* date illisible : pas de rappel sans fin (#344) */
   const v=k=>(p.find(x=>x.type===k)||{}).value;return{date:v("year")+"-"+v("month")+"-"+v("day"),heure:+v("hour")%24}}
 /* Les lieux à télécharger : un par identifiant, les jours couverts d'abord, puis la suite, jamais les jours passés ;
    40 au plus, et les autres sont rendus pour être nommés à l'écran. */
@@ -1453,13 +1495,41 @@ function mvProche(s,P,B,portee){let best=null,min=portee===undefined?1.2:portee;
 const MV_FAUTES=4;
 function mvFaute(s,raison){const n=(s.chocs||0)+1;return{...s,chocs:n,raison,fin:n<MV_FAUTES?s.fin:"faute"}}
 const mvAlerte=(s,texte)=>({...s,alerte:{t:s.t,texte}});
-/* un équipier repousse le bateau d'à côté avec la jambe : un petit élan à l'opposé du contact. Sur un bateau qui
-   avance ou tourne encore, c'est une faute : la jambe se fait écraser */
-function mvPousser(s,P,B,env){const p=mvProche(s,P,B);if(!p)return{s,msg:"Rien à portée de jambe."};
-  const vite=Math.hypot(...mvFond(s,mvLocal(s,env||P.env,P.abris,B).env))>.3;
-  if(vite||Math.abs(s.r)>.08)return{s:mvFaute(s,"Jamais la jambe sur un bateau qui "+(vite?"avance":"tourne")+" : elle se fait écraser. Casse l'erre d'abord."),msg:""};
-  const{f,d}=mvAxes(s.h),x=s.x-p[0],y=s.y-p[1],n=Math.hypot(x,y)||1,ex=x/n,ey=y/n,av=-(x*f[0]+y*f[1]),lat=-(x*d[0]+y*d[1]),X=ex*f[0]+ey*f[1],Y=ex*d[0]+ey*d[1];
-  return{s:{...s,u:s.u+X*.35,v:s.v+Y*.45,r:s.r+Math.sign(av*Y-lat*X)*.04},msg:"Poussé à la jambe. En vrai : jamais le pied entre deux coques qui se referment, on pousse avec un pare-battage."}}
+/* ---------- la jambe (#637) ----------
+   Un équipier repousse un bateau, une digue ou le quai, à 1,20 m au plus, pendant 3 secondes : on s'écarte d'environ 1 m.
+   Sur un bateau qui bouge ou tourne encore, c'est une faute : la jambe se fait écraser. Ce qui compte est le mouvement
+   réel (vr, hr, suivis par mvTour) : plaqué par le courant contre un voisin, un bateau immobile reste immobile. */
+const MV_JAMBE=1.2;
+/* distance entre deux contours, 0 s'ils se touchent */
+function mvEcart(A,C){if(mvChoc(A,C))return 0;let m=Infinity;
+  const vers=(p,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};
+  for(const[U,V]of[[A,C],[C,A]])for(const q of U)for(let i=0;i<V.length;i++)m=Math.min(m,vers(q,V[i],V[(i+1)%V.length]));return m}
+/* ce qu'on peut pousser de plus près : {nom, c : son contour, d : distance}. Le quai seulement si rien d'autre n'est à portée */
+function mvAppui(s,P,B){const A=mvCoins(s,B),n=P.voisins.length,m=n+P.murs.length;let best=null;
+  const voit=(c,nom)=>{const d=mvEcart(A,c);if(!best||d<best.d)best={nom,c,d}};
+  mvAutour(s,P).forEach((c,i)=>voit(c,i<n?"Voisin":i<m?"Digue":"Bateau"));
+  if(P.quai&&!(best&&best.d<=MV_JAMBE))voit(mvRect(P.quai),"Quai");return best}
+function mvPousser(s,P,B,env){const a=mvAppui(s,P,B),non=msg=>({s,msg});
+  if(s.pousse)return{s,msg:""};
+  if(!a||a.d>15)return non("Rien à pousser ici : la jambe porte à 1,20 m.");
+  if(a.d>MV_JAMBE)return non(a.nom+" à "+a.d.toFixed(1).replace(".",",")+" m : la jambe porte à 1,20 m.");
+  const vit=s.vr===undefined?Math.hypot(...mvFond(s,mvLocal(s,env||P.env,P.abris,B).env)):s.vr,tour=s.hr===undefined?Math.abs(s.r):s.hr;
+  if(vit>.3||tour>.08)return{s:mvFaute(s,"Jamais la jambe sur un bateau qui "+(vit>.3?"avance":"tourne")+" : elle se fait écraser. Casse l'erre d'abord."),msg:""};
+  /* la direction qui écarte le plus vite ; la place qu'il y a de l'autre côté borne la poussée */
+  let n=[0,-1],loin=-1;for(let i=0;i<16;i++){const x=Math.sin(i*Math.PI/8),y=-Math.cos(i*Math.PI/8),d=mvEcart(mvCoins({...s,x:s.x+x,y:s.y+y},B),a.c);if(d>loin+.01){loin=d;n=[x,y]}}
+  const autour=[...mvAutour(s,P),...(P.quai?[mvRect(P.quai)]:[])],place=k=>({...s,x:s.x+n[0]*k,y:s.y+n[1]*k}),
+    libre=k=>{const C=mvCoins(place(k),B);return C.every(([x,y])=>x>=0&&x<=P.l&&y>=0)&&!autour.some(c=>mvChoc(C,c))};
+  /* d'abord décoller les coques : tant qu'elles se touchent, le moindre élan passerait pour un choc */
+  let de=0;while(de<.4&&!libre(de))de+=.02;let va=de;while(va<de+1.3&&libre(va+.1))va+=.1;
+  if(!libre(de)||va-de<.25)return non("Pas la place de t'écarter : il y a un autre obstacle derrière.");
+  /* la jambe arrête d'abord le bateau : sinon le courant le recollerait, et ce serait un choc */
+  const t=Math.min(3,(va-de-.1)/.35),c=mvCourant(mvLocal(s,env||P.env,P.abris,B).env),{f,d}=mvAxes(s.h);
+  return{s:{...place(de),u:-c[0]*f[0]-c[1]*f[1],v:-c[0]*d[0]-c[1]*d[1],r:0,pousse:{n,fin:s.t+t}},msg:a.nom+" repoussé"+(a.nom==="Digue"?"e":"")+" à la jambe. En vrai : jamais le pied entre deux coques qui se referment."}}
+/* l'effort de la jambe pendant un instant : il accélère jusqu'à 0,35 m/s par rapport au fond, sans pouvoir étirer une amarre,
+   puis l'équipier retient le bateau. Un moteur embrayé met fin à la poussée. Aucune faute n'est suspendue */
+function mvElan(s,cmd,dt,env,P,B){const p=s.pousse;if(!p)return s;if(B.moteurs.some(m=>mvPousse(cmd[m.c])))return{...s,pousse:null};
+  const g=mvFond(s,mvLocal(s,env,P.abris,B).env),va=g[0]*p.n[0]+g[1]*p.n[1],fini=s.t>=p.fin;if(!fini&&va>=.35)return s;
+  const k=fini?-Math.max(0,va):Math.min(.35-va,1.2*dt),{f,d}=mvAxes(s.h);return{...s,pousse:fini?null:p,u:s.u+k*(p.n[0]*f[0]+p.n[1]*f[1]),v:s.v+k*(p.n[0]*d[0]+p.n[1]*d[1])}}
 /* ---------- calculs des lignes ---------- */
 /* un monocoque n'a qu'une pendille : celle du côté d'où vient le vent */
 function mvVoulues(P,B){const L=P.niv.lignes||[];if(!B.safran||!(L.includes("pb")&&L.includes("pt")))return L;
@@ -1474,10 +1544,11 @@ function mvLgPose(s,k,long,fixe,P,B){const[av,lat]=mvLgAttache(k,B),[x,y]=mvLgFi
 const mvLgMolle=(k,s,P,B)=>{const l=mvLgLien(k,s);return l.long-mvLgDist(k,s,P,B)>(MV_LIGNES[k].av?.5:1.8)};
 /* distance de l'arrière au quai */
 const mvAuQuai=(s,P,B)=>P.q-(s.y+B.long/2*Math.cos(s.h*Math.PI/180));
-/* longueur la plus courte d'une pendille : celle qui la tend quand l'arrière est à 1 m du quai (plus courte, elle
-   empêcherait de reculer) ; rendu à quai, on peut reprendre tout le mou */
+/* jusqu'où une pendille se laisse soulever en reculant au moteur : la longueur qui la tend, l'arrière à 1 m du quai ; plus près, elle suit le bateau */
 const mvLgMin=(k,s,P,B)=>{const q=P.q-(s.y+B.long/2);return q<=1.5?mvLgDist(k,s,P,B):mvLgDist(k,{...s,y:s.y+q-1},P,B)+.1};
 const mvBord=(k,B)=>B.safran?"":MV_LIGNES[k].c<0?" bâbord":" tribord";
+/* du coin arrière du bateau au taquet du quai, pour cette ligne : au-delà de 4 m, on ne l'atteint pas */
+const mvLoin=(k,s,P,B)=>{const c=MV_LIGNES[k].c,a=mvPoint(s,-B.long/2,c*B.large/2);return Math.hypot(P.place+c*(B.large/2+.2)-a[0],P.q-a[1])};
 /* le moteur du bord de cette ligne est-il embrayé ? (un seul moteur en monocoque) */
 const mvEmbraye=(k,cmd,B)=>mvPousse(B.safran||MV_LIGNES[k].c<0?cmd.l:cmd.r)!==0;
 /* vitesse vers le quai, positive tant que le bateau cule */
@@ -1489,7 +1560,7 @@ function mvLigne(s,k,g,cmd,P,B){const L=MV_LIGNES[k],non=t=>mvAlerte(s,t);
   if(g==="passer"){if(l||s.porte[k]!==undefined)return s;
     if(L.av&&mvEmbraye(k,cmd,B))return non("Moteur"+mvBord(k,B)+" au point mort avant de prendre la pendille.");
     /* tout se prend depuis le quai : il faut y avoir l'arrière */
-    const arr=mvPoint(s,-B.long/2,L.c*B.large/2),loin=Math.hypot(P.place+L.c*(B.large/2+.2)-arr[0],P.q-arr[1]);
+    const loin=mvLoin(k,s,P,B);
     if(!L.av&&!s.liens.length&&mvCule(s,P)>.25)return non("Arrête d'abord le bateau.");
     if(loin>4)return non("Trop loin du quai ("+Math.round(loin)+" m) pour "+(L.av?"prendre la ":"lancer l'")+L.nom.toLowerCase()+".");
     if(L.av)return{...s,alerte:null,porte:{...s.porte,[k]:s.t}};
@@ -1500,9 +1571,9 @@ function mvLigne(s,k,g,cmd,P,B){const L=MV_LIGNES[k],non=t=>mvAlerte(s,t);
   if(l.fixe)return non(L.nom+" est fixée : défais-la d'abord.");
   if(g==="fixer")return pose(s,l.long,true);
   if(g==="plus")return pose({...s,donne:{...s.donne,[k]:true}},Math.min(60,l.long+1),false);
-  if(g==="moins"){/* on ne hale pas le bateau à la main : on ne reprend que le mou */
-    const n=Math.min(l.long,Math.max(L.av?mvLgMin(k,s,P,B):d,l.long-1));
-    return l.long-n>.15?pose(s,n,false):non(L.nom+(L.av?" : laisse ce mou, elle se tend en reculant.":" : elle est tendue, rapproche d'abord le bateau pour la raccourcir."))}
+  if(g==="moins"){/* on ne hale pas le bateau à la main : on ne reprend que le mou, à toute distance du quai (#630) */
+    const n=Math.min(l.long,Math.max(d,l.long-1));
+    return l.long-n>.15?pose(s,n,false):non(L.nom+(L.av?" : elle est déjà tendue.":" : elle est tendue, rapproche d'abord le bateau pour la raccourcir."))}
   return s}
 /* un pare-battage sorti ou rentré ; nombre limité, ou un seul, volant, qu'un équipier change de bord en 2 secondes */
 function mvPareb(s,k,P){const N=P.niv;if(s.fin||!N.parebat||N.volant&&k==="ar")return s;
@@ -1553,6 +1624,12 @@ function mvEtape(s,cmd,P,B){const N=P.niv;
     g=B.safran?[cmd.l]:[cmd.l,cmd.r],enAr=g.some(v=>mvPousse(v)<0),enAv=g.some(v=>mvPousse(v)>0),
     ar=B.safran?"« Moteur ▼ »":"« Les deux ▼ »",av=B.safran?"« Moteur ▲ »":"« Les deux ▲ »",PM="Touche « Point mort ».",
     lien=k=>mvLgLien(k,s),molle=k=>mvLgMolle(k,s,P,B),debut=!s.liens.some(l=>l.nom!=="chaine");
+  /* trop de côté pour atteindre le taquet : « Passer » serait refusé (#633). Contre un voisin, la jambe dégage ; sinon on se représente */
+  const ecarte=k=>{const cote="Trop à "+(mvPoint(s,-B.long/2,0)[0]>P.place?"droite":"gauche");
+    if(quai>2.5&&mvLoin(k,{...s,y:s.y+quai-2.5},P,B)<=4)return"Recule encore un peu ("+ar+"), puis « Point mort ».";
+    const a=mvAppui(s,P,B);if(a&&a.d<=MV_JAMBE&&a.nom!=="Quai")return enAr||enAv?PM:s.pousse?"La jambe pousse : attends un peu.":
+      s.vr>.25||s.hr>.06?cote+" : laisse le bateau s'arrêter avant de le repousser.":cote+", contre un obstacle : « Pousser à la jambe ».";
+    return cote+" : avance un peu, remets-toi en face de ta place, puis recule."};
   const oubli=(N.besoin||[]).find(k=>!s.pb[k]);
   if(oubli)return N.pbMax&&oubli==="tri"&&s.pb.bab?"Mauvais côté : le vent te pousse à tribord. Rentre bâbord, sors tribord.":"Sors le pare-battage "+{bab:"bâbord",tri:"tribord",ar:"arrière (le quai)"}[oubli]+".";
   if(N.volant&&!s.vol&&s.t<6)return"Envoie le volant du côté où tu vas toucher (« Volant bâbord » ou « Volant tribord »).";
@@ -1571,16 +1648,18 @@ function mvEtape(s,cmd,P,B){const N=P.niv;
       if(enAv)return"Arrêté : touche « Point mort »."}
     if(quai>4)return"Recule encore un peu ("+ar+"), puis « Point mort ».";
     if(Math.abs(cap)>25)return"Nez parti à "+(cap>0?"droite":"gauche")+" : redresse avec "+(B.safran?"la barre et un coup de moteur.":"le moteur "+(cap>0?"tribord":"bâbord")+" en avant.");
+    if(mvLoin(k,s,P,B)>4)return ecarte(k);
     return"Touche « Passer » sur "+nom(k)+(longues?" (on la laisse longue).":".")}
   /* la pendille : prise moteur de ce bord au point mort, fixée, puis tendue en reculant */
   k=pd.find(n=>!lien(n));
   if(k){if(s.porte[k]!==undefined)return"La "+petit(k)+" va à l'avant. Moteur"+mvBord(k,B)+" au point mort, n'y touche pas.";
     if(quai>4)return"Reviens à 2-3 m du quai ("+ar+"), puis « Point mort ».";
     if(mvEmbraye(k,cmd,B))return"Moteur"+mvBord(k,B)+" au point mort avant de prendre la pendille.";
+    if(mvLoin(k,s,P,B)>4)return ecarte(k);
     return"Touche « Prendre » sur "+nom(k)+"."}
   const fini=am.every(n=>lien(n)&&lien(n).fixe); /* une amarre peut manquer : rien n'oblige à commencer par bâbord */
   if(pd.length){k=pd.find(n=>!lien(n).fixe);
-    if(k)return fini&&molle(k)?"Reprends le mou à l'avant : « − 1 m » sur "+nom(k)+".":"Touche « Fixer » sur "+nom(k)+".";
+    if(k)return molle(k)?"Reprends le mou à l'avant : « − 1 m » sur "+nom(k)+".":"Touche « Fixer » sur "+nom(k)+".";
     k=pd.find(molle);
     if(k&&fini)return"Dernier geste, l'avant est mou : « Défaire » sur "+nom(k)+", puis « − 1 m ».";
     if(k)return quai>1?"Recule doucement pour tendre la pendille ("+ar+").":nom(k)+" encore molle : « Défaire », « − 1 m », puis « Fixer »."}
@@ -1632,7 +1711,12 @@ function mvEtapeMouil(s,cmd,P,B){const N=P.niv,mono=!!B.safran,av=mono?"« Moteu
 /* fin : "", "ok", "faute" (la 4e), "large", "chaine", "croisee", "cote" (la plage). Les chocs trop vifs ne finissent plus
    la partie : le bateau est repoussé, arrêté, et c'est une faute */
 const MV_CHOCS={voisin:"Choc contre un bateau !",trafic:"Choc contre un bateau !",digue:"La digue !",quai:"Le quai, trop vite !",coque:"Coque marquée : pas de pare-battage là."};
-function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;dt=Math.min(dt,.05); /* un pas trop grand (téléphone lent, retour du second plan) ferait sauter le bateau par-dessus les obstacles */
+function mvTour(s,cmd,P,dt,reg,B,env){B=B||MV_CATA;env=env||P.env;dt=Math.min(dt,.05);
+  const r=mvTourSeul(mvElan(s,cmd,dt,env,P,B),cmd,P,dt,reg,B,env),suit=(x,v)=>x===undefined?v:x+(v-x)*Math.min(1,dt/.3);
+  /* mouvement réel, lissé sur un tiers de seconde ; repoussé après un choc, le bateau est arrêté */
+  if(r.chocs!==s.chocs)return{...r,vr:0,hr:0};
+  return{...r,vr:suit(s.vr,Math.hypot(r.x-s.x,r.y-s.y)/dt),hr:suit(s.hr,Math.abs(((r.h-s.h+540)%360)-180)*Math.PI/180/dt)}}
+function mvTourSeul(s,cmd,P,dt,reg,B,env){ /* un pas trop grand (téléphone lent, retour du second plan) ferait sauter le bateau par-dessus les obstacles */
   const N=P.niv;let r=mvInstant(N.mouil?{...s,liens:s.ancre?[{nom:"chaine",av:B.long/2,lat:0,x:s.ancre[0],y:s.ancre[1],long:Math.max(.5,mvPortee(P,s.out))}]:[]}:s,cmd,P,dt,reg,B,env);
   if(N.mouil)r=mvTourMouil(r,s,cmd,P,dt,B,env);else if(N.lignes)r=mvTourLignes(r,s,cmd,P,dt,B,env);
   if(!MV_CHOCS[r.fin])return r;
@@ -1660,8 +1744,13 @@ function mvInstant(s,cmd,P,dt,reg,B,env){const but=P.niv.but;let n=mvPas(s,cmd,e
     if(!protege&&vit>.12)return{...n,fin:"coque",cote};
     /* contact doux, sans faute : on ne reste jamais collé. On garde ce qui ne touche pas (glisser sans tourner, ou tourner
        sans avancer) ; à défaut on rebondit ; et si les coques se recouvraient déjà, on s'écarte un peu */
-    const libre=e=>!autour.some(([c])=>mvChoc(mvCoins(e,B),c)),glisse={...n,h:s.h,r:0},tourne={...n,x:s.x,y:s.y,u:n.u*.5,v:n.v*.5};
-    if(libre(glisse))n=glisse;else if(libre(tourne))n=tourne;
+    const libre=e=>!autour.some(([c])=>mvChoc(mvCoins(e,B),c)),glisse={...n,h:s.h,r:0},tourne={...n,x:s.x,y:s.y,u:n.u*.5,v:n.v*.5},
+      /* plaqué par le vent ou le courant : il avance ou recule quand même le long du voisin (#633) */
+      long=[{...glisse,x:s.x},{...glisse,y:s.y}].find(libre);
+    if(libre(glisse))n=glisse;else if(long){
+      /* l'élan vers l'obstacle s'arrête là : gardé, il monterait jusqu'à passer pour un choc, bateau immobile */
+      const{f,d}=mvAxes(s.h),c=mvCourant(ici),G=mvFond(long,ici),x=(long.x===s.x?0:G[0])-c[0],y=(long.y===s.y?0:G[1])-c[1];n={...long,u:x*f[0]+y*f[1],v:x*d[0]+y*d[1]}}
+    else if(libre(tourne))n=tourne;
     else{const p=choc[0],d=Math.hypot(s.x-p[0],s.y-p[1])||1,k=libre(s)?0:.04;n={...n,x:s.x+(s.x-p[0])/d*k,y:s.y+(s.y-p[1])/d*k,h:s.h,u:-n.u*.3,v:-n.v*.3,r:-n.r*.3}}
     g=mvFond(n,ici)}
   let C=mvCoins(n,B),bas=Math.max(...C.map(c=>c[1]));
@@ -1697,7 +1786,8 @@ function mvTourLignes(r,s,cmd,P,dt,B,env){if(r.fin)return r;const N=P.niv;
     const long=Math.min(Math.max(l.long,mvLgDist(l.nom,r,P,B)+.15),Math.max(l.long,mvLgMin(l.nom,r,P,B)));return long===l.long?l:{...l,long}})};
   /* gagné dès que l'avant touche la bouée */
   if(N.bouee)return mvMou(r,N.bouee,B)<1.6?{...r,fin:"ok"}:r;
-  const vit=Math.hypot(...mvFond(r,mvLocal(r,env,P.abris,B).env)),lien=k=>mvLgLien(k,r);let bon,duree=2;
+  /* plaqué contre un voisin, le bateau garde la vitesse du courant dans ses comptes : on croit le mouvement réel (#633) */
+  const fond=Math.hypot(...mvFond(r,mvLocal(r,env,P.abris,B).env)),vit=s.vr===undefined?fond:Math.min(fond,s.vr),lien=k=>mvLgLien(k,r);let bon,duree=2;
   if(N.tenir){duree=8;const cap=Math.abs(((r.h+540)%360)-180);
     /* le moteur reste embrayé : on tient une position, on ne s'arrête pas */
     bon=N.lignes.every(k=>lien(k)&&lien(k).fixe&&(!N.deux||lien(k).long-mvLgDist(k,r,P,B)<.6))&&cap<mvDroit(B)&&Math.abs(r.x-P.place)<4.5&&P.q-(r.y+B.long/2)<6&&
@@ -1776,6 +1866,20 @@ function noQuestion(k,S,X,pos,choisis){const c=X.find(c=>!choisis.has("c"+c.j)&&
    n'avance que pour se rapprocher du doigt et s'arrête avant un choix pas encore fait (jusqua) */
 function noTire(S,pos,p,jusqua){const ici=S[pos];let but=-1,mieux=Math.min(9,Math.hypot(ici.x-p.x,ici.y-p.y));const max=Math.min(S.length-1,pos+10,jusqua===undefined?Infinity:Math.max(pos,jusqua-2));
   for(let i=pos+1;i<=max;i++){const d=Math.hypot(S[i].x-p.x,S[i].y-p.y);if(d<mieux){mieux=d;but=i}}return but<0?pos:but}
+/* Les nœuds ont un badge (#654) : fini « De mémoire », une mauvaise réponse au plus, sans « Montre-moi ».
+   Leurs identifiants rejoignent les badges de la fiche d'équipage. Liste à part de BREVETS : ils n'entrent
+   ni dans les super badges du quiz ni dans son total. */
+const NDS=NOEUDS.map(k=>({id:"nd-"+k.id,noeud:k.id,nom:k.nom,icone:{huit:"8️⃣",chaise:"🛟",cabestan:"🪢"}[k.id]}));
+const noGagne=(id,memoire,vu,erreurs)=>memoire&&!vu&&erreurs<=1?"nd-"+id:null;
+/* ---------- manœuvres : les cinq ronds de l'équipage ----------
+   Dix familles, c'est trop pour la liste : un rond pour deux familles entières (#654). « fini » vient de
+   mvFamilles, qui garde les badges gagnés en 3.10. */
+const MV_RONDS=[{nom:"Manettes et pivots",icone:"🕹️",familles:["Prise en main","Tenir et pivoter"]},
+  {nom:"Pare-battages et amarres",icone:"🛡️",familles:["Pare-battages","Amarres à quai"]},
+  {nom:"Pendilles et marinero",icone:"🪝",familles:["Pendilles","Le marinero"]},
+  {nom:"Aveugle et trafic",icone:"🙈",familles:["Ports à l'aveugle","Ça circule"]},
+  {nom:"Ancre et mouillage",icone:"⚓",familles:["Ancre et chaînes","Mouillage"]}];
+const mvRonds=F=>MV_RONDS.map(r=>({nom:r.nom,icone:r.icone,fini:r.familles.every(n=>F.some(f=>f.nom===n&&f.fini))}));
 /* ---------- manœuvres : points et classement ----------
    Dossier « manoeuvres », un document par équipier, m : passages réussis "niveau:bateau:fautes:secondes[:h]",
    « h » = après le départ. Une clé par passage, comme le quiz : deux téléphones s'additionnent sans s'écraser.

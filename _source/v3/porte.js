@@ -85,6 +85,9 @@ async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
   if(PO.tourne){await PO.tourne.catch(()=>{});return porteDemarre()}
   PO.tourne=porteVoit().finally(()=>{PO.tourne=false});return PO.tourne}
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
+/* retiré par le skipper, dit par le serveur : ce téléphone ne garde plus ni contenu, ni programme, ni photos du voyage (4.0) */
+function poRefuse(){LS.set(porteCle("refus"),"1");copiesOte();
+  setTimeout(()=>{if(LS.get(porteCle("refus")))copiesOte()},8000);poMontre("refus")} /* deux fois : la copie Firebase a pu réécrire le programme entre-temps */
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
     Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);
   if(etat!=="inconnue"||!PO.etat)PO.etat=etat; /* le réseau coupé ne fait pas oublier une porte connue */
@@ -102,13 +105,14 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
   const google=ST.porte.google(),moi=google?await ST.porte.moi():{membre:false,banni:false};
   const s=porteSuite({porte:PO.etat,google,membre:moi.membre,banni:moi.banni,proprio});
   PO.su=true; /* l'écran qui suit se dessine dans la foulée */
-  if(s==="refus"){LS.set(porteCle("refus"),"1");poMontre("refus")}
+  if(s==="refus")poRefuse();
   else if(s==="connexion"){if(!PO.vue)poMontre(ME?"p4":"p1");else poMaj()}
   else if(s==="inscrire")await poEntrer();
   else{if(moi.membre){LS.set(porteCle("refus"),null);LS.set("ion27:recu:"+TK,"1");
-      if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(()=>{LS.set(porteCle("refus"),"1");poMontre("refus")})}
+      if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(poRefuse)}
       const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(ok=>{if(ok!==false)LS.set(porteCle("nomme"),n)})}
     if(moi.membre||proprio)poCode().catch(()=>{});
+    if(proprio)showNews(); /* le rôle est connu : le skipper voit qui s'est inscrit (#636) */
     /* porte éteinte ou pas encore posée : tout est comme avant, un nouveau téléphone n'a pas besoin de Google */
     /* les pages de présentation restent sous les yeux (les retirer ressortait l'ancienne présentation) ; l'entrée n'a plus d'objet */
     if(PO.vue&&!google&&poLibre()){if(/^p[123]$/.test(PO.vue))poMontre(PO.vue);else poFini(false)}
@@ -116,7 +120,7 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
     poPrenom()}}
 /* inscription, puis on recharge : les dossiers refusés jusque-là se relisent tous */
 async function poEntrer(){try{await ST.porte.entrer(LS.get("ion27:i:"+TK)||"")}
-  catch(e){if(e&&e.code==="banni"){LS.set(porteCle("refus"),"1");poMontre("refus")}else if(e&&e.code==="lien")poMontre("lien");else if(e&&e.code==="google")poMontre("adresse");else{console.warn("porte",e);toast("Entrée impossible pour l'instant : réessaie avec du réseau",5000)}return}
+  catch(e){if(e&&e.code==="banni")poRefuse();else if(e&&e.code==="lien")poMontre("lien");else if(e&&e.code==="google")poMontre("adresse");else{console.warn("porte",e);toast("Entrée impossible pour l'instant : réessaie avec du réseau",5000)}return}
   LS.set(porteCle("refus"),null);LS.set("ion27:recu:"+TK,"1");await ST.porte.noter();if(ME)await ST.porte.nommer(mName(ME)==="?"?"":mName(ME));
   poFini(PO.etat==="on")}
 /* la présentation est vue : ici, et sous la clé du voyage (celle d'essai en recette), sinon l'ancienne ressortait */
@@ -194,14 +198,16 @@ async function poDesigner(a,n){const m=voyAdresse(a).a;if(!m){toast("Cette adres
     const[mm,bb]=await Promise.all([ST.porte.membres(),ST.porte.bannis()]);
     if(porteFiches(mm).some(x=>x.a===m)){toast(m+" est déjà à bord.",5000);poEnvoi=false;return true}
     if(porteFiches(bb).some(x=>x.a===m)&&!confirm("Tu avais retiré "+m+". La désigner de nouveau ?")){poEnvoi=false;return false}
-    await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:CO?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
+    await ST.porte.designer({a:m,n:String(n||"").trim().slice(0,40),v:VOYAGE.nom,t:coAutre()?"w":"k"});ok=true;toast(m+" est attendu. Touche « Prévenir » pour lui écrire.",5000);PO.membres=null;renderCrew()}
   catch(e){console.warn("désigner",e);toast(e&&e.code==="permission-denied"?"La base refuse : rien n'est enregistré (croisière en historique, ou règles Firebase à mettre à jour).":e&&e.code==="timeout"?"Pas de réponse : on ne sait pas si c'est passé. Rouvre « Qui a accès » avec du réseau.":"Rien n'est enregistré : réessaie avec du réseau",7000)}
   poEnvoi=false;return ok}
 $("crewP").addEventListener("submit",e=>{if(e.target.id!=="attF")return;e.preventDefault();poDesigner(e.target.elements.m.value,e.target.elements.n.value)});
 let poLit=false;
 async function porteLire(){if(poLit)return;poLit=true;
   try{const[m,b,a]=await Promise.all([ST.porte.membres(),ST.porte.bannis(),
-      ST.porte.attendus().then(l=>{PO.attRefus=false;return l},e=>{PO.attRefus=!!e&&e.code==="permission-denied";return[]})]);PO.att=a;PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode()}
+      ST.porte.attendus().then(l=>{PO.attRefus=false;return l},e=>{PO.attRefus=!!e&&e.code==="permission-denied";return[]})]);PO.att=a;PO.membres=porteFiches(m);PO.bannis=porteFiches(b);await poCode();
+      /* retiré ici même : la carte « Nouveau à bord » suit tout de suite (#636) */
+      if(PN&&PN.L.length){PN.L=PN.L.filter(x=>PO.membres.some(y=>y.id===x.id));showNews()}}
   catch(e){console.warn("porte",e);if(!Array.isArray(PO.membres)){PO.membres=false;PO.refusee=!!e&&e.code==="permission-denied"}}
   PO.lu=Date.now();poLit=false;if(CT==="skipper")renderCrew()}
 async function poCouper(){const code=await ST.porte.couper();LS.set("ion27:i:"+TK,code);if(CT==="skipper")renderCrew(); /* le mail préparé porte le lien */toast("Lien coupé. Envoie le nouveau à ceux qui ne sont pas encore entrés.",7000)}
@@ -215,6 +221,32 @@ $("crewP").addEventListener("click",e=>{const b=e.target.closest("[data-po]");if
   else if(a==="retirer"||a==="oublier"){const mel=b.dataset.aMel;if(!confirm("Retirer "+mel+" ? Cette adresse ne pourra plus "+(a==="oublier"?"entrer.":"lire ni écrire. Ce qui est déjà sur son téléphone y reste.")))return;
     ST.porte.retirer(mel).then(async()=>{if(confirm("Couper aussi le lien ? Sinon la personne peut revenir avec un autre compte Google."))
       await poCouper().catch(x=>{console.warn("porte",x);toast("Retiré, mais le lien n'est pas coupé : réessaie avec du réseau",6000)});relis()}).catch(rate)}});
+
+/* ---------- skipper : qui vient de s'inscrire (#636) ---------- */
+/* var : showNews peut passer avant la lecture de ce fichier. lu : dernière lecture (une par minute au plus) ;
+   vus : gardés sur le téléphone, identifiants seuls (ni adresse ni prénom) */
+var PN;
+const poNEtat=()=>PN||(PN={lu:0,L:[],vus:null});
+const poNCle=()=>porteCle("inscrits");
+const poNSkipper=()=>!!(ISSK&&OWNER===UID&&ST&&ST.porte);
+function poNVus(){const e=poNEtat();try{const v=JSON.parse(LS.get(poNCle()));if(Array.isArray(v))e.vus=v}catch(_){}return e.vus}
+function poNGarde(v){poNEtat().vus=v;LS.set(poNCle(),JSON.stringify(v.slice(-200)))}
+/* hors ligne ou refus : rien n'est montré ni retenu, on relira dans dix secondes. Redessiné aussi quand la liste se vide
+   (personne retirée depuis). */
+async function poNLire(){const e=poNEtat();try{const m=porteFiches(await ST.porte.membres()),r=nouveauxInscrits(m,poNVus(),UID),avant=JSON.stringify(e.L);
+    poNGarde(r.vus);e.L=r.neufs;if(JSON.stringify(e.L)!==avant)showNews()}catch(_){e.lu=Date.now()-50000}}
+/* la carte de l'accueil, dessinée avec les annonces ; suite : il y a des annonces derrière */
+function porteNouveaux(suite){if(!poNSkipper())return"";const e=poNEtat();
+  if(Date.now()-e.lu>60000){e.lu=Date.now();poNLire()}
+  if(!e.L.length)return"";
+  const noms=e.L.map(m=>m.n||"quelqu’un sans prénom"),qui=noms.length>1?noms.slice(0,-1).join(", ")+" et "+noms[noms.length-1]:noms[0];
+  return'<div class="newsb neuf"><b>👋 Nouveau à bord</b><p>'+esc(qui.charAt(0).toUpperCase()+qui.slice(1))+(noms.length>1?" se sont inscrits":" s’est inscrit")+' avec Google.</p><button type="button" data-neuf="ok">OK, vu</button> <button type="button" class="neufv" data-neuf="voir">Voir qui a accès</button>'+(suite?'<span class="newsh">glisse pour la suite →</span>':'')+'</div>'}
+function poNVu(){const e=poNEtat();poNGarde((poNVus()||[]).concat(e.L.map(m=>m.id)));e.L=[];showNews()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-neuf]");if(!b)return;const voir=b.dataset.neuf==="voir";poNVu();
+  if(voir){PO.membres=null;openSkipper(false);skVa("acces","equipage")}});
+/* l'appli reprise après un moment : on regarde de nouveau */
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&poNSkipper())showNews()});
+addEventListener("online",()=>{if(poNSkipper()){poNEtat().lu=0;showNews()}});
 
 addEventListener("online",()=>{if(PO.prete)porteDemarre().catch(e=>console.warn("porte",e))});
 /* première ouverture tout de suite ; la suite dès que la base répond */

@@ -131,7 +131,8 @@ function mnLignes(){const{partie,niv,B,s}=MN,trait=(p,coul,w,tirets)=>'<path d="
 const mnEcrit=(x,y,t)=>'<text x="'+x+'" y="'+y+'" font-size="1.9" font-weight="800" fill="#0b3a53" stroke="#fff" stroke-width=".45" paint-order="stroke">'+t+'</text>';
 /* tout ce qui bouge */
 function mnPose(){const{partie,niv,B,s}=MN,P=$("manP");mnCamera();mnOmbres();
-  mnq('[data-mn="jambe"]').disabled=!!s.fin||!mvProche(s,partie,B);
+  /* hors de portée, le bouton pâlit mais répond : il dit à quelle distance est l'obstacle (#637) */
+  const J=mnq('[data-mn="jambe"]'),A=mvAppui(s,partie,B);J.disabled=!!s.fin;J.classList.toggle("loin",!A||A.d>MV_JAMBE);
   P.querySelectorAll(".mob").forEach((g,i)=>{const m=mvMobile(partie.mobiles[i],s.mob[i]);g.setAttribute("transform","translate("+m.x.toFixed(2)+" "+m.y.toFixed(2)+") rotate("+m.h.toFixed(0)+")")});
   if(s.mar){const g=mnq(".mnmar");g.style.display="";g.setAttribute("transform","translate("+s.mar[0].toFixed(2)+" "+s.mar[1].toFixed(2)+")")}
   const b=$("manB");b.setAttribute("transform","translate("+s.x.toFixed(2)+" "+s.y.toFixed(2)+") rotate("+s.h.toFixed(1)+")");b.man=s; /* b.man : l'état du bateau, lu par les essais */

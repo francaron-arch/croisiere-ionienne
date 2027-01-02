@@ -2,7 +2,65 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.11.3
+Dans la vraie appli : 4.4.0
+
+## 4.4.0 · 01/01
+- Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
+- Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
+- Équipage : les petits pictogrammes laissent la place à trois rangées de ronds sous chaque prénom (Quiz, Manœuvres, Nœuds). Un toucher dit ce qui est gagné et ce qui reste.
+- Nœuds : chaque nœud fini « De mémoire », avec une erreur au plus, donne un badge.
+
+## 4.3.0 · 01/01
+- Nouveau voyage hors de la zone ionienne : avec du réseau, la vraie carte OpenStreetMap, aussi pour poser l'épingle.
+- À l'ouverture, un bandeau en haut propose d'installer l'appli tant qu'elle ne l'est pas. La croix le ferme jusqu'à la prochaine ouverture.
+
+## 4.2.0 · 01/01
+- Skipper : l'accueil annonce « Nouveau à bord » quand quelqu'un vient de s'inscrire avec Google.
+- Programme : le doigt fait de nouveau défiler la liste et les cartes quand il part du texte d'un résumé (la semaine, une journée), comme depuis la liste des nouveautés de l'accueil.
+- Plus de bandeau « Programme reçu… » au démarrage. Sans réseau, une petite ligne sur l'accueil dit de quand date le programme.
+
+## 4.1.1 · 01/01
+- Manœuvres, la jambe : bateau arrêté, elle écarte d'environ 1 m, sans faute, même collé contre un voisin. Elle marche aussi contre le quai, et le bouton dit la distance quand c'est trop loin.
+- « Pendille avec courant » se termine, même plaqué contre le voisin, et on peut reculer en glissant le long de lui.
+
+## 4.1.0 · 01/01
+- « Passés » : « Bilan » remplace « Années ». Chaque voyage y montre son bateau, son modèle, une photo et le vent de chaque jour.
+- « Passés » : « Carte » montre une vraie carte quand il y a du réseau.
+
+## 4.0.4 · 01/01
+- Manœuvres : « − 1 m » reprend tout le mou d'une pendille, même loin du quai. Elle tient le nez, puis se laisse soulever quand on recule.
+- Revenir à son voyage juste quand le réseau revient n'affiche plus « Ce lien ne mène à aucun voyage ».
+
+## 4.0.3 · 01/01
+- Voyages passés : une étape montée puis redescendue garde ses milles, « Annuler le retrait » reste là, et « retour » demande avant de perdre des photos cochées.
+- Les adresses sans « http » sont retirées à l'import, et une panne est dite à l'écran.
+
+## 4.0.2 · 01/01
+- Carte : dézoomer à fond en pinçant ne fait plus disparaître la croisière.
+
+## 4.0.1 · 01/01
+- Voyage passé sur ordinateur ou tablette : la croix n'est plus cachée sous « Urgences ».
+- Voyages passés : « Urgences » affiche bien les numéros (ils s'ouvraient derrière).
+
+## 4.0.0 · 01/01
+- Skipper : dans « Modifier le voyage », « Convertir ce voyage » range dans la base ses trajets et ses photos. Rien ne change à l'écran, et cela s'annule.
+
+## 3.12.2 · 01/01
+- « Une remarque sur l'appli » : les autres équipiers ne peuvent pas la lire.
+
+## 3.12.1 · 31/12
+- « Résas & infos » : modifier une ligne n'efface plus ce qu'un autre vient d'y changer. Si vous avez changé la même chose, l'appli demande laquelle garder.
+
+## 3.12.0 · 31/12
+- Importer un voyage à venir : un fichier qui finit aujourd'hui ou plus tard crée un voyage « À venir » avec ses escales et ses nuits, après un aperçu de ce qui entre.
+- Sur un tout petit téléphone couché, le bouton principal de l'accueil reste entier au-dessus de la barre du bas, même sous une longue annonce.
+- « Le bon plan » d'une escale : une adresse qui contient une apostrophe s'ouvre en entier, et sans réseau l'appli dit qu'il en faut pour ouvrir le lien.
+- Chercher des idées : refaire la même recherche affiche les mêmes lieux sans tout redemander.
+- Autour d'un point, le message « ce genre n'a pas pu être cherché » s'efface quand tu changes de filtre.
+
+## 3.11.4 · 31/12
+- Une idée commencée et mise de côté pour chercher un lieu n'est plus perdue quand tu en proposes une autre depuis une journée : elle revient à l'écran.
+- Le compte à rebours, « aujourd'hui » et le passage « à bord » suivent l'heure grecque, même sur un téléphone resté à l'heure de Paris.
 
 ## 3.11.3 · 31/12
 - Sur les anciens voyages, « Donner un accès » et « Partager » proposent aussi l'équipage des croisières à venir.

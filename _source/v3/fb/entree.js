@@ -104,9 +104,20 @@ export async function makeFire(cfg,K,emu,name){
      reçoit le document (ou null) et rend {doc} à écrire, ou {erreur}. Un seul essai et jamais mis en file : hors ligne,
      c'est un échec tout de suite. Une réponse trop lente porte le code « timeout » : on ne sait pas si c'est passé. */
   const cref=doc(db,"trips/"+K+"/voyage/contenu"),delai=(p,ms)=>Promise.race([p,new Promise((_,non)=>setTimeout(()=>non({code:"timeout"}),ms))]);
-  S.contenu=async make=>{if(navigator.onLine===false)throw{code:"unavailable"};
+  const aref=doc(db,"trips/"+K+"/voyage/avant");
+  /* o.avant (conversion, 4.0) : la fiche « avant », qui garde l'original, est lue et changée dans la même transaction */
+  S.contenu=async(make,o)=>{if(navigator.onLine===false)throw{code:"unavailable"};
     try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}} /* rien n'est parti */
-    return delai(runTransaction(db,async t=>{const s=await t.get(cref),r=make(s.exists()?s.data():null);if(r.doc)t.set(cref,r.doc);return r},{maxAttempts:1}),15000)};
+    return delai(runTransaction(db,async t=>{const s=await t.get(cref),a=o&&o.avant?await t.get(aref):null,r=make(s.exists()?s.data():null,a&&a.exists()?a.data():null);if(r.doc)t.set(cref,r.doc);
+      if(a){if(r.ote)t.delete(cref);if(r.avant)t.set(aref,r.avant);else if(r.avant===null)t.delete(aref)}return r},{maxAttempts:1}),15000)};
+  /* Les photos d'un voyage converti (4.0) : une par fiche, sous l'empreinte de l'image. photoPose écrit si elle n'y est pas déjà,
+     puis relit sur le serveur et compare. */
+  const phref=id=>doc(db,"trips/"+K+"/photos/"+id),phlu=async id=>{const s=await withTimeout(getDocFromServer(phref(id)),20000);return s.exists()?s.data():null};
+  S.photo=phlu;
+  S.photoPose=async(id,img)=>{const a=await phlu(id);if(a&&a.img===img)return true;await delai(runTransaction(db,async t=>{t.set(phref(id),{img,at:Date.now()})},{maxAttempts:1}),60000);
+    const b=await phlu(id);if(!b||b.img!==img)throw{code:"photo"};return true};
+  /* Les règles en service connaissent-elles la 4.0 ? Ma fiche createurs/ se lit, même absente ; avec les règles d'avant, refus. */
+  S.createur=async()=>{try{await withTimeout(getDocFromServer(doc(db,"createurs/"+uid)),10000);return true}catch(e){if(e&&e.code==="permission-denied")return false;throw{code:"unavailable"}}};
   /* une fiche telle que la base l'a vraiment, jamais la copie du téléphone (#423) ; null si elle n'existe pas. v : un autre voyage de ce téléphone, sa clé entière */
   S.relire=async(c,id,v)=>{const s=await withTimeout(getDocFromServer(doc(db,"trips/"+(v||K)+"/"+c+"/"+id)),10000);return s.exists()?s.data():null};
   /* le contenu seul, en direct : il arrive avant les photos rangées à côté de lui */
@@ -130,9 +141,12 @@ export async function makeFire(cfg,K,emu,name){
       pose=(p,v)=>delai(runTransaction(db,async t=>{t.set(doc(db,p),v)},{maxAttempts:1}),12000),
       h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,"0")).join("");
     if(!await lu("declares/"+h)){
-      /* ma fiche doit nommer la vraie croisière : la vitrine d'un autre voyage a pu la changer */
-      if(ici)await pose("skippers/"+uid,{k:vrai});
-      try{await pose("declares/"+h,{p:uid,at:serverTimestamp()})}catch(e){if(!await lu("declares/"+h))throw !ici&&non(e)?{code:"pas-chef"}:e}}
+      /* Le droit de créer (4.0) : createurs/<moi>, posé une fois par le chef d'une croisière de la liste ; il vaut ensuite depuis
+         n'importe quel voyage. Refusé (règles d'avant, ou fiche qui nomme un autre voyage) : la fiche est remise d'accord, comme avant. */
+      const cre="createurs/"+uid,droit=async()=>{if(await lu(cre))return true;try{await pose(cre,{at:serverTimestamp()});return true}catch(e){if(!non(e))throw e;return false}};
+      const declare=async()=>{try{await pose("declares/"+h,{p:uid,at:serverTimestamp()});return true}catch(e){if(await lu("declares/"+h))return true;if(!non(e))throw e;return false}};
+      /* la fiche n'est réécrite qu'après un refus : avec les règles d'avant, celle d'une croisière de la liste suffisait */
+      await droit();if(!await declare()){if(!ici)throw{code:"pas-chef"};await pose("skippers/"+uid,{k:vrai});await droit();if(!await declare())throw{code:"pas-chef"}}}
     if(!await lu(b+"skdev/"+uid)){try{await pose(b+"meta/skkey",{code})}catch(e){if(!non(e))throw e} /* déjà posé : il ne se relit pas, l'étape suivante dira si c'est le mien */
       try{await pose(b+"skdev/"+uid,{code})}catch(e){if(!await lu(b+"skdev/"+uid))throw non(e)?{code:"pris"}:e}}
     const o=await lu(b+"meta/owner");if(o&&o.uid!==uid)throw{code:"pris"};

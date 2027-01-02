@@ -2,13 +2,13 @@
    Sauvegarde : fonctions pures (testées par _source/tests/unit.js).
    Aucune donnée personnelle ne doit sortir de summary() : seulement des nombres.
    ===================================================================== */
-const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes', 'voyage', 'manoeuvres'];
+const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes', 'photos', 'voyage', 'manoeuvres'];
 /* Dossiers que l'appli écrit et que la sauvegarde laisse exprès (#274, un test vérifie que rien d'autre ne manque) :
    retours et usage sont relevés par leurs robots ; meta et skdev sont des droits (de « meta »,
    seul le propriétaire est gardé, à part, #308) ;
    pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
 const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
-const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf', 'voyage']; // écriture réservée au skipper (« voyage » : à fermer dans les règles avant que l'appli l'écrive, #32)
+const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf', 'voyage', 'photos']; // écriture réservée au skipper (« voyage » : à fermer dans les règles avant que l'appli l'écrive, #32)
 const DAY = 864e5, AVANT = /avant-restauration/;
 
 /* Nom d'une copie, d'après sa date UTC : sauvegarde-2027-01-04 (suffixe -2, -3… si plusieurs le même jour). */
@@ -160,9 +160,9 @@ const VOY_CONTENU = ['jours', 'lieux', 'traces', 'equipage', 'textes', 'photos',
 /* La clé des albums (#512) ne sort jamais de la base : une copie ne doit pas ouvrir les liens qu'elle contient. Ni les
    demandes de lecture (#535) : des adresses en attente d'une réponse. */
 const voyACopier = v => Object.fromEntries(Object.entries(v).filter(([c]) => c !== 'cle' && c !== 'demandes'));
-/* Petits dossiers à la racine : histoire (voyage fermé à son lien) et declares (voyages à venir acceptés par les règles), rangés par empreinte.
+/* Petits dossiers à la racine : histoire (voyage fermé à son lien) et declares (voyages à venir acceptés par les règles), rangés par empreinte ; createurs (qui peut créer un voyage, 4.0), par compte.
    Le dossier « acces » de la racine (qui voit quoi) n'est ni copié ni remis. */
-const RACINE = ['histoire', 'declares'];
+const RACINE = ['histoire', 'declares', 'createurs'];
 const VOY_RETIRABLE = ['photos', 'grandes', 'ajouts']; // une marque « retraits » du même identifiant les tient à l'écart
 const VOY_FICHE = '_fiche'; // la fiche du voyage lui-même, rangée comme un dossier d'un seul document
 /* Repère d'un voyage dans les journaux : ni son titre, ni son identifiant, qu'on ne peut pas retrouver. */
@@ -198,4 +198,33 @@ function planVoyage(actuel, copie) {
 /* Lignes du journal : repère et nombres seulement. */
 const ligneVoyage = (id, v) => { const n = c => Object.keys((v || {})[c] || {}).length;
   return '  voyage passé ' + repereVoyage(id) + ' : ' + n('jours') + ' jours, ' + n('lieux') + ' lieux, ' + n('photos') + ' photos, ' + n('ajouts') + ' ajouts'; };
-module.exports = { voyACopier, unVoyage, RACINE, VOY_RETIRABLE, range, VOY_CONTENU, VOY_FICHE, repereVoyage, planVoyage, ligneVoyage, planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };
+/* ---------- nouveaux inscrits (#636, equipiers.mjs) ----------
+   Le skipper est prévenu par une fiche GitHub du dépôt privé : le prénom seul, jamais l'adresse. */
+/* Le prénom vient d'un inconnu : lettres, espaces, apostrophes et traits d'union seulement, pour qu'il ne puisse
+   ni nommer quelqu'un, ni poser un lien, ni mettre en forme le message. */
+const prenomSur = n => Array.from((typeof n === 'string' ? n : '').replace(/\S+@\S+\.\S+/g, ' ') /* une adresse saisie comme prénom ne sort pas */
+  .replace(/[^\p{L}\p{M} '’-]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 24).join('');
+/* Empreinte d'un inscrit (croisière et adresse) : c'est tout ce que le fichier d'état garde. */
+const marqueInscrit = (k, a) => require('node:crypto').createHash('sha256').update(k + '\n' + a).digest('hex').slice(0, 24);
+/* fiches : [{k, a, n, at}] ; vus : empreintes déjà annoncées. Un prénom arrive quelques instants après l'inscription :
+   sans lui, on attend le passage suivant pendant un quart d'heure. Les partis restent connus. */
+function inscritsNeufs(fiches, vus, now) {
+  const connus = new Set(vus), neufs = [];
+  for (const f of fiches || []) {
+    if (!f || typeof f.a !== 'string' || !f.a) continue;
+    const m = marqueInscrit(f.k, f.a), n = prenomSur(f.n);
+    if (connus.has(m) || (!n && now - f.at < 9e5)) continue;
+    connus.add(m); neufs.push(n);
+  }
+  return { neufs, vus: [...connus] };
+}
+/* La fiche à créer, ou null. premier : premier passage, qui sert aussi à vérifier que les mails arrivent. */
+function motInscrits(neufs, premier, qui) {
+  if (!premier && !neufs.length) return null;
+  const noms = neufs.map(n => n || 'quelqu’un sans prénom'), s = noms.length > 1 ? 's' : '';
+  const titre = premier ? 'Le robot des inscrits veille' : 'Nouveau à bord : ' + noms.join(', ');
+  const dit = premier ? 'Premier passage : ' + (noms.length ? noms.length + ' personne' + s + ' déjà inscrite' + s + ' (' + noms.join(', ') + ')' : 'personne d’inscrit pour l’instant') + '.\nSi ce message t’arrive par mail, tout marche.'
+    : noms.join(', ') + (noms.length > 1 ? ' se sont inscrits' : ' s’est inscrit') + ' avec Google.';
+  return { title: titre.slice(0, 200), body: '@' + qui + '\n\n' + dit + '\n\nPour voir qui c’est : appli › Skipper › Qui a accès. Une personne inconnue : « Retirer ».\n' };
+}
+module.exports = { prenomSur, marqueInscrit, inscritsNeufs, motInscrits, voyACopier, unVoyage, RACINE, VOY_RETIRABLE, range, VOY_CONTENU, VOY_FICHE, repereVoyage, planVoyage, ligneVoyage, planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };

@@ -37,7 +37,11 @@ function voyTexte(v,max,R){if(typeof v!=="string")return"";
   if(v.length>max*4+400){v=v.slice(0,max*4+400);if(R)R.coupes++}
   /* caractères de commande ôtés (sauf saut de ligne), espaces resserrés */
   let s="";for(const c of v){const n=c.codePointAt(0);s+=n===10?"\n":n<32||n===127?" ":c}
-  const sans=s.replace(/\b(?:https?:\/\/|www\.)\S+/gi,"").replace(/\S+@\S+\.\S+/g,"");
+  /* adresses e-mail d'abord (sinon leur domaine partirait seul). Puis les liens : écrits avec « http » ou « www »,
+     suivis d'un chemin (un album, une carte), ou nus en minuscules avec une terminaison qui n'est pas un mot. */
+  const sans=s.replace(/\b(?:https?:\/\/|www\.)\S+/gi,"").replace(/\S+@\S+\.\S+/g,"")
+    .replace(/(^|[\s("'«:])(?:[A-Za-z0-9-]+\.)+(?:com|fr|gr|gl|org|net|io|ly|app|me|eu|be|it|co|info|ch|de)\/\S*/g,"$1")
+    .replace(/(^|[\s("'«:])(?:[A-Za-z0-9-]+\.)+(?:com|fr|gr|org)(?![\p{L}\p{N}_-])(?:[?#]\S+)?/gu,"$1");
   if(sans!==s&&R)R.liens++;
   s=sans.replace(/[ \t]+/g," ").trim();
   if(s.length>max){if(R)R.coupes++;s=Array.from(s).slice(0,max).join("").trim()}
@@ -409,6 +413,12 @@ function voyGroupes(L,pas){const G=[];
 /* voyages par année, la plus récente d'abord */
 function voyAnnees(L){const A={};for(const v of L){const y=String(v.debut||"").slice(0,4);(A[y]=A[y]||[]).push(v)}
   return Object.keys(A).sort().reverse().map(y=>[y,A[y].slice().sort((a,b)=>a.debut<b.debut?1:-1)])}
+
+/* « Bilan » (#631) : une case par jour de la semaine, vent null quand on ne le sait pas (jamais zéro) ; le nom montré du
+   bateau, avec son modèle quand la fiche du bateau est lue (sans répéter le nom s'il est déjà dans le modèle) */
+function voyBilanJours(debut,fin,jours){return voyDates(debut,fin).map(d=>{const m=jours&&jours[d]&&jours[d].meteo;return{d,vent:m&&voyNombre(m.vent,0,150)?Math.round(m.vent):null,niv:voyNiveauJour(m)}})}
+function voyBilanBateau(fiche,b){if(b&&b.nom)return!b.modele?b.nom:b.modele.indexOf(b.nom)>=0?b.modele:b.nom+" · "+b.modele;
+  return(fiche&&fiche.bat&&fiche.bat.nom)||(fiche&&fiche.bateau)||"Bateau non renseigné"}
 
 /* ---------- JPEG sans rien de caché ----------
    Une image réencodée par le navigateur ne porte plus ni position, ni date, ni tampon. On le vérifie sur les

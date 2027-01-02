@@ -34,6 +34,9 @@ export function connect() {
     /* les voyages (clés des liens), y compris ceux sans document propre ; la recette est ignorée,
        sauf pour les retours (avecRecette) : c'est là que François essaie le bouton */
     async trips(avecRecette) { return (await db.collection('trips').listDocuments()).map(d => d.id).filter(id => avecRecette || !id.startsWith('rec_')); },
+    /* les inscrits avec Google (#535), recette ignorée : portes/<clé>/membres */
+    async portes() { return (await db.collection('portes').listDocuments()).map(d => d.id).filter(id => !id.startsWith('rec_')); },
+    async membres(k) { return (await db.collection('portes/' + k + '/membres').get()).docs.map(d => ({ uid: d.id, ...d.data() })); },
     async read(k, c) { const s = await db.collection('trips/' + k + '/' + c).get(); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
     /* propriétaire Google du voyage (identifiant technique) ; lu seul, sans ouvrir le reste de « meta » */
     async owner(k) { const s = await db.doc('trips/' + k + '/meta/owner').get(); return s.exists ? String(s.data().uid || '') : ''; },
@@ -70,6 +73,6 @@ export function connect() {
 export const revivre = (_, v) => v && typeof v === 'object' && Object.keys(v).length === 2 && Number.isInteger(v._seconds) && Number.isInteger(v._nanoseconds) && v._seconds >= -62135596800 && v._seconds <= 253402300799 && v._nanoseconds >= 0 && v._nanoseconds < 1e9 ? new Timestamp(v._seconds, v._nanoseconds) : v;
 /* message d'erreur sans chemin de document : un chemin contient la clé du voyage */
 export function fail(e) {
-  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|vues|voyages|acces|histoire|declares)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));
+  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|vues|voyages|acces|histoire|declares|createurs|skippers|portes|attendus|comptes)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));
   process.exit(1);
 }

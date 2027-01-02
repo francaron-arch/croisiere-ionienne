@@ -1,9 +1,11 @@
 //~ Quel voyage ouvrir ? (3.0, tickets 351 et 441). Posé par build_repo.py au repère « @demo » d'app/base.js : avant tout calcul.
 //~ La page demo/ n'a qu'un voyage : demo-page/un-voyage.js y répond aux mêmes noms.
-//~ Sommaire : liens · choix · résumé d'un voyage · notes du téléphone · lien pas encore vérifié · ce que l'appli demande · données du voyage.
+//~ Sommaire : liens · choix · résumé d'un voyage · voyage converti (4.0) · notes du téléphone · lien pas encore vérifié · ce que l'appli demande · données du voyage.
 /* Le voyage principal est celui du lien d'aujourd'hui (#k=, ion27:k) : rien ne change pour lui. Un second voyage a un
    autre lien et sa place dans une liste du téléphone. Quand il est ouvert, l'appli demande « la clé du voyage » comme
    d'habitude (ion27:k) et reçoit la sienne ; la vraie note n'est jamais écrite.
+   Converti (4.0, #574), le principal s'ouvre par ce même chemin (CO.principal) : il garde son lien #k=, ses notes et ses
+   droits ; seules ses données viennent de la base. « Est-ce un AUTRE voyage ? » se demande donc par coAutre(), pas par CO.
    À ce point du chargement, seules les fonctions existent : ni LS, ni les réglages d'ext/. */
 
 /* ---------- liens ----------
@@ -28,16 +30,23 @@ function coId(o){return o?o.q+":"+o.k:"-"}
 
 /* ---------- résumé d'un voyage ---------- gardé sur le téléphone pour la liste et pour le chargement : {voy, nom, jours,
    base, depart, retour, fuseau, decalage}. Tout ou rien : illisible, on attend le contenu de la base. */
-function coResume(f){const t=(v,n)=>typeof v==="string"&&v.length>0&&v.length<=n,o=f&&typeof f==="object"&&f,b=o&&o.base,J=o&&o.jours;
-  if(!o||!t(o.voy,64)||!/^[A-Za-z0-9_-]+$/.test(o.voy)||o.voy==="ionienne"||!t(o.nom,80)||!b||!t(b.id,64)||!/^[A-Za-z0-9_-]+$/.test(b.id)||!t(b.nom,120)||!t(b.court,60))return null;
+/* principal : le voyage principal converti, seul à pouvoir porter l'identifiant « ionienne » */
+function coResume(f,principal){const t=(v,n)=>typeof v==="string"&&v.length>0&&v.length<=n,o=f&&typeof f==="object"&&f,b=o&&o.base,J=o&&o.jours;
+  if(!o||!t(o.voy,64)||!/^[A-Za-z0-9_-]+$/.test(o.voy)||o.voy==="ionienne"&&!principal||!t(o.nom,80)||!b||!t(b.id,64)||!/^[A-Za-z0-9_-]+$/.test(b.id)||!t(b.nom,120)||!t(b.court,60))return null;
   if(!(typeof b.la==="number"&&Math.abs(b.la)<=90&&typeof b.lo==="number"&&Math.abs(b.lo)<=180))return null;
   if(!Array.isArray(J)||J.length<2||J.length>40||new Set(J.map(j=>j&&j.id)).size!==J.length||!J.every((j,i)=>j&&/^[a-z0-9]{3}$/.test(j.id)&&/^20\d\d-\d\d-\d\d$/.test(j.le)&&!isNaN(Date.parse(j.le))&&(!i||Date.parse(j.le)-Date.parse(J[i-1].le)===864e5)))return null;
-  if(![o.depart,o.retour].every(x=>/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(x)&&!isNaN(Date.parse(x)))||o.depart>=o.retour||!/^[+-]\d\d:\d\d$/.test(o.decalage)||!t(o.fuseau,60))return null;
+  if(![o.depart,o.retour].every(x=>/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(x)&&!isNaN(Date.parse(x)))||o.depart>=o.retour||!/^[+-](0\d|1[0-4]):[0-5]\d$/.test(o.decalage)||!t(o.fuseau,60))return null;
   try{new Intl.DateTimeFormat("fr",{timeZone:o.fuseau})}catch(_){return null}
   return{voy:o.voy,nom:o.nom,jours:J.map(j=>({id:j.id,le:j.le})),base:{id:b.id,la:b.la,lo:b.lo,nom:b.nom,court:b.court},depart:o.depart,retour:o.retour,fuseau:o.fuseau,decalage:o.decalage}}
 /* le même résumé, tiré d'un contenu vérifié */
-function coResumeDe(c,voy){const V=c.voyage,b=c.stops.find(s=>s.id===V.roles.base);
-  return coResume({voy,nom:V.nom,jours:V.jours,base:{id:b.id,la:b.la,lo:b.lo,nom:b.name,court:b.short},depart:V.depart,retour:V.retour,fuseau:V.fuseau,decalage:V.decalage})}
+function coResumeDe(c,voy,principal){const V=c.voyage,b=c.stops.find(s=>s.id===V.roles.base);
+  return coResume({voy,nom:V.nom,jours:V.jours,base:{id:b.id,la:b.la,lo:b.lo,nom:b.name,court:b.short},depart:V.depart,retour:V.retour,fuseau:V.fuseau,decalage:V.decalage},principal)}
+
+/* ---------- voyage converti ---------- (4.0, #574) ion27:conv:<clé> : le résumé du voyage principal, noté quand son contenu
+   converti est arrivé ici. Une version d'avant ne connaît ni cette note ni la copie ion27:cv2: : elle garde sa dernière
+   copie et s'ouvre comme avant. Sans copie lisible, on reste sur l'ancien chemin, qui la redemandera. */
+const coConvCle=k=>"ion27:conv:"+k,coCopie2=k=>"ion27:cv2:"+(window.RECETTE?"rec_":"")+k;
+function coConv(k){if(!k||!COL.lit(coCopie2(k)))return null;try{return coResume(JSON.parse(COL.lit(coConvCle(k))),true)}catch(_){return null}}
 
 /* ---------- notes du téléphone ---------- (ticket 351)
    Quatre notes n'avaient pas de voyage dans leur nom : badges, à qui ils sont, sac, propositions affichées. Elles restent
@@ -76,8 +85,11 @@ function coRemet(k){const a=coAvant(),b=a||{},p=coPrincipal();
   if(COL.lit("ion27:premier")===k)COL.pose("ion27:premier",null);
   if(a)COL.pose("ion27:ici",b.ici||null);COL.poseFen(b.ici||"-");return!!(b.k||b.v||b.ici)}
 
-/* CO : le second voyage ouvert {q, k, s, ap, f, parent}, ou null. COID : le voyage dont on lit et écrit les notes. */
+/* CO : le voyage ouvert dont les données viennent de la base {q, k, s, ap, f, parent, principal}, ou null : le second voyage,
+   ou le principal converti. COID : le voyage dont on lit et écrit les notes. */
 let CO=null,COID="";
+/* un autre voyage que le principal est-il ouvert ? */
+function coAutre(){return!!CO&&!CO.principal}
 { /* à qui sont les notes d'origine : noté à la première ouverture, avant qu'un lien ne change ion27:k. Un voyage d'essai de la
      recette (« essai-… ») ne les prend pas : elles iront à la première vraie invitation. */
   const h=/[#&]k=([^&]+)/.exec(location.hash),prem=coPrincipal().k||(h&&h[1])||"";
@@ -89,40 +101,43 @@ let CO=null,COID="";
       CO={...o,f:(coListe().find(x=>coId(x)===coId(o))||{f:null}).f,parent:null};COL.poseFen(coId(o));
       /* un lien de visiteur ne change pas ce qu'ouvre l'icône d'un téléphone d'équipage */
       if(o.q==="w"||(!coPrincipal().k&&!liste.some(x=>x.q==="w")))COL.pose("ion27:ici",coId(o))}
-    else{if(h)coNouveauLien(h[1],/[#&]s=[^&]/.test(location.hash));COL.poseFen("-");if(h||(!location.hash&&!fen))COL.pose("ion27:ici",null)}}
+    else{if(h)coNouveauLien(h[1],/[#&]s=[^&]/.test(location.hash));COL.poseFen("-");if(h||(!location.hash&&!fen))COL.pose("ion27:ici",null);
+      /* ni visiteur, ni lien des proches : ceux-là lisent la vitrine */
+      const k=h?h[1]:/[#&](v|x)=/.test(location.hash)?"":coPrincipal().k,f=coConv(k);if(f)CO={q:"w",k,s:"",ap:false,f,parent:null,principal:true}}}
   /* le voyage dont on lit et écrit les notes */
   COID=CO?(CO.q==="w"?CO.k:CO.parent||"pub-"+CO.k):h?h[1]:/[#&]v=/.test(location.hash)?"":coPrincipal().k||""}
 
 /* ---------- ce que l'appli demande ---------- appelé par app.html et ext/ */
 /* le stockage de l'appli (LS) : la clé du voyage ouvert à la place de celle du principal, et les notes par voyage */
 function coLS(l){return{get:k=>{
-      if(CO&&k==="ion27:k")return CO.q==="w"?CO.k:CO.parent;if(CO&&k==="ion27:v")return CO.q==="x"?CO.k:null;return l.get(coNote(k,COL.lit("ion27:premier"),COID,!!CO))},
-    set:(k,v)=>{if(CO&&(k==="ion27:k"||k==="ion27:v"))return undefined;return l.set(coNote(k,COL.lit("ion27:premier"),COID,!!CO),v)}}}
+      if(coAutre()&&k==="ion27:k")return CO.q==="w"?CO.k:CO.parent;if(coAutre()&&k==="ion27:v")return CO.q==="x"?CO.k:null;return l.get(coNote(k,COL.lit("ion27:premier"),COID,coAutre()))},
+    set:(k,v)=>{if(coAutre()&&(k==="ion27:k"||k==="ion27:v"))return undefined;return l.set(coNote(k,COL.lit("ion27:premier"),COID,coAutre()),v)}}}
 /* l'adresse (QS) : le lien d'un second voyage est lu comme un lien d'aujourd'hui */
-function coQS(q){if(!CO)return q;["k","s","v","w","x","ap"].forEach(c=>q.delete(c));
+function coQS(q){if(!coAutre())return q;["k","s","v","w","x","ap"].forEach(c=>q.delete(c));
   if(CO.q==="w"){q.set("k",CO.k);if(CO.s)q.set("s",CO.s)}else{q.set("v",CO.k);if(CO.ap)q.set("ap","1")}return q}
 /* une adresse touchée pendant que l'appli est ouverte mène-t-elle ailleurs ? */
 /* le code d'un lien d'équipage (&i=, #535) */
 function parseCodeLien(t){const m=/[#&]i=([a-z0-9]+)/i.exec(String(t||""));return m?m[1]:""}
-function coAilleurs(h,ici){const u=vueLien(h,!!window.RECETTE);if(u)return!!CO||ici.v!=="vues:"+u;
+function coAilleurs(h,ici){const u=vueLien(h,!!window.RECETTE);if(u)return coAutre()||ici.v!=="vues:"+u;
   const L=coLien(h,!!window.RECETTE);
-  if(L){const i=parseCodeLien(h);return!CO||L.q!==CO.q||L.k!==CO.k||!!(L.s&&L.s!==ici.s)||!!(i&&i!==ici.i)} /* #535 : lien coupé puis refait */
-  return otherLink(h,CO?{k:null,s:null,v:null}:ici)}
+  if(L){const i=parseCodeLien(h);return!coAutre()||L.q!==CO.q||L.k!==CO.k||!!(L.s&&L.s!==ici.s)||!!(i&&i!==ici.i)} /* #535 : lien coupé puis refait */
+  return otherLink(h,coAutre()?{k:null,s:null,v:null}:ici)}
 /* la fin des liens à partager, et l'adresse de la page. */
-function coFin(q,k,s){return CO?coEcrit({q,k,s},!!window.RECETTE):(q==="w"?"#k=":"#v=")+k+(s?"&s="+s:"")}
-function coAdresse(){const p=coPrincipal();return CO?coEcrit(CO,!!window.RECETTE):p.k?"#k="+p.k:p.v?"#v="+p.v:""}
+function coFin(q,k,s){return coAutre()?coEcrit({q,k,s},!!window.RECETTE):(q==="w"?"#k=":"#v=")+k+(s?"&s="+s:"")}
+function coAdresse(){const p=coPrincipal();return coAutre()?coEcrit(CO,!!window.RECETTE):p.k?"#k="+p.k:p.v?"#v="+p.v:""}
 /* un lien collé dans « Rejoindre » : ouvre un second voyage, ou revient au principal ; faux si ce n'en est pas un */
 function coRejoint(v){const L=coLien(v,!!window.RECETTE),i=L?null:parseInvite(v);
-  if(L){const c=parseCodeLien(v);if(c)COL.pose("ion27:i:"+L.k,c);COL.pose("ion27:recu:"+L.k,"1");coVers(L)}else if(i&&CO){coNouveauLien(i.k,i.s);COL.pose("ion27:k",i.k);COL.pose("ion27:recu:"+i.k,"1");if(i.i)COL.pose("ion27:i:"+i.k,i.i);if(i.s)COL.pose("ion27:s:"+i.k,i.s);coVers(null)}else return false;return true}
+  if(L){const c=parseCodeLien(v);if(c)COL.pose("ion27:i:"+L.k,c);COL.pose("ion27:recu:"+L.k,"1");coVers(L)}else if(i&&coAutre()){coNouveauLien(i.k,i.s);COL.pose("ion27:k",i.k);COL.pose("ion27:recu:"+i.k,"1");if(i.i)COL.pose("ion27:i:"+i.k,i.i);if(i.s)COL.pose("ion27:s:"+i.k,i.s);coVers(null)}else return false;return true}
 /* change de voyage : l'adresse est remise d'accord avant de recharger, sinon elle ramènerait au précédent */
 function coVers(o){if(o)coAjoute(o);COL.poseFen(coId(o));if(!o)COL.pose("ion27:ici",null);
   const p=coPrincipal(),a=o?coEcrit(o,!!window.RECETTE)+(o.ap?"&ap=1":""):p.k?"#k="+p.k:p.v?"#v="+p.v:"";
   history.replaceState({ion:0},"",location.pathname+location.search+a);location.reload()}
 /* clés et codes à retirer d'une remarque ou d'une erreur envoyée, en plus de ceux du voyage ouvert */
-function coCles(){const p=coPrincipal(),L=coListe().flatMap(x=>[x.k,COL.lit("ion27:s:"+x.k)]);let b=null;try{b=JSON.parse(COL.lit("ion27:voyneuf"))}catch(_){/* pas de brouillon */}
-  const a=coAvant()||{};return[p.k,p.v,p.k&&COL.lit("ion27:s:"+p.k),a.k,a.v,a.k&&COL.lit("ion27:s:"+a.k),...L,b&&b.k,b&&b.s].filter(x=>typeof x==="string")}
+function coCles(){const p=coPrincipal(),L=coListe().flatMap(x=>[x.k,COL.lit("ion27:s:"+x.k)]);const B=["ion27:voyneuf","ion27:voyimp"].flatMap(n=>{try{const b=JSON.parse(COL.lit(n));return b?[b.k,b.s]:[]}catch(_){return[]}});
+  const a=coAvant()||{};return[p.k,p.v,p.k&&COL.lit("ion27:s:"+p.k),a.k,a.v,a.k&&COL.lit("ion27:s:"+a.k),...L,...B].filter(x=>typeof x==="string")}
 /* la recherche de lieux se fait autour de la base du voyage */
-function coBoite(b){if(!CO||!CO.f)return b;const{la,lo}=CO.f.base,d=.4,e=d/Math.max(.2,Math.cos(la*Math.PI/180));return[lo-e,la+d,lo+e,la-d].map(x=>x.toFixed(2)).join(",")}
+function coBoite(b){if(!CO||!CO.f)return b;const{la,lo}=CO.f.base,d=.4,e=d/Math.max(.2,Math.cos(la*Math.PI/180)),m=.1,A=STOPS0.map(o=>o.la),O=STOPS0.map(o=>o.lo); /* et tous ses lieux, avec un peu de marge */
+  return[Math.min(lo-e,...O.map(x=>x-m)),Math.max(la+d,...A.map(x=>x+m)),Math.max(lo+e,...O.map(x=>x+m)),Math.min(la-d,...A.map(x=>x-m))].map(x=>x.toFixed(2)).join(",")}
 function coCentre(c){return CO&&CO.f?"&lat="+CO.f.base.la.toFixed(2)+"&lon="+CO.f.base.lo.toFixed(2):c}
 
 /* ---------- données du voyage ---------- */
@@ -132,11 +147,13 @@ function coAttente(){const j=n=>new Date(Date.now()+n*864e5).toISOString().slice
 /* le cadre de la carte autour de la base, et la grille des trajets en mer (environ 500 m par case) */
 function coCadre(la,lo){const d=.8,e=Math.min(3,d/Math.max(.2,Math.cos(la*Math.PI/180))),h=320,w=340;
   return{carte:[la+d,lo-e,la-d,lo+e],mer:{la0:+(la-d).toFixed(4),lo0:+(lo-e).toFixed(4),dla:2*d/h,dlo:2*e/w,h,w}}}
-/* le voyage du code, pour « Mes voyages » quand un autre est ouvert */
-const COP={nom:VOYAGE.nom,jours:cvCopie(VOYAGE.jours),ph:DAYS0[0].ph,la:STOPS0.find(o=>o.id===VOYAGE.roles.base).la,lo:STOPS0.find(o=>o.id===VOYAGE.roles.base).lo};
+/* le voyage principal, pour « Mes voyages » quand un autre est ouvert : converti, son résumé ; sinon, celui du code */
+const COP=coCop(coAutre()?coConv(coPrincipal().k):null);
+function coCop(f){return f?{nom:f.nom,jours:f.jours,ph:DAYS0[0].ph,la:f.base.la,lo:f.base.lo}:{nom:VOYAGE.nom,jours:cvCopie(VOYAGE.jours),ph:DAYS0[0].ph,la:STOPS0.find(o=>o.id===VOYAGE.roles.base).la,lo:STOPS0.find(o=>o.id===VOYAGE.roles.base).lo}}
 if(CO){const f=CO.f||coAttente(),c=cvDepart(f),z=ZONES.find(q=>{const[o,s,e,n]=q.bbox,b=f.base;return b.la>s&&b.la<n&&b.lo>o&&b.lo<e}),vide=o=>{for(const k in o)delete o[k]};
-  document.documentElement.classList.add("second");
-  /* aucune donnée de l'Ionienne : ni programme, ni trajets. Le reste (sac, urgences, pages…) l'est par contenu-base.js. */
+  /* « second » cache le vol et les photos du bateau, qui seraient ceux d'un autre ; converti, le principal porte les siens */
+  if(!CO.principal)document.documentElement.classList.add("second");
+  /* aucune donnée livrée avec l'appli : ni programme, ni trajets. Le reste (sac, urgences, pages…) l'est par contenu-base.js. */
   PHOTOS.fond=coFond();PH.fond=c.ph.fond;
   vide(VOYAGE);Object.assign(VOYAGE,cvCopie(c.voyage));CO.zone=z?z.id:"aucune";VOYAGE.zone=CO.zone; /* cvMettre la remet : le contenu en base ne connaît pas les cartes de l'appli */
   STOPS0.splice(0,STOPS0.length,...cvCopie(c.stops));POIS0.splice(0);DAYS0.splice(0,DAYS0.length,...cvCopie(c.jours).map(({horaires,...d})=>({...d,tl:horaires.map(r=>[r.h,r.x])})));
