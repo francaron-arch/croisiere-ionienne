@@ -135,7 +135,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
 const GENRES_IDEE=["mouillage","plage","resto","bar","rando","visite","autre"]; /* les clés d'ICAT (ext/phases.js), vérifiées par U2240 */
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,catAvant,...i})=>({...i,
   ...(STOP_T.includes(i.stop)&&GENRES_IDEE.includes(catAvant)?{catAvant}:{}), /* #224 : le genre d'avant l'escale */t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
-  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okLien(sansDouble(i.url)),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
+  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:gmapsRepare(okLien(sansDouble(i.url))),img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
@@ -543,6 +543,24 @@ function quizPlace(L,me,rest,badges,ouvert,joues=L.length){const x=L.find(e=>e.i
    une recherche par nom peut tomber ailleurs. Sinon la position seule : aucun texte saisi par l'équipage ne part. */
 function gmapsLien(o,fiches){const base="https://www.google.com/maps/search/?api=1&query=",f=Object.prototype.hasOwnProperty.call(fiches,o.id)&&fiches[o.id];
   return f&&o.name===f.n&&Math.abs(o.la-f.la)<.003&&Math.abs(o.lo-f.lo)<.003?{fiche:true,url:base+encodeURIComponent(f.q)}:{fiche:false,url:base+o.la+","+o.lo}}
+/* ---------- recherche Google Maps d'un lieu trouvé (#666) ----------
+   L'appli Google Maps peut ignorer des coordonnées collées à un nom (« Chez Nous @47.0,-3.0 » a ouvert un homonyme à des
+   centaines de kilomètres) : on envoie le nom et l'adresse quand la rue et la commune sont connues, sinon le point seul. */
+const GM_Q="https://www.google.com/maps/search/?api=1&query=";
+function adresseDe(a){a=a||{};const rue=a.road||a.pedestrian||a.street,ville=a.city||a.town||a.village||a.municipality;
+  return rue&&ville?[[a.house_number||a.housenumber,rue].filter(Boolean).join(" "),[a.postcode,ville].filter(Boolean).join(" "),a.country].filter(Boolean).join(", "):""}
+function gmapsLieu(nom,adr,la,lo){return GM_Q+(adr?encodeURIComponent(nom+", "+adr):la.toFixed(5)+","+lo.toFixed(5))}
+/* un lien déjà enregistré sous l'ancienne forme « nom @lat,lon » est ramené au point, à la lecture seulement */
+function gmapsRepare(u){if(u.indexOf(GM_Q)!==0)return u;let q;try{q=decodeURIComponent(u.slice(GM_Q.length))}catch(_){return u}
+  const m=/ @(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(q);return m?GM_Q+m[1]+","+m[2]:u}
+/* le type d'un nouveau spot d'après le lieu choisi (#668) : un commerce n'est jamais une nuit */
+function typeSpot(r){if(r.port)return"port";const t={mouillage:"nuit",plage:"bain",resto:"resto",bar:"resto",rando:"rando",visite:"visite"}[r.cat];return t||(r.commerce?"visite":"nuit")}
+/* ---------- étiquettes de distance sur la carte (#666) ----------
+   Chaque point veut son étiquette dessous, sinon dessus, à droite ou à gauche ; une étiquette qui recouvrirait un numéro, l'épingle ou une autre
+   étiquette n'est pas dessinée (la distance reste écrite dans la liste). Rectangles : centre x, y, largeur, hauteur.
+   Rend, pour chaque point, le centre retenu [x, y] ou null. */
+function placeEtiquettes(points,pris){const L=pris.slice(),touche=(x,y)=>L.some(b=>Math.abs(b.x-x)<(54+b.w)/2&&Math.abs(b.y-y)<(21+b.h)/2);
+  return points.map(([x,y])=>{const v=[[x,y+22],[x,y-22],[x+39,y],[x-39,y]].find(v=>!touche(v[0],v[1]));if(!v)return null;L.push({x:v[0],y:v[1],w:54,h:21});return v})}
 /* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */
 function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=quizVus(d)[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
 /* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que
