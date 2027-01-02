@@ -2049,3 +2049,10 @@ function jeuxBoard(quiz,man,ids,series){const par=l=>Object.fromEntries(l.map(d=
   const L=ids.map(id=>{const a=quizTotal(Q[id],series),b=mvTotal(M[id]);return{id,pts:a.pts+b.pts,t:a.t+b.t}}).filter(x=>x.pts>0)
     .sort((x,y)=>y.pts-x.pts||x.t-y.t||(x.id<y.id?-1:1));
   L.forEach((x,i)=>x.rank=i&&L[i-1].pts===x.pts&&L[i-1].t===x.t?L[i-1].rank:i+1);return L}
+
+/* ---------- la base sur la carte (#454) ---------- */
+/* ligne de la légende : le nom de la base, et les deux nuits seulement si on y dort */
+function baseLegende(nom,nuits){return(nom?nom+", la base":"La base")+(nuits?" (1re et dernière nuit)":"")}
+/* filtre d'un type d'escale. « base » montre aussi l'escale désignée comme base du voyage, quel que soit son type :
+   celle de la démo de Naples est une nuit au mouillage */
+function stopSousFiltre(o,flt,base){return o.type===flt||flt==="base"&&o.id===base}

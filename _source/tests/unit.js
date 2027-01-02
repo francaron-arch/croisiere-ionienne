@@ -4013,3 +4013,14 @@ test('U668 : type d\'un nouveau spot d\'après le lieu choisi (#668)', () => {
   for (const [r, t] of [[{ port: true, cat: 'autre' }, 'port'], [{ cat: 'mouillage' }, 'nuit'], [{ cat: 'plage' }, 'bain'], [{ cat: 'bar' }, 'resto'], [{ cat: 'visite' }, 'visite'], [{ cat: 'autre', commerce: true }, 'visite'], [{ cat: 'autre' }, 'nuit']])
     assert.equal(C.typeSpot(r), t, JSON.stringify(r));
 });
+test('U454 : base sur la carte, légende et filtre (#454)', () => {
+  assert.equal(C.baseLegende('Ligia', true), 'Ligia, la base (1re et dernière nuit)');
+  assert.equal(C.baseLegende('Procida', false), 'Procida, la base');
+  assert.equal(C.baseLegende('', false), 'La base');
+  const f = (o, flt) => C.stopSousFiltre(o, flt, 'procida');
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'base'), true, 'la base désignée, au mouillage');
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'nuit'), true, 'elle reste un mouillage de nuit');
+  assert.equal(f({ id: 'x', type: 'base' }, 'base'), true);
+  assert.equal(f({ id: 'x', type: 'nuit' }, 'base'), false);
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'port'), false);
+});

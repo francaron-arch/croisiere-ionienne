@@ -2,7 +2,7 @@
 /* ---------- filtres de la légende : voir tous les mouillages, ports, randos, restos, idées ---------- */
 const FLT={nuit:"Mouillages de nuit",port:"Ports",bain:"Bains & pauses",get base(){const n=nomBase();return n?"Base de "+n:"Base"},act:"Randos & visites",resto:"Restos & bars",idea:"Idées de l'équipage"};
 S.flt=null;
-function fltStops(){return["nuit","port","bain","base"].includes(S.flt)?STOPS.filter(s=>s.type===S.flt):[]}
+function fltStops(){return["nuit","port","bain","base"].includes(S.flt)?STOPS.filter(s=>stopSousFiltre(s,S.flt,VOYAGE.roles.base)):[]}
 function fltPoi(o){return S.flt==="act"?["rando","visite","vue"].includes(o.type):S.flt==="resto"?o.type==="resto":false}
 /* ids ajoutés au programme depuis une proposition ou une idée : ils font partie de la semaine, donc on
    les montre aussi sur la vue « 7 j » (sinon une activité n'apparaît que dans sa journée) */
@@ -11,9 +11,10 @@ function validated(){return new Set(allIdeas().map(i=>i.prog).filter(id=>id&&BY[
 function withValidated(ids){const out=ids.slice(),V=validated();DAYS.forEach(d=>{const seq=seqOf(S.long?eff(d):d),add=seq.filter(x=>V.has(x)&&!out.includes(x)&&(BY[x].day!=="long"||S.long));if(!add.length)return;
   let at=-1;seq.forEach(x=>{at=Math.max(at,out.lastIndexOf(x))});out.splice(at<0?out.length:at+1,0,...add)});return out}
 function fltPts(){if(S.flt==="idea")return DATA.ideas.filter(i=>i.la!=null&&!ideaInProg(i,PROG)).map(i=>[i.la,i.lo]);return fltStops().concat(POIS.filter(fltPoi)).map(o=>[o.la,o.lo])}
+function fltPuce(){const b=$("fltB");b.hidden=!S.flt;if(S.flt)b.innerHTML='Filtre : '+esc(FLT[S.flt])+' <span aria-hidden="true">✕</span>'}
 function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
   document.querySelectorAll("#legend [data-flt]").forEach(d=>d.classList.toggle("on",d.dataset.flt===S.flt));
-  const b=$("fltB");b.hidden=!S.flt;if(S.flt)b.innerHTML='Filtre : '+esc(FLT[S.flt])+' <span aria-hidden="true">✕</span>';
+  fltPuce();
   const pts=S.flt?fltPts():[];if(S.flt&&!pts.length)toast("Rien de ce type pour l'instant");
   if(pts.length){S.touched=true;/* couché, les boutons tiennent en une rangée en haut de la carte : le parcours filtré se cadre dessous (#326) */
     goV(fitPts(pts.length>1?pts:[pts[0],[pts[0][0]+.02,pts[0][1]+.02]],.75,matchMedia("(max-width:899px) and (max-height:516px)").matches?58:0))}else if(!S.flt){S.touched=false;goV(curView())}else draw();

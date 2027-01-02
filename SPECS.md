@@ -244,6 +244,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Deux options longues, jeudi et vendredi, qu'on active avec un interrupteur. Elles ne sont pas le programme de base.
 - Toucher une carte ou un repère ouvre sa fiche.
 - La légende filtre la carte par type (mouillages de nuit, ports, bains, base, randos et visites, restos, idées). « Filtre : … ✕ » le retire.
+- ✅ v4.4.12 (#454) : la ligne « base » de la légende et la puce du filtre suivent le nom de la base dès qu'il change. Le filtre « base » montre aussi l'escale désignée comme base du voyage, même si c'est un mouillage (Procida dans la démo de Naples).
 - Mouillages et ports sont toujours distingués.
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
 - ✅ v2.3.0 (#109) : sur un téléphone, le bouton « Liste » en haut montre les mêmes cartes de haut en bas, avec un titre par jour en vue semaine ; « Carte » revient à la carte, cadrée sur la fiche lue. La première ouverture se fait sur la carte, puis le dernier choix est gardé sur le téléphone. La place est gardée quand on ferme une fiche, revient de l'accueil, ou qu'un autre modifie le programme. Placer un point ou chercher autour d'un point montre la carte, puis la liste revient. Grand écran inchangé.

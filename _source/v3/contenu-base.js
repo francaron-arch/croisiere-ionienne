@@ -57,13 +57,13 @@ function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:hora
   CV.c=c0;cnvPhotos(c)}
 
 /* ---------- refaire l'écran ---------- tout ce qui a été calculé au chargement ; les cartes et la barre des jours
-   viennent ensuite, par start(). La légende garde ses lignes (des filtres y sont accrochés) : seuls deux textes changent. */
+   viennent ensuite, par start(). La légende garde ses lignes (des filtres y sont accrochés) : la ligne de la base
+   est réécrite par applyProg (legBase), l'option longue ici. */
 function cvRefait(){const c=CV.c;
   if(VIS){if(PUBV){PROG=cleanProg(PUBV.prog);DAYO=cleanDays(PUBV.days);setIdeas(cleanIdeas(PUBV.ideas).map(visIdee))}}
   else{if(Array.isArray(SNAP.prog))PROG=cleanProg(toMap(SNAP.prog));if(Array.isArray(SNAP.days))DAYO=cleanDays(toMap(SNAP.days))}
   cvPhotosAttente();applyProg();drawRoutes();
   const L=[...$("legend").children].map(d=>d.querySelector("span")).filter(Boolean),pose=(re,t)=>{const s=L.find(x=>re.test(x.cv0||x.textContent));if(s){s.cv0=s.cv0||s.textContent;s.textContent=t}};
-  pose(/la base/i,(nomBase()?nomBase()+", la base":"La base")+(nuitsBase()?" (1re et dernière nuit)":""));
   /* ligne absente : le voyage converti n'était pas encore là quand la légende a été dessinée */
   if(VOYAGE.longue){if(!L.some(x=>/^Option longue/.test(x.cv0||x.textContent))){$("legend").insertAdjacentHTML("beforeend",legLongue());const s=$("legend").lastElementChild.querySelector("span");s.cv0="Option longue";L.push(s)}pose(/^Option longue/,VOYAGE.longue.legende)}
   const A=cvAcc();[[A.k,c.accueil.accroche],[A.h,c.accueil.titre],[A.p,c.accueil.texte]].forEach(([e,t])=>{const h=cvTexte(t);if(e.innerHTML!==h)e.innerHTML=h});

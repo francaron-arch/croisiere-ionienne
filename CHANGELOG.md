@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.12 · 02/01
+- Carte : la légende dit le nouveau nom de la base dès que le skipper la renomme. Dans la démo de Naples, le filtre « Base » montre Procida.
+
 ## 4.4.11 · 02/01
 - Après une fermeture de l'appli, un prénom ou un score de quiz refusé est dit, les refus de deux voyages sont dits tous les deux, et le changement d'un autre n'est plus annoncé comme un échec.
 - Résas : toucher deux fois « Ajouter » n'ouvre pas une autre fiche. Un lien collé sur l'accueil n'est plus effacé par une mise à jour.
