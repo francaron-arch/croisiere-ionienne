@@ -571,7 +571,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 
 ## Voir comme mes proches
 
-✅ v2.7.0 (#31)
+✅ v2.7.0 (#31) · 🧪 4.4.8 (attente pendant la lecture)
 
 **À quoi ça sert** : le skipper vérifie ce que ses proches voient, sans chercher le lien.
 
@@ -582,7 +582,8 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - Sans lien visiteur, l'appli demande avant d'en créer un ; il n'est envoyé à personne.
 - L'aperçu n'écrit rien dans la base, ne demande pas de prénom et reste en affichage Auto.
 - Panneau quitté ou texte commencé pendant la préparation : l'aperçu est annulé, rien n'est perdu.
-- Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
+- Tant que le programme, les idées, le lien et le voyage ne sont pas relus dans la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
+- 🧪 4.4.8 : touché pendant cette lecture (juste après l'ouverture ou un « Revenir »), le bouton patiente 8 secondes au plus, puis continue seul. Hors ligne, ou si rien n'arrive : « Pas encore synchronisé ». Même chose pour « Partager le lien visiteur » et, côté proches, « Créer », « Envoyer » et « Voir comme eux ». Un voyage illisible garde son message. Parti du menu du skipper pendant l'attente : rien n'est partagé. Si le téléphone refuse d'ouvrir le partage après l'attente, l'appli le dit et le toucher suivant partage.
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.
 
@@ -596,7 +597,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Visite guidée en quelques étapes, sans rechargement ; « Essayer » la range, l'onglet « DÉMO · visite » la rouvre.
 - Rien n'est gardé sur le téléphone ni envoyé à notre base : mémoire de la seule page, pas de copie hors ligne, ni carte à télécharger. La météo et les polices viennent de leurs services, comme dans l'appli. Il faut du réseau pour l'ouvrir.
 - Bateau, vol, budget et eau sont inventés (fiches de `donnees/demo/` à la place des vraies) : ni nom du bateau loué, ni annonce, ni prix. Escales, lieux et numéros d'urgence publics restent réels.
-- 🧪 v4.4.8 (02/01) : sans réseau, changer de voyage ou de rôle (« ⛵ Voyages », « Terminer », un voyage de « Mes voyages ») ne recharge pas la page : un message dit qu'il faut du réseau. Sous 360 px de large, la languette « DÉMO · visite » passe au bord gauche, sous les boutons de la carte (#413).
+- 🧪 v4.4.9 (02/01) : sans réseau, changer de voyage ou de rôle (« ⛵ Voyages », « Terminer », un voyage de « Mes voyages ») ne recharge pas la page : un message dit qu'il faut du réseau. Sous 360 px de large, la languette « DÉMO · visite » passe au bord gauche, sous les boutons de la carte (#413).
 - N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », la feuille de route à imprimer, et les numéros d'urgence sur Naples.
 - Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
 - ✅ v2.25.1 (26/12) : photos de Naples en copies réduites (1 200 px au plus), sans données cachées. Vraie carte détaillée (#242) affichée d'elle-même, sans bouton ni téléchargement à gérer : le téléphone ne lit que les morceaux affichés et ne garde rien ; aucun appel à la carte du monde. Naples a sa zone à elle (`donnees/demo/zones.js`), que l'appli ne connaît pas. Sans affichage 3D, sans réseau ou si les morceaux n'arrivent pas, la carte dessinée reste entière ; pas de dézoom au-delà de la croisière.

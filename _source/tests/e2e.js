@@ -1588,27 +1588,35 @@ T('X290', 'Journal technique : une mise à jour automatique ratée est écrite a
     const p = await s.ouvre(), page1 = s.lit('index.html').toString();
     const lignes = () => s.dans(p, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour ratée|copie hors ligne non installée|recherche de mise à jour/.test(t)));
     const attend = async n => { for (let i = 0; i < 40 && (await lignes()).length < n; i++) await sleep(250); return lignes(); };
+    /* Le navigateur peut retenter seul une mise à jour ratée : chaque tentative réelle a sa ligne (#566). Une tentative
+       se voit au serveur (le fichier en panne redemandé) : jamais plus de lignes neuves que de tentatives, au moins une. */
+    let vues = 0, deja = 0;
+    const essais = () => s.recu.slice(deja).filter(x => x.install && x.f === PH1 && !x.url.includes('?')).length;
+    const repere = async () => { vues = (await lignes()).length; deja = s.recu.length; };
+    const neuves = async () => { await attend(vues + 1); await sleep(700); const n = (await lignes()).slice(vues), e = essais(); await repere(); return Object.assign(n, { e }); };
+    const toutes = (L, f) => L.length >= 1 && L.length <= L.e && L.every(f);
     ok(!(await lignes()).length, 'ligne d\'échec dès le départ : ' + (await lignes()).join(' / '));
     /* 1. une photo nouvelle est remplacée par la page d'un portail wifi */
-    s.publie({ 'index.html': page1 + '<!-- v2 -->', [PH1]: s.lit('photos/dimosari.jpg') }, 'v2'); s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
-    await s.maj(p); let l = await attend(1);
-    ok(l.length === 1 && /mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée · version à l'écran : v\d/.test(l[0]) && l[0].includes(PH1 + ' : contenu inattendu'), 'échec mal écrit : ' + l.join(' / '));
+    s.publie({ 'index.html': page1 + '<!-- v2 -->', [PH1]: s.lit('photos/dimosari.jpg') }, 'v2'); deja = 0; s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
+    await s.maj(p); let l = await neuves();
+    ok(toutes(l, t => /mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée · version à l'écran : v\d/.test(t) && t.includes(PH1 + ' : contenu inattendu')), 'échec mal écrit : ' + l.join(' / '));
     /* 2. connexion coupée pendant le téléchargement : la raison nomme le fichier */
-    s.panne = f => f === PH1 && 'coupe'; await s.maj(p); l = await attend(2);
-    ok(l.length === 2 && l[1].includes(PH1 + ' : '), 'coupure mal écrite : ' + l.join(' / '));
+    s.panne = f => f === PH1 && 'coupe'; await s.maj(p); l = await neuves();
+    /* une seconde tentative tardive du cas 1 ne suffit pas : il faut la ligne de la coupure elle-même */
+    ok(toutes(l, t => /mise à jour ratée/.test(t) && t.includes(PH1 + ' : ')) && l.some(t => !t.includes('contenu inattendu')), 'coupure mal écrite : ' + l.join(' / '));
     /* 3. la mise à jour réussit : aucune ligne de plus */
-    s.panne = null; await s.maj(p); await s.attend(p, 'v2');
-    ok((await lignes()).length === 2, 'ligne d\'échec après une réussite : ' + (await lignes()).join(' / '));
+    s.panne = null; await sleep(1500); await repere(); await s.maj(p); await s.attend(p, 'v2');
+    ok((await lignes()).length === vues, 'ligne d\'échec après une réussite : ' + (await lignes()).join(' / '));
     /* 4. la recherche elle-même échoue, deux fois de suite : une seule ligne */
     s.coupe = true; for (let i = 0; i < 2; i++) { await s.dans(p, () => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200); }
-    l = await lignes(); ok(l.length === 3 && /recherche de mise à jour impossible · version à l'écran : v\d/.test(l[2]), 'recherche ratée mal écrite : ' + l.join(' / '));
+    l = (await lignes()).slice(vues); ok(l.length === 1 && /recherche de mise à jour impossible · version à l'écran : v\d/.test(l[0]), 'recherche ratée mal écrite : ' + l.join(' / '));
     /* 5. première visite ratée : une seule ligne, et pas de « recherche impossible » ensuite, faute de copie */
-    s.coupe = false; s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
+    s.coupe = false; deja = s.recu.length; s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
     const q = await page(); q.removeAllListeners('request'); q.on('request', r => r.url().startsWith(s.base) ? r.continue() : r.abort());
     await q.goto(s.base + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(3000);
     await s.dans(q, () => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200);
     const n = await s.dans(q, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour ratée|copie hors ligne non installée|recherche de mise à jour/.test(t)));
-    ok(n.length === 1 && /copie hors ligne non installée/.test(n[0]), 'première visite : ' + n.join(' / '));
+    ok(toutes(Object.assign(n, { e: essais() }), t => /copie hors ligne non installée/.test(t)), 'première visite : ' + n.join(' / '));
     /* 6. échec avant la fin du chargement de la page (une image qui traîne) : la ligne est écrite quand même */
     s.panne = null; await p.reload({ waitUntil: 'load' }); await sleep(1500);
     const avant = (await lignes()).length;
