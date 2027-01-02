@@ -650,6 +650,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E6960 | Rester une nuit de plus : aperçu, annulation, jour sur place, lendemain à revoir, option longue retirée, retour à l'identique (#696, #698) | auto |
 | E6961 | Rester deux nuits : retour dans l'ordre, vendredi refusé, sortie gardée (#696) | auto |
 | E6962 | Jour sur place chez l'équipier : lisible, sans bouton (#696) | auto |
+| E6963 | Jour sur place retouché ensuite, second skipper pendant l'aperçu, proches : option longue absente (#696) | auto |
 | E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
 | E6470 | Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l'endroit », nom tapé ou introuvable, hors ligne) (#647) | auto |
 | E666 | Lieu trouvé : « Google Maps » porte sur le nom et l'adresse, sinon le point ; ancien lien réparé à l'affichage ; les distances ne cachent aucun numéro (#666) | auto |
@@ -1382,4 +1383,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.18 | Prénom retrouvé d'un voyage à l'autre (#690) : U690 et E690 nouveaux, U4075 classe la nouvelle lecture ; unitaires et essais d'entrée ici, toute la suite par GitHub. La lecture par le compte Google sur la vraie base reste à essayer. |
 | 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.5.0 | Rester une nuit de plus (#696) : U6960, U6961, E6960 à E6962 nouveaux ; unitaires et essais nouveaux ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.0 | Rester une nuit de plus (#696) : U6960, U6961, E6960 à E6963 nouveaux ; unitaires et essais nouveaux ici, toute la suite par GitHub. |

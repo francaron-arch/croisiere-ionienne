@@ -111,7 +111,7 @@ function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 const pubPret=()=>progReady()&&!!SRV.ideas&&!!SRV.conf;
 /* en recette, pas de publication automatique : sa vue part au toucher seulement (aperçu, partage) */
 function schedPub(){if(window.RECETTE||!ISSK||!pubPret()||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
-function pubData(){return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,{reste,...d}])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",...photoVisiteur(i,EXEMPLES),near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
+function pubData(){return{prog:PROG,days:joursVitrine(DAYO),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",...photoVisiteur(i,EXEMPLES),near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(tripPath(TK,!!window.RECETTE)));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 /* Publier et couper passent l'un après l'autre (#136) : une publication en route recréait la vitrine

@@ -278,7 +278,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Avant de valider : la nuit, les escales qui sautent, les sorties à garder (cochées si elles partent de ce mouillage), les milles et alertes des jours suivants, les idées datées. « Annuler » ne change rien.
 - Après : la journée s'appelle « On reste à … », sans horaires ; les escales sautées sont dans « Écartés » ; le lendemain dit « Horaires à revoir » tant qu'il n'est pas réenregistré. La nuit de la veille ne bouge pas.
 - L'option longue disparaît pour tout le monde si la journée sur place est l'une des siennes ou celle d'avant.
-- « Revenir comme avant » (réseau demandé) rend la journée d'avant, retouches comprises. Refusé si une escale sautée a été replacée ailleurs, ou si le lendemain est lui aussi sur place. Une journée retouchée depuis ne le propose plus.
+- « Revenir comme avant » (réseau demandé) rend la journée d'avant, retouches comprises. Refusé si une escale sautée a été replacée ailleurs, ou si le lendemain est lui aussi sur place. Une journée retouchée depuis ne le propose plus, mais reste « sur place » tant qu'elle contient le lieu (pas de bouton « Rester », option longue toujours retirée).
+- Deux skippers : l'aperçu se refait si le programme change, et refuse si le jour est déjà sur place. Validé sans réseau, le changement remplace à son arrivée ce qu'un autre a modifié entre-temps ce jour-là.
+- Les proches voient la journée, sans l'état de retour : seule la date du geste leur est publiée.
+- La liste « Jour » d'une fiche ne retire plus un lieu présent dans plusieurs journées.
 - Comme toute modification du programme : impossible tant que l'appli, rouverte sans réseau, n'est pas synchronisée. Réseau coupé ensuite : le changement part au retour.
 - Une journée au mouillage sans navigation dit « à l'ancre » (#698).
 

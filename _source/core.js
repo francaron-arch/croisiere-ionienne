@@ -133,6 +133,11 @@ function cleanReste(r){if(!r||typeof r!=="object"||!okId(r.ou)||typeof r.sig!=="
 /* des fonctions et pas des constantes : le premier affichage s'en sert avant que ce fichier soit lu */
 function resteSig(d){return JSON.stringify([d.t||"",d.tl||[],d.seq||[]])}
 function resteActif(d){return d&&d.reste&&d.reste.sig===resteSig(d)?d.reste:null}
+/* La nuit reste au même endroit même si la journée a été retouchée depuis (le retour, lui, n'est plus proposé).
+   Chez les proches, seule la date du geste (sp) est publiée. Rend cette date, 0 si le jour n'est pas sur place. */
+function resteDepuis(d){if(!d)return 0;const r=d.reste;return r&&(d.seq||[]).includes(r.ou)?r.at||1:d.sp||0}
+/* les journées telles que les proches les reçoivent : sans l'état de retour, avec la date d'un jour sur place */
+function joursVitrine(days){return Object.fromEntries(Object.entries(days).map(([k,{reste,sp,...d}])=>{const n=resteDepuis({...d,reste});return[k,{...packDay(d),...(n?{sp:n}:{})}]}))}
 /* "" : on peut remplacer ce jour ; "premier" : rien à prolonger ; "retour" : le bateau doit rentrer */
 function resteRefus(day,jours,roles){const i=jours.indexOf(day),f=jours.indexOf(roles.finNav);
   return i<=0||day===roles.premier||day===roles.dernier?"premier":f>=0&&i>=f?"retour":""}
@@ -147,7 +152,7 @@ function resteBloque(r,seqs,lendemain){
   if(lendemain&&resteActif(lendemain)&&lendemain.reste.ou===r.ou)return"suite";
   return r.sortis.some(x=>seqs.some(s=>s.includes(x)))?"ailleurs":""}
 /* l'option longue repart de la nuit d'avant : un jour sur place parmi eux la rend fausse pour tout le monde */
-function resteCoupeLongue(days,ids){return ids.some(id=>!!resteActif(days[id]))}
+function resteCoupeLongue(days,ids){return ids.some(id=>!!resteDepuis(days[id]))}
 /* une nuit gardée une deuxième fois n'est pas « à quai » (#698) */
 function mentionSansMilles(nuit){return nuit==="nuit"?"à l'ancre":"à quai"}
 function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
@@ -159,6 +164,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(Array.isArray(d.ordre))q.ordre=d.ordre.filter(okId);
     if(numOf(d.maj)>0)q.maj=d.maj;
     const r=cleanReste(d.reste);if(r)q.reste=r;
+    if(numOf(d.sp)>0)q.sp=d.sp;
     out[id]=q}
   return out}
 const GENRES_IDEE=["mouillage","plage","resto","bar","rando","visite","autre"]; /* les clés d'ICAT (ext/phases.js), vérifiées par U2240 */

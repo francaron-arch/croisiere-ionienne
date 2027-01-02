@@ -46,8 +46,8 @@ function routeDays(clone){
     d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""});
     /* jours sur place (#696) : le lendemain a des horaires à revoir tant qu'il n'est pas réenregistré ; si la nuit
        d'avant a changé depuis, on le dit sans rien réécrire */
-    const p=DAYS[i-1],veille=p&&resteActif(DAYO[p.id]),ici=resteActif(DAYO[d.id]);
-    if(veille&&d.id!==VOYAGE.roles.dernier&&!((DAYO[d.id]||{}).maj>veille.at))d.stale=true;
+    const p=DAYS[i-1],veille=p?resteDepuis(DAYO[p.id]):0,ici=resteActif(DAYO[d.id]);
+    if(veille&&d.id!==VOYAGE.roles.dernier&&!((DAYO[d.id]||{}).maj>veille))d.stale=true;
     if(ici&&p&&p.night!==ici.ou&&BY[ici.ou])d.alerts.push("La nuit d'avant n'est plus à "+BY[ici.ou].short+" : cette journée y retourne")});
   LONGCOUPE=!!joursLongs().length&&resteCoupeLongue(DAYO,[VOYAGE.roles.avantLongues,...joursLongs()])}
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}

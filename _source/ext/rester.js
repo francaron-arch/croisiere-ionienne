@@ -11,10 +11,10 @@ function resteEmpeche(day,r){const i=DAYS.findIndex(d=>d.id===day);
 function resteBouton(day){if(!ISSK||resteRefus(day,joursVoyage(),VOYAGE.roles)==="premier")return"";
   if(resteActif(DAYO[day]))return'<button class="btn s sm skd skm" data-revenir="'+day+'" style="margin-top:8px">↩ Revenir comme avant</button>';
   const p=resteVeille(day),x=p&&BY[p.night];
-  return x?'<button class="btn sm skd skm" data-reste="'+day+'" style="margin-top:8px">'+ico("anchor")+' Rester à '+esc(x.short)+' une nuit de plus</button>':""}
+  return x&&!resteDepuis(DAYO[day])?'<button class="btn sm skd skm" data-reste="'+day+'" style="margin-top:8px">'+ico("anchor")+' Rester à '+esc(x.short)+' une nuit de plus</button>':""}
 /* ce dont dépend l'aperçu : changé ailleurs entre-temps, il se refait au lieu d'écrire */
 const resteVu=day=>JSON.stringify(DAYS.map(d=>[d.id,seqOf(d),d.night]).concat([[dayKey(day)]]));
-function openReste(day){if(!DAY[day]||!ISSK||progLock())return;
+function openReste(day){if(!DAY[day]||!ISSK||progLock()||resteDepuis(DAYO[day]))return;
   const p=resteVeille(day),x=p&&BY[p.night];if(!x)return;
   const sorties=seqOf(DAY[day]).filter(id=>isAct(BY[id]));
   RST={day,ou:x.id,garde:new Set(sorties.filter(id=>BY[id].near===x.id||distNm([BY[id].la,BY[id].lo],[x.la,x.lo])<=PROCHE_MN))};
@@ -23,7 +23,9 @@ function openReste(day){if(!DAY[day]||!ISSK||progLock())return;
 const resteEssai=()=>tryProg({},{[RST.day]:{seq:[RST.ou,...RST.garde],tl:[]}});
 function renderReste(dit){const d=DAY[RST.day],x=BY[RST.ou],i=DAYS.findIndex(k=>k.id===d.id);
   let h;
-  if(resteRefus(d.id,joursVoyage(),VOYAGE.roles)==="retour")
+  /* un autre skipper a validé pendant qu'on regardait : recommencer effacerait la journée d'avant */
+  if(resteDepuis(DAYO[d.id]))h='<div class="edh sk"><h2>Déjà sur place '+esc(nomJour(d.id))+'</h2><p>Le programme vient de changer : ce jour-là, on reste déjà.</p></div><div class="edb"><button class="btn" data-a="rcancel">Compris</button></div>';
+  else if(resteRefus(d.id,joursVoyage(),VOYAGE.roles)==="retour")
     h='<div class="edh sk"><h2>Impossible de rester '+esc(nomJour(d.id))+'</h2><p>Le bateau doit être rentré '+esc(nomJour(VOYAGE.roles.finNav))+' soir.</p></div><div class="edb"><p class="note">Pour un cas particulier, « Modifier la journée » reste possible.</p><button class="btn" data-a="rcancel">Compris</button></div>';
   else{
     const apres=resteEssai(),seq=seqOf(d),escales=seq.filter(id=>id!==RST.ou&&!isAct(BY[id])),sorties=seq.filter(id=>isAct(BY[id]));
@@ -42,6 +44,7 @@ function renderReste(dit){const d=DAY[RST.day],x=BY[RST.ou],i=DAYS.findIndex(k=>
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
 function resteValider(){if(!RST||!ISSK||progLock())return;const{day,ou}=RST,d=DAY[day],x=BY[ou];
   if(!x){closeSheet();return}
+  if(resteDepuis(DAYO[day])){renderReste();return}
   if(RST.vu!==resteVu(day)){renderReste(true);return}
   const gardees=[...RST.garde].filter(id=>seqOf(d).includes(id)),ailleurs=DAYS.filter(k=>k.id!==day).map(k=>seqOf(k));
   /* escales (et sorties non gardées) qui ne seront plus dans aucune journée */
@@ -58,4 +61,4 @@ function resteRevenir(day){const r=resteActif(DAYO[day]);if(!r||!ISSK||progLock(
 $("shB").addEventListener("click",e=>{const b=e.target.closest('[data-a="rok"],[data-a="rcancel"]');if(!b)return;
   if(b.dataset.a==="rok")resteValider();else{RST=null;closeSheet()}});
 $("shB").addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.garde;if(!id||!RST)return;
-  if(e.target.checked)RST.garde.add(id);else RST.garde.delete(id);renderReste()});
+  if(e.target.checked)RST.garde.add(id);else RST.garde.delete(id);renderReste(RST.vu!==resteVu(RST.day))});
