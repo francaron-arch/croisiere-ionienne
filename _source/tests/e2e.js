@@ -6524,7 +6524,7 @@ T('E330', 'Chercher un lieu depuis une idée sans jour : la saisie en attente d\
   await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600); ok(await has(p, '#ideaF') && (await val('day')) === '', 'idée sans jour non ouverte');
   await p.type('#ideaF [name="t"]', 'Neuve');
   /* « non » : on reste sur l'idée neuve, rien n'est perdu */
-  reponses = [false]; await cherche(); ok(questions.length === 1 && /autre idée/.test(questions[0]), 'pas de question : ' + questions.join(' | '));
+  reponses = [false]; await cherche(); ok(questions.length === 1 && /autre idée/.test(questions[0]), 'pas de question : ' + questions.join(' | ') + ' · message « ' + await txt(p, '#toast') + ' » · fenêtre : ' + String(await txt(p, '#shB')).slice(0, 160)); /* l'état est dit : rouge sur GitHub seulement, le 02/01 (#628) */
   ok(!(await has(p, '#xpQ')) && (await val('t')) === 'Neuve', 'refus : formulaire quitté');
   /* sans réseau : pas de question, on reste sur l'idée neuve */
   await p.setOfflineMode(true); questions.length = 0; await cherche(); ok(!questions.length && !(await has(p, '#xpQ')) && (await val('t')) === 'Neuve', 'hors ligne : idée quittée'); await p.setOfflineMode(false); await sleep(400);
