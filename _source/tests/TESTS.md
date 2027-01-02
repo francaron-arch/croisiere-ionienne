@@ -1363,3 +1363,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.14 | X288 rouge au hasard (#653) : il attend le panneau automatique après chaque chargement, et un échec dit l'étape et la page ; 64 passages de suite ici, machine chargée (6 échecs sur 64 avant). Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
+| 02/01/2027 | outillage (v4.4.14) | Journal des versions : un titre avalé par une fusion est refusé (`agentique-test.py`, 1 cas complété) ; titre de la 4.4.0 remis. Appli inchangée. |

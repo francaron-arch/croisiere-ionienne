@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 02/01/2027. En service chez l'équipage : v4.4.0.
+État au 02/01/2027. En service chez l'équipage : v4.4.14.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -20,7 +20,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google de chacun |
 | Base de données (Firestore) | données de l'équipage, liste des inscrits, vitrine visiteur et voyages passés, filtrées par des règles |
 | Connexion Google des voyages passés | à part de celle de la croisière, mais reprend son compte sans le redemander |
-| Voyage gardé sur le téléphone | copie d'un voyage passé, sur demande, pour le relire sans réseau |
+| Voyage gardé sur le téléphone | copie d'un voyage passé, sur demande, pour le relire sans réseau ; les photos et notes de la rubrique « Ajouts » des journées n'y sont pas |
 | Vitrine visiteur et page des proches | copies en lecture seule, sans les noms d'auteurs ni les photos de l'équipage |
 | Météo gardée sur le téléphone | prévisions du voyage, téléchargées à la demande pour la mer |
 | Services publics | météo, recherche de lieux, photos libres, police |
@@ -62,6 +62,7 @@ L'appli n'envoie pas à ces services les données de l'équipage (l'export pour 
 | Usage | jeudi | relève des totaux sans nom, puis signale que la page privée « Ce qui sert » est à refaire (un fil la republie ; mise en route à vérifier) |
 | Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
 | Restauration | à la demande | remet les données d'une copie, sans rouvrir ni changer le lien visiteur |
+| Dernière ouverture | à la demande | relève, par équipier, le jour de la dernière ouverture, montré au skipper sur une page privée ; vit dans le dépôt privé (mise en route à vérifier) |
 
 *UTC* : l'heure de référence, une à deux heures de moins qu'à Paris.
 

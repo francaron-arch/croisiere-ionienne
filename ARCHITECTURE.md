@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **02/01/2027**. Version de l'équipage : **v4.4.0** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **02/01/2027**. Version de l'équipage : **v4.4.14** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+Arrivé en service avec la 4.4.14 (depuis la 4.4.0) : « Mes voyages » à la place de « Passés » dans la barre, « Nouveau spot » du skipper avec la même recherche que « Proposer un lieu », une remarque restée sans réponse qui repart seule, et des retouches des manœuvres (débuts plus faciles, monocoque, chaîne et ancre). Aucun changement des règles de la base.
 
 Arrivé en service avec la 4.4.0 (depuis la 3.11.3) : importer un voyage à venir, le voyage converti (trajets et photos en base ; les données de l'Ionienne ne sont pas encore converties), « Bilan » et la vraie carte des voyages passés, la vraie carte en ligne d'un voyage hors zone, « Nouveau à bord », le bandeau d'installation et l'écran unique « Proposer un lieu ». La 3.11.3 avait apporté, depuis la 3.5.5 : le lien des proches, la météo à emporter, « Me préparer », les Jeux (manœuvres de port, nœuds).
 
