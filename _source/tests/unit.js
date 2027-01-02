@@ -3561,6 +3561,14 @@ test('U6740 ancre et chaîne (#674) : molle, la chaîne freine et ramène l’av
   recule(-.3, 40); assert.equal(s.croc, 1); recule(0, 5); recule(-.4, 8); assert.equal(s.croc, 1, 'doux : elle tient'); assert.ok(!s.glisse);
   const ancre = s.ancre.slice(); recule(-1, 1); assert.equal(s.croc, 1); assert.match(s.alerte.texte, /va lâcher/); recule(-1, 4);
   assert.equal(s.croc, 0); assert.match(s.alerte.texte, /glisse/); assert.deepEqual(plain(s.glisse), plain(ancre)); assert.ok(Math.hypot(s.ancre[0] - ancre[0], s.ancre[1] - ancre[1]) > .5);
+  /* de côté à mi-gaz, et en avant avec l'ancre derrière : elle glisse franchement, sans raccrocher tant qu'on tire */
+  const loin = (depart, l) => { let s2 = { ...C.mvDepart(P, cata), ancre: [20, 20], out: 25, croc: 1, ...depart }; s2.pose = s2.pose || [0, -1];
+    for (let i = 0; i < 400 && !s2.fin; i++) s2 = C.mvTour(s2, { l, r: l }, P, .05, C.MV_REG, cata, {}); return s2; };
+  for (const [nom, depart, l] of [['côté', { x: 20, y: 44 + cata.long / 2, h: 0, pose: [1, 0] }, -.6], ['avant', { x: 20, y: 40, h: 180, pose: [0, -1] }, .9]]) {
+    const s2 = loin(depart, l); assert.ok(s2.glisse && s2.croc === 0, nom); assert.ok(Math.hypot(s2.ancre[0] - 20, s2.ancre[1] - 20) > 2, nom + ' : ' + s2.ancre); }
+  /* arrêté, la chaîne molle ne fait pas avancer le bateau */
+  let r = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [{ nom: 'chaine', av: cata.long / 2, lat: 0, x: 100, y: 70, long: 30 }] };
+  for (let i = 0; i < 500; i++) r = C.mvPas(r, {}, {}, .02, C.MV_REG, cata); assert.ok(Math.hypot(r.x - 100, r.y - 100) < .05, 'dérive ' + r.y);
 });
 test('U4833 manœuvres : un contact doux ne coûte rien, même s’il dure ; trop vite, une seule faute par contact, bateau repoussé et arrêté, la partie continue (barème du 31/12)', () => {
   const niv = C.MV_NIVEAUX.find(n => n.id === 'voisins'), [cata] = C.MV_BATEAUX, P = C.mvPartie(niv);
