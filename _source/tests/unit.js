@@ -3542,6 +3542,11 @@ test('U6630 monocoque (#663) : demi-tour large (13,5 m environ) quelle que soit 
     for (let i = 0; i < 2000 && x === null; i++) { s = C.mvPas(s, { l, barre: 1 }, {}, .02, C.MV_REG, mono); if (s.h >= 180) x = Math.hypot(s.x - 100, s.y - 100); }
     assert.ok(x > 11 && x < 17, 'diamètre ' + x);
   }
+  for (const [l, barre] of [[-.18, 1], [-.18, -1], [-1, 1], [-1, -1]]) {
+    let s = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] }, tourne = 0, h = 0;
+    for (let i = 0; i < 3000 && Math.abs(tourne) < 180; i++) { s = C.mvPas(s, { l, barre }, {}, .02, C.MV_REG, mono); tourne += ((s.h - h + 540) % 360) - 180; h = s.h; }
+    const x = Math.hypot(s.x - 100, s.y - 100); assert.ok(Math.abs(tourne) >= 180 && x > 10 && x < 17, 'arrière ' + l + ' ' + barre + ' : ' + x);
+  }
   const arret = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] };
   assert.ok(C.mvPas(arret, { l: 1, barre: 1 }, {}, .02, C.MV_REG, mono).r > 0, 'le jet sur le safran');
   assert.equal(C.mvPas(arret, { barre: 1 }, {}, .02, C.MV_REG, mono).r, 0);

@@ -1329,7 +1329,7 @@ function mvLocal(s,env,abris,B){const c=mvCourant(env),w=mvVent(env),av=mvAbri(m
 /* un pas de dt secondes. cmd : {l,r} leviers ; {barre,etr} pour le monocoque. reg.erre > 1 : bateau plus lourd */
 function mvPas(s,cmd,env,dt,reg,B,abris){B=B||MV_CATA;reg=reg||{};const loc=mvLocal(s,env,abris,B);env=loc.env;const erre=reg.erre||1,force=reg.pousse||MV_REG.pousse,{f,d}=mvAxes(s.h);
   let X=0,Y=0,N=0,T0=0;for(const m of B.moteurs){let T=mvPousse(cmd[m.c])*B.F*force;if(T<0)T*=B.arriere;X+=T;T0+=T;N-=T*m.y/B.rg2}
-  if(B.safran){ /* la barre n'agit que si le bateau avance ou recule : sans vitesse, on ne tourne pas. Demi-tour en 13,5 m
+  if(B.safran){ /* la barre n'agit que si le bateau avance ou recule, ou dans le jet de l'hélice : sans vitesse ni gaz, on ne tourne pas. Demi-tour en 13,5 m
        environ barre toute (#663) : à .2 il se faisait en 6 à 8 m, moins que la longueur du bateau */
     /* en arrière il mord deux fois plus : à .05, le nez abattu par 12 nœuds de travers ne se rattrapait plus (U4845, U4849) */
     N+=(cmd.barre||0)*(s.u<0?.1:.05)*s.u;
@@ -1416,7 +1416,7 @@ const MV_NIVEAUX=(()=>{const X=MV_PLACES[1],Q=MV_SCENE.quai,A="Vent de la gauche
  am("amarre-vent","Au vent d'abord",["ab","at"],vent(10),auVent,A+" : recule. Passe et fixe d'abord l'amarre au vent, puis l'autre.")]),
  ...G("Prise en main",[
  {id:"manettes",nom:"Les manettes",depart:{x:25,y:33,h:45},env:{},but:{type:"place",x:20},guide:true,large:true,
-  consigne:"Entre dans la place en marche arrière et tiens-la 2 secondes.",astuce:"Un moteur en avant, l'autre en arrière : le catamaran tourne sur place. En monocoque, pas de vitesse, pas de virage ; et l'arrière part à gauche en marche arrière."},
+  consigne:"Entre dans la place en marche arrière et tiens-la 2 secondes.",astuce:"Un moteur en avant, l'autre en arrière : le catamaran tourne sur place. En monocoque, sans vitesse la barre ne fait presque rien ; et l'arrière part à gauche en marche arrière."},
  {id:"erre",nom:"L'erre",depart:{x:20,y:14,h:180,u:1.8},env:{},but:{type:"zone",x:20,y:22,rayon:3.5},guide:true,
   consigne:"Tu arrives lancé. Arrête-toi dans le rond, au point mort.",astuce:"Un bateau n'a pas de frein : au point mort il continue. Un coup d'arrière l'arrête."},
  {id:"vent",nom:"Le vent de travers",depart:{x:15,y:33,h:0},env:vent(8),but:{type:"place",x:20},guide:true,large:true,

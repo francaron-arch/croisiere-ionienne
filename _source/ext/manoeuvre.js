@@ -45,7 +45,7 @@ function manCata(l,h,roof){const x=l/2,y=h/2,c=l*.3, /* c : largeur d'une coque 
 function mnCoque(large,long,cata,roof){if(cata)return'<g transform="scale('+large/20+' '+long/32+')">'+manCata(20,32,roof)+'</g>';
   const x=large/2,y=long/2;return'<path d="M0 '+-y+'C'+x*.9+' '+-y*.6+' '+x+' '+-y*.2+' '+x+' '+y*.2+'L'+x*.8+' '+y+'H'+-x*.8+'L'+-x+' '+y*.2+'C'+-x+' '+-y*.2+' '+-x*.9+' '+-y*.6+' 0 '+-y+'Z" fill="#fff" stroke="#0a3b58" stroke-width=".22"/><rect x="'+-x*.55+'" y="'+-y*.25+'" width="'+x*1.1+'" height="'+y*.8+'" rx=".8" fill="'+roof+'"/><circle cy="'+-y*.3+'" r=".3" fill="#0a3b58"/>'}
 /* le safran du monocoque, à l'arrière : il pivote avec la barre (#663). Dessiné seulement : les chocs suivent la coque */
-const mnSafran=long=>'<g class="mnsafran" transform="'+mnAngle(long,0)+'"><path d="M0 0V2" stroke="#0a3b58" stroke-width=".7" stroke-linecap="round"/><path d="M0 0V2" stroke="#ff6a3d" stroke-width=".36" stroke-linecap="round"/><circle r=".3" fill="#0a3b58"/></g>';
+const mnSafran=(long,barre)=>'<g class="mnsafran" transform="'+mnAngle(long,barre)+'"><path d="M0 0V2" stroke="#0a3b58" stroke-width=".7" stroke-linecap="round"/><path d="M0 0V2" stroke="#ff6a3d" stroke-width=".36" stroke-linecap="round"/><circle r=".3" fill="#0a3b58"/></g>';
 /* barre à droite : le bout du safran part à droite (tribord) */
 const mnAngle=(long,barre)=>"translate(0 "+(long/2-.6)+") rotate("+Math.round(-35*barre)+")";
 const mnq=s=>$("manP").querySelector(s);
@@ -68,7 +68,7 @@ function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.typ
   if(but.type!=="zone"&&voir)h+='<path d="M'+(partie.place-B.large/2-.6)+' '+(Q+1)+'h.8M'+(partie.place+B.large/2-.2)+' '+(Q+1)+'h.8" stroke="#2c2620" stroke-width=".8" stroke-linecap="round"/>';
   if(niv.bouee)h+='<circle class="mnbouee" cx="'+niv.bouee[0]+'" cy="'+niv.bouee[1]+'" r="1.1" fill="#e8452c" stroke="#fff" stroke-width=".35"/>';
   h+='<g class="mnmar" style="display:none">'+mnCoque(1.7,3.2,false,"#e0662f")+'<circle r=".55" fill="#ffd23f" stroke="#0c2333" stroke-width=".2"/><text y="-2.6" font-size="2.4" font-weight="800" text-anchor="middle" fill="#0c2333" stroke="#fff" stroke-width=".6" paint-order="stroke">Ici !</text></g>';
-  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+(B.safran?mnSafran(B.long):'')+'</g><g class="mnsur"></g>';
+  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+(B.safran?mnSafran(B.long,MN.cmd.barre):'')+'</g><g class="mnsur"></g>';
   h+='<circle class="mntenu" r="1.6" fill="none" stroke="#1f7a52" stroke-width=".7"/><g class="mnrose" font-size="1.7" font-weight="800" fill="#0c2333" stroke="#bfe3f2" stroke-width=".5" paint-order="stroke"></g>';
   mnq(".mnmer").innerHTML=h}
 
