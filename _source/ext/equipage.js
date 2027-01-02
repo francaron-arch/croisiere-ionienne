@@ -40,7 +40,7 @@ const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
 const PRESP=[["⛵","Le voyage à venir","La semaine, jour par jour, avec la carte. Propose une idée, donne ton avis, prépare ton sac et dis qui apporte quoi."],
   ["🎓","Les jeux de l'équipage","Apprends les gestes du bord et le mouillage avec le quiz, et vois ta place au classement. Entraîne-toi aussi à la manœuvre."],
   ["📸","Les voyages passés","Les photos, les cartes et les étapes des croisières passées. Il faut te connecter avec ton compte Google."],
-  ["📲","Installe l'appli, crée ton compte","Installée, elle s'ouvre d'un toucher. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Passés », en bas, ou « Mes voyages »."]];
+  ["📲","Installe l'appli, crée ton compte","Installée, elle s'ouvre d'un toucher. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Mes voyages », en bas."]];
 function presPages(){return PRESP.map(([i,t,x],k)=>'<section><i aria-hidden="true">'+i+'</i><h3>'+t+'</h3><p>'+x+'</p>'+
     (k===PRESP.length-1&&!isStandalone()&&!window.DEMO?'<button type="button" class="btn" data-pres="inst">📲 Installer l\'appli</button>':'')+'</section>').join("")}
 /* Première ouverture et relecture (#514) : les pages sont empilées au même endroit et une seule est visible. Rien à faire glisser,

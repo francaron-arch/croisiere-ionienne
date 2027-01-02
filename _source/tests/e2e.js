@@ -2782,7 +2782,7 @@ T('E635', 'Bandeau d’installation : à chaque ouverture, au-dessus de tout le 
   /* appli ouverte depuis son icône */
   const q = await page(); await q.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = m => /standalone/.test(m) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, m); });
   await open(q, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(q, '#instBan')), 'bandeau dans l’appli installée'); await q.ctx.close();
-  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Passés » ni sous une fenêtre */
+  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Mes voyages » ni sous une fenêtre */
   const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } });
   const urg = () => r.$eval('#urgTop', e => e.getBoundingClientRect().top);
   ok(await urg() > 60, '« Urgences » pas descendu sur l’accueil');
@@ -4307,8 +4307,8 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
     await p.$eval('#spVer', e => { e.textContent = 'v10.10.10 recette · 26/12 00:25'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent);
-      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.getElementById('todoH').offsetHeight }; });
-    ok(!m.petits.length && m.ordre === 'goB,goAcc,goVoyB,goJeux,goPlus' && !m.coupe.length && m.ver && m.pas <= 110, w + ' : accueil pas rangé ' + JSON.stringify(m));
+      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), nom: document.querySelector('#goVoyB span').textContent, ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.getElementById('todoH').offsetHeight }; });
+    ok(!m.petits.length && m.ordre === 'goB,goAcc,goVoyB,goJeux,goPlus' && !m.coupe.length && m.nom === 'Mes voyages' && m.ver && m.pas <= 110, w + ' : accueil pas rangé ' + JSON.stringify(m));
   }
   for (const [f, l] of [['trip', 'abord,secu,crew,bateau,vols,idee,sac'], ['after', 'abord,crew,vols,bateau,idee,secu,sac']]) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === l, f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok((await L()) === 'vols,bateau,sac,abord,secu', 'visiteur : ' + await L());
@@ -7447,6 +7447,7 @@ T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la j
   ok(/Aujourd'hui : Port Leone/.test(await txt(p, '#goB')), 'bouton : ' + await txt(p, '#goB'));
   ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goJeux,goPlus', 'barre du bas');
   ok(await vis(p, '#urgTop') && await vis(p, '#spVer') && await vis(p, '#spCred'), 'urgences, version ou crédit absents');
+  ok((await txt(p, '#goVoyB')).includes('Mes voyages'), 'libellé de la liste des voyages (#665) : ' + await txt(p, '#goVoyB'));
   await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on') && await vis(p, '#spRet'), '« Mon profil » incomplet');
   await retour(p); ok(!(await cls(p, '#plusM', 'on')) && !(await cls(p, '#splash', 'off')), '« retour » ne ferme pas « Plus »');
   await rub(p, 'abord'); await sleep(600); await p.click('#rubB [data-page="carnet"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'carnet pas ouvert');

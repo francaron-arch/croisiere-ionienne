@@ -9,6 +9,7 @@ Dans la vraie appli : 3.11.3
 
 ## 4.4.3 · 02/01
 - Manœuvres : le monocoque tourne moins court, on voit son safran bouger avec la barre, et les boutons du propulseur sont lisibles : « Étrave à bâbord » et « Étrave à tribord ».
+- En bas, « Passés » s'appelle maintenant « Mes voyages » : il ouvre la liste de tes voyages, à venir comme passés.
 
 ## 4.4.1 · 01/01
 - Manœuvres, débuts plus faciles : « Amarres à quai » passe en premier ; aux niveaux « manettes », « vent » et « courant », départ plus près, arrivée plus large, vent et courant plus doux ; « Les voisins » part aussi plus près ; en catamaran, les niveaux de début et « Les voisins » disent le geste à faire, un à la fois. Points et badges gagnés gardés.
