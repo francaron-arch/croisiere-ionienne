@@ -181,6 +181,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
 | U6630 | Manœuvres : demi-tour du monocoque de 13,5 m environ ; jet de l'hélice sur le safran ; rien sans moteur (#663) | unit |
 | U6740 | Manœuvres : poids de la chaîne et de la pendille molles ; l'ancre tirée trop fort prévient puis glisse (#674) | unit |
+| U6850 | Manœuvres : force du propulseur, du bon côté, plus rien à 3 nœuds (#663) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
 | U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
 | U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
@@ -198,6 +199,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
 | U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
 | U6550 | Manœuvres, débuts : suivre le pas à pas mène à la réussite sans faute, cinq niveaux en catamaran (#655) | unit |
+| U6552 | Manœuvres : « Au vent d'abord » vient après les bases et se gagne en suivant la consigne (#655) | unit |
 | U6551 | Manœuvres, débuts : amarres à quai d'abord ; arrivée plus large sur trois niveaux seulement (#655) | unit |
 | U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
 | U6310 | « Bilan » : une case par jour, jamais zéro quand on ne sait pas ; nom et modèle du bateau (#631) | unit |
@@ -211,6 +213,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4854 | Manœuvres : bloqué contre un obstacle, moteur au ralenti ou vent sans pare-battage, immobile : aucune faute (#637) | unit |
 | U4855 | La jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637) | unit |
 | U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
+| U690 | Prénom retrouvé dans un nouveau voyage : ma fiche, inscription d'office, homonyme et téléphone sans compte laissés à valider (#690) | unit |
 | U654 | Badge d'un nœud (de mémoire, une erreur au plus, sans démonstration) et cinq ronds des manœuvres (#654) | unit |
 | U5991 | Nœuds : le bout ne saute pas de brin et s'arrête avant un choix (#599) | unit |
 | U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
@@ -494,6 +497,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2405 | Manœuvres : alerte rouge, points en moins, 4e faute ; pare-battages visibles (#608) | auto |
 | E2406 | Manœuvres : mouiller, filer, patte d'oie refusée trop tôt (#600, #608) | auto |
 | E2407 | Nœuds : au doigt, de mémoire, démonstration ; ni guidé, ni deux erreurs ne donnent le badge (#599, #654) | auto |
+| E690 | Nouveau voyage : le prénom connu n'est pas redemandé, et un homonyme garde sa fiche (#690) | auto |
 | E654 | Équipage : rond du nœud gagné de mémoire, ronds des manœuvres, « Mes badges » (#654) | auto |
 | E2408 | Manœuvres, la jambe : collé sans pare-battage, pousser écarte sans faute ; hors de portée, la distance est dite (#637) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
@@ -639,6 +643,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
 | E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
+| U691 | Météo : le menu « Où » garde bains et dernier jour, une fois chacun ; « pas ta semaine » jugé à la date (#691) | unit |
+| U6960 | Rester une nuit de plus : journée écrite sans tableau imbriqué, filtre de `reste`, retour proposé tant que la journée n'a pas changé (#696) | unit |
+| U6961 | Rester une nuit de plus : jours refusés, retour bloqué, option longue coupée, « à l'ancre » sans milles (#696, #698) | unit |
+| E691 | Météo : autant de choix dans « Où » que de lieux téléchargés ; la phrase la veille, plus le premier jour (#691) | auto |
+| E6960 | Rester une nuit de plus : aperçu, annulation, jour sur place, lendemain à revoir, option longue retirée, retour à l'identique (#696, #698) | auto |
+| E6961 | Rester deux nuits : retour dans l'ordre, vendredi refusé, sortie gardée (#696) | auto |
+| E6962 | Jour sur place chez l'équipier : lisible, sans bouton (#696) | auto |
 | E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
 | E6470 | Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l'endroit », nom tapé ou introuvable, hors ligne) (#647) | auto |
 | E666 | Lieu trouvé : « Google Maps » porte sur le nom et l'adresse, sinon le point ; ancien lien réparé à l'affichage ; les distances ne cachent aucun numéro (#666) | auto |
@@ -910,6 +921,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4730 | Voyage passé de 21 jours : frise sur une ligne qui montre le jour ouvert, météo inconnue en tiret (#473) | auto (voyages-e2e.js) |
 | E4740 | Choisir : plusieurs photos ou tout un jour montrés après une seule confirmation, réservées laissables de côté, annulables d'un coup ; hors ligne rien n'est écrit (#504) | auto (voyages-e2e.js) |
 | E4401 | L'Ionienne en base : copier l'Ionienne puis rouvrir : les mêmes écrans, pour le skipper, un équipier, un visiteur et sans la 3.0 (#440) | auto (contenu-e2e.js) |
+| E590 | « Modifier le voyage » : les deux boutons retour nomment l'écran où ils mènent, jusqu'à un champ et retour, saisie refusée puis acceptée ; grand écran (#590) | auto (contenu-e2e.js) |
 | E4402 | L'Ionienne en base : un texte changé : enregistré avec ce qu'il remplace, vu par un équipier à l'ouverture suivante, puis remis d'un toucher (#440) | auto (contenu-e2e.js) |
 | E4403 | L'Ionienne en base : une liste : ligne ajoutée, montée, retirée ; ligne vide jetée ; saisie gardée quand la base répond ; quitter demande (#440) | auto (contenu-e2e.js) |
 | E4404 | L'Ionienne en base : deux téléphones sur le même texte : le second voit l'autre version et choisit ; sur deux textes différents, rien ne se perd (#440) | auto (contenu-e2e.js) |
@@ -1365,3 +1377,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
 | 02/01/2027 | outillage (v4.4.14) | Journal des versions : un titre avalé par une fusion est refusé (`agentique-test.py`, 1 cas complété) ; titre de la 4.4.0 remis. Appli inchangée. |
 | 02/01/2027 | outillage (v4.4.14) | E110 rouge au hasard sur GitHub (« not clickable », #628) : un toucher est repris 5 s si l'écran se redessine, et l'échec nomme le bouton. Non reproduit ici. Seconde cause, vue ici (2 échecs sur 15, attente de 30 s) : il passe par une page vide avant de rouvrir l'appli ; essais ciblés ici, toute la suite par GitHub. Essai seul, appli inchangée. |
+| 02/01/2027 | v4.4.16 | Propulseur plus fort, jet d'eau à l'étrave (#663) : U6850 nouveau, E6630 complété ; unitaires et niveaux monocoque avec propulseur |
+| 02/01/2027 | v4.4.15 | Retour du skipper (#655) : « Au vent d'abord » plus tard et moins venté ; U6552 nouveau, U4838 suit l'ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.18 | Prénom retrouvé d'un voyage à l'autre (#690) : U690 et E690 nouveaux, U4075 classe la nouvelle lecture ; unitaires et essais d'entrée ici, toute la suite par GitHub. La lecture par le compte Google sur la vraie base reste à essayer. |
+| 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.0 | Rester une nuit de plus (#696) : U6960, U6961, E6960 à E6962 nouveaux ; unitaires et essais nouveaux ici, toute la suite par GitHub. |

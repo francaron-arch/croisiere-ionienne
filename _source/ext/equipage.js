@@ -78,13 +78,45 @@ function openWho(mode){
     '<div class="presb"><button type="button" class="btn" id="presN" data-pres="suite">Suivant</button><div id="presF" class="cache">'+(relire&&connu?'':qui)+'</div></div>';
   else $("whoD").innerHTML='<h2>Toi, c\'est qui ?</h2><p>Ton prénom, pour que chacun sache qui fait quoi. Déjà inscrit ? Écris le même.</p>'+form+
     '<button class="btn s skip" id="whoX">Plus tard</button>';
+  prnRemplit();
   $("whoM").setAttribute("aria-label",court?"Qui es-tu ?":"À quoi sert l'appli");
   $("whoM").classList.add("on");if(!court)presMontre()}
 function setMe(id,name){SEC.game=null;SEC.fam=null;NO=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
+  prnRetient(ex&&ex.name||name);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
   /* le prénom suit dans « Qui a accès » (#535) */
-  if(ST.porte&&ST.porte.google())ST.porte.nommer(ex&&ex.name||name);
+  if(ST.porte&&ST.porte.google()){ST.porte.nommer(ex&&ex.name||name);ST.porte.noter()}
   $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
+
+/* ---------- prénom retrouvé ----------
+   On ne redemande pas à quelqu'un qu'on connaît : sa fiche par son compte, sinon son prénom d'un autre voyage (gardé
+   sur ce téléphone, ou retrouvé par son compte Google, qui ne lit que ce qui est à lui). La règle : prenomRetrouve
+   (core.js). Appelé à chaque réception de l'équipage ; jamais sur la seule copie du téléphone. */
+const PRNCLE="ion27:monprenom";
+const PRN={occ:false,nom:"",compte:undefined}; /* compte : la réponse de Google, demandée une fois */
+/* le prénom gardé sur ce téléphone, avec le compte qui l'a donné : « compte|prénom » */
+function prnGarde(){const v=String(LS.get(PRNCLE)||""),k=v.indexOf("|");return k<0?{u:"",n:""}:{u:v.slice(0,k),n:v.slice(k+1)}}
+const prnRetient=n=>{if(UID&&n)LS.set(PRNCLE,UID+"|"+n)};
+/* remplit une case vide, jamais pour qui est déjà identifié (« Changer » : on tape un autre prénom) ; « pro » la
+   distingue d'une saisie commencée */
+function prnRemplit(nom){if(!sansPrenom(ME,GOT.crew,DATA.crew))return;const i=$("whoD").querySelector("#whoF input"),n=nom||PRN.nom||prnGarde().n;if(i&&!i.value&&n)i.value=i.dataset.pro=n}
+async function prenomCherche(){
+  /* déjà identifié : retenu pour les voyages suivants s'il n'y a rien (un retrait par le skipper reste : on redemande) */
+  if(ME){const m=DATA.crew.find(m=>m.id===ME&&m.name);if(m&&!prnGarde().n)prnRetient(m.name);return}
+  if(VIS||!TK||!ST||!SRV.crew||PRN.occ)return;
+  const p=ST.porte,google=!!(p&&p.google()),g=prnGarde();
+  let nom=g.u===UID?g.n:"",sur=!!nom;
+  const voir=()=>prenomRetrouve({crew:DATA.crew,uid:UID,nom:nom||g.n,sur,google,skipper:ISSK});
+  if(!sur&&google&&p.mesPrenoms&&!voir().id){
+    if(PRN.compte===undefined){PRN.occ=true;PRN.compte=await p.mesPrenoms().catch(()=>"");PRN.occ=false}
+    if(PRN.compte){nom=PRN.compte;sur=true}}
+  if(ME)return;
+  const r=voir();PRN.nom=r.nom||r.propose||r.inscrire||"";
+  /* on ne ferme pas la présentation en cours de lecture, ni une saisie commencée : le prénom y est proposé */
+  const i=$("whoD").querySelector("#whoF input"),ouverte=$("whoM").classList.contains("on"),
+    occupee=ouverte&&(!!$("presF")||!!(i&&i.value&&i.value!==i.dataset.pro));
+  if(occupee||!(r.id||r.inscrire)){if(ouverte)prnRemplit();return}
+  setMe(r.id||slug(r.inscrire),r.nom||r.inscrire)}
 
 /* ---------- espace équipage ----------
    Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets

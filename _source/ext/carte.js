@@ -47,7 +47,7 @@ let askedMe=false,amT=0;
 function presReprend(){askedMe=false;schedAskMe()}
 /* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
 function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
-  if(occupe()){schedAskMe();return}
+  if(occupe()||PRN.occ){schedAskMe();return}
   if($("whoM").classList.contains("on")||S.editing)return;if(window.DBG)DBG.ev("présentation");openWho("pres")},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();

@@ -300,6 +300,19 @@ function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
    le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */
 function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
+/* Qui je suis dans un voyage où ce téléphone ne le sait pas encore. crew : l'équipage reçu du serveur ; uid : mon compte ;
+   nom : mon prénom connu (ce téléphone, ou mon compte Google) ; google : connecté avec une adresse connue.
+   {id, nom} : ma fiche est déjà là. {inscrire} : on m'inscrit sans rien demander. {propose} : la case est remplie, à moi
+   de valider. {} : rien de connu. sur : faux si le prénom vient d'un autre compte que le mien. */
+function prenomRetrouve({crew,uid,nom,sur=true,google,skipper}){
+  const L=crew.filter(m=>m.name),moi=L.filter(m=>uid&&(m.uids||[]).includes(uid));
+  if(moi.length===1)return{id:moi[0].id,nom:moi[0].name};
+  const n=String(nom||"").trim().slice(0,24),b=n.toLowerCase();
+  if(!n)return{};
+  const pris=moi.length||L.some(m=>m.id===slug(n)||m.name.trim().toLowerCase()===b);
+    /* d'office : prénom sûr (le mien, pas celui d'un autre compte sur ce téléphone), dans un équipage avec Google, ou sur
+     un équipage vide par qui crée le voyage. Un équipage vide sinon : peut-être un lien qui ne mène nulle part. */
+  return!pris&&sur&&(L.length?google:skipper)?{inscrire:n}:{propose:n}}
 /* bandeau d'installation de l'accueil (#635) : jamais dans l'appli installée, en démonstration, en visiteur, ni après la croix */
 function bandeauInstall({installee,demo,visiteur,ferme}){return!installee&&!demo&&!visiteur&&!ferme}
 /* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
@@ -1324,6 +1337,11 @@ function mtMoments(now,fuseau){const{date,heure}=mtIci(now,fuseau),demain=mtPlus
   R.push({nom:"Demain",tranches:s(demain,2,7)});return R}
 /* le mot à côté du chiffre */
 const mtMot=kn=>kn<11?"faible":kn<17?"modéré":kn<22?"soutenu":kn<34?"fort":"très fort";
+/* le menu « Où » de la météo : tout lieu de navigation du programme, une fois, au premier jour où il passe. Mêmes types de
+   lieux que le téléchargement : ni les bains ni le dernier jour ne sont cachés (#691) */
+function mtMenu(jours,by,types){const R=[],vus=new Set();jours.forEach(d=>d.stops.forEach(id=>{const o=by[id];if(o&&!vus.has(id)&&types.includes(o.type)){vus.add(id);R.push([id,d.d+" · "+o.short])}}));return R}
+/* le voyage n'a pas commencé : jugé à la date, pas à l'heure du départ (le premier jour, c'est déjà sa météo) */
+function mtAvantVoyage(auj,premier){return!!premier&&auj<premier}
 /* un jour au-delà de la prévision : à partir de quand le regarder */
 const mtDes=date=>mtPlus(date,1-MT_JOURS);
 /* les positions à demander, par paquets ; dec : 3 décimales, 2 pour un voyage passé */
@@ -1413,7 +1431,8 @@ function mvPas(s,cmd,env,dt,reg,B,abris){B=B||MV_CATA;reg=reg||{};const loc=mvLo
     if(T0>0)N+=(cmd.barre||0)*T0*.1;
     /* pas d'hélice : en marche arrière, l'arrière part un peu à bâbord */
     if(T0<0)N-=T0*.06}
-  if(B.etrave&&cmd.etr){const k=Math.max(0,1-Math.abs(s.u)/1.2);N+=cmd.etr*.1*k;Y+=cmd.etr*.08*k}
+  /* le propulseur : 90° sur place en 6 s environ (retour de François sur #663 : à .1 il était trop léger) ; il perd son effet avec l'erre, plus rien à 3 nœuds */
+  if(B.etrave&&cmd.etr){const k=Math.max(0,1-Math.abs(s.u)/1.5);N+=cmd.etr*.16*k;Y+=cmd.etr*.12*k}
   /* vent apparent, décomposé dans les axes du bateau : la dérive de travers l'emporte, et le nez tombe sous le vent */
   const g=mvFond(s,env),w=mvVent(env),ax=w[0]-g[0],ay=w[1]-g[1],n=env.vent?Math.hypot(ax,ay):0,
     wu=.0012*n*(ax*f[0]+ay*f[1]),wv=B.vent*n*(ax*d[0]+ay*d[1]);
@@ -1492,29 +1511,31 @@ const MV_NIVEAUX=(()=>{const X=MV_PLACES[1],Q=MV_SCENE.quai,A="Vent de la gauche
  return[
  ...G("Amarres à quai",[
  am("amarre-une","Une amarre à quai",["ab"],{},devant,"Recule doucement dans ta place. Passe l'amarre bâbord, puis fixe-la."),
- am("amarre-regler","Raccourcir et allonger",["ab","at"],{},devant,"Recule dans ta place. Passe les deux amarres, raccourcis jusqu'à tenir l'arrière près du quai, puis fixe.",{mou:true}),
- am("amarre-vent","Au vent d'abord",["ab","at"],vent(10),auVent,A+" : recule. Passe et fixe d'abord l'amarre au vent, puis l'autre.")]),
+ am("amarre-regler","Raccourcir et allonger",["ab","at"],{},devant,"Recule dans ta place. Passe les deux amarres, raccourcis jusqu'à tenir l'arrière près du quai, puis fixe.",{mou:true})]),
  ...G("Prise en main",[
  {id:"manettes",nom:"Les manettes",depart:{x:25,y:33,h:45},env:{},but:{type:"place",x:20},guide:true,large:true,
   consigne:"Entre dans la place en marche arrière et tiens-la 2 secondes.",astuce:"Un moteur en avant, l'autre en arrière : le catamaran tourne sur place. En monocoque, sans vitesse la barre ne fait presque rien ; et l'arrière part à gauche en marche arrière."},
  {id:"erre",nom:"L'erre",depart:{x:20,y:14,h:180,u:1.8},env:{},but:{type:"zone",x:20,y:22,rayon:3.5},guide:true,
   consigne:"Tu arrives lancé. Arrête-toi dans le rond, au point mort.",astuce:"Un bateau n'a pas de frein : au point mort il continue. Un coup d'arrière l'arrête."},
- {id:"vent",nom:"Le vent de travers",depart:{x:15,y:33,h:0},env:vent(8),but:{type:"place",x:20},guide:true,large:true,
+ {id:"vent",nom:"Le vent de travers",depart:{x:15,y:33,h:0},env:vent(4),but:{type:"place",x:20},guide:true,large:true,
   consigne:A+". Entre dans la place et tiens-la 2 secondes.",astuce:"Vise un peu au vent de ta place : le vent te ramène. Le nez tombe plus vite que l'arrière."},
  {id:"courant",nom:"Le courant",depart:{x:17,y:36,h:350},env:{courant:{vers:90,nd:.3}},but:{type:"place",x:20},guide:true,large:true,
   consigne:"Le courant longe le quai vers la droite. Entre dans la place et tiens-la 2 secondes.",astuce:"Le courant emporte tout le bateau, moteurs ou pas : vise en amont."}]),
  ...G("Pare-battages",[
  pb("pareb-entrer","Protéger avant d'entrer",{},{x:X+.8,y:Q-14,h:0},"Place étroite entre deux voisins. Sors les trois pare-battages, recule et passe les amarres.",{besoin:["bab","tri","ar"]}),
- pb("pareb-cote","Le bon côté, sous le vent",vent(8),{x:X-.8,y:Q-14,h:350},"Deux pare-battages seulement, et le vent vient de la gauche : mets-les là où le bateau va toucher.",{besoin:["tri","ar"],pbMax:2}),
- pb("pareb-volant","Le pare-battage volant",vent(8),{x:X+.5,y:Q-15,h:355},"L'arrière est protégé. Un équipier tient un pare-battage volant : envoie-le du côté qui va toucher.",{volant:true}),
+ pb("pareb-cote","Le bon côté, sous le vent",vent(5),{x:X-.8,y:Q-14,h:350},"Deux pare-battages seulement, et le vent vient de la gauche : mets-les là où le bateau va toucher.",{besoin:["tri","ar"],pbMax:2}),
+ pb("pareb-volant","Le pare-battage volant",vent(5),{x:X+.5,y:Q-15,h:355},"L'arrière est protégé. Un équipier tient un pare-battage volant : envoie-le du côté qui va toucher.",{volant:true}),
  {id:"voisins",nom:"Les voisins",depart:{x:22,y:30,h:20},env:vent(6),occupe:[0,1,3],but:{type:"place",x:24.5},guide:true,
   consigne:"Une seule place libre. Entre sans cogner : un contact très doux passe, les pare-battages sont là.",astuce:"Présente-toi bien dans l'axe avant de reculer : entre deux bateaux, on ne tourne plus."}]),
+ /* seul de sa famille à attendre ici : avec du vent de travers, il vient après les bases (retour du skipper, 02/01) */
+ ...G("Amarres à quai",[
+ am("amarre-vent","Au vent d'abord",["ab","at"],vent(6),auVent,A+" : recule. Passe et fixe d'abord l'amarre au vent, puis l'autre.")]),
  ...G("Tenir et pivoter",[
- am("tenir-une","Tenir avec une amarre et le moteur",["ab"],vent(12),auVent,A+". Passe et fixe l'amarre au vent, puis un moteur en avant doucement : tiens le bateau droit 8 secondes.",
+ am("tenir-une","Tenir avec une amarre et le moteur",["ab"],vent(8),auVent,A+". Passe et fixe l'amarre au vent, puis un moteur en avant doucement : tiens le bateau droit 8 secondes.",
   {occupe:[],tenir:true,astuce:"L'amarre retient l'arrière, le moteur sous le vent (tribord ici) en avant la tend et ramène le nez face au vent. En monocoque : marche avant à 60 %, barre du côté du vent."}),
  am("bouee","Pivoter jusqu'à la bouée",["ab"],vent(8),{x:X,y:Q-8,h:0},"L'amarre au vent est fixée. Va toucher la bouée avec l'avant : en poussant contre l'amarre, le bateau pivote autour d'elle.",
   {occupe:[],prise:true,bouee:[X-5.5,Q-14.5],astuce:"L'arrière est retenu, c'est le nez qui tourne. Catamaran : moteur tribord en avant. Monocoque : marche avant, barre pour aider."}),
- am("tenir-deux","Deux amarres tendues, deux moteurs",["ab","at"],vent(12),auVent,"Passe et fixe les deux amarres. Puis les deux moteurs en avant, tribord plus fort : amarres tendues, tiens 8 secondes.",
+ am("tenir-deux","Deux amarres tendues, deux moteurs",["ab","at"],vent(10),auVent,"Passe et fixe les deux amarres. Puis les deux moteurs en avant, tribord plus fort : amarres tendues, tiens 8 secondes.",
   {occupe:[],tenir:true,deux:true,astuce:"Position d'attente pour prendre la pendille. Le vent vient de bâbord : il faut plus de tribord que de bâbord."})]),
  ...G("Pendilles",[
  am("pendille-une","Une pendille",["pb","ab","at"],vent(8),auVent,"Arrière à 2-3 m : passe les amarres, prends la pendille au vent, fixe-la, recule pour la tendre, reprends les amarres à 1 m."),

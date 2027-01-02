@@ -173,6 +173,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v4.4.7 (02/01, #674), **chaîne et ancre**. Une ligne encore molle pèse : la chaîne freine l'avant et le ramène vers l'ancre, de plus en plus en s'allongeant ; la pendille un peu ; les amarres à quai, rien. Ancre posée et chaîne tendue : plus de 70 % de gaz contre elle, ou plus de 35 % avec la chaîne à plus de 45° de côté, elle prévient puis glisse après 1,5 s, et continue tant qu'on tire à plus de 35 % ; elle ne recroche qu'une fois le gaz réduit, la patte d'oie saute, et son sillon reste dessiné jusqu'à ce qu'elle recroche. Sauf au niveau « Repartir ». Réglages estimés, pas mesurés.
 - ✅ v3.10.0 (#585), **Manœuvres de port** (30/12), dans Jeux ; la liste reprend les volets du quiz (un par famille, avec badge et avancement) ; remplace « Arriver au quai ». 22 niveaux en six familles (les bases, la pendille, ports à l'aveugle, le marinero, ça circule, sur ancre), vus du dessus, avec vent, courant, voisins, chaînes et trafic. Deux leviers de moteur à deux doigts ; en monocoque, un levier, une barre et, selon le bateau, un propulseur. Le classement commun (podium, ta place, envoi) attend d'avoir reçu l'équipage, le quiz et les manœuvres ; d'ici là il le dit. Les commandes ne couvrent jamais le bateau : la vue se cadre sur la mer laissée libre.
 - ✅ v4.4.3 (02/01, #663), **monocoque**. Barre toute, il fait demi-tour en 13,5 m environ en marche avant, quelle que soit la vitesse (réglage estimé, pas mesuré sur un bateau) ; en marche arrière le safran mord deux fois plus et le demi-tour prend 11 à 16 m selon les gaz et le bord ; en marche avant, un coup de gaz barre toute déplace l'arrière avant même d'avancer. Le safran est dessiné à l'arrière et suit la barre (les chocs suivent la coque seule). Propulseur : boutons « Étrave à bâbord » et « Étrave à tribord », lisibles en affichage sombre, et au-dessus son état (arrêté, ou le côté où va l'étrave). Il agit tant qu'on appuie.
+- 🧪 v4.4.16 (02/01, #663), **propulseur**. Il tourne le nez de 90° sur place en 6 s environ (réglage estimé), perd son effet avec l'erre et ne fait plus rien à 3 nœuds. Tant qu'on appuie, un jet d'eau sort à l'étrave du côté opposé à celui où part le nez.
 - ✅ v4.4.1 (01/01, #655), **débuts plus faciles**. « Amarres à quai » est la première famille (ses niveaux sont les n° 1 à 3). « Les manettes », « Le vent de travers » et « Le courant » : départ près de la place, arrivée acceptée à 2 m et 20° près (1,2 m et 10° ailleurs), vent ramené de 12 à 8 nœuds, courant de 0,5 à 0,3. « Les voisins » : départ près de la place, même précision demandée. En catamaran, ces trois niveaux, « L’erre » et « Les voisins » disent après la consigne le geste suivant (👉), un à la fois ; en monocoque, la consigne reste. Identifiants, familles, points et badges inchangés.
   - Trois bateaux, débloqués niveau par niveau : catamaran, monocoque avec propulseur, monocoque sans.
   - Points : 10 en catamaran, moins 2 par choc (un quai accosté trop fort compte), jamais sous 5 ; 2 de plus par monocoque, sans choc. 308 au plus (barème changé en 3.11.0), moins que le quiz. Meilleur passage gardé ; hors classement après le départ.
@@ -269,6 +270,17 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.7 (#473) : la frise des jours (carnet et voyages passés) tient sur une ligne qui défile ; dans les graphes de météo, un jour sans relevé est un tiret, expliqué une fois dessous ; après le retour l'accueil dit « Croisière terminée » ; « Mes voyages » range en « En cours », « À venir », « Terminé ».
 - ✅ v3.0.7 (#498) : à l'ouverture d'une journée d'un voyage passé, la photo de tête est demandée en grand (la vignette s'affiche d'abord, et reste sans réseau).
 - ✅ v3.0.7 (#476) : « Retirer du programme » est tout en bas de la fiche d'une escale, avec la même confirmation ; le menu Skipper est rangé en « L'équipage », « Le voyage », « Mon compte » (remplacé en 3.7.1, #583) ; « Rendre ces textes modifiables » remplace « Copier l'Ionienne dans la base ».
+
+### Rester une nuit de plus (🧪 v4.5.0, 02/01/2027, #696)
+
+- **À quoi ça sert** : à bord, on garde le mouillage une nuit de plus sans retoucher les journées une par une.
+- Skipper seul : sur la carte d'une journée, « Rester à … une nuit de plus » (le lieu est la nuit de la veille). Pas sur le jour d'arrivée ni le jour du départ. Le vendredi, l'appli explique que le bateau doit rentrer.
+- Avant de valider : la nuit, les escales qui sautent, les sorties à garder (cochées si elles partent de ce mouillage), les milles et alertes des jours suivants, les idées datées. « Annuler » ne change rien.
+- Après : la journée s'appelle « On reste à … », sans horaires ; les escales sautées sont dans « Écartés » ; le lendemain dit « Horaires à revoir » tant qu'il n'est pas réenregistré. La nuit de la veille ne bouge pas.
+- L'option longue disparaît pour tout le monde si la journée sur place est l'une des siennes ou celle d'avant.
+- « Revenir comme avant » (réseau demandé) rend la journée d'avant, retouches comprises. Refusé si une escale sautée a été replacée ailleurs, ou si le lendemain est lui aussi sur place. Une journée retouchée depuis ne le propose plus.
+- Comme toute modification du programme : impossible tant que l'appli, rouverte sans réseau, n'est pas synchronisée. Réseau coupé ensuite : le changement part au retour.
+- Une journée au mouillage sans navigation dit « à l'ancre » (#698).
 
 ## Fiches
 
@@ -393,6 +405,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
 - ✅ v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
 - ✅ v2.27.6 (#381) : ce second toucher ne donne pas non plus la main au champ du prénom : le clavier ne monte que si on touche le champ exprès.
+- 🧪 v4.4.18 (#690) : **prénom retrouvé**. Dans un voyage où ce téléphone ne sait pas encore qui on est : la fiche d'équipage qui porte mon compte est reprise ; sinon mon prénom d'un autre voyage (gardé sur le téléphone, ou retrouvé par le compte Google, qui ne lit que ses propres fiches et désignations) m'inscrit d'office si je suis connecté avec Google et que l'équipage a déjà du monde, ou si je crée le voyage (équipage vide). Limite connue : retiré de l'équipage (sans être banni), je suis réinscrit si j'ouvre le voyage sur un autre appareil. Prénom déjà pris par un autre compte, ou ni Google ni création : la case est remplie, je valide (« C'est toi ? » pour un homonyme). Rien pour un visiteur. Quelqu'un retiré sur un téléphone qui le connaissait : redemandé, comme avant. Aucune règle Firebase ni donnée nouvelle.
 - On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
 - Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
@@ -501,6 +514,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - La page s'ouvre sur six rubriques : Annonce à l'équipage, Accès, Carnet (avec le nombre à relire), Le voyage, Ce qui sert, Mon compte. Aucune commande n'a disparu.
 - Une rubrique à plusieurs pages ouvre leur liste (Accès : L'équipage, Les proches, Lien visiteur ; Le voyage : Textes et photos, Historique, Voyages passés), sinon sa page s'ouvre tout de suite. « Ce qui sert » s'ouvre en un geste.
 - Retour nommé (« ‹ Skipper », « ‹ Accès »), et le « retour » du téléphone remonte d'un cran à la fois ; du sommaire, il ferme la page comme avant.
+- 🧪 v4.4.17 (#590) : dans « Modifier le voyage », les deux boutons retour (en haut et dans l'écran) nomment le même écran, celui où ils mènent : « ‹ Textes et photos », « ‹ Le voyage », ou la rubrique depuis un texte. En grand écran, le bouton du haut ne suit pas ces crans : il garde le nom de ce qu'il ferme vers (« Accueil », ou « L'équipage » si le menu a été ouvert de là).
 - Ce qui est tapé reste quand on change de page.
 - En grand écran : ce menu à gauche, à la place des rubriques du voyage, et la page à droite.
 
@@ -1132,6 +1146,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ### Météo à emporter en mer (#570)
 ✅ 3.7.0, 29/12. Plan : `_source/plans/2026-12-29-meteo.md`. Code : `ext/meteo-emport.js`, `v3/voyage-meteo.js`, carte du vent `ext/meteo-carte.js`, calculs `mt…` dans `core.js`.
 
+- 🧪 v4.4.19 (#691) : le menu « Où » propose tous les lieux du programme (mouillages, ports, bains, base), une fois chacun ; un bain n'est pas proposé d'office. « C'est la météo d'aujourd'hui, pas celle de ta semaine » ne s'affiche qu'avant le premier jour du voyage.
 - Sur la page Météo, « Télécharger la météo du voyage » enregistre les prévisions de tous les lieux du programme (40 au plus, les autres sont nommés). Tout ou rien : une coupure ne change rien. La mer peut manquer seule pour un lieu, qui est nommé ; si la mer ne vient pas du tout alors qu'on l'avait, rien n'est écrasé.
 - En tête : cet après-midi, cette nuit, demain (vent, direction, mot, rafales, mer), heure de réception, avertissement après 24 h. Puis « Prêt pour la mer » (seulement si tous les jours à venir, la mer et l'alerte de vent des nuits sont là ; sinon « Presque prêt » ou « Emportée, mais pas pour tous les jours »), jour par jour au mouillage de la nuit, et « à regarder dès le » au-delà de 7 jours.
 - Cinq prévisions gardées au plus, une par demi-journée ; chaque valeur est comparée à la précédente.

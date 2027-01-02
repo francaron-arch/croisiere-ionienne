@@ -3069,9 +3069,9 @@ test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la 
   /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
   const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets.sort(), ['histoire', 'porte', 'proches'], 'objet qui échappe à la lecture seule');
   /* la porte (#535) dit qui entre, elle n'écrit jamais dans la croisière : hors de la lecture seule, mais tenue à ses chemins */
-  assert.deepEqual(Object.keys(S.porte).sort(), ['attendus', 'bannis', 'designer', 'equipages', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
+  assert.deepEqual(Object.keys(S.porte).sort(), ['attendus', 'bannis', 'designer', 'equipages', 'proprio', 'changer', 'codeLire', 'couper', 'entrer', 'etat', 'google', 'membres', 'mesPrenoms', 'moi', 'noter', 'nommer', 'ouvrir', 'prenomGoogle', 'remettre', 'retirer', 'suivre'].sort());
   for (const existe of [() => true, () => false]) { const { S, W } = await vraiAcces(existe); W.length = 0;
-    for (const [m, a] of [['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['designer', [{ a: 'camille@example.com', v: 'x', t: 'k' }]], ['remettre', ['a'.repeat(64)]], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
+    for (const [m, a] of [['mesPrenoms', []], ['entrer', ['code']], ['nommer', ['Camille']], ['noter', []], ['ouvrir', []], ['retirer', ['camille@example.com']], ['designer', [{ a: 'camille@example.com', v: 'x', t: 'k' }]], ['remettre', ['a'.repeat(64)]], ['couper', []]]) try { await S.porte[m](...a); } catch (_) { /* refus : rien d'écrit */ }
     for (const p of W) assert.match(p, /^(portes\/croisiereessaicle1|comptes\/moi\/voyages\/croisiereessaicle1)(\/|$)|^attendus\/[0-9a-f]{64}_[0-9a-f]{64}$/, 'la porte écrit hors de son dossier : ' + p); }
   /* les liens des proches (3.6) : hors de la lecture seule comme la porte, et tenus à leur dossier vues/ (un voyage rangé y
      est fermé par les règles) */
@@ -3649,7 +3649,7 @@ test('U4837 manœuvres : ce qui est écrit est relu ; un document gonflé est r�
   assert.deepEqual(plain(C.cleanMan([{ id: 'a', m }, { id: 'b', m: [1] }, { id: 'c', m: 'x' }, { id: 'd' }])).map(d => d.m), [{ 'erre:cata:0:1': 1 }, {}, {}, {}]);
 });
 test('U4838 manœuvres : identifiants des niveaux figés, familles et badges, bateaux débloqués dans l’ordre, même après le départ', () => {
-  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'amarre-une amarre-regler amarre-vent manettes erre vent courant pareb-entrer pareb-cote pareb-volant voisins tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port port-passe port-chicane port-mole port-epi marinero-passe marinero-chicane marinero-mole trafic-passe trafic-chicane trafic-epi mouil-sable mouil-vent mouil-herbier mouil-repartir');
+  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'amarre-une amarre-regler manettes erre vent courant pareb-entrer pareb-cote pareb-volant voisins amarre-vent tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port port-passe port-chicane port-mole port-epi marinero-passe marinero-chicane marinero-mole trafic-passe trafic-chicane trafic-epi mouil-sable mouil-vent mouil-herbier mouil-repartir');
   assert.deepEqual(plain(C.mvFamilles({})).map(f => [f.nom, f.total]), [['Amarres à quai', 3], ['Prise en main', 4], ['Pare-battages', 4], ['Tenir et pivoter', 3], ['Pendilles', 4], ['Ancre et chaînes', 2], ["Ports à l'aveugle", 5], ['Le marinero', 3], ['Ça circule', 3], ['Mouillage', 4]]);
   assert.ok(C.mvFamilles({ m: { 'amarrage:cata:3:80:h': 1 } })[5].fini);
   const d = { m: { 'erre:cata:0:9:h': 1 } };
@@ -3836,6 +3836,13 @@ test('U6551 manœuvres, débuts : « Amarres à quai » d\'abord, arrivée plus 
     for (let i = 0; i < 30; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, {}); return s.tenu > 0; };
   assert.ok(dedans('manettes', 1.8, 17), 'à 1,8 m et 17° : accepté'); assert.ok(!dedans('manettes', 2.3, 0)); assert.ok(!dedans('manettes', 0, 24));
   assert.ok(!dedans('voisins', 1.5, 0), 'entre deux voisins, l\'arrivée reste serrée');
+});
+test('U6552 manœuvres : « Au vent d\'abord » vient après les bases, reste de sa famille, et se gagne en suivant la consigne, même en tardant (#655)', () => {
+  const i = C.MV_NIVEAUX.findIndex(n => n.id === 'amarre-vent'); assert.equal(i, 10); assert.equal(C.MV_NIVEAUX[i].groupe, 'Amarres à quai');
+  assert.equal(C.mvFamilles({})[0].total, 3); assert.equal(mvNiv('amarre-vent').env.vent.nd, 6);
+  const { s, vu } = mvSuit('amarre-vent', C.MV_BATEAUX[0]); assert.equal(s.fin, 'ok', vu.slice(-3).join(' / ')); assert.equal(s.chocs, 0);
+  /* rien avant le 5e niveau, puis le vent ne redescend jamais jusqu'à « Tenir » */
+  const nd = C.MV_NIVEAUX.slice(0, 12).map(n => (n.env.vent || {}).nd || 0); assert.deepEqual(plain(nd), [0, 0, 0, 0, 4, 0, 0, 5, 5, 6, 6, 8]);
 });
 
 test('U4850 pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu’à 1 m, fixée ou non (#630)', () => {
@@ -4079,4 +4086,40 @@ test('U6961 rester une nuit de plus : refus, retour bloqué, option longue, ment
   assert.equal(C.resteBloque(doc.reste, [], doc), 'suite');
   assert.ok(C.resteCoupeLongue({ jeu: doc }, ['mer', 'jeu', 'ven'])); assert.ok(!C.resteCoupeLongue({ lun: doc }, ['mer', 'jeu', 'ven']));
   assert.equal(C.mentionSansMilles('nuit'), "à l'ancre"); assert.equal(C.mentionSansMilles('base'), 'à quai');
+});
+
+test('U6850 Manœuvres (#663) : le propulseur tourne le nez de 90° sur place en 4,5 à 7,5 s, du côté demandé, et ne fait plus rien à 3 nœuds', () => {
+  const B = C.MV_BATEAUX[1];
+  for (const etr of [1, -1]) { let s = { x: 0, y: 0, h: 0, u: 0, v: 0, r: 0 }, t = 0;
+    while (t < 20 && Math.abs(((s.h + 180) % 360) - 180) < 90) { s = C.mvPas(s, { etr }, {}, .02, C.MV_REG, B); t += .02; }
+    assert.ok(t > 4.5 && t < 7.5, '90° en ' + t.toFixed(1)); assert.ok(etr * s.r > 0, 'mauvais côté'); }
+  const vite = { x: 0, y: 0, h: 0, u: 1.6, v: 0, r: 0 };
+  assert.equal(C.mvPas(vite, { etr: 1 }, {}, .02, C.MV_REG, B).r, C.mvPas(vite, {}, {}, .02, C.MV_REG, B).r);
+});
+
+test('U690 : prénom retrouvé dans un nouveau voyage, sans prendre la fiche d’un homonyme', () => {
+  const r = a => plain(C.prenomRetrouve({ crew: [], uid: 'moi', nom: 'Ana', google: false, skipper: false, ...a }));
+  const leo = { id: 'leo', name: 'Léo', uids: ['autre'] };
+  assert.deepEqual(r({ crew: [{ id: 'x', name: 'Ana B.', uids: ['moi'] }] }), { id: 'x', nom: 'Ana B.' });
+  assert.deepEqual(r({ skipper: true }), { inscrire: 'Ana' });
+  assert.deepEqual(r({ skipper: true, sur: false }), { propose: 'Ana' });
+  assert.deepEqual(r({ google: true, crew: [leo], sur: false }), { propose: 'Ana' });
+  assert.deepEqual(r({ google: true }), { propose: 'Ana' }); /* équipage vide, pas créateur : rien d'écrit */
+  assert.deepEqual(r({ google: true, crew: [leo] }), { inscrire: 'Ana' });
+  assert.deepEqual(r({ crew: [leo] }), { propose: 'Ana' });
+  assert.deepEqual(r({ skipper: true, crew: [leo] }), { propose: 'Ana' });
+  assert.deepEqual(r({ google: true, crew: [{ id: 'ana', name: 'ANA', uids: ['autre'] }] }), { propose: 'Ana' });
+  assert.deepEqual(r({ google: true, nom: '' }), {});
+  assert.deepEqual(r({ google: true, crew: [{ id: 'a', name: 'A', uids: ['moi'] }, { id: 'b', name: 'B', uids: ['moi'] }] }), { propose: 'Ana' });
+
+});
+
+test('U691 : météo, le menu « Où » et « pas celle de ta semaine » (#691)', () => {
+  const by = { a: { type: 'base', short: 'Base' }, b: { type: 'bain', short: 'Bain' }, c: { type: 'port', short: 'Port' }, r: { type: 'resto', short: 'Resto' } };
+  const jours = [{ d: 'Sa 2', stops: ['a', 'b', 'r', 'inconnu'] }, { d: 'Di 3', stops: ['a', 'c'] }];
+  assert.deepEqual(plain(C.mtMenu(jours, by, ['nuit', 'port', 'bain', 'base'])), [['a', 'Sa 2 · Base'], ['b', 'Sa 2 · Bain'], ['c', 'Di 3 · Port']]);
+  assert.equal(C.mtAvantVoyage('2027-01-01', '2027-01-02'), true);
+  assert.equal(C.mtAvantVoyage('2027-01-02', '2027-01-02'), false, 'le premier jour, c\'est sa météo');
+  assert.equal(C.mtAvantVoyage('2027-01-03', '2027-01-02'), false);
+  assert.equal(C.mtAvantVoyage('2027-01-01', ''), false);
 });

@@ -4,6 +4,25 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.14
 
+## 4.5.0 · 02/01
+- Skipper : « Rester une nuit de plus » sur la journée qui vient. Tu vois ce qui saute et ce qui change avant de valider, et tu peux revenir comme avant.
+- Une journée passée au mouillage dit « à l'ancre » au lieu de « à quai », et la carte montre ce mouillage.
+
+## 4.4.19 · 02/01
+- Météo : « Où » propose tous les lieux téléchargés, bains et dernier jour compris. Le premier jour, l'écran ne dit plus que ce n'est pas la météo de ta semaine.
+
+## 4.4.18 · 02/01
+- Ton prénom n'est plus redemandé d'un voyage à l'autre : tu es inscrit d'office sur celui que tu crées, et reconnu avec ton compte Google. Déjà pris par quelqu'un d'autre, ou sans compte : il est proposé, tu valides.
+
+## 4.4.17 · 02/01
+- Skipper, « Modifier le voyage » : chaque bouton retour dit le nom de l'écran où il mène.
+
+## 4.4.16 · 02/01
+- Manœuvres : le propulseur d'étrave pousse plus fort, et on voit son jet d'eau sortir du côté opposé à celui où part le nez.
+
+## 4.4.15 · 02/01
+- Manœuvres : les premiers niveaux se jouent sans vent, puis il monte peu à peu ; « Au vent d'abord » passe du n° 3 au n° 11. Points et badges gagnés gardés.
+
 ## 4.4.14 · 02/01
 - « Une remarque » envoyée sans réseau : l'appli la renvoie toute seule à la réouverture, sans doublon, au lieu de te la reproposer.
 

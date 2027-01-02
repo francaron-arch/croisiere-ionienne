@@ -335,6 +335,44 @@ async function porteOuvre(p, { porte = null, code = null, sk = false, wait = 250
   await sleep(wait);
 }
 const po = (p, a) => p.$eval('#porte [data-po="' + a + '"]', e => e.click());
+
+/* prénom retrouvé dans un nouveau voyage : le téléphone ne connaît pas encore « qui je suis » ici */
+async function nouveauVoyage(p, { nom = null, google = false, sk = false, crew = null, connu = null } = {}) {
+  await p.goto('about:blank');
+  await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
+  await p.evaluate((nom, google, crew, connu) => { localStorage.clear(); sessionStorage.clear();
+    if (nom) { localStorage.setItem('ion27:uid', 'lana'); localStorage.setItem('ion27:monprenom', 'lana|' + nom); } if (google) localStorage.setItem('ion27:gg', '1');
+    if (google) localStorage.setItem('ion27:porte-essai', '1'); localStorage.setItem('ion27:pres:demo', '1');
+    localStorage.setItem('ion27db:demo', JSON.stringify({ ...(crew ? { crew } : {}), ...(google ? { porte: { etat: 'absente', code: null, membres: {}, bannis: {}, connu } } : {}) })); }, nom, google, crew, connu);
+  await p.goto('about:blank');
+  await p.goto(BASE + '/index.html?local#k=demo' + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
+  await sleep(3000);
+}
+const quiJeSuis = p => p.evaluate(() => { const id = localStorage.getItem('ion27:me:demo'), c = (JSON.parse(localStorage.getItem('ion27db:demo')) || {}).crew || {}; return id && c[id] ? c[id].name : ''; });
+T('E690', 'Nouveau voyage : le prénom connu n\'est pas redemandé, et un homonyme garde sa fiche', async () => {
+  const p = await page(); const autre = { leo: { name: 'Léo', uids: ['autre'] } };
+  await nouveauVoyage(p, { nom: 'Ana', sk: true });
+  ok(await quiJeSuis(p) === 'Ana' && !await fen(p), 'le créateur n\'est pas inscrit d\'office');
+  await nouveauVoyage(p, { nom: 'Ana', google: true, crew: autre });
+  ok(await quiJeSuis(p) === 'Ana' && !await fen(p), 'compte connu : pas inscrit d\'office');
+  await nouveauVoyage(p, { google: true, connu: 'Bo', crew: autre });
+  ok(await quiJeSuis(p) === 'Bo', 'prénom du compte, autre téléphone : ' + await quiJeSuis(p));
+  await nouveauVoyage(p, { nom: 'Ana', google: true, crew: { ana: { name: 'Ana', uids: ['autre'] } } });
+  ok(!await quiJeSuis(p), 'la fiche d\'un homonyme a été prise');
+  await nouveauVoyage(p, { nom: 'Ana', crew: autre });
+  ok(!await quiJeSuis(p), 'inscrit sans compte ni création');
+  await p.$eval('[data-todo="qui"]', e => e.click()); await sleep(400);
+  ok(await fen(p) && await p.$eval('#whoF input', e => e.value) === 'Ana', 'case non remplie');
+  /* retiré par le skipper, sur un téléphone qui le connaissait : pas réinscrit */
+  await nouveauVoyage(p, { nom: 'Ana', google: true, crew: autre });
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.crew = { leo: d.crew.leo }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(3000);
+  ok(!await quiJeSuis(p), 'réinscrit après un retrait');
+  /* nouveau lien dont le voyage se vérifie encore (comme sur la vraie base) : reconnu dès la première ouverture */
+  await p.evaluate(() => { localStorage.removeItem('ion27:me:demo'); localStorage.setItem('ion27:verif', '1'); localStorage.setItem('ion27:avant', JSON.stringify({ k: null })); });
+  await p.reload({ waitUntil: 'load' }); await sleep(3500);
+  ok(await quiJeSuis(p) === 'Ana', 'nouveau lien : ' + await quiJeSuis(p));
+});
 const poOuverte = p => cls(p, '#porte', 'on');
 const poIci = p => txt(p, '#porte .popage.ici'), poBas = p => txt(p, '#porte > .pob');
 const poNum = p => p.$eval('#porte .pobarres', e => e.getAttribute('aria-label'));
@@ -6128,8 +6166,13 @@ T('E6630', 'Manœuvres (#663) : en monocoque le safran suit la barre ; propulseu
   await shot(p, 'E6630');
   await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   ok(await txt(p, '#manP .prop') === 'Propulseur : étrave à bâbord', await txt(p, '#manP .prop')); ok(await haut() === h0, 'la barre bouge pendant l’appui : ' + h0 + ' puis ' + await haut());
+  /* le jet sort du côté opposé au nez : nez à bâbord, eau à tribord (abscisses positives dans le dessin du bateau) */
+  const jet = () => p.$$eval('#manB .mnjet circle', L => L.map(c => +c.getAttribute('cx'))); let J = await jet();
+  ok(J.length === 4 && J.every(x => x > 0), 'jet absent ou du mauvais côté : ' + J); await shot(p, 'E6850');
   await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
-  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche');
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche'); ok(!(await jet()).length, 'jet resté à l’écran');
+  await p.$eval('#manP [data-e="1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); J = await jet(); ok(J.length === 4 && J.every(x => x < 0), 'nez à tribord, jet : ' + J);
+  await p.$eval('#manP [data-e="1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
   await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(600); await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
   ok(!(await has(p, '#manB .mnsafran')) && !(await vis(p, '#manP .prop')), 'le catamaran n’a ni safran ni propulseur');
   return p;
@@ -7795,7 +7838,7 @@ T('E5830', 'Page Skipper : un sommaire, une page par sujet, retours nommés et �
   await p.evaluate(() => history.back()); await sleep(600); ok(await ici() === '‹ Accueil', 'retour au sommaire');
   /* « Modifier le voyage » s'ouvre au-dessus de sa page : le retour y revient, puis remonte cran par cran */
   await p.click('#crB [data-skr="voyage"]'); await sleep(400); if (await has(p, '#crB [data-skp="textes"]') && await vus() === '') { await p.click('#crB [data-skp="textes"]'); await sleep(400); }
-  await p.click('#crB section[data-sk="voyage/textes"] [data-cv="va"]'); await sleep(600); ok(await ici() === '‹ Textes et photos' || await ici() === '‹ Le voyage', 'dans les textes : ' + await ici());
+  await p.click('#crB section[data-sk="voyage/textes"] [data-cv="va"]'); await sleep(600); ok(await ici() === '‹ Textes et photos', 'dans les textes : ' + await ici());
   await p.evaluate(() => history.back()); await sleep(700); ok(await vus() === 'voyage/textes' && await cls(p, '#crewP', 'on'), '« retour » des textes : ' + await vus());
   for (let i = 0; i < 2 && await vus() !== '' || i < 1; i++) { await p.evaluate(() => history.back()); await sleep(600); } if (await ici() !== '‹ Accueil') { await p.evaluate(() => history.back()); await sleep(600); }
   ok(await ici() === '‹ Accueil' && await cls(p, '#crewP', 'on'), 'des textes au sommaire : ' + await ici());
@@ -7888,6 +7931,17 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
+});
+
+T('E691', 'Météo : chaque lieu téléchargé se choisit dans « Où » ; « pas celle de ta semaine » la veille, plus le premier jour (#691)', async () => {
+  for (const [iso, avant] of [['2027-08-20T10:00:00+03:00', true], ['2027-08-21T10:00:00+03:00', false]]) {
+    const p = await page(); await faireDate(p, iso); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p);
+    ok(/pas celle de ta semaine/.test(await txt(p, '#mtZ')) === avant, iso + ' : ' + (await txt(p, '#mtZ')).slice(0, 120));
+    await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1500);
+    const n = +((await txt(p, '#mtZ')).match(/(\d+) lieux? sur (\d+)/) || [])[2], o = await p.$$eval('#metSel option', l => l.map(e => e.value));
+    ok(n > 1 && o.length === n && new Set(o).size === n, 'téléchargés ' + n + ', au choix ' + o.length);
+    await p.close();
+  }
 });
 
 T('E647', 'Proposer un lieu : même écran depuis la carte et une journée, distance sur chaque ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647)', async () => {

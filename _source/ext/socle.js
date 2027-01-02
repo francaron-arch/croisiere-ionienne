@@ -212,7 +212,7 @@ function makeLocal(K){
       return{async proprio(){load();return!!db.meta&&!!db.meta.owner&&db.meta.owner.uid===uid},async etat(){load();return P().etat},google:G,prenomGoogle:()=>G()?"Camille":"",
         async moi(){load();if(P().lent)await new Promise(r=>setTimeout(r,P().lent));return{membre:!!P().membres[uid],banni:!!P().bannis[MEL]}},
         async entrer(i){load();const p=P();if(p.bannis[MEL])throw{code:"banni"};if(!(p.attendus||{})[MEL]&&(p.code===null||String(i||"")!==p.code))throw{code:"lien"};p.membres[uid]={uid,a:MEL};save()},
-        async nommer(n){load();if(P().membres[uid]){P().membres[uid].n=n;save()}},async noter(){},async codeLire(){return P().code},async changer(){LS.set("ion27:gg",null)},
+        async nommer(n){load();if(P().membres[uid]){P().membres[uid].n=n;save()}},async noter(){},async mesPrenoms(){load();return G()?P().connu||"":""},async codeLire(){return P().code},async changer(){LS.set("ion27:gg",null)},
         async ouvrir(){load();const p=P();if(p.etat!=="absente")return false;if(p.code===null)p.code="";p.etat="on";save();return true},
         async membres(){load();if(P().refus)throw{code:"permission-denied"};return Object.values(P().membres)},async bannis(){load();return Object.entries(P().bannis).map(([id,x])=>({id,...x}))},
         async retirer(a){load();const p=P();for(const k in p.membres)if(p.membres[k].a===a)delete p.membres[k];if(p.attendus)delete p.attendus[a];p.bannis[a]={a};save()},
@@ -307,7 +307,7 @@ const lienTout=()=>["prog","days",...DOSSIERS];
 const lienAvant=()=>coAutre()?null:coAvant();
 const lienFaux=owner=>lienVide({sk:skReel(),code:SKC,owner,n:NSRV,dossiers:lienTout()});
 /* la note n'est levée que si une autre fenêtre n'a pas ouvert un autre lien entre-temps */
-function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien()}
+function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined){prenomCherche();schedAskMe()}}renderLien()}
 let LIENR=0;
 async function lienControle(){if(LIENV||!coRemet||coAutre()||!ST)return;
   /* sans vraie base (démo, essais), un voyage vide est normal ; les tests posent ion27:verif. Celui que la recette crée toute seule aussi */
@@ -358,7 +358,7 @@ async function initStore(){if(window.DBG)DBG.ev("démarrage, version "+window.AP
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
   DOSSIERS.forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
-    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="manoeuvres"?cleanMan(l):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!lienAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
+    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="manoeuvres"?cleanMan(l):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!lienAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="crew"&&(LIENV===2||!lienAvant()))prenomCherche();if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
   SYNC.ready=true;
   retRejouer();
   skInit();
