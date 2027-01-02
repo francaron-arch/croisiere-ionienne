@@ -26,9 +26,11 @@ const BFT=[1,4,7,11,17,22,28,34,41,48,56,64];
 const bft=kn=>{let i=0;while(i<BFT.length&&kn>=BFT[i])i++;return i};
 const bftCol=b=>["#9fd8e8","#9fd8e8","#7cc9a4","#5bbf6a","#b7cf3b","#f2c12e","#f28c28","#e4572e","#c62f4b","#9b2c8f","#6b2a8f","#4a1d6e","#2b0f45"][b];
 const WMO=c=>c==null?"":c<=1?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌦️":"⛈️";
-function metSpots(){const L=[],seen=new Set();DAYS.forEach(d=>{if(d.id===VOYAGE.roles.dernier)return;d.stops.forEach(id=>{const o=BY[id];if(o&&!seen.has(id)&&["nuit","port","base"].includes(o.type)){seen.add(id);L.push([id,d.d+" · "+o.short])}})});return L}
+const metSpots=()=>mtMenu(DAYS,BY,NAV_T);
+const metAvant=()=>mtAvantVoyage(mtIci(Date.now(),VOYAGE.fuseau).date,dateDuJour(joursVoyage()[0]));
 function defMetSpot(){const t=PHASE()==="trip"&&todayDay();const d=t&&DAY[t];if(d&&d.night&&BY[d.night])return d.night;
-  return BY.abelike?"abelike":(metSpots()[0]||[""])[0]} /* un autre voyage (la démo à Naples, #345) n'a pas ce mouillage */
+  /* d'office un mouillage de nuit, un port ou la base plutôt qu'un bain */
+  const L=metSpots();return BY.abelike?"abelike":(L.find(s=>BY[s[0]].type!=="bain")||L[0]||[""])[0]} /* un autre voyage (la démo à Naples, #345) n'a pas ce mouillage */
 /* Prévision gardée sur le téléphone : {t:reçue le,p:position,a,m}. Une escale déplacée ne
    reprend pas la prévision de son ancien endroit. */
 const metPos=o=>o.la.toFixed(3)+","+o.lo.toFixed(3);
@@ -59,9 +61,9 @@ addEventListener("online",metPrefetch);
 function renderMeteo(){const P=$("meteoP");if(!P)return;
   if(!MET.at||!BY[MET.at])MET.at=defMetSpot();const o=BY[MET.at];
   const spots=metSpots();if(!spots.some(s=>s[0]===MET.at))spots.unshift([MET.at,o.short]);
-  const phase=PHASE(),V=VOYAGE.vent||{}; /* phrases du voyage (#113) */
+  const V=VOYAGE.vent||{}; /* phrases du voyage (#113) */
   let h='<h2>Météo skipper</h2><p>Vent, rafales et mer pour les 7 prochains jours, au mouillage choisi. Données Open-Meteo (modèles ECMWF, ICON…), à recouper avant de partir.</p>';
-  if(phase==="prep"||phase==="soon")h+='<div class="note">On est loin du départ : ce sont les prévisions <b>d\'aujourd\'hui</b>, pour prendre la main. Le vrai suivi commence une semaine avant.'+(V.avant?' '+esc(V.avant):'')+'</div>';
+  if(metAvant())h+='<div class="note">On est loin du départ : ce sont les prévisions <b>d\'aujourd\'hui</b>, pour prendre la main. Le vrai suivi commence une semaine avant.'+(V.avant?' '+esc(V.avant):'')+'</div>';
   else if(V.pendant)h+='<p class="hint2">'+esc(V.pendant)+'</p>';
   h+='<label class="metsel">Où<select id="metSel">'+spots.map(s=>'<option value="'+s[0]+'"'+(s[0]===MET.at?" selected":"")+'>'+esc(s[1])+'</option>').join("")+'</select></label>';
   h+='<div id="metB"><p class="hint2">Chargement…</p></div>';

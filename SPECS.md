@@ -1136,6 +1136,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ### Météo à emporter en mer (#570)
 ✅ 3.7.0, 29/12. Plan : `_source/plans/2026-12-29-meteo.md`. Code : `ext/meteo-emport.js`, `v3/voyage-meteo.js`, carte du vent `ext/meteo-carte.js`, calculs `mt…` dans `core.js`.
 
+- 🧪 v4.4.19 (#691) : le menu « Où » propose tous les lieux du programme (mouillages, ports, bains, base), une fois chacun ; un bain n'est pas proposé d'office. « C'est la météo d'aujourd'hui, pas celle de ta semaine » ne s'affiche qu'avant le premier jour du voyage.
 - Sur la page Météo, « Télécharger la météo du voyage » enregistre les prévisions de tous les lieux du programme (40 au plus, les autres sont nommés). Tout ou rien : une coupure ne change rien. La mer peut manquer seule pour un lieu, qui est nommé ; si la mer ne vient pas du tout alors qu'on l'avait, rien n'est écrasé.
 - En tête : cet après-midi, cette nuit, demain (vent, direction, mot, rafales, mer), heure de réception, avertissement après 24 h. Puis « Prêt pour la mer » (seulement si tous les jours à venir, la mer et l'alerte de vent des nuits sont là ; sinon « Presque prêt » ou « Emportée, mais pas pour tous les jours »), jour par jour au mouillage de la nuit, et « à regarder dès le » au-delà de 7 jours.
 - Cinq prévisions gardées au plus, une par demi-journée ; chaque valeur est comparée à la précédente.
