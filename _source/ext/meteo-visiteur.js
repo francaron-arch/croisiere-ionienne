@@ -45,7 +45,7 @@ async function metAsk(o,maxAge){const c=metStored(o);if(metFresh(c,Date.now(),ma
   const ask=u=>{const a=new AbortController();setTimeout(()=>a.abort(),8000);return fetch(u,{signal:a.signal}).then(r=>r.ok?r.json():Promise.reject(new Error("météo "+r.status)))};
   try{const [a,m]=await Promise.all([
       ask("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn"),
-      ask("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature&cell_selection=sea").catch(()=>null)]);
+      emportMer(q,ask).catch(()=>null)]);
     if(!metOk(a))throw new Error("météo vide");
     const res={t:Date.now(),p:metPos(o),a,m}; /* jamais la mer d'avant sous une date neuve : sans réponse, pas de vagues */LS.set("ion27:met:"+o.id,JSON.stringify(res));return res}
   catch(e){if(c)return{...c,offline:1};throw e}}
@@ -74,12 +74,14 @@ function renderMeteo(){const P=$("meteoP");if(!P)return;
   getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(e=>{console.warn("meteo",e);const b=$("metB");if(b&&!c)b.innerHTML='<div class="note">Prévisions indisponibles pour l\'instant. Il faut du réseau.</div>'})}
 function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;const H=r.a.hourly,M=seaOk(r.m)?r.m.hourly:null,mi={};
   if(M)M.time.forEach((t,i)=>mi[t]=i);
+  const cour=mtCourants(r.m); /* vide si la réponse n'en donne pas : rien d'affiché, jamais 0 */
   const days={};H.time.forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);(days[d]=days[d]||[]).push(i)});
   const fmtD=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   const age=metAge(r.t,Date.now());
   let h='<p class="hint2 metage">Prévision '+esc(age.text)+(r.offline?(navigator.onLine===false?" · hors ligne":" · pas pu la rafraîchir"):stale&&Date.now()-r.t>30*60e3?" · mise à jour en cours…":"")+'</p>'+
     (M||(stale&&navigator.onLine!==false)?'':'<p class="shw" id="metSea">🌊 Données de mer absentes : '+(navigator.onLine===false?'elles seront redemandées dès que le réseau revient.':'nouvel essai dans 2 minutes.')+'</p>')+
-    (age.old?'<p class="shw">⚠️ Cette prévision a plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':'');
+    (age.old?'<p class="shw">⚠️ Cette prévision a plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':'')+
+    '<p class="hint2">'+EMP_SOURCE+(cour.size?" "+EMP_SOURCE_COURANT:"")+'</p>';
   Object.keys(days).forEach(d=>{const ix=days[d];
     const vus=ix.filter(i=>typeof H.wind_speed_10m[i]==="number"); /* sans valeur : rien, jamais « 0 nœud » */
     const mx=Math.max(...vus.map(i=>H.wind_speed_10m[i])),gx=Math.max(...vus.map(i=>H.wind_gusts_10m[i]||0));
@@ -87,7 +89,7 @@ function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;
     const sst=M?ix.map(i=>{const j=mi[H.time[i]];return j!=null?M.sea_surface_temperature[j]:null}).filter(x=>x!=null):[];
     h+='<div class="metd"><div class="metdh"><b>'+esc(fmtD(d))+'</b><span>'+(vus.length?'Vent max '+Math.round(mx)+' nds · rafales '+Math.round(gx):'Vent non prévu')+(wv!=null?' · mer '+wv.toFixed(1)+' m':M?' · mer non prévue':'')+(sst.length?' · eau '+Math.round(sst[0])+' °C':'')+'</span></div><div class="metr">';
     vus.filter(i=>{const hr=+H.time[i].slice(11,13);return hr>=6&&hr<=21&&hr%3===0}).forEach(i=>{const kn=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],dir=H.wind_direction_10m[i],bf=bft(kn||0),j=mi[H.time[i]],w=M&&j!=null?M.wave_height[j]:null;
-      h+='<div class="meth"><time>'+H.time[i].slice(11,13)+' h</time><span class="wx">'+WMO(H.weather_code[i])+'</span><span class="wd" style="background:'+bftCol(bf)+'"><i style="transform:rotate('+((dir||0)+180)+'deg)">↑</i>'+Math.round(kn||0)+'</span><small>'+dirTxt(dir)+' · '+Math.round(g||0)+'</small>'+(w!=null?'<small>🌊 '+w.toFixed(1)+' m</small>':'')+'<small>'+Math.round(H.temperature_2m[i])+'°'+(H.precipitation_probability[i]>30?' · 💧'+H.precipitation_probability[i]+'%':'')+'</small></div>'});
+      h+='<div class="meth"><time>'+H.time[i].slice(11,13)+' h</time><span class="wx">'+WMO(H.weather_code[i])+'</span><span class="wd" style="background:'+bftCol(bf)+'"><i style="transform:rotate('+((dir||0)+180)+'deg)">↑</i>'+Math.round(kn||0)+'</span><small>'+dirTxt(dir)+' · '+Math.round(g||0)+'</small>'+(w!=null?'<small>🌊 '+w.toFixed(1)+' m</small>':'')+(cour.has(H.time[i])?'<small>↝ '+esc(emportKn({kn:cour.get(H.time[i])[0],dir:cour.get(H.time[i])[1]}))+'</small>':'')+'<small>'+Math.round(H.temperature_2m[i])+'°'+(H.precipitation_probability[i]>30?' · 💧'+H.precipitation_probability[i]+'%':'')+'</small></div>'});
     h+='</div></div>'});
   b.innerHTML=h;
   clearTimeout(metRT);if(!M&&!stale)metRT=setTimeout(metAgain,2*60e3+1000)}

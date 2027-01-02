@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.5.0 · 02/01
+- Météo, carte du vent refaite : la vraie carte autour des escales, leur nom, le vent en mer, les jours et les heures à toucher, une escale à toucher pour sa journée.
+- Les courants s'affichent, avec leur force et leur direction, quand la source en donne (indicatifs près des côtes).
+- La source des prévisions est nommée, et on passe d'une prévision gardée à l'autre sur la carte.
+
 ## 4.4.18 · 02/01
 - Météo : « Où » propose tous les lieux téléchargés, bains et dernier jour compris. Le premier jour, l'écran ne dit plus que ce n'est pas la météo de ta semaine.
 

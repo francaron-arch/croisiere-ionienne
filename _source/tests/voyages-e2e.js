@@ -1183,9 +1183,9 @@ T('E5701', 'Météo d\'un voyage rangé pas fini : garder d\'abord, télécharge
   await p.evaluate(() => { window.MT_COUPE = true; }); await clic(p, '[data-mts="telecharger"]', 900); ok(/rien n'a changé/.test(await txt(p, '#vyMt')) && !(await meteoGardee(p)).length, 'coupé : ' + await txt(p, '#vyMt'));
   await p.evaluate(() => { window.MT_COUPE = false; window.MT_VU = []; }); await clic(p, '[data-mts="telecharger"]', 1500);
   const t = await txt(p, '#vyMt'); ok(/Prêt pour la mer/.test(t) && /12 nds/.test(t) && /envoyées/.test(t), 'prêt : ' + t);
-  const u = await p.evaluate(() => window.MT_VU); ok(u.length === 3 && u.every(x => { const q = new URL(x).searchParams; return q.get('latitude').split(',').every(v => (v.split('.')[1] || '').length <= 2); }), 'demandes : ' + u.join(' '));
+  const u = await p.evaluate(() => window.MT_VU); ok(u.length === 4 && u.every(x => { const q = new URL(x).searchParams; return q.get('latitude').split(',').every(v => (v.split('.')[1] || '').length <= 2); }), 'demandes : ' + u.join(' '));
   ok(await has(p, '#vyMt .mtcarte svg'), 'carte du vent'); await sansDebord(p, 'météo'); await shot(p, 'E5701-meteo');
-  const c = await meteoGardee(p); ok(c.length === 2 && c.every(k => k.startsWith('s:' + DESIGNE.uid + '/' + id)), 'rangé : ' + c.join(' '));
+  const c = await meteoGardee(p); ok(c.length === 3 && c.some(k => k.endsWith('/cartes')) && c.every(k => k.startsWith('s:' + DESIGNE.uid + '/' + id)), 'rangé : ' + c.join(' '));
   await rouvre(p, { g, hors: true }); await mesVoyages(p); await listePrete(p); await ouvreVoyage(p); await clic(p, '[data-vy="ong"][data-id="meteo"]', 900);
   ok(/Prêt pour la mer/.test(await txt(p, '#vyMt')) && /12 nds/.test(await txt(p, '#vyMt')) && await has(p, '#vyMt .mtcarte svg'), 'hors ligne : ' + await txt(p, '#vyMt'));
   await p.setOfflineMode(false); await clic(p, '[data-vy="ong"][data-id="gerer"]'); await clic(p, '[data-vy="g-ote"]', 900); ok(!(await meteoGardee(p)).length, 'restée : ' + (await meteoGardee(p)).join(' '));

@@ -643,6 +643,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
 | U691 | Météo : le menu « Où » garde bains et dernier jour, une fois chacun ; « pas ta semaine » jugé à la date (#691) | unit |
 | E691 | Météo : autant de choix dans « Où » que de lieux téléchargés ; la phrase la veille, plus le premier jour (#691) | auto |
+| U692 | Courants : unité annoncée, sinon rien ; jamais de zéro inventé ; anciennes prévisions à six valeurs (#692) | unit |
+| U6920 | Carte du vent : cadre autour des escales, points en mer, une carte par prévision, résumé (#692) | unit |
+| E692 | Carte du vent : escales nommées, jours, heures, escale touchée, courant, ancienne prévision, hors ligne avec image ; sans courant rien d'affiché (#692) | auto |
 | E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
 | E6470 | Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l'endroit », nom tapé ou introuvable, hors ligne) (#647) | auto |
 | E666 | Lieu trouvé : « Google Maps » porte sur le nom et l'adresse, sinon le point ; ancien lien réparé à l'affichage ; les distances ne cachent aucun numéro (#666) | auto |
@@ -1372,3 +1375,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.15 | Retour du skipper (#655) : « Au vent d'abord » plus tard et moins venté ; U6552 nouveau, U4838 suit l'ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.18 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, E692 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
