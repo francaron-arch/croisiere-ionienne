@@ -204,7 +204,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U6310 | « Bilan » : une case par jour, jamais zéro quand on ne sait pas ; nom et modèle du bateau (#631) | unit |
 | U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
 | U6360 | « Nouveau à bord » : rien à la première lecture, puis les seuls pas encore vus, jamais le skipper (#636) | unit |
-| U6361 | Robot des inscrits : prénom nettoyé, une annonce par adresse, prénom attendu un quart d'heure (#636) | unit |
+| U6361 | Robot des inscrits : prénom nettoyé, une annonce par adresse, prénom attendu un quart d'heure, titre du mail de 1 à 40 inscrits (#636) | unit |
 | U4851 | La jambe : arrêté et collé, on s'écarte sans faute, tous les niveaux à voisins, pare-battages ou non, trois bateaux (#637) | unit |
 | U4852 | La jambe : le quai aussi ; hors de portée, la distance est dite ; coincé des deux bords, c'est dit (#637) | unit |
 | U4853 | « Pendille avec courant » : suivre la consigne mène à la réussite, même plaqué contre le voisin, sans demander la jambe sur un bateau qui bouge, trois bateaux ; à 4 m, réussite exigée du catamaran seulement (#633) | unit |
