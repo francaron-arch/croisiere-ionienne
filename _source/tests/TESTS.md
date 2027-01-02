@@ -199,12 +199,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
 | U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
 | U6550 | Manœuvres, débuts : suivre le pas à pas mène à la réussite sans faute, cinq niveaux en catamaran (#655) | unit |
+| U6552 | Manœuvres : « Au vent d'abord » vient après les bases et se gagne en suivant la consigne (#655) | unit |
 | U6551 | Manœuvres, débuts : amarres à quai d'abord ; arrivée plus large sur trois niveaux seulement (#655) | unit |
 | U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
 | U6310 | « Bilan » : une case par jour, jamais zéro quand on ne sait pas ; nom et modèle du bateau (#631) | unit |
 | U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
 | U6360 | « Nouveau à bord » : rien à la première lecture, puis les seuls pas encore vus, jamais le skipper (#636) | unit |
-| U6361 | Robot des inscrits : prénom nettoyé, une annonce par adresse, prénom attendu un quart d'heure (#636) | unit |
+| U6361 | Robot des inscrits : prénom nettoyé, une annonce par adresse, prénom attendu un quart d'heure, titre du mail de 1 à 40 inscrits (#636) | unit |
 | U4851 | La jambe : arrêté et collé, on s'écarte sans faute, tous les niveaux à voisins, pare-battages ou non, trois bateaux (#637) | unit |
 | U4852 | La jambe : le quai aussi ; hors de portée, la distance est dite ; coincé des deux bords, c'est dit (#637) | unit |
 | U4853 | « Pendille avec courant » : suivre la consigne mène à la réussite, même plaqué contre le voisin, sans demander la jambe sur un bateau qui bouge, trois bateaux ; à 4 m, réussite exigée du catamaran seulement (#633) | unit |
@@ -1365,3 +1366,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.14 | X288 rouge au hasard (#653) : il attend le panneau automatique après chaque chargement, et un échec dit l'étape et la page ; 64 passages de suite ici, machine chargée (6 échecs sur 64 avant). Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
 | 02/01/2027 | v4.4.16 | Propulseur plus fort, jet d'eau à l'étrave (#663) : U6850 nouveau, E6630 complété ; unitaires et niveaux monocoque avec propulseur |
+| 02/01/2027 | v4.4.15 | Retour du skipper (#655) : « Au vent d'abord » plus tard et moins venté ; U6552 nouveau, U4838 suit l'ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |

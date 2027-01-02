@@ -3649,7 +3649,7 @@ test('U4837 manœuvres : ce qui est écrit est relu ; un document gonflé est r�
   assert.deepEqual(plain(C.cleanMan([{ id: 'a', m }, { id: 'b', m: [1] }, { id: 'c', m: 'x' }, { id: 'd' }])).map(d => d.m), [{ 'erre:cata:0:1': 1 }, {}, {}, {}]);
 });
 test('U4838 manœuvres : identifiants des niveaux figés, familles et badges, bateaux débloqués dans l’ordre, même après le départ', () => {
-  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'amarre-une amarre-regler amarre-vent manettes erre vent courant pareb-entrer pareb-cote pareb-volant voisins tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port port-passe port-chicane port-mole port-epi marinero-passe marinero-chicane marinero-mole trafic-passe trafic-chicane trafic-epi mouil-sable mouil-vent mouil-herbier mouil-repartir');
+  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'amarre-une amarre-regler manettes erre vent courant pareb-entrer pareb-cote pareb-volant voisins amarre-vent tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port port-passe port-chicane port-mole port-epi marinero-passe marinero-chicane marinero-mole trafic-passe trafic-chicane trafic-epi mouil-sable mouil-vent mouil-herbier mouil-repartir');
   assert.deepEqual(plain(C.mvFamilles({})).map(f => [f.nom, f.total]), [['Amarres à quai', 3], ['Prise en main', 4], ['Pare-battages', 4], ['Tenir et pivoter', 3], ['Pendilles', 4], ['Ancre et chaînes', 2], ["Ports à l'aveugle", 5], ['Le marinero', 3], ['Ça circule', 3], ['Mouillage', 4]]);
   assert.ok(C.mvFamilles({ m: { 'amarrage:cata:3:80:h': 1 } })[5].fini);
   const d = { m: { 'erre:cata:0:9:h': 1 } };
@@ -3837,6 +3837,13 @@ test('U6551 manœuvres, débuts : « Amarres à quai » d\'abord, arrivée plus 
   assert.ok(dedans('manettes', 1.8, 17), 'à 1,8 m et 17° : accepté'); assert.ok(!dedans('manettes', 2.3, 0)); assert.ok(!dedans('manettes', 0, 24));
   assert.ok(!dedans('voisins', 1.5, 0), 'entre deux voisins, l\'arrivée reste serrée');
 });
+test('U6552 manœuvres : « Au vent d\'abord » vient après les bases, reste de sa famille, et se gagne en suivant la consigne, même en tardant (#655)', () => {
+  const i = C.MV_NIVEAUX.findIndex(n => n.id === 'amarre-vent'); assert.equal(i, 10); assert.equal(C.MV_NIVEAUX[i].groupe, 'Amarres à quai');
+  assert.equal(C.mvFamilles({})[0].total, 3); assert.equal(mvNiv('amarre-vent').env.vent.nd, 6);
+  const { s, vu } = mvSuit('amarre-vent', C.MV_BATEAUX[0]); assert.equal(s.fin, 'ok', vu.slice(-3).join(' / ')); assert.equal(s.chocs, 0);
+  /* rien avant le 5e niveau, puis le vent ne redescend jamais jusqu'à « Tenir » */
+  const nd = C.MV_NIVEAUX.slice(0, 12).map(n => (n.env.vent || {}).nd || 0); assert.deepEqual(plain(nd), [0, 0, 0, 0, 4, 0, 0, 5, 5, 6, 6, 8]);
+});
 
 test('U4850 pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu’à 1 m, fixée ou non (#630)', () => {
   const nul = { l: 0, r: 0, barre: 0, etr: 0 }, ar = { ...nul, l: -.4, r: -.4 };
@@ -3957,8 +3964,14 @@ test('U6361 robot des inscrits : prénom seul et nettoyé, une annonce par adres
   assert.deepEqual(BK.inscritsNeufs([f('a@example.com', 'Ana'), f('b@example.com', 'Bo', now - 6e4)], r.vus, now).neufs, ['Bo']);
   assert.deepEqual(BK.inscritsNeufs([f('a@example.com', 'Ana', 0, 'autre')], r.vus, now).neufs, ['Ana']); // autre croisière : annoncé
   assert.equal(BK.motInscrits([], false, 'x'), null);
-  const m = BK.motInscrits(['Ana', ''], false, 'skip'); assert.equal(m.title, 'Nouveau à bord : Ana, quelqu’un sans prénom'); assert.ok(m.body.startsWith('@skip\n') && /se sont inscrits/.test(m.body));
+  const m = BK.motInscrits(['Ana', ''], false, 'skip'); assert.equal(m.title, 'Ana et quelqu’un sans prénom viennent de s’inscrire sur Kairos'); assert.ok(m.body.startsWith('@skip\n') && /se sont inscrits/.test(m.body));
   assert.match(BK.motInscrits([], true, 'skip').body, /Premier passage : personne/); assert.match(BK.motInscrits(['Ana'], false, 'skip').body, /Ana s’est inscrit avec Google/);
+  // titre du mail : le prénom d'abord, car GitHub met déjà le nom du dépôt devant
+  const titre = n => BK.motInscrits(n, false, 'skip').title;
+  assert.equal(titre(['Ana']), 'Ana vient de s’inscrire sur Kairos'); assert.equal(titre(['']), 'Quelqu’un sans prénom vient de s’inscrire sur Kairos');
+  assert.equal(titre(['Ana', 'Bo', 'Zoé']), 'Ana, Bo et Zoé viennent de s’inscrire sur Kairos');
+  assert.match(titre(['A', 'B', 'C', 'D']), /^A, B, C et D viennent/); assert.match(titre(['A', 'B', 'C', 'D', 'E']), /^A et 4 autres viennent/);
+  assert.match(titre(Array(40).fill('Maximilienne')), /^Maximilienne et 39 autres viennent de s’inscrire sur Kairos$/);
 });
 
 test('U635 : bandeau d’installation, montré tant que l’appli n’est pas installée, jamais en démo, en visiteur ni après la croix (#635)', () => {
