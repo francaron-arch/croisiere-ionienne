@@ -646,6 +646,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
 | U691 | Météo : le menu « Où » garde bains et dernier jour, une fois chacun ; « pas ta semaine » jugé à la date (#691) | unit |
 | E691 | Météo : autant de choix dans « Où » que de lieux téléchargés ; la phrase la veille, plus le premier jour (#691) | auto |
+| U692 | Courants : unité annoncée, sinon rien ; jamais de zéro inventé ; anciennes prévisions à six valeurs (#692) | unit |
+| U6920 | Carte du vent : cadre autour des escales, points en mer, une carte par prévision, résumé (#692) | unit |
+| U6921 | Carte du vent : la pointe montre où va le vent, le courant reste « vers où » (#692) | unit |
+| U6922 | Houle : direction de la plus haute gardée, sur la carte aussi ; ancienne prévision lisible (#692) | unit |
+| E6920 | Carte du vent : image gardée et relue hors ligne ; image ratée, dessin des côtes et écran qui le dit ; sens de la flèche (#692) | auto |
+| E692 | Carte du vent : escales nommées, jours, heures, escale touchée, courant, ancienne prévision, hors ligne ; sans courant rien d'affiché (#692) | auto |
 | E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
 | E6470 | Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l'endroit », nom tapé ou introuvable, hors ligne) (#647) | auto |
 | E666 | Lieu trouvé : « Google Maps » porte sur le nom et l'adresse, sinon le point ; ancien lien réparé à l'affichage ; les distances ne cachent aucun numéro (#666) | auto |
@@ -1379,4 +1385,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | outillage (v4.4.14) | Journal des versions : un titre avalé par une fusion est refusé (`agentique-test.py`, 1 cas complété) ; titre de la 4.4.0 remis. Appli inchangée. |
 | 02/01/2027 | outillage (v4.4.14) | E110 rouge au hasard sur GitHub (« not clickable », #628) : un toucher est repris 5 s si l'écran se redessine, et l'échec nomme le bouton. Non reproduit ici. Seconde cause, vue ici (2 échecs sur 15, attente de 30 s) : il passe par une page vide avant de rouvrir l'appli ; essais ciblés ici, toute la suite par GitHub. Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.4.21 | Manœuvres réordonnées (#655) : U6553 nouveau ; U4831, U4834, U4838, U4841, U4844, U6550, U6551, U6552, U654, E2400 et E655 suivent les demandes du skipper (37 niveaux, un badge par chapitre, fixes à sortir, départs à 13 m) ; unitaires, essais des manœuvres et pilote ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.1 | Manœuvres réordonnées (#655) : U6553 nouveau ; U4831, U4834, U4838, U4841, U4844, U6550, U6551, U6552, U654, E2400 et E655 suivent les demandes du skipper (37 niveaux, un badge par chapitre, fixes à sortir, départs à 13 m) ; unitaires, essais des manœuvres et pilote ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, U6921, U6922, E692, E6920 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |

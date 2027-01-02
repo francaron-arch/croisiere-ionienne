@@ -7906,7 +7906,7 @@ T('E384', 'Skipper : les cases suivent le « Type » choisi, et un resto n\'affi
 const meteoJouee = p => p.evaluate(() => { const vrai = window.fetch; window.fetch = (u, o) => { u = String(u); if (!/open-meteo\.com/.test(u)) return vrai(u, o);
   if (window.MT_COUPE && window.MT_COUPE.test(u)) return Promise.reject(new TypeError('coupé')); const n = new URL(u).searchParams.get('latitude').split(',').length;
   const h = []; for (let j = 0; j < 7; j++) { const d = new Date(Date.now() + j * 864e5).toISOString().slice(0, 10); for (let i = 0; i < 24; i++) h.push(d + 'T' + String(i).padStart(2, '0') + ':00'); }
-  const un = () => ({ hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => 13), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 19), wave_height: h.map(() => .4) } });
+  const un = () => ({ hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => 13), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 19), wave_height: h.map(() => .4), wave_direction: h.map(() => 270), ...(window.MT_COURANT && /ocean_current/.test(u) ? { ocean_current_velocity: h.map(() => 1.852), ocean_current_direction: h.map(() => 90) } : {}) }, hourly_units: { ocean_current_velocity: 'km/h' }, elevation: 0 });
   return Promise.resolve(new Response(JSON.stringify(n === 1 ? un() : Array.from({ length: n }, un)))); }; });
 const pageMeteo = async p => { await p.evaluate(() => { document.querySelectorAll('.dlg.on').forEach(e => e.classList.remove('on')); }); await p.$eval('#goInfo', e => e.click()); await sleep(700); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(900); };
 const meteoRangee = p => p.evaluate(async () => (await (await caches.open('meteo-ion27')).keys()).length);
@@ -7917,7 +7917,7 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   ok(/rien n'a changé/.test(await txt(p, '#mtZ')) && !(await meteoRangee(p)), 'coupé : ' + await txt(p, '#mtZ'));
   await p.evaluate(() => { window.MT_COUPE = null; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1500);
   const t = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(t) && !/✅/.test(t) && /13 nds/.test(t) && /Jour par jour/i.test(t) && /Pas encore prévu|13 nds/.test(t), 'prêt : ' + t);
-  ok(await meteoRangee(p) === 2 && await has(p, '#mtZ .mtcarte svg'), 'rangé ou carte absents'); await shot(p, 'E5702-meteo');
+  ok(await meteoRangee(p) === 3 && await has(p, '#mtZ .mtcarte svg.mtplan'), 'rangé ou carte absents'); /* les lieux, la dernière carte, les cartes gardées */ await shot(p, 'E5702-meteo');
   ok(await p.$eval('#meteoP', e => e.scrollWidth - e.clientWidth <= 1), 'déborde');
   /* la mer qui ne vient pas n'écrase pas celle qu'on a */
   await p.evaluate(() => { window.MT_COUPE = /marine-api/; }); await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1200);
@@ -7930,6 +7930,52 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
+});
+
+T('E692', 'Carte du vent : escales nommées, jours, heures, escale touchée, courant et ancienne prévision, hors ligne ; sans courant, rien (#692)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p);
+  const clic = async s => { await p.$eval(s, e => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))); await sleep(500); };
+  const carte = () => txt(p, '#mtZ .mtcarte'), telecharge = async () => { await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(2500); };
+  await telecharge(); let t = await carte();
+  /* chaque escale a son repère nommé ; la place manquant, la plupart des noms sont écrits, ceux des ports toujours */
+  const nommees = async () => await has(p, '#mtZ .mtplan .carl[aria-label="Abelike"]') && (await p.$$eval('#mtZ .mtplan text.nom', l => l.length)) >= 12 && /Ligia/.test(await carte());
+  ok(await nommees() && /13 nds, de nord-ouest|13 nds, d/.test(t) && /Open-Meteo/.test(t) && !/Courant|courant/.test(await txt(p, '#mtZ')), 'sans courant : ' + t.slice(0, 300));
+  /* une demi-journée plus tard, avec des courants : deux prévisions, deux cartes */
+  await p.evaluate(() => { window.MT_COURANT = true; const N = Date.now; Date.now = () => N() + 13 * 36e5; }); await telecharge();
+  t = await carte(); ok(/la dernière/.test(t) && await has(p, '#mtZ [data-carm="cur"]'), 'courant absent : ' + t.slice(0, 300));
+  await clic('#mtZ [data-carm="cur"]'); ok(/courant de 1 nd/.test(await carte()), 'courant : ' + (await carte()).slice(0, 200));
+  ok(/courant 1 nd vers E/.test(await txt(p, '#mtZ')), 'réponses : ' + (await txt(p, '#mtZ')).slice(0, 300));
+  await clic('#mtZ [data-carm="vent"]');
+  /* la houle : sa vue, sa hauteur et d'où elle vient ; venue d'ouest, la pointe va à l'est */
+  await clic('#mtZ [data-carm="houle"]'); ok(/houle de 0,4 m, d'ouest/.test(await carte()) && await p.$eval('#mtZ .mtplan path.past', e => e.getAttribute('transform')) === 'rotate(90)', 'houle : ' + (await carte()).slice(0, 200));
+  ok(/mer 0,4 m d'ouest/.test(await txt(p, '#mtZ')), 'réponses, houle : ' + (await txt(p, '#mtZ')).slice(0, 300));
+  await clic('#mtZ [data-carm="vent"]');
+  const jours = await p.$$eval('#mtZ [data-carj]', l => l.map(e => e.dataset.carj)); ok(jours.length >= 6, 'jours : ' + jours.length);
+  await clic('#mtZ [data-carj="' + jours[2] + '"]'); await clic('#mtZ [data-carh="5"]'); ok(/15 h à 18 h/.test(await carte()), 'heure : ' + (await carte()).slice(0, 200));
+  await clic('#mtZ .mtplan .carl'); ok(await has(p, '#mtZ .mtesc table') && /Courant/.test(await txt(p, '#mtZ .mtesc')), 'escale : ' + await carte());
+  await shot(p, 'E692-carte');
+  ok(await p.$eval('#meteoP', e => e.scrollWidth - e.clientWidth <= 1), 'déborde');
+  await clic('#mtZ [data-carp="1"]'); t = await carte(); ok(/1 sur 2 gardées/.test(t) && !(await has(p, '#mtZ [data-carm="cur"]')) && await has(p, '#mtZ .mtplan'), 'ancienne : ' + t.slice(0, 300));
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
+  ok(await has(p, '#mtZ .mtplan') && await nommees(), 'hors ligne : ' + await carte()); await p.setOfflineMode(false);
+  p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|météo|image de la carte|carte/.test(e));
+});
+
+/* le service de carte joué dans la page : l'image se fait avec un fond vide, ou rate */
+const imageJouee = (p, rate) => p.evaluate(rate => { window.maplibregl = { Map: class { constructor(o) { this.c = document.createElement('canvas'); this.c.width = 680; this.c.height = 760; o.container.appendChild(this.c); }
+  on(e, f) { if (rate && e === 'error') setTimeout(() => f({ error: { message: 'carreau' } }), 50); } once(e, f) { if (!rate) setTimeout(f, 50); } areTilesLoaded() { return true; } getCanvas() { return this.c; } remove() {} } }; }, rate);
+T('E6920', 'Carte du vent : image gardée et relue hors ligne ; ratée, le dessin des côtes le dit ; la pointe montre où va le vent (#692)', async () => {
+  for (const rate of [false, true]) {
+    const p = await page(); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await imageJouee(p, rate); await pageMeteo(p);
+    await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(2500);
+    if (rate) ok(!(await has(p, '#mtZ .mtplan image')) && /Dessin simplifié/.test(await txt(p, '#mtZ .mtcarte')), 'ratée : ' + (await txt(p, '#mtZ .mtcarte')).slice(0, 200));
+    else { ok(await has(p, '#mtZ .mtplan image'), 'pas d\'image');
+      /* le service joué donne un vent de nord-ouest (315) : la pointe va au sud-est (135) */
+      ok(await p.$eval('#mtZ .mtplan path.past', e => e.getAttribute('transform')) === 'rotate(135)', 'sens de la flèche');
+      await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
+      ok(await has(p, '#mtZ .mtplan image'), 'image perdue hors ligne'); await p.setOfflineMode(false); }
+    p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|météo|carte/.test(e)); await p.close();
+  }
 });
 
 T('E691', 'Météo : chaque lieu téléchargé se choisit dans « Où » ; « pas celle de ta semaine » la veille, plus le premier jour (#691)', async () => {

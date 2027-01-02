@@ -1107,10 +1107,25 @@ body:has(.panel.on,#vyP.on)::after{content:"";position:fixed;left:0;right:0;bott
 .mtgardees summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 .mtgardees .btn{display:block;width:100%;margin:6px 0}
 .mtgardees .btn[aria-current]{border:2px solid var(--navy)}
-.mtcarte svg{display:block;width:100%;height:auto;background:var(--sea);border-radius:12px;margin:8px 0}
+.mtcarte svg.mtplan{display:block;width:100%;height:auto;background:var(--sea);border-radius:12px;margin:8px 0 2px}
+.mtcarte svg.mtplan[data-th=dark]{color-scheme:dark}.mtcarte svg.mtplan[data-th=light]{color-scheme:light}
 .mtcarte path.terre{fill:var(--land);stroke:var(--coast);stroke-width:1;vector-effect:non-scaling-stroke}
-.mtcarte text{font:800 11px system-ui,sans-serif;fill:#08212f}
-.mtcarte .fleche{fill:var(--ink)}
+.mtplan text.val{font:800 12px system-ui,sans-serif;fill:#08212f}
+.mtplan text.nom{font:800 12px system-ui,sans-serif;fill:var(--ink);stroke:var(--bg);stroke-width:3.5;paint-order:stroke;cursor:pointer}
+.mtplan .past{stroke:#08212f;stroke-width:1}
+.mtplan .carl{cursor:pointer}.mtplan .cible{fill:transparent}.mtplan .carl.on .cible{stroke:var(--ink);stroke-width:2.5}.mtplan .pt{fill:var(--ink)}
+.mtcred{font-size:10.5px;color:var(--muted);text-align:right}.mtcred a{color:inherit}
+.mtleg{display:flex;gap:4px;margin:6px 0}.mtleg span{flex:1;border-radius:7px;padding:3px 1px;color:#08212f;font-weight:800;font-size:11px;line-height:1.25;text-align:center}
+.mtres::first-letter{text-transform:uppercase}
+.mtmode{display:flex;gap:8px;margin:6px 0}.mtc .mtmode .btn{margin:0;min-height:44px}.mtmode .btn[aria-pressed=true]{border:2px solid var(--ink)}
+.mtdays{display:flex;gap:4px;overflow-x:auto;margin:6px 0}
+.mtdays button,.mtbars button{background:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.mtdays button{flex:1 0 46px;min-height:48px;padding:3px 2px;font-size:12px}.mtdays b{display:block;width:80%;margin:2px auto 0;border-bottom:4px solid;font-size:15px}
+.mtdays button[aria-pressed=true],.mtbars button[aria-pressed=true]{border:2px solid var(--ink);background:var(--bg)}
+.mtbars{display:flex;gap:3px;align-items:stretch;margin:6px 0}
+.mtbars button{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:2px 1px;font-size:10.5px}
+.mtbars b{font-size:12px}.mtbars i{display:block;width:100%;border-radius:4px}.mtbars span{white-space:nowrap}
+.mtesc table{width:100%;border-collapse:collapse;font-size:13px;text-align:center}.mtesc td,.mtesc th{padding:5px 1px;border-bottom:1px solid var(--line)}
 .mtheure{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mtheure .btn{display:inline-block;width:auto;margin:0;min-height:44px}
 .mtheure b{text-align:center}.mtheure b::first-letter{text-transform:uppercase}

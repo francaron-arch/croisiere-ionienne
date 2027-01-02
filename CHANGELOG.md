@@ -4,10 +4,16 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.14
 
-## 4.4.21 · 02/01
+## 4.5.1 · 02/01
 - Manœuvres : les niveaux sont rangés du plus facile au plus dur. Un seul chapitre « Prise en main » (amarres, prise en main, pare-battages), puis le mouillage. Deux niveaux en plus : une erre le nez vers le haut, et un premier port plus court.
 - Départs plus loin de la place (13 m) sur sept niveaux. Le pare-battage volant sert du 22 au 37, et les pare-battages déjà sortis par l'appli se voient sur le bateau.
 - En monocoque aussi, la consigne 👉 dit le geste suivant. Un badge par chapitre ; points gagnés gardés.
+
+## 4.5.0 · 02/01
+- Houle avec sa direction : vue « Houle » sur la carte, et partout où sa hauteur est affichée dans la météo (#692).
+- Météo, carte du vent refaite : la vraie carte autour des escales, leur nom, le vent en mer, les jours et les heures à toucher, une escale à toucher pour sa journée.
+- Les courants s'affichent, avec leur force et leur direction, quand la source en donne (indicatifs près des côtes).
+- La source des prévisions est nommée, et on passe d'une prévision gardée à l'autre sur la carte.
 
 ## 4.4.20 · 02/01
 - Nouveau spot : la fiche se remplit avec ce que le web a (marqué « à vérifier »), propose des photos à choisir et un bouton « Chercher sur Navily », et tu peux prendre une photo avec ton téléphone dès la création.
