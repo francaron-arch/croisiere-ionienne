@@ -3980,7 +3980,7 @@ test('U528 : le mot cherché ne remplace pas le nom d\'une idée quand la recher
   assert.equal(m('Glace', 'kioni', x()), true, 'introuvable (#647)');
   assert.equal(m('Glace', '', x({ err: 'x' })), false, 'champ vide');
   const long = 'a'.repeat(69) + ' bcd';
-  assert.equal(m('Glace', long.slice(0, 70).trim(), x({ q: long, err: 'x' })), false, 'plus de 70 signes');
+  assert.equal(m('Glace', long.slice(0, 70), x({ q: long, err: 'x' })), false, 'plus de 70 signes, le 70e étant une espace');
 });
 test('U668 : type d\'un nouveau spot d\'après le lieu choisi (#668)', () => {
   for (const [r, t] of [[{ port: true, cat: 'autre' }, 'port'], [{ cat: 'mouillage' }, 'nuit'], [{ cat: 'plage' }, 'bain'], [{ cat: 'bar' }, 'resto'], [{ cat: 'visite' }, 'visite'], [{ cat: 'autre', commerce: true }, 'visite'], [{ cat: 'autre' }, 'nuit']])

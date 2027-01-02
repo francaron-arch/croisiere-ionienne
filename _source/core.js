@@ -565,7 +565,7 @@ function gmapsRepare(u){if(u.indexOf(GM_Q)!==0)return u;let q;try{q=decodeURICom
    Non quand le mot cherché n'a pas eu de réponse entière (en cours, ratée ou partielle) et que l'idée a déjà un nom.
    Un mot seulement tapé ou introuvable le remplace (#647). nom arrive coupé à 70 signes, comme le mot cherché ici. */
 function motRemplaceNom(titre,nom,x,quandMeme){if(!nom)return false;if(quandMeme||!titre)return true;
-  return!((x.busy||x.err||x.part)&&nom===String(x.q||"").slice(0,70).trim())}
+  return!((x.busy||x.err||x.part)&&nom.trim()===String(x.q||"").slice(0,70).trim())}
 function typeSpot(r){if(r.port)return"port";const t={mouillage:"nuit",plage:"bain",resto:"resto",bar:"resto",rando:"rando",visite:"visite"}[r.cat];return t||(r.commerce?"visite":"nuit")}
 /* ---------- étiquettes de distance sur la carte (#666) ----------
    Chaque point veut son étiquette dessous, sinon dessus, à droite ou à gauche ; une étiquette qui recouvrirait un numéro, l'épingle ou une autre
