@@ -1358,3 +1358,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.11 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |
 | 02/01/2027 | v4.4.12 | Voyage gardé, ajouts annoncés comme absents (#445) : E4450 nouveau, E4031, E4032 et F17 suivent le nouveau texte ; essais « garder » et ajouts ici, toute la suite par GitHub. U445 nouveau (encodage de la démo, cause du rouge de E345). |
 | 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.13 | X288 rouge au hasard (#653) : il attend le panneau automatique après chaque chargement, et un échec dit l'étape et la page ; 64 passages de suite ici, machine chargée (6 échecs sur 64 avant). Essai seul, appli inchangée. |

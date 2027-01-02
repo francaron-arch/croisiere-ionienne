@@ -1630,36 +1630,46 @@ T('X290', 'Journal technique : une mise à jour automatique ratée est écrite a
 });
 
 T('X288', 'Hors ligne : une fausse réponse « OK » ne remplace jamais la bonne copie (#288)', async () => {
-  const s = await siteMaj();
+  const s = await siteMaj(); let p, etape = 'ouverture';
   try {
-    const p = await s.ouvre(), page1 = s.lit('index.html').toString(), app = s.base + '/index.html?local#k=demo';
+    p = await s.ouvre(); const page1 = s.lit('index.html').toString(), app = s.base + '/index.html?local#k=demo';
     const faux = Buffer.from('<html><body>portail wifi</body></html>');
-    const horsLigne = async quand => { s.coupe = true; await p.goto('about:blank'); await p.goto(app, { waitUntil: 'load' }); await sleep(1500);
+    /* après chaque chargement, on attend le panneau qui s'ouvre seul avant de recharger ou de lire la copie : rechargée à cet instant,
+       Chrome sort vers about:blank, où « caches » n'existe pas (#312, #653). Une page qui n'est pas l'appli : rien à attendre, l'essai le dira. */
+    const pose = async () => { await p.waitForFunction(() => !document.getElementById('goB') || document.querySelector('#whoM.on') && history.state && history.state.ion > 0, { timeout: 15000 }); await sleep(500); };
+    const recharge = async () => { await p.reload({ waitUntil: 'load' }); await pose(); };
+    const horsLigne = async quand => { s.coupe = true; await p.goto('about:blank'); await p.goto(app, { waitUntil: 'load' }); await pose();
       ok(await has(p, '#goB'), 'appli absente sans réseau ' + quand); s.coupe = false; };
+    etape = '1 fausse page';
     /* 1. une page « OK » qui n'est pas l'appli : ni affichée, ni gardée */
-    s.panne = f => f === 'index.html' && faux; await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    s.panne = f => f === 'index.html' && faux; await recharge();
     ok(await has(p, '#goB'), 'fausse page affichée à la place de la copie'); s.panne = null; await horsLigne('après une fausse page');
+    etape = '2 photo ouverte en page';
     /* 2. un autre fichier du site ouvert comme une page */
     await p.goto(s.base + '/' + PH1, { waitUntil: 'load' }); await sleep(800); await horsLigne('après une photo ouverte en page');
     ok(await p.evaluate(async () => (await (await caches.match('index.html')).text()).includes('id="goB"')), 'la photo a remplacé la page gardée');
+    etape = '3 fausse photo';
     /* 3. photo absente de la copie, fausse réponse, puis site sain */
     const photo = () => p.evaluate(async f => { const r = await fetch(f); return (await r.arrayBuffer()).byteLength; }, PH1);
     await p.evaluate(async f => { for (const k of await caches.keys()) await (await caches.open(k)).delete(f); }, PH1);
     s.panne = f => f === PH1 && faux; ok(await photo() === faux.length, 'fausse réponse non reçue'); await sleep(800); s.panne = null;
     ok(await photo() === s.lit(PH1).length, 'fausse photo gardée'); await sleep(800);
     s.coupe = true; ok(await photo() === s.lit(PH1).length, 'vraie photo pas gardée'); s.coupe = false;
+    etape = '4 faux réglages';
     /* 4. fichier de réglages : la copie reste bonne */
-    s.panne = f => f === 'config.js' && faux; await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null; await horsLigne('après de faux réglages');
+    s.panne = f => f === 'config.js' && faux; await recharge(); s.panne = null; await horsLigne('après de faux réglages');
     ok(await p.evaluate(() => !!window.FIREBASE_CONFIG), 'réglages perdus');
     const reglages = () => p.evaluate(async () => (await (await caches.match('config.js')).text()));
     const bons = await reglages();
-    s.panne = f => f === 'config.js' && Buffer.from(bons.slice(0, bons.indexOf('projectId') + 20)); await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null;
+    s.panne = f => f === 'config.js' && Buffer.from(bons.slice(0, bons.indexOf('projectId') + 20)); await recharge(); s.panne = null;
     ok(await reglages() === bons, 'réglages coupés en route gardés');
+    etape = '5 page plus récente';
     /* 5. une page plus récente que la liste reste acceptée et gardée */
-    s.panne = f => f === 'index.html' && Buffer.from(page1 + '<!-- plus récente -->'); await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null;
+    s.panne = f => f === 'index.html' && Buffer.from(page1 + '<!-- plus récente -->'); await recharge(); s.panne = null;
     ok(await p.evaluate(async () => (await (await caches.match('index.html')).text()).includes('plus récente')), 'nouvelle page pas gardée');
     return p;
-  } finally { s.fin(); }
+  } catch (e) { e.message += ' (étape ' + etape + ', page ' + (p ? p.url() : 'pas ouverte') + ')'; throw e; }
+  finally { s.fin(); }
 });
 
 /* le GPS est simulé : aucune vraie position n'est lue */
