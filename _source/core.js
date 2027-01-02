@@ -1295,8 +1295,8 @@ function mtMoments(now,fuseau){const{date,heure}=mtIci(now,fuseau),demain=mtPlus
   R.push({nom:"Demain",tranches:s(demain,2,7)});return R}
 /* le mot à côté du chiffre */
 const mtMot=kn=>kn<11?"faible":kn<17?"modéré":kn<22?"soutenu":kn<34?"fort":"très fort";
-/* le menu « Où » de la météo : tout lieu de navigation du programme, une fois, au premier jour où il passe. Les mêmes
-   lieux que ceux qu'on télécharge : ni les bains ni le dernier jour ne sont cachés (#691) */
+/* le menu « Où » de la météo : tout lieu de navigation du programme, une fois, au premier jour où il passe. Mêmes types de
+   lieux que le téléchargement : ni les bains ni le dernier jour ne sont cachés (#691) */
 function mtMenu(jours,by,types){const R=[],vus=new Set();jours.forEach(d=>d.stops.forEach(id=>{const o=by[id];if(o&&!vus.has(id)&&types.includes(o.type)){vus.add(id);R.push([id,d.d+" · "+o.short])}}));return R}
 /* le voyage n'a pas commencé : jugé à la date, pas à l'heure du départ (le premier jour, c'est déjà sa météo) */
 function mtAvantVoyage(auj,premier){return!!premier&&auj<premier}
