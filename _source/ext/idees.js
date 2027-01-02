@@ -76,7 +76,8 @@ async function spotPris(r){const dd=XP.spot,n=++pickN;
    lieu (la commune d'une plage, par exemple), et ce qu'OpenStreetMap montre à moins d'un kilomètre. Tout est marqué
    « à vérifier » ; « Mouillage & fonds » n'est jamais rempli : rien de fiable en ligne. */
 /* après chaque dessin de la fiche (premier, changement de type, « Déplacer ») : les photos, puis les cases à compléter */
-function spotSuite(){if(!EDR||!EDR.o._web||!$("edF"))return;edPhotos();spotRemplit()}
+function spotSuite(){if(!EDR||!$("edF"))return;if(EDR.isNew&&EDR.afterDay||EDR.o._web)edPhotos(); /* tout spot neuf, placé à la main compris */
+  if(EDR.o._web)spotRemplit()}
 async function spotRemplit(){const f=$("edF"),o=EDR&&EDR.o,w=o&&o._web;if(!f||!w)return;const la=o.la,lo=o.lo,nom=w.nom;
   /* le point a bougé : ce que le web avait écrit pour l'ancien endroit s'efface, sauf si on l'a retouché */
   if(w.la!=null&&(w.la!==la||w.lo!==lo)){for(const k in w.v){const e=f.elements[k];if(e&&e.value.trim()===w.v[k])e.value=""}w.v={}}
