@@ -267,6 +267,32 @@ T('E5870', 'Grand écran : dans un voyage passé, la croix et « Urgences » son
   return p;
 });
 
+/* #623 : ouverts depuis la croisière (programme, carte), les voyages passés n'avaient pas « Urgences » */
+T('E6230', '« Mes voyages » ouvert depuis le programme ou la carte : « Urgences » entier, les numéros devant, « retour » rend le voyage ; rien sur la carte seule ni sur une photo en grand (#623)', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('urg')); await fini(p);
+  await clic(p, '#vyP [data-vy="fermer"]', 900);
+  const bouton = () => p.evaluate(() => { const e = document.getElementById('urgTop'), r = e.getBoundingClientRect(); if (!r.width) return 'absent';
+    return [[.5, .5], [.15, .5], [.85, .5], [.5, .15], [.5, .85]].every(([x, y]) => document.elementFromPoint(r.x + r.width * x, r.y + r.height * y) === e) && r.right <= innerWidth && r.top >= 0 ? 'entier' : 'couvert'; });
+  const devant = () => p.evaluate(() => { const e = document.querySelector('#urgP'), r = e.getBoundingClientRect(); if (!e.classList.contains('on') || !r.width) return false;
+    const h = document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + 60, innerHeight / 2)); return !!(h && h.closest('#infoP')); });
+  for (const [w, h] of [[390, 844], [320, 568], [1280, 800]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(600); const t = ' ' + w + ' × ' + h;
+    await ouvre(p); await clic(p, '#goProg', 900);
+    ok(await bouton() === 'absent' || w >= 1000, 'la carte seule' + t + ' : ' + await bouton());
+    await mesVoyages(p); ok(await bouton() === 'entier', 'liste depuis la carte' + t + ' : ' + await bouton());
+    await importe(p, await fichier('urg' + w)); await fini(p); await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
+    ok(await bouton() === 'entier', 'voyage' + t + ' : ' + await bouton()); await shot(p, 'E6230-' + w);
+    const av = await p.evaluate(() => VYT.E.pile.length);
+    await clic(p, '#urgTop', 900); ok(await devant(), 'les numéros ne se voient pas' + t);
+    await retour(p); await sleep(400);
+    ok(!(await devant()) && await p.evaluate(() => VYT.E.pile.length) === av && await bouton() === 'entier', '« retour » : on ne retrouve pas le voyage' + t);
+    await va(p, 'jours'); await clic(p, '#vyB [data-vy="jour"]', 600); await clic(p, '#vyB [data-vy="photo"]', 900);
+    ok(await vis(p, '#vyZ') && await bouton() === 'absent', 'photo en grand' + t + ' : ' + await bouton());
+    await clic(p, '[data-vy="zx"]', 600); ok(await bouton() === 'entier', 'photo fermée' + t + ' : ' + await bouton());
+  }
+  return p;
+});
+
 /* =================== LECTURE (ticket 397) =================== */
 T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; « À venir » en sort vers la croisière (#510, #538)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('barre')); await fini(p);
