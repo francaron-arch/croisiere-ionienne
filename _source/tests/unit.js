@@ -3957,8 +3957,14 @@ test('U6361 robot des inscrits : prénom seul et nettoyé, une annonce par adres
   assert.deepEqual(BK.inscritsNeufs([f('a@example.com', 'Ana'), f('b@example.com', 'Bo', now - 6e4)], r.vus, now).neufs, ['Bo']);
   assert.deepEqual(BK.inscritsNeufs([f('a@example.com', 'Ana', 0, 'autre')], r.vus, now).neufs, ['Ana']); // autre croisière : annoncé
   assert.equal(BK.motInscrits([], false, 'x'), null);
-  const m = BK.motInscrits(['Ana', ''], false, 'skip'); assert.equal(m.title, 'Nouveau à bord : Ana, quelqu’un sans prénom'); assert.ok(m.body.startsWith('@skip\n') && /se sont inscrits/.test(m.body));
+  const m = BK.motInscrits(['Ana', ''], false, 'skip'); assert.equal(m.title, 'Ana et quelqu’un sans prénom viennent de s’inscrire sur Kairos'); assert.ok(m.body.startsWith('@skip\n') && /se sont inscrits/.test(m.body));
   assert.match(BK.motInscrits([], true, 'skip').body, /Premier passage : personne/); assert.match(BK.motInscrits(['Ana'], false, 'skip').body, /Ana s’est inscrit avec Google/);
+  // titre du mail : le prénom d'abord, car GitHub met déjà le nom du dépôt devant
+  const titre = n => BK.motInscrits(n, false, 'skip').title;
+  assert.equal(titre(['Ana']), 'Ana vient de s’inscrire sur Kairos'); assert.equal(titre(['']), 'Quelqu’un sans prénom vient de s’inscrire sur Kairos');
+  assert.equal(titre(['Ana', 'Bo', 'Zoé']), 'Ana, Bo et Zoé viennent de s’inscrire sur Kairos');
+  assert.match(titre(['A', 'B', 'C', 'D']), /^A, B, C et D viennent/); assert.match(titre(['A', 'B', 'C', 'D', 'E']), /^A et 4 autres viennent/);
+  assert.match(titre(Array(40).fill('Maximilienne')), /^Maximilienne et 39 autres viennent de s’inscrire sur Kairos$/);
 });
 
 test('U635 : bandeau d’installation, montré tant que l’appli n’est pas installée, jamais en démo, en visiteur ni après la croix (#635)', () => {

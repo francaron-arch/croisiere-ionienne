@@ -87,7 +87,7 @@ await setDoc(doc(db, 'trips/rec_' + KEY + '/retours/r2'), { kind: 'idee', t: 'Un
   lancer(); assert.match(readFileSync(m, 'utf8'), /Premier passage : 1 personne déjà inscrite \(Ana\)/);
   await adm.doc('portes/' + KEY + '/membres/u2').set({ a: 'bo@example.com', n: 'Bo', at: Timestamp.fromMillis(0) });
   assert.match(lancer(), /Inscrits nouveaux : 1/); const mot = JSON.parse(readFileSync(m, 'utf8'));
-  assert.equal(mot.title, 'Nouveau à bord : Bo'); assert.ok(!/example|testvoyage|Essai/.test(readFileSync(m, 'utf8') + readFileSync(e, 'utf8')));
+  assert.equal(mot.title, 'Bo vient de s’inscrire sur Kairos'); assert.ok(!/example|testvoyage|Essai/.test(readFileSync(m, 'utf8') + readFileSync(e, 'utf8')));
   await adm.doc('portes/' + KEY + '/membres/u1').delete(); await adm.doc('portes/' + KEY + '/membres/u2').delete();
   console.log('✓ nouveaux inscrits : annoncés une fois, prénoms seuls'); }
 const out = join(tmp, 'retours.json');

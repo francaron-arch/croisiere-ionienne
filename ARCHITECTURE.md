@@ -8,7 +8,7 @@ Arrivé en service avec la 4.4.0 (depuis la 3.11.3) : importer un voyage à veni
 
 Arrivé avec la 3.5.5 (depuis la 3.3.10) : le nom Kairos, l'entrée par lien et compte Google avec « Qui a accès », les demandes pour les voyages passés, la page d'ouverture, l'accueil en sommaire, la barre « À venir · Passés · Mon profil », la navigation sans onglets et le menu à gauche sur grand écran, le partage avec les anciens équipiers.
 
-Arrivé avec la 4.2.0 (#636) : le skipper voit « Nouveau à bord » sur son accueil quand quelqu’un s’inscrit avec Google ; le passage « Retours » du dépôt privé le lui dira aussi par mail une fois le robot installé (pas encore au 02/01/2027 ; fiche GitHub, prénoms seuls).
+Arrivé avec la 4.2.0 (#636) : le skipper voit « Nouveau à bord » sur son accueil quand quelqu’un s’inscrit avec Google ; le passage « Retours » du dépôt privé le lui dira aussi par mail (robot installé le 02/01/2027 ; fiche GitHub, prénoms seuls).
 
 Arrivé avec la 3.12.2 (#508, règle publiée le 01/01/2027) : le dossier `retours` se remplit mais ne se relit plus depuis l’appli (ni lecture, ni liste, ni changement, ni effacement, skipper compris) ; le robot des retours passe par le compte de service.
 
