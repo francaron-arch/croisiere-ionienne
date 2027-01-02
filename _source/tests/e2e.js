@@ -6190,9 +6190,9 @@ T('E6740', 'Manœuvres (#674) : l’ancre arrachée laisse son sillon à l’éc
 });
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
-  ok((await p.$$('#crB .mnfam li')).length === 35, '35 niveaux attendus');
+  ok((await p.$$('#crB .mnfam li')).length === 37, '37 niveaux attendus');
   /* les familles sont des volets comme au quiz : la première à jouer ouverte, les autres se déplient */
-  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 10 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'dix volets, un seul ouvert');
+  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 8 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'huit volets, un seul ouvert');
   await p.$eval('#crB details[data-mnfam="Mouillage"] > summary', s => s.click()); await sleep(200);
   ok((await p.$$('#crB details.qfam[data-mnfam][open]')).length === 2, 'le volet ne s\'ouvre pas'); ok(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled), 'le monocoque doit être fermé'); await noOverflow(p, 'liste des manœuvres'); await shot(p, 'E2400_liste');
   await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
@@ -6208,15 +6208,14 @@ T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau g
   ok(/10 points · sans faute/.test(await txt(p, '#manP .mnfin')), 'résultat : ' + await txt(p, '#manP .mnfin')); await shot(p, 'E2400_reussi');
   const m = Object.keys(((await DB(p)).manoeuvres || {}).paul?.m || {}); ok(m.length === 1 && /^manettes:cata:0:\d+$/.test(m[0]), 'passage non écrit : ' + m);
   await sleep(700); await p.$eval('#manP .mnfin [data-mn="retour"]', e => e.click()); await sleep(500);
-  ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 490/.test(await txt(p, '#mnTot')), 'liste après la partie');
+  ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 518/.test(await txt(p, '#mnTot')), 'liste après la partie');
   ok(!(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled)), 'le monocoque à propulseur reste fermé');
   await jeu(p, 'classement'); ok(/10 points/.test(await txt(p, '#crB')), 'classement : ' + await txt(p, '#crB'));
   return p;
 });
-T('E655', 'Manœuvres, débuts : « Amarres à quai » d\'abord ; aux manettes, la consigne puis le geste à faire, arrivée plus large à l\'écran (#655)', async () => {
+T('E655', 'Manœuvres, débuts : « Prise en main » d\'abord ; aux manettes, la consigne puis le geste à faire, arrivée plus large à l\'écran (#655)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
-  ok(await p.$eval('#crB details.qfam[open]', d => d.dataset.mnfam) === 'Amarres à quai', 'la première famille ouverte'); await shot(p, 'E655_liste');
-  await p.$eval('#crB details[data-mnfam="Prise en main"] > summary', s => s.click()); await sleep(200);
+  ok(await p.$eval('#crB details.qfam[open]', d => d.dataset.mnfam) === 'Prise en main', 'la première famille ouverte'); await shot(p, 'E655_liste');
   await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(700);
   ok(/Entre dans la place/.test(await txt(p, '#manP .mnmsg')), 'la consigne d\'abord : ' + await txt(p, '#manP .mnmsg'));
   ok(await p.$eval('#manP .mnmer rect[stroke-dasharray]', r => r.getAttribute('width')) === '10.4', 'rectangle d\'arrivée');
@@ -7933,6 +7932,17 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
 });
 
+T('E691', 'Météo : chaque lieu téléchargé se choisit dans « Où » ; « pas celle de ta semaine » la veille, plus le premier jour (#691)', async () => {
+  for (const [iso, avant] of [['2027-08-20T10:00:00+03:00', true], ['2027-08-21T10:00:00+03:00', false]]) {
+    const p = await page(); await faireDate(p, iso); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p);
+    ok(/pas celle de ta semaine/.test(await txt(p, '#mtZ')) === avant, iso + ' : ' + (await txt(p, '#mtZ')).slice(0, 120));
+    await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1500);
+    const n = +((await txt(p, '#mtZ')).match(/(\d+) lieux? sur (\d+)/) || [])[2], o = await p.$$eval('#metSel option', l => l.map(e => e.value));
+    ok(n > 1 && o.length === n && new Set(o).size === n, 'téléchargés ' + n + ', au choix ' + o.length);
+    await p.close();
+  }
+});
+
 T('E647', 'Proposer un lieu : même écran depuis la carte et une journée, distance sur chaque ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647)', async () => {
   const vus = []; const nomi = [/nominatim/, u => { const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number); vus.push([x0, y0, x1, y1]);
     const la = (y0 + y1) / 2, lo = (x0 + x1) / 2; return [{ lat: String(la + .02), lon: String(lo), name: 'Taverne Loin', display_name: 'Taverne Loin, Essai', category: 'amenity', type: 'restaurant' }, { lat: String(la + .004), lon: String(lo), name: 'Taverne Près', display_name: 'Taverne Près, Essai', category: 'amenity', type: 'restaurant' }]; }];
@@ -8058,6 +8068,37 @@ T('E668', 'Nouveau spot depuis une journée : le même écran de recherche, port
     await p.evaluate(() => document.querySelector('[data-home]').click()); await sleep(600); ok(demandes === 1, 'quitté sans demander : ' + demandes);
     return p;
   } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
+});
+
+T('E689', 'Nouveau spot : bouton Navily, cases vides complétées et marquées « à vérifier », photos libres au choix avec crédit, photo du téléphone dès la création (#689)', async () => {
+  const nomi = [/nominatim/, u => { const q = decodeURIComponent((u.match(/[?&]q=([^&]+)/) || [])[1] || ''), [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number), la = (y0 + y1) / 2, lo = (x0 + x1) / 2;
+    return q === 'beach' ? [{ lat: String(la), lon: String(lo), name: 'Plage de Saint-Essai', display_name: 'Plage de Saint-Essai, Essai', category: 'natural', type: 'beach' }] : q === 'restaurant' ? [{ lat: String(la), lon: String(lo), name: 'Chez Un', display_name: 'Chez Un', category: 'amenity', type: 'restaurant' }] : []; }];
+  const wiki = [/fr\.wikipedia\.org\/w\/api/, () => ({ query: { pages: { 1: { title: 'Saint-Essai', extract: 'Saint-Essai est une commune. Elle a un port.', fullurl: 'https://fr.wikipedia.org/wiki/Essai', coordinates: [{ lat: 38.6, lon: 20.9 }] } } } })];
+  const com = [/commons\.wikimedia\.org/, () => ({ query: { pages: Object.fromEntries([1, 2, 3].map(i => [i, { imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://upload.wikimedia.org/essai' + i + '.jpg', extmetadata: { Artist: { value: 'Auteur ' + i } } }] }])) } })];
+  MOCK.unshift(nomi, wiki, com);
+  try {
+    const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+    await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+    await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(9000); await p.$eval('#shB [data-xc="plage"]', e => e.click()); await sleep(500);
+    await p.evaluate(() => [...document.querySelectorAll('#shB .xpi')].find(x => /Plage de Saint-Essai/.test(x.textContent)).querySelector('[data-xi]').click()); await sleep(6000);
+    const v = n => p.$eval('#edF [name="' + n + '"]', e => e.value);
+    ok(/^Saint-Essai : Saint-Essai est une commune/.test(await v('desc')) && /1 resto/.test(await v('serv')) && /à vérifier/.test(await v('warn')) && await v('moor') === '', 'cases : ' + [await v('desc'), await v('serv'), await v('warn')].join(' | '));
+    ok(await has(p, '#edF [data-navily]'), 'pas de bouton Navily');
+    ok(await p.$$eval('#edPh [data-edphi]', l => l.length) === 3, 'pas trois photos au choix');
+    await p.$eval('#edPh [data-edphi="1"]', e => e.click()); await sleep(300);
+    ok(await v('ph') === 'url' && await v('phu') === 'https://upload.wikimedia.org/essai2.jpg' && /^Photo : Auteur 2/m.test(await v('tip')), 'photo : ' + await v('phu') + ' / ' + await v('tip'));
+    await p.$eval('#edPh [data-edphi="2"]', e => e.click()); await sleep(300); ok((await v('tip')).match(/Photo : /g).length === 1 && /Auteur 3/.test(await v('tip')), 'crédit doublé : ' + await v('tip'));
+    ok(await has(p, '#edF #cvPhB'), 'pas de photo du téléphone à la création');
+    await (await p.$('#cvPhF')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f))); await sleep(2500);
+    ok(!/Photo : /.test(await v('tip')), 'crédit du web resté sur la photo du téléphone : ' + await v('tip'));
+    /* le type change, la fiche se redessine : cases et photos reviennent */
+    await p.select('#edF [name="type"]', 'bain'); await sleep(6000);
+    ok(/1 resto/.test(await v('serv')) && await p.$$eval('#edPh [data-edphi]', l => l.length) === 3, 'perdu au changement de type');
+    await p.$eval('#edF button:not([type])', e => e.click()); await sleep(1500);
+    const db = await DB(p), [id, spot] = Object.entries(db.prog || {}).find(([, x]) => x.name === 'Plage de Saint-Essai') || [], ph = (db.voyage || {})['ph-' + id];
+    ok(spot && ph && ph.o === (spot.ph || '') && /^data:image/.test((db.voyage[ph.im] || {}).img || ''), 'photo du téléphone perdue à l\'enregistrement : ' + JSON.stringify([id, spot && spot.ph, ph]));
+    return p;
+  } finally { for (const m of [nomi, wiki, com]) MOCK.splice(MOCK.indexOf(m), 1); }
 });
 
 T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un résumé fait défiler la liste, et passe à la carte suivante', async () => {

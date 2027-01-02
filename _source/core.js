@@ -580,6 +580,15 @@ function gmapsRepare(u){if(u.indexOf(GM_Q)!==0)return u;let q;try{q=decodeURICom
 function motRemplaceNom(titre,nom,x,quandMeme){if(!nom)return false;if(quandMeme||!titre)return true;
   return!((x.busy||x.err||x.part)&&nom.trim()===String(x.q||"").slice(0,70).trim())}
 function typeSpot(r){if(r.port)return"port";const t={mouillage:"nuit",plage:"bain",resto:"resto",bar:"resto",rando:"rando",visite:"visite"}[r.cat];return t||(r.commerce?"visite":"nuit")}
+/* ---------- compléter la fiche d'un nouveau spot (#689) ---------- */
+/* l'article dont le titre est dans le nom du lieu, le plus long : « Gravelines » pour « Plage de Gravelines » ; sinon rien */
+function articleDuLieu(nom,L){const n=" "+latin(nom).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()+" ";
+  return(L||[]).filter(a=>{const t=latin(a.t).toLowerCase().replace(/\(.*\)/,"").replace(/[^a-z0-9]+/g," ").trim();return t.length>3&&a.note&&n.includes(" "+t+" ")}).sort((a,b)=>b.t.length-a.t.length)[0]||null}
+/* [restos, supermarchés, boulangeries] comptés à environ un kilomètre ; rien trouvé : on n'écrit pas « aucun » */
+function surPlaceTexte(n){const L=["resto","supermarché","boulangerie"].map((m,i)=>n[i]?(n[i]>=15?"au moins ":"")+n[i]+" "+m+(n[i]>1?"s":""):"") /* 15 : le plafond d'une recherche */.filter(Boolean);
+  return L.length?"À environ 1 km, d'après OpenStreetMap : "+L.join(", ")+".":""}
+/* le crédit de la photo choisie remplace celui que l'appli avait écrit ; une ligne « Photo : … » tapée à la main reste */
+function creditPhoto(tip,ancien,credit){const L=String(tip||"").split("\n").filter(l=>!ancien||l!=="Photo : "+ancien);if(credit)L.push("Photo : "+credit);return L.join("\n").trim()}
 /* ---------- étiquettes de distance sur la carte (#666) ----------
    Chaque point veut son étiquette dessous, sinon dessus, à droite ou à gauche ; une étiquette qui recouvrirait un numéro, l'épingle ou une autre
    étiquette n'est pas dessinée (la distance reste écrite dans la liste). Rectangles : centre x, y, largeur, hauteur.
@@ -1308,6 +1317,11 @@ function mtMoments(now,fuseau){const{date,heure}=mtIci(now,fuseau),demain=mtPlus
   R.push({nom:"Demain",tranches:s(demain,2,7)});return R}
 /* le mot à côté du chiffre */
 const mtMot=kn=>kn<11?"faible":kn<17?"modéré":kn<22?"soutenu":kn<34?"fort":"très fort";
+/* le menu « Où » de la météo : tout lieu de navigation du programme, une fois, au premier jour où il passe. Mêmes types de
+   lieux que le téléchargement : ni les bains ni le dernier jour ne sont cachés (#691) */
+function mtMenu(jours,by,types){const R=[],vus=new Set();jours.forEach(d=>d.stops.forEach(id=>{const o=by[id];if(o&&!vus.has(id)&&types.includes(o.type)){vus.add(id);R.push([id,d.d+" · "+o.short])}}));return R}
+/* le voyage n'a pas commencé : jugé à la date, pas à l'heure du départ (le premier jour, c'est déjà sa météo) */
+function mtAvantVoyage(auj,premier){return!!premier&&auj<premier}
 /* un jour au-delà de la prévision : à partir de quand le regarder */
 const mtDes=date=>mtPlus(date,1-MT_JOURS);
 /* les positions à demander, par paquets ; dec : 3 décimales, 2 pour un voyage passé */

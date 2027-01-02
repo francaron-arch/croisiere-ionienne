@@ -4,6 +4,17 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.14
 
+## 4.4.21 · 02/01
+- Manœuvres : les niveaux sont rangés du plus facile au plus dur. Un seul chapitre « Prise en main » (amarres, prise en main, pare-battages), puis le mouillage. Deux niveaux en plus : une erre le nez vers le haut, et un premier port plus court.
+- Départs plus loin de la place (13 m) sur sept niveaux. Le pare-battage volant sert du 22 au 37, et les pare-battages déjà sortis par l'appli se voient sur le bateau.
+- En monocoque aussi, la consigne 👉 dit le geste suivant. Un badge par chapitre ; points gagnés gardés.
+
+## 4.4.20 · 02/01
+- Nouveau spot : la fiche se remplit avec ce que le web a (marqué « à vérifier »), propose des photos à choisir et un bouton « Chercher sur Navily », et tu peux prendre une photo avec ton téléphone dès la création.
+
+## 4.4.19 · 02/01
+- Météo : « Où » propose tous les lieux téléchargés, bains et dernier jour compris. Le premier jour, l'écran ne dit plus que ce n'est pas la météo de ta semaine.
+
 ## 4.4.18 · 02/01
 - Ton prénom n'est plus redemandé d'un voyage à l'autre : tu es inscrit d'office sur celui que tu crées, et reconnu avec ton compte Google. Déjà pris par quelqu'un d'autre, ou sans compte : il est proposé, tu valides.
 
