@@ -695,6 +695,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E521 | Depuis une journée, envoyer une autre idée alors qu’une saisie attend : la première revient (jour, texte), « Annuler » demande, double toucher et hors ligne (#521) | auto |
 | E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E520 | Idée neuve sans jour, sans réseau : « Chercher un lieu » laisse sur l'idée, saisie gardée, et dit que la recherche demande du réseau (#520) | auto |
+| E528 | Idée neuve sans jour, réseau muet : « Chercher un lieu » puis recherche ratée ; « Fermer » et « Revenir à mon idée » rendent la fiche, « Proposer quand même » ouvre la fiche au nom cherché, sans question (#528) | auto |
 | E526 | Résas : les lignes sans date viennent après les datées, et une ligne qu'on date prend sa place aussitôt (#526) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
@@ -1318,3 +1319,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
 | 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
+| 02/01/2027 | v4.4.0 | Saisie d'une idée neuve gardée quand la recherche échoue, réseau muet (#528, corrigé par le nouvel écran de la 4.3.0) : E528 nouveau (échoue sur la 3.11.3) ; appli inchangée. |

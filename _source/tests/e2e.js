@@ -6417,6 +6417,25 @@ T('E520', 'Chercher un lieu sans réseau depuis une idée neuve sans jour : on r
   await p.setOfflineMode(false); await sleep(300);
   return p;
 });
+T('E528', 'Réseau muet : idée neuve sans jour, « Chercher un lieu » puis recherche ratée, la saisie se retrouve (#528)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p);
+  /* le téléphone se croit connecté, mais aucun service de lieux ne répond */
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /photon|nominatim|wikipedia|wikimedia/.test(String(u)) ? Promise.reject(new Error('muet')) : f(u, o); });
+  const questions = []; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); d.accept(); });
+  const nom = () => p.$eval('#ideaF [name="t"]', e => e.value).catch(() => null);
+  const chercher = async () => { await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(700); await p.type('#xpQ', 'kioni'); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(900);
+    ok(/Recherche impossible/.test(await txt(p, '#xpR')), 'échec non dit : ' + await txt(p, '#xpR')); };
+  await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600); await p.type('#ideaF [name="t"]', 'Glace');
+  /* fermer la recherche ratée rend la fiche */
+  await chercher(); await shot(p, 'E528-echec'); await p.$eval('#shB [data-xx]', e => e.click()); await sleep(600);
+  ok((await nom()) === 'Glace', 'Fermer : saisie perdue, ' + await nom());
+  /* « Revenir à mon idée » aussi */
+  await chercher(); await p.$eval('#shB [data-xb]', e => e.click()); await sleep(600); ok((await nom()) === 'Glace', 'Revenir : saisie perdue, ' + await nom());
+  /* « Proposer quand même » garde le nom écrit dans la fiche */
+  await chercher(); await p.$eval('#xpR [data-xn]', e => e.click()); await sleep(600); ok((await nom()) === 'kioni', 'Proposer quand même : ' + await nom()); /* le bouton nomme ce qui sera proposé */
+  ok(!questions.length, 'question posée : ' + questions.join(' | '));
+  return p;
+});
 T('E526', 'Résas : les lignes sans date viennent après les datées ; dater une ligne la met à sa place aussitôt (#526)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: { crew: CREW, docs: {
     d1: { cat: 'bateau', t: 'Base', by: 'paul', at: 1 }, d2: { cat: 'taxi', t: 'Taxi', when: '2027-08-21T14:00', by: 'paul', at: 2 },
