@@ -57,6 +57,11 @@ if not re.search(r'^\| [^|]+ \| v' + re.escape(mm) + r'\.\d+ \|', cat, re.M):
 # 2 bis. Journal des versions : une entrée pour la version en cours
 if not re.search(r'^## ' + re.escape(ver) + r'\b', rd('CHANGELOG.md'), re.M):
     err.append(f'CHANGELOG.md : pas d\'entrée « ## {ver} » (ce qui change pour l\'équipage).')
+# une fusion peut avaler un titre : ses lignes passent alors sous la version voisine (la 4.4.0, le 02/01). La dernière version mise en production est le témoin
+prod = re.search(r'^Dans la vraie appli : (\d+\.\d+\.\d+)', rd('CHANGELOG.md'), re.M)
+if not prod: err.append('CHANGELOG.md : ligne « Dans la vraie appli : X.Y.Z » introuvable.')
+elif not re.search(r'^## ' + re.escape(prod.group(1)) + r' ·', rd('CHANGELOG.md'), re.M):
+    err.append(f'CHANGELOG.md : la version en production, « ## {prod.group(1)} », a perdu son titre (fusion ?).')
 
 # 3. Avant un push : version augmentée si le code change
 if '--push' in sys.argv:

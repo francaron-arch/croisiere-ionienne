@@ -85,7 +85,18 @@ const vis = (p, s) => p.$eval(s, e => { const r = e.getBoundingClientRect(), cs 
 function ok(c, msg) { if (!c) throw new Error(msg); }
 async function shot(p, name) { await p.screenshot({ path: SHOTS + '/' + name + '.png' }); }
 /* après la croisière, l'accueil est « Nos voyages en mer » (#479) : la carte de la croisière ouvre son carnet */
-async function enter(p) { await p.click(await vis(p, '#goB') ? '#goB' : '#accCta'); await sleep(900); }
+/* vrai toucher, repris pendant 5 s si l'écran se redessine pile entre le repérage du bouton et l'appui (machine lente de GitHub, #628) ;
+   un bouton qui reste introuvable ou couvert fait toujours échouer l'essai, et l'échec le nomme */
+async function presse(p, s) {
+  for (const fin = Date.now() + 5000; ;) {
+    try { return await p.click(s); } catch (e) {
+      if (!/not clickable|detached/.test(e.message)) throw e;
+      if (Date.now() > fin) throw new Error(s + ' : ' + e.message);
+      await sleep(200);
+    }
+  }
+}
+async function enter(p) { await presse(p, await vis(p, '#goB') ? '#goB' : '#accCta'); await sleep(900); }
 /* les onglets du voyage (#538) : touchés quand ils sont à l'écran ; depuis l'accueil, leur geste seul */
 const onglet = async (p, s) => ((await vis(p, s)) ? p.click(s) : hors(p, s));
 /* « Mon profil » et ses réglages (#235, #538) */
@@ -138,8 +149,8 @@ async function ctab(p, tab) {
   await p.$eval('#crT [data-ct="' + tab + '"]', e => { e.scrollIntoView({ inline: 'center' }); e.click(); }); await sleep(300); }
 /* première carte d'escale du programme (passe en vue journée si besoin) */
 async function card(p) {
-  if (!(await p.$('#cards .card:not(.ovc)'))) { await p.click('#dayBar .dseg'); await sleep(600); }
-  await p.click('#cards .card:not(.ovc)'); await sleep(800);
+  if (!(await p.$('#cards .card:not(.ovc)'))) { await presse(p, '#dayBar .dseg'); await sleep(600); }
+  await presse(p, '#cards .card:not(.ovc)'); await sleep(800);
 }
 async function noOverflow(p, where) { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 1, where + ' : la page déborde de ' + o + ' px en largeur'); }
 
@@ -4532,17 +4543,19 @@ T('E110', 'Mesure d\'usage : chaque geste compte une fois par semaine, sans nom 
   await open(p, { me: 'paul', db, query: '?local&phase=prep' });
   ok(noms(await usages(p)) === 'ouverte v2', 'à l\'ouverture : ' + noms(await usages(p)));
   await p.$eval('[data-newsok]', e => e.click()); await enter(p);
-  await p.click('#dayBar [data-d="lun"]'); await sleep(500); await p.click('#dayBar [data-d="lun"]'); await sleep(400);
+  await presse(p, '#dayBar [data-d="lun"]'); await sleep(500); await presse(p, '#dayBar [data-d="lun"]'); await sleep(400);
   ok(noms(await usages(p)) === 'annonce journee ouverte v2', 'journée : ' + noms(await usages(p)));
   await card(p); await p.$eval('#shB .extl a[href*="windy"]', e => { e.addEventListener('click', x => x.preventDefault()); e.click(); });
-  await p.$eval('#shB [data-vote="s"]', e => e.click()); await sleep(200); await p.click('#shX'); await sleep(400);
+  await p.$eval('#shB [data-vote="s"]', e => e.click()); await sleep(200); await presse(p, '#shX'); await sleep(400);
   let u = await usages(p); ok(u.escale === 1 && u.lien === 1 && u.vote === 1 && !u.meteo, 'fiche : ' + JSON.stringify(u));
   await p.$eval('#infoB', e => e.click()); await sleep(400); for (const t of ['sac', 'carnet', 'meteo']) { await p.$eval('#itabs [data-t="' + t + '"]', e => e.click()); await sleep(150); }
   await hors(p, '#inX'); await sleep(400);
   await crew(p, 'bring'); await ctab(p, 'docs'); await ctab(p, 'polls'); await p.$eval('#crB [data-a="vote"]', e => e.click()); await sleep(200);
   u = await usages(p); ok(noms(u) === 'annonce apporte carnet equipage escale journee lien meteo ouverte resas sac v2 vote', 'après la visite : ' + noms(u));
   /* tout refaire ne change rien */
-  await ctab(p, 'docs'); await hors(p, '#crX'); await sleep(300); await card(p); await p.click('#shX'); await sleep(300);
+  await ctab(p, 'docs'); await hors(p, '#crX'); await sleep(300); await card(p); await presse(p, '#shX'); await sleep(300);
+  /* page vide d'abord, comme dans open() : sinon seul le # change, et le rechargement de l'essai croise celui de l'appli (attente sans fin, #628) */
+  await p.goto('about:blank');
   await p.goto(BASE + '/index.html?local&phase=prep#k=demo', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(1200);
   u = await usages(p); ok(Object.values(u).every(n => n === 1), 'compté deux fois : ' + JSON.stringify(u));
   const brut = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('ion27db:demo')).usage) + localStorage.getItem('ion27:us:demo:demo')); ok(!/paul|Paul/.test(brut), 'prénom dans la mesure');
