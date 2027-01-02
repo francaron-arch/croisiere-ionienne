@@ -7764,12 +7764,19 @@ T('E668', 'Nouveau spot depuis une journée : le même écran de recherche, port
     await chercher(); ok(/Nouveau spot/.test(await txt(p, '#shB h2')), 'pas l’écran de recherche : ' + await txt(p, '#shB h2'));
     ok(await has(p, '#xpQ') && await has(p, '#shB [data-xc="port"]') && await has(p, '#shB [data-xc="baie"]') && !(await has(p, '#shB [data-xn]')), 'recherche, genres ou boutons');
     ok(vus.includes('marina') && vus.includes('bay'), 'marinas et baies non demandées : ' + vus);
-    await p.click('#shX'); await sleep(600); ok(await titre() === 'Lundi changé', 'fermer ne ramène pas à la journée : ' + await titre());
+    ok(!(await has(p, '#shB [data-xm]')) && !(await has(p, '#xpNear option[value="__pin"]')) && !(await has(p, '#shB [data-xc="pharma"]')), 'sortie vers la carte seule ou genre de commerce');
+    await p.$eval('#shX', e => e.click()); await sleep(600); ok(await titre() === 'Lundi changé', 'fermer ne ramène pas à la journée : ' + await titre());
     await chercher(); await p.$eval('#shB [data-xi]', e => e.click()); await sleep(900);
     const v = n => p.$eval('#edF [name="' + n + '"]', e => e.value);
     ok(await v('name') === 'Marina Essai' && await v('type') === 'port', 'fiche : ' + await v('name') + ' / ' + await v('type'));
     await p.$eval('#edF', f => f.requestSubmit()); await sleep(900);
     ok(await titre() === 'Lundi changé' && /Marina Essai/.test(await txt(p, '#dayF .seqL')), 'spot absent de la journée');
+    /* quitter par l'accueil pendant la recherche : la question est posée */
+    let demandes = 0; p.on('dialog', () => demandes++);
+    await p.$eval('#cards [data-eday="lun"]', e => e.click()).catch(() => {}); await sleep(900);
+    if (!(await has(p, '#dayF'))) { await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500); }
+    await p.$eval('#dayF [name="t"]', e => { e.value = 'Encore'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await chercher();
+    await p.evaluate(() => document.querySelector('[data-home]').click()); await sleep(600); ok(demandes === 1, 'quitté sans demander : ' + demandes);
     return p;
   } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
 });

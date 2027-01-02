@@ -544,8 +544,8 @@ function quizPlace(L,me,rest,badges,ouvert,joues=L.length){const x=L.find(e=>e.i
 function gmapsLien(o,fiches){const base="https://www.google.com/maps/search/?api=1&query=",f=Object.prototype.hasOwnProperty.call(fiches,o.id)&&fiches[o.id];
   return f&&o.name===f.n&&Math.abs(o.la-f.la)<.003&&Math.abs(o.lo-f.lo)<.003?{fiche:true,url:base+encodeURIComponent(f.q)}:{fiche:false,url:base+o.la+","+o.lo}}
 /* ---------- recherche Google Maps d'un lieu trouvé (#666) ----------
-   L'appli Google Maps peut ignorer des coordonnées collées à un nom (« Le Relax @51.0,2.3 » a ouvert un homonyme près de
-   Nantua) : on envoie le nom et l'adresse quand la rue et la commune sont connues, sinon le point seul. */
+   L'appli Google Maps peut ignorer des coordonnées collées à un nom (« Chez Nous @47.0,-3.0 » a ouvert un homonyme à des
+   centaines de kilomètres) : on envoie le nom et l'adresse quand la rue et la commune sont connues, sinon le point seul. */
 const GM_Q="https://www.google.com/maps/search/?api=1&query=";
 function adresseDe(a){a=a||{};const rue=a.road||a.pedestrian||a.street,ville=a.city||a.town||a.village||a.municipality;
   return rue&&ville?[[a.house_number||a.housenumber,rue].filter(Boolean).join(" "),[a.postcode,ville].filter(Boolean).join(" "),a.country].filter(Boolean).join(", "):""}
@@ -553,6 +553,8 @@ function gmapsLieu(nom,adr,la,lo){return GM_Q+(adr?encodeURIComponent(nom+", "+a
 /* un lien déjà enregistré sous l'ancienne forme « nom @lat,lon » est ramené au point, à la lecture seulement */
 function gmapsRepare(u){if(u.indexOf(GM_Q)!==0)return u;let q;try{q=decodeURIComponent(u.slice(GM_Q.length))}catch(_){return u}
   const m=/ @(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(q);return m?GM_Q+m[1]+","+m[2]:u}
+/* le type d'un nouveau spot d'après le lieu choisi (#668) : un commerce n'est jamais une nuit */
+function typeSpot(r){if(r.port)return"port";const t={mouillage:"nuit",plage:"bain",resto:"resto",bar:"resto",rando:"rando",visite:"visite"}[r.cat];return t||(r.commerce?"visite":"nuit")}
 /* ---------- étiquettes de distance sur la carte (#666) ----------
    Chaque point veut son étiquette dessous, sinon dessus, à droite ou à gauche ; une étiquette qui recouvrirait un numéro, l'épingle ou une autre
    étiquette n'est pas dessinée (la distance reste écrite dans la liste). Rectangles : centre x, y, largeur, hauteur.
