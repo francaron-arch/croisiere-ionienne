@@ -890,6 +890,11 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .barre::before{content:"";position:absolute;top:50%;left:14px;right:14px;height:8px;margin-top:-4px;border-radius:4px;background:rgba(12,35,51,.15)}
 #manP .barre .knob{left:50%;right:auto;top:12px;height:60px;width:46px;margin:0 0 0 -23px}
 /* couleur dite ici (#663) : héritée de la colonne (foncée, pour l'eau), elle était invisible sur le bouton en affichage sombre */
+.mnjet path{fill:none;stroke:#fff;stroke-width:.75;stroke-linecap:round;stroke-dasharray:1.5 .9;animation:mnjet .3s linear infinite}
+.mnjet path.mnjet0{stroke:#2b7fa0;stroke-width:1.5}
+.mnjet circle{fill:#fff;stroke:#2b7fa0;stroke-width:.35}
+@keyframes mnjet{to{stroke-dashoffset:-2.4}}
+@media (prefers-reduced-motion:reduce){.mnjet path{animation:none}}
 .prop{font-weight:800;min-height:3em;display:flex;align-items:flex-end;justify-content:center}.prop[hidden]{display:none}
 .etr{display:flex;gap:4px;width:100%}#manP .etr button{flex:1;min-width:0;min-height:60px;padding:0 2px;font-size:11.5px;color:var(--ink);text-shadow:none}#manP .etr i{display:block;font-style:normal;font-size:20px}
 #manP .etr button[aria-pressed=true]{background:#ff6a3d;border-color:#ff6a3d;color:#0c2333}
