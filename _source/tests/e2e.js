@@ -8155,6 +8155,13 @@ T('E6963', 'Rester une nuit de plus : journée retouchée ensuite, proches, seco
   await ailleurs({ ...doc, horaires: [{ h: '10 h', x: 'Baignade' }] }); await sleep(900);
   await choisit(p, 'mer'); ok(!(await has(p, '#cards [data-reste="mer"]')) && !(await has(p, '#cards [data-revenir="mer"]')), 'bouton après retouche');
   await choisit(p, 'jeu'); ok(!/Option longue/.test(await resume(p)), 'option longue revenue');
+  /* la fiche : choisir jeudi dans « Jour » l'ajoute au jeudi sans retirer la nuit de mardi */
+  await choisit(p, 'mer'); await fiche(p, 'kioni'); await p.$eval('#shB [data-edit="kioni"]', x => x.click()); await sleep(600);
+  await p.$eval('#edF select[name="day"]', x => { x.value = 'jeu'; });
+  await p.$eval('#edF', f => f.requestSubmit()); await sleep(1500);
+  const j3 = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).days);
+  ok((j3.jeu.seq || []).includes('kioni') && !(j3.mar && j3.mar.seq && !j3.mar.seq.includes('kioni')), 'liste Jour : ' + JSON.stringify(j3));
+  await p.evaluate(() => document.getElementById('scrim').click()); await sleep(500);
   /* chez les proches, la date seule suffit */
   const v = await page(); await open(v, { hash: 'v=vitrine' });
   await v.evaluate(d => localStorage.setItem('ion27:pub:vitrine', JSON.stringify(d)), { prog: {}, ideas: [], at: 6, days: { mer: { t: 'On reste à Kioni', horaires: [], seq, sp: 5 } } });
