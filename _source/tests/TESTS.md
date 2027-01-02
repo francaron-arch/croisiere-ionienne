@@ -181,6 +181,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
 | U6630 | Manœuvres : demi-tour du monocoque de 13,5 m environ ; jet de l'hélice sur le safran ; rien sans moteur (#663) | unit |
 | U6740 | Manœuvres : poids de la chaîne et de la pendille molles ; l'ancre tirée trop fort prévient puis glisse (#674) | unit |
+| U6850 | Manœuvres : force du propulseur, du bon côté, plus rien à 3 nœuds (#663) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
 | U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
 | U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
@@ -913,6 +914,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4730 | Voyage passé de 21 jours : frise sur une ligne qui montre le jour ouvert, météo inconnue en tiret (#473) | auto (voyages-e2e.js) |
 | E4740 | Choisir : plusieurs photos ou tout un jour montrés après une seule confirmation, réservées laissables de côté, annulables d'un coup ; hors ligne rien n'est écrit (#504) | auto (voyages-e2e.js) |
 | E4401 | L'Ionienne en base : copier l'Ionienne puis rouvrir : les mêmes écrans, pour le skipper, un équipier, un visiteur et sans la 3.0 (#440) | auto (contenu-e2e.js) |
+| E590 | « Modifier le voyage » : les deux boutons retour nomment l'écran où ils mènent, jusqu'à un champ et retour, saisie refusée puis acceptée ; grand écran (#590) | auto (contenu-e2e.js) |
 | E4402 | L'Ionienne en base : un texte changé : enregistré avec ce qu'il remplace, vu par un équipier à l'ouverture suivante, puis remis d'un toucher (#440) | auto (contenu-e2e.js) |
 | E4403 | L'Ionienne en base : une liste : ligne ajoutée, montée, retirée ; ligne vide jetée ; saisie gardée quand la base répond ; quitter demande (#440) | auto (contenu-e2e.js) |
 | E4404 | L'Ionienne en base : deux téléphones sur le même texte : le second voit l'autre version et choisit ; sur deux textes différents, rien ne se perd (#440) | auto (contenu-e2e.js) |
@@ -1366,5 +1368,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.14 | X288 rouge au hasard (#653) : il attend le panneau automatique après chaque chargement, et un échec dit l'étape et la page ; 64 passages de suite ici, machine chargée (6 échecs sur 64 avant). Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
+| 02/01/2027 | v4.4.16 | Propulseur plus fort, jet d'eau à l'étrave (#663) : U6850 nouveau, E6630 complété ; unitaires et niveaux monocoque avec propulseur |
 | 02/01/2027 | v4.4.15 | Retour du skipper (#655) : « Au vent d'abord » plus tard et moins venté ; U6552 nouveau, U4838 suit l'ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.4.16 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.18 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |

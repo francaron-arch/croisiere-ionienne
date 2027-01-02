@@ -1389,7 +1389,8 @@ function mvPas(s,cmd,env,dt,reg,B,abris){B=B||MV_CATA;reg=reg||{};const loc=mvLo
     if(T0>0)N+=(cmd.barre||0)*T0*.1;
     /* pas d'hélice : en marche arrière, l'arrière part un peu à bâbord */
     if(T0<0)N-=T0*.06}
-  if(B.etrave&&cmd.etr){const k=Math.max(0,1-Math.abs(s.u)/1.2);N+=cmd.etr*.1*k;Y+=cmd.etr*.08*k}
+  /* le propulseur : 90° sur place en 6 s environ (retour de François sur #663 : à .1 il était trop léger) ; il perd son effet avec l'erre, plus rien à 3 nœuds */
+  if(B.etrave&&cmd.etr){const k=Math.max(0,1-Math.abs(s.u)/1.5);N+=cmd.etr*.16*k;Y+=cmd.etr*.12*k}
   /* vent apparent, décomposé dans les axes du bateau : la dérive de travers l'emporte, et le nez tombe sous le vent */
   const g=mvFond(s,env),w=mvVent(env),ax=w[0]-g[0],ay=w[1]-g[1],n=env.vent?Math.hypot(ax,ay):0,
     wu=.0012*n*(ax*f[0]+ay*f[1]),wv=B.vent*n*(ax*d[0]+ay*d[1]);

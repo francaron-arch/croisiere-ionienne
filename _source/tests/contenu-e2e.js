@@ -117,6 +117,30 @@ function visible(R) { const r = { ...R }; delete r['page budget']; Object.keys(r
 const champ = async (p, page, ch) => { await cv(p, 'va', 'p:' + page); await cv(p, 'va', 'c:' + ch); };
 const envoie = async (p, ms = 500) => { await geste(p, '#cvF', 'requestSubmit'); await sleep(ms); };
 const contenu = async p => (await base(p)).voyage.contenu;
+T('E590', 'Boutons retour de « Modifier le voyage » : les deux nomment l\'écran où ils mènent, jusqu\'à un champ et retour, saisie refusée puis acceptée (#590)', async () => {
+  const p = await tel(); await ouvre(p, { base: await copiee() }); await menu(p);
+  await clic(p, '#crB [data-skr="voyage"]'); await clic(p, '#crB [data-skp="textes"]'); await clic(p, '#crB section[data-sk="voyage/textes"] [data-cv="va"]', 500);
+  const haut = () => txt(p, '#crX'), dans = () => p.$eval('#crB [data-cv="va"]', b => b.textContent);
+  const deux = async (nom, ou) => ok(await haut() === '‹ ' + nom && await dans() === '‹ ' + nom, ou + ' : « ' + await haut() + ' » en haut, « ' + await dans() + ' » dans l\'écran, attendu « ‹ ' + nom + ' »');
+  const touche = async s => { await p.click(s); await sleep(600); };
+  await deux('Textes et photos', 'Le voyage'); await shot(p, 'E590-voyage');
+  await cv(p, 'va', 'p:accueil'); await deux('Le voyage', 'rubrique'); await shot(p, 'E590-rubrique');
+  await cv(p, 'va', 'c:voyage.nom'); await deux('Accueil', 'champ'); await shot(p, 'E590-champ');
+  await met(p, '#cvF textarea, #cvF input[type="text"]', ''); await envoie(p);
+  ok(/Pas enregistré/.test(await txt(p, '#cvF')), 'nom vide accepté'); await deux('Accueil', 'saisie refusée');
+  await met(p, '#cvF textarea, #cvF input[type="text"]', 'Voyage renommé'); await envoie(p);
+  ok((await contenu(p)).c.voyage.nom === 'Voyage renommé', 'pas enregistré'); await deux('Le voyage', 'après enregistrement, la rubrique');
+  await cv(p, 'va', 'c:voyage.nom'); await touche('#crX'); await deux('Le voyage', 'bouton du haut : champ vers rubrique');
+  await cv(p, 'va', 'c:voyage.nom'); await cv(p, 'va', 'p:accueil'); await deux('Le voyage', 'bouton de l\'écran : champ vers rubrique');
+  await touche('#crB [data-cv="va"]'); await deux('Textes et photos', 'retour au voyage');
+  await cv(p, 'va', 'hist'); await deux('Le voyage', 'derniers changements'); await touche('#crX'); await deux('Textes et photos', 'retour au voyage');
+  await touche('#crX'); ok(await haut() === '‹ Le voyage' && /Textes et photos/.test(await txt(p, '#crB section.skpg:not([hidden]) h2')), 'page « Textes et photos » : ' + await haut());
+  /* grand écran : le menu reste à côté, le bouton du haut dit « Accueil » et y mène */
+  await p.setViewport({ width: 1280, height: 800, isMobile: true, hasTouch: true }); await sleep(600);
+  await clic(p, '#crB section[data-sk="voyage/textes"] [data-cv="va"]', 500); ok(await haut() === '‹ Accueil' && await dans() === '‹ Textes et photos', 'grand écran : ' + await haut() + ' / ' + await dans());
+  await touche('#crX'); ok(!await p.$eval('#crewP', e => e.classList.contains('on')) && !await p.$eval('#splash', e => e.classList.contains('off')), 'grand écran : « Accueil » n\'y mène pas');
+  return p;
+});
 T('E4402', 'Un texte changé : enregistré avec ce qu\'il remplace, vu par un équipier à l\'ouverture suivante, puis remis d\'un toucher', async () => {
   const p = await tel(); await ouvre(p, { base: await copiee() }); await menu(p); await cv(p, 'va', 'acc');
   await champ(p, 'accueil', 'accueil.titre'); const avant = await p.$eval('#cvF textarea', e => e.value);
