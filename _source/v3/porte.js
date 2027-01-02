@@ -116,6 +116,9 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
       if(PO.etat==="on"&&!proprio&&!PO.suit){PO.suit=true;ST.porte.suivre(poRefuse)}
       const n=ME?mName(ME):"?";if(n!=="?"&&LS.get(porteCle("nomme"))!==n)ST.porte.nommer(n).then(ok=>{if(ok!==false)LS.set(porteCle("nomme"),n)})}
     if(moi.membre||proprio)poCode().catch(()=>{});
+    /* « mes croisières » du compte : aussi pour le skipper et pour qui était à bord avant, sinon son prénom ne se
+       retrouverait pas depuis un autre téléphone (#690) */
+    if((moi.membre||proprio)&&google&&ME&&!PO.note){PO.note=true;ST.porte.noter()}
     if(proprio)showNews(); /* le rôle est connu : le skipper voit qui s'est inscrit (#636) */
     /* porte éteinte ou pas encore posée : tout est comme avant, un nouveau téléphone n'a pas besoin de Google */
     /* les pages de présentation restent sous les yeux (les retirer ressortait l'ancienne présentation) ; l'entrée n'a plus d'objet */
@@ -138,8 +141,8 @@ function poCollage(e){e.preventDefault();if(e.target.id==="prNomF"){procheEntre(
 function poFini(recharger){LS.set(presKey(),"1");if(!ME)LS.set(porteCle("prenom"),"1");poFerme();if(recharger)location.reload();else poPrenom()}
 /* le prénom, après la connexion : la fenêtre habituelle, préremplie avec celui du compte Google */
 function poPrenom(){if(ME||!LS.get(porteCle("prenom")))return;
-  if(!GOT.crew){setTimeout(poPrenom,500);return}
-  LS.set(porteCle("prenom"),null);openWho("court");const i=document.querySelector("#whoF input");if(i&&ST.porte)i.value=ST.porte.prenomGoogle()}
+  if(!GOT.crew||PRN.occ){setTimeout(poPrenom,500);return}
+  LS.set(porteCle("prenom"),null);openWho("court");const i=document.querySelector("#whoF input");if(i&&ST.porte)prnRemplit(PRN.nom||ST.porte.prenomGoogle())}
 
 /* ---------- connexion ---------- */
 function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;

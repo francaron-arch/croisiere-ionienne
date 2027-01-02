@@ -213,6 +213,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4854 | Manœuvres : bloqué contre un obstacle, moteur au ralenti ou vent sans pare-battage, immobile : aucune faute (#637) | unit |
 | U4855 | La jambe ne pardonne rien : moteurs à fond pendant la poussée, le quai heurté est une faute (#637) | unit |
 | U5990 | Nœuds : huit, chaise et cabestan comparés à un modèle en volume (#599) | unit |
+| U690 | Prénom retrouvé dans un nouveau voyage : ma fiche, inscription d'office, homonyme et téléphone sans compte laissés à valider (#690) | unit |
 | U654 | Badge d'un nœud (de mémoire, une erreur au plus, sans démonstration) et cinq ronds des manœuvres (#654) | unit |
 | U5991 | Nœuds : le bout ne saute pas de brin et s'arrête avant un choix (#599) | unit |
 | U4840 | Le classement des Jeux attend l'équipage, le quiz et les manœuvres (#585) | unit |
@@ -496,6 +497,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2405 | Manœuvres : alerte rouge, points en moins, 4e faute ; pare-battages visibles (#608) | auto |
 | E2406 | Manœuvres : mouiller, filer, patte d'oie refusée trop tôt (#600, #608) | auto |
 | E2407 | Nœuds : au doigt, de mémoire, démonstration ; ni guidé, ni deux erreurs ne donnent le badge (#599, #654) | auto |
+| E690 | Nouveau voyage : le prénom connu n'est pas redemandé, et un homonyme garde sa fiche (#690) | auto |
 | E654 | Équipage : rond du nœud gagné de mémoire, ronds des manœuvres, « Mes badges » (#654) | auto |
 | E2408 | Manœuvres, la jambe : collé sans pare-battage, pousser écarte sans faute ; hors de portée, la distance est dite (#637) | auto |
 | E2240 | Idée « Resto » au port puis la nuit puis simple idée : « Resto » retrouvé (#224) | auto |
@@ -1374,5 +1376,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.16 | Propulseur plus fort, jet d'eau à l'étrave (#663) : U6850 nouveau, E6630 complété ; unitaires et niveaux monocoque avec propulseur |
 | 02/01/2027 | v4.4.15 | Retour du skipper (#655) : « Au vent d'abord » plus tard et moins venté ; U6552 nouveau, U4838 suit l'ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.4.18 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.18 | Prénom retrouvé d'un voyage à l'autre (#690) : U690 et E690 nouveaux, U4075 classe la nouvelle lecture ; unitaires et essais d'entrée ici, toute la suite par GitHub. La lecture par le compte Google sur la vraie base reste à essayer. |
+| 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, E692 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
