@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 4.4.0
+Dans la vraie appli : 4.4.14
 
 ## 4.4.18 · 02/01
 - Ton prénom n'est plus redemandé d'un voyage à l'autre : tu es inscrit d'office sur celui que tu crées, et reconnu avec ton compte Google. Déjà pris par quelqu'un d'autre, ou sans compte : il est proposé, tu valides.
@@ -58,6 +58,8 @@ Dans la vraie appli : 4.4.0
 
 ## 4.4.1 · 01/01
 - Manœuvres, débuts plus faciles : « Amarres à quai » passe en premier ; aux niveaux « manettes », « vent » et « courant », départ plus près, arrivée plus large, vent et courant plus doux ; « Les voisins » part aussi plus près ; en catamaran, les niveaux de début et « Les voisins » disent le geste à faire, un à la fois. Points et badges gagnés gardés.
+
+## 4.4.0 · 01/01
 - Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
 - Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
 - Équipage : les petits pictogrammes laissent la place à trois rangées de ronds sous chaque prénom (Quiz, Manœuvres, Nœuds). Un toucher dit ce qui est gagné et ce qui reste.

@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 02/01/2027. En service chez l'équipage : v4.4.0.
+État au 02/01/2027. En service chez l'équipage : v4.4.14.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -56,8 +56,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 365 au catalogue en 4.4.0 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 342 au catalogue en 4.4.0, plus 150 dans des suites à part pour les voyages, répartis sur plusieurs machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 377 au catalogue en 4.4.14 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 354 au catalogue en 4.4.14, plus 152 dans des suites à part pour les voyages, répartis sur plusieurs machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
