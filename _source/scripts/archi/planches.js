@@ -4,15 +4,15 @@ const PLANCHES = [];
 
 /* ---------------------------------------------------------------- 1. fonctionnel */
 PLANCHES.push(() => {
-  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v3.5.5 (29/12/2026).');
-  const actors = [['Équipier', 'lien d\'invitation, puis compte Google', C.navy], ['Skipper', 'équipier avec droits en plus', C.sk], ['Visiteur', 'lien visiteur, lecture seule', C.idea]];
+  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v4.4.0 (02/01/2027).');
+  const actors = [['Équipier', 'lien d\'invitation, puis compte Google', C.navy], ['Skipper', 'équipier avec droits en plus', C.sk], ['Visiteur ou proche', 'lecture seule (proche : compte Google)', C.idea]];
   actors.forEach(([n, d, c], i) => s.box(160 + i * 480, 120, 320, n, [d], { color: c }));
   s.text(40, 256, 'DOMAINES ET FONCTIONS', { size: 15, bold: true, color: C.mut });
   const D = [
-    ['Découvrir', ['• page d\'ouverture, entrée avec Google', '• accueil en sommaire', '• carte dessinée par l\'appli', '• programme sur la carte ou en liste, options longues', '• fiches escales et activités', '• mouillages et ports distingués', '• voyage, bateau, budget, mon sac', '• photos en grand, clair ou sombre', '• vraie carte à télécharger', '• première ouverture, démo à part', '• voyages passés : statuts, album']],
-    ['Préparer', ['• idées de spots, avec lieu et photo', '• escales proposées, votes 👍 👎', '• votes, ajout au bas d\'une journée', '• qui apporte quoi', '• grand quiz, badges et super badges', '• résas et infos', '• à faire et nouveautés sur l\'accueil', '• notes d\'équipage sur les fiches', '• manœuvre au port, filtre des idées']],
-    ['Vivre à bord', ['• hors ligne, changements signalés', '• météo vent et mer (7 jours)', '• urgences, sécurité et VHF', '• abri de la nuit, ma position', '• carnet : notre semaine, météo complète', '• lieux notés, livre de bord', '• annonces «\u00a0OK,\u00a0vu\u00a0»', '• feuille de route à imprimer']],
-    ['Piloter', ['• menu Skipper (Mon profil)', '• « Ce qui sert »', '• modifier fiches et journées', '• ajouter, déplacer, retirer un spot', '• passer une idée au programme', '• publier et retirer une annonce', '• créer et couper le lien visiteur', '• voir comme mes proches, en équipier', '• publier le carnet, fiche et photos du bateau', '• retirer un équipier, « Qui a accès »', '• second voyage, contenu modifiable', '• passer en historique']],
+    ['Découvrir', ['• page d\'ouverture, entrée avec Google', '• accueil : « Me préparer »', '• carte dessinée par l\'appli', '• programme sur la carte ou en liste, options longues', '• fiches escales et activités', '• mouillages et ports distingués', '• voyage, bateau, budget, mon sac', '• photos en grand, clair ou sombre', '• vraie carte à télécharger', '• première ouverture, démo à part', '• voyages passés : statuts, album, bilan']],
+    ['Préparer', ['• idées de spots, avec lieu et photo', '• escales proposées, votes 👍 👎', '• votes, ajout au bas d\'une journée', '• qui apporte quoi', '• grand quiz, nœuds, badges', '• résas et infos', '• à faire et nouveautés sur l\'accueil', '• notes d\'équipage sur les fiches', '• manœuvres de port, filtre des idées']],
+    ['Vivre à bord', ['• hors ligne, changements signalés', '• météo vent et mer, à emporter', '• urgences, sécurité et VHF', '• abri de la nuit, ma position', '• carnet : notre semaine, météo complète', '• lieux notés, livre de bord', '• annonces «\u00a0OK,\u00a0vu\u00a0»', '• feuille de route à imprimer']],
+    ['Piloter', ['• menu Skipper (Mon profil)', '• « Ce qui sert »', '• modifier fiches et journées', '• ajouter, déplacer, retirer un spot', '• passer une idée au programme', '• publier et retirer une annonce', '• lien des proches, lien visiteur', '• voir comme mes proches, en équipier', '• publier le carnet, fiche et photos du bateau', '• retirer un équipier, « Qui a accès »', '• second voyage (ou importé)', '• textes modifiables, conversion', '• passer en historique']],
     ['Exploiter', ['• recette séparée', '• sauvegarde : lundi, nuits d\'août', '• restauration à la demande, répétée chaque mois', '• remarques et erreurs transmis', '• journal technique et des versions', '• totaux d\'usage, sans nom', '• forcer la mise à jour']],
   ];
   const hs = D.map(([t, l], i) => s.box(40 + i * 308, 272, 288, t, l, { h: 390, color: t === 'Piloter' ? C.sk : C.navy }));
@@ -27,7 +27,7 @@ PLANCHES.push(() => {
     ['Écrire idées, votes, listes, résas, notes', 'oui', 'oui', 'non', 'règles Firebase'],
     ['Proposer une page du carnet', 'oui', 'oui', 'non', 'règles Firebase'],
     ['Modifier le programme, publier une annonce ou le carnet', 'non', 'oui', 'non', 'règles Firebase'],
-    ['Publier ou couper la vitrine visiteur', 'non', 'oui', 'non', 'règles Firebase'],
+    ['Publier ou couper la vitrine visiteur, le lien des proches', 'non', 'oui', 'non', 'règles Firebase'],
     ['Retirer une adresse, couper le lien d\'invitation', 'non', 'oui', 'non', 'règles Firebase'],
     ['Tenir le livre de bord, remplacer une photo du bateau', 'non', 'oui', 'non', 'règles Firebase'],
     ['Lire les totaux d\'usage (« Ce qui sert »)', 'non', 'oui', 'non', 'règles Firebase'],
@@ -87,7 +87,7 @@ PLANCHES.push(() => {
   s.box(540, 600, 440, 'Navigateur d\'un visiteur', ['Lecture de la vitrine seulement. Ne rejoint pas l\'équipage.'], { color: C.idea, h: 100 });
   s.box(1140, 156, 380, 'Authentication', ['Connexion anonyme de chaque appareil.', 'Google pour le skipper et les inscrits.'], { h: 110 });
   s.box(1140, 296, 380, 'Firestore (base de documents)', ['• voyages : données de l\'équipage', '• inscrits et demandes de lecture', '• vitrines visiteur', '• règles de sécurité appliquées à chaque lecture et écriture'], { h: 180 });
-  s.box(1140, 576, 380, 'Météo, lieux, photos, polices', ['Open-Meteo, OpenStreetMap (Photon, Nominatim), OpenFreeMap (carte hors zone), Wikipédia et Commons, Google Fonts.'], { h: 140 });
+  s.box(1140, 576, 380, 'Météo, lieux, photos, polices', ['Open-Meteo, OpenStreetMap (Photon, Nominatim), OpenFreeMap (vraie carte hors zone), Wikipédia et Commons, Google Fonts.'], { h: 140 });
   // flux
   s.arrow([[230, 302], [230, 370]]); s.num(230, 330, 1);
   s.arrow([[392, 420], [465, 420], [465, 230], [538, 230]]); s.num(465, 325, 2);
@@ -102,7 +102,7 @@ PLANCHES.push(() => {
     ['1', 'Publication des fichiers de l\'appli', 'GitHub Actions', 'sur demande du skipper uniquement', 'tests au vert sur ce commit avant publication'],
     ['2', 'Appli et mises à jour vers le téléphone', 'HTTPS', 'à l\'ouverture, puis toutes les 30 min', 'réseau d\'abord ; copie locale après 1 s, si erreur ou réponse inattendue'],
     ['3', 'Identification de l\'appareil', 'Firebase Auth, HTTPS', 'à la première ouverture, puis à l\'inscription', 'compte Google pour entrer ; aucun mot de passe à créer'],
-    ['4', 'Données de l\'équipage, dans les deux sens', 'SDK Firestore, HTTPS', 'en direct tant que l\'appli est ouverte', '15 rubriques écoutées ; écritures mises en file hors ligne'],
+    ['4', 'Données de l\'équipage, dans les deux sens', 'SDK Firestore, HTTPS', 'en direct tant que l\'appli est ouverte', '16 rubriques écoutées ; écritures mises en file hors ligne'],
     ['5', 'Météo, lieux, photos, polices, carte hors zone', 'HTTPS (API publiques)', 'quand on en a besoin', 'météo redemandée après 30 min ; aucune donnée d\'équipage envoyée'],
     ['6', 'Données de la recette', 'SDK Firestore', 'pendant les essais', 'même projet Firebase, dossier séparé'],
     ['7', 'Vitrine visiteur (lecture)', 'SDK Firestore', 'à chaque ouverture du lien', 'publiée par l\'appareil du skipper, 5 s après une modification'],
@@ -133,7 +133,7 @@ PLANCHES.push(() => {
   s.box(640, 260, 300, 'build_repo.py', ['Recolle les fichiers, puis injecte géographie, contenu, code et version.', 'Calcule l\'empreinte de chaque fichier gardé hors ligne.', 'Option recette : bandeau, stockage et icône à part.'], { h: 250, color: C.sk });
   s.box(640, 620, 300, 'esbuild', ['Regroupe le SDK Firebase 11.10 et fb-entry.js (seulement sur demande).'], { color: C.sk, h: 130 });
   s.text(1040, 130, 'FICHIERS PUBLIÉS', { size: 15, bold: true, color: C.mut });
-  s.box(1040, 144, 520, 'index.html (environ 2 Mo)', ['Toute l\'appli et son contenu, en une page.']);
+  s.box(1040, 144, 520, 'index.html (environ 2,5 Mo)', ['Toute l\'appli et son contenu, en une page.']);
   s.box(1040, 240, 520, 'sw.js', ['Fichiers gardés hors ligne et leurs empreintes.']);
   s.box(1040, 336, 520, 'photos/ et icons/ (45 photos, 3,1 Mo)', ['Photos réelles créditées.']);
   s.box(1040, 432, 520, 'config.js, manifest.webmanifest', ['Identifiants publics du projet Firebase ; installation sur le téléphone.']);
@@ -148,8 +148,8 @@ PLANCHES.push(() => {
   s.text(40, y, 'CONTRÔLES DU CODE', { size: 15, bold: true, color: C.mut });
   s.table(40, y + 14, [300, 800, 420], [
     ['Contrôle', 'Ce qu\'il vérifie', 'Effet d\'un échec'],
-    ['Tests unitaires (298)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
-    ['Tests dans un navigateur (311 + 129)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
+    ['Tests unitaires (365)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
+    ['Tests dans un navigateur (342 + 150)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
     ['Faux Firebase', 'droits de chacun, sauvegarde puis restauration, parcours d\'écran avec les vraies règles', 'bloque'],
     ['ESLint', 'erreurs de code (pas le style) ; seules les nouvelles alertes comptent', 'bloque'],
     ['controles.py', 'secrets, dépendances non autorisées, tests retirés, correctif sans test, contenu écrit dans le code', 'bloque'],
@@ -172,16 +172,19 @@ PLANCHES.push(() => {
     ['shop, exp', 'anciennes courses et caisse (retirées en 1.24) : conservées, plus lues par l\'appli', 'équipage', 'équipage'],
     ['docs', 'cat, t, when, who, ref, tel, url, note, by', 'équipage', 'équipage'],
     ['conf', 'pub : vk (clé visiteur), off', 'équipage', 'skipper'],
+    ['voyage', 'contenu modifiable du voyage : textes, photos, gestes à annuler ; original d\'un voyage converti', 'équipage', 'skipper'],
+    ['photos / {empreinte}', 'voyage converti (4.0) : une image par fiche, et sa date', 'équipage', 'skipper'],
     ['notes / {équipier}_{escale}', 's (escale), t (texte), by, at', 'équipage', 'équipage'],
     ['news', 't, by, at', 'équipage', 'skipper'],
     ['prog / {spot}', 'seulement les champs modifiés d\'une fiche : nom, textes, position, type, supprimé, date du changement (maj)', 'équipage', 'skipper'],
     ['days / {journée}', 't (titre), horaires (heure, texte), seq (ordre des étapes), ordre (des idées), maj', 'équipage', 'skipper'],
     ['envies / {équipier}', 's : ce qui tente ; r : ce qui ne tente pas', 'équipage', 'équipage'],
     ['quiz / {équipier}', 'c : premier choix par question ; m : passages finis (erreurs, secondes) ; a : réponses d\'avant la 2.27', 'équipage', 'équipage'],
+    ['manoeuvres / {équipier}', 'niveaux de manœuvres réussis : bateau, fautes, temps', 'équipage', 'équipage'],
     ['carnetp', 'propositions pour le carnet : day, text, img, pos (lieu, facultatif), by, at', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at ; pos (lieu) ; météo (« meteo-jour »), lieux « pos-… », livre de bord « bord-jour »', 'équipage', 'skipper'],
     ['boat', 'fiche : nom, indicatif, MMSI, personnes à bord, matériel ; photo-… : photos du bateau remplacées', 'équipage', 'skipper'],
-    ['retours', 'remarque ou erreur, version, écran, auteur, journal des 10 dernières minutes (souci, erreur) ; jamais relus par l\'appli', 'équipage', 'équipage'],
+    ['retours', 'remarque ou erreur, version, écran, auteur, journal des 10 dernières minutes (souci, erreur) ; jamais relus par l\'appli', 'personne (robot seul)', 'équipage, ajout seul'],
     ['usage / {lundi}', 'trente-trois totaux de la semaine, sans nom ni téléphone', 'skipper, semaine close', 'équipage : +1 seulement'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
     ['meta / owner', 'uid du compte Google propriétaire', 'équipage', 'créé une fois, compte Google'],
@@ -192,7 +195,7 @@ PLANCHES.push(() => {
   s.box(580, y, 440, 'skippers / {appareil}', ['Voyage pour lequel cet appareil peut publier une vitrine.', 'Lecture : l\'appareil lui-même.', 'Écriture : lui-même, s\'il est skipper de ce voyage.'], { h: b1 });
   s.box(1060, y, 500, 'Hors de la base', ['Dans le code : programme d\'origine, escales, activités, carte, photos.', 'Sur le téléphone : clé du voyage, prénom, annonces vues, dernières météos, vraie carte téléchargée.', 'L\'appli superpose prog et days au contenu d\'origine.'], { h: b1, color: C.sk });
   y += b1 + 30;
-  y += s.para(40, y, 'Entrée avec Google, hors de « trips » : portes / {clé} (état, code du lien, inscrits et retirés, avec leur adresse) et comptes / {compte} (ses croisières). Porte allumée : seuls le skipper propriétaire et les inscrits passent. Ces listes ne sont pas sauvegardées.', 1520, { size: 16, bold: true, color: C.navy }) + 12;
+  y += s.para(40, y, 'Entrée avec Google, hors de « trips » : portes / {clé} (état, code du lien, inscrits et retirés, avec leur adresse), comptes / {compte} (ses croisières), createurs / {compte} (droit de créer un voyage) et vues / {voyage} (lien des proches, en lecture seule). Porte allumée : seuls le skipper propriétaire et les inscrits passent. Les listes d\'adresses ne sont pas sauvegardées.', 1520, { size: 16, bold: true, color: C.navy }) + 12;
   s.para(40, y, 'Avant affichage, l\'appli échappe les textes et nettoie le programme, les idées, le carnet, le quiz et la fiche du bateau (types, longueurs, liens https, images). La base n\'accepte d\'écriture que dans les voyages déclarés par le skipper (empreinte de leur clé, inscrite dans les règles ou déclarée en base par le propriétaire) ; la recette suit la même liste. Les voyages passés sont à part (voyages / {voyage}), lus avec un compte Google désigné (statut « équipier » ou « invité ») ; la clé de leur album chiffré n\'est jamais sauvegardée.', 1520, { size: 16, color: C.mut });
   return s;
 });
@@ -210,7 +213,7 @@ PLANCHES.push(() => {
   msg(305, 1, 2, 'clé, prénom, dernier programme confirmé', 3);
   msg(355, 1, 3, 'connexion anonyme (réseau la première fois)', 4);
   msg(405, 3, 1, 'identifiant d\'appareil', 5);
-  msg(455, 1, 4, 'écoute les 15 rubriques du voyage', 6);
+  msg(455, 1, 4, 'écoute les 16 rubriques du voyage', 6);
   msg(505, 4, 2, 'copie locale des données', 7);
   msg(555, 4, 1, 'changements des autres, en direct', 8);
   s.text(40, 615, 'SANS RÉSEAU', { size: 15, bold: true, color: C.rec, halo: true });
@@ -254,13 +257,13 @@ PLANCHES.push(() => {
   const h2 = s.box(40, y, 740, 'Retour arrière', ['Relancer « Mise en production » avec le commit d\'une étiquette précédente, sur demande aussi. Les tests déjà passés ne sont pas rejoués.'], { color: C.sk });
   s.box(820, y, 740, 'Code de référence', ['Demande de fusion vers main : contrôles bloquants, puis fusion. Cela ne publie rien.'], { h: h2 });
   y += h2 + 36;
-  s.para(40, y, 'État au 29/12/2026 : la version en ligne (v3.5.5) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
+  s.para(40, y, 'État au 02/01/2027 : la version en ligne (v4.4.0) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
   return s;
 });
 
 /* ---------------------------------------------------------------- 8. évolutions */
 PLANCHES.push(() => {
-  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 29/12/2026, version v3.5.5. Aucun sujet « envisageable » n\'est décidé.');
+  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 02/01/2027, version v4.4.0. Aucun sujet « envisageable » n\'est décidé.');
   const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.7.0', C.ok], ['En service : depuis', 'versions 2.8.0 à 2.17.1', C.ok]];
   const items = [
     [['Escales proposées et votes', 'v1.20. Propositions et votes sur la carte.'], ['Sécurité à bord et VHF', 'v1.22. Fiches réflexes, exemples radio, fiche du bateau.'], ['Grand quiz', 'v1.28 et v1.29. Séries, podium, badges.'], ['Contenu séparé du code', 'v2.0. Un fichier par sujet, usage inchangé.'], ['Remarques sur l\'appli', 'v2.1. Messages et erreurs transmis au suivi.']],
@@ -281,6 +284,9 @@ PLANCHES.push(() => {
   const kairos = [['Kairos', 'v3.4. Nouveau nom, entrée avec Google, « Qui a accès ».'], ['Ouverture et accueil', 'v3.5. Page d\'ouverture, accueil en sommaire.'], ['Navigation', 'v3.5.5. Plus d\'onglets ; menu à gauche sur grand écran.'], ['Anciens équipiers', 'v3.5.2. Partage en cochant des personnes déjà venues.']];
   let hs3 = 0; kairos.forEach(([a, b], i) => { hs3 = Math.max(hs3, s.box(40 + i * 386, bottom, 362, a, [b], { color: C.ok, h: 104 })); });
   bottom += hs3 + 16;
+  const apres = [['Proches et météo', 'v3.6 et 3.7. Lecture seule avec Google, météo à emporter.'], ['Jeux', 'v3.9 à 3.11. « Me préparer », manœuvres de port, nœuds.'], ['Autres voyages', 'v3.12 à 4.3. Import, conversion, «\u00a0Bilan\u00a0», vraie carte ailleurs.'], ['Proposer et badges', 'v4.4. Un seul écran « Proposer un lieu », 13 badges.']];
+  let hs4 = 0; apres.forEach(([a, b], i) => { hs4 = Math.max(hs4, s.box(40 + i * 386, bottom, 362, a, [b], { color: C.ok, h: 104 })); });
+  bottom += hs4 + 16;
   s.text(40, bottom + 16, 'Rangé dans « À faire » : mise à jour des outils au printemps (#152). La liste à jour des demandes est sur le kanban.', { size: 17, color: C.wip, bold: true });
   bottom += 40;
   let y = bottom + 30;
@@ -288,7 +294,7 @@ PLANCHES.push(() => {
   s.table(40, y + 16, [260, 330, 390, 430, 110], [
     ['Idée', 'Quand ça vaudrait le coup', 'Intérêt', 'Coût et contraintes', 'Effort'],
     ['Notifications sur le téléphone', 'annonces importantes manquées', 'prévenir sans ouvrir l\'appli', 'envoi côté serveur : formule Firebase payante à l\'usage (Blaze) ; sur iPhone, appli installée obligatoire', 'M'],
-    ['Second voyage complet', 'un second voyage se précise', 'changer ses dates, le supprimer, sa carte détaillée', 'le second voyage existe depuis la 3.0 ; ces trois points manquent', 'à estimer'],
+    ['Second voyage complet', 'un second voyage se précise', 'changer ses dates, le supprimer, sa carte hors ligne', 'le second voyage existe depuis la 3.0 ; ces trois points manquent', 'à estimer'],
     ['Vérification de l\'appli (App Check)', 'avant de diffuser plus largement', 'Firebase n\'accepte que les requêtes venant de l\'appli', 'gratuit attendu à cette taille (à confirmer) ; à tester hors ligne', 'S à M'],
     ['Album photo de la croisière', 'avant le départ, pour la semaine à bord', 'souvenirs partagés', 'stockage de fichiers Firebase : formule Blaze', 'M'],
   ], { color: C.idea, boldFirst: true, center: [4], size: 15 });

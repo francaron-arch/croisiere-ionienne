@@ -104,7 +104,9 @@ a{color:#0a6f96;color:light-dark(#0a6f96,#62cdea)}
 .tg .sw{flex:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .2s}
 .tg .sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:8px;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .tg.on .sw{background:#7a1faf}.tg.on .sw::after{transform:translateX(14px)}
-.ovc .bd{max-height:62%;overflow-y:auto;overscroll-behavior:contain}
+/* pas d'overscroll-behavior ici (#638) : quand le texte tient dans la carte, Chrome (depuis sa version 144) bloquait le
+   défilement de la liste et des cartes sous le doigt */
+.ovc .bd{max-height:62%;overflow-y:auto}
 #dock.mini .card{height:auto}
 #dock.mini .im{flex:none;height:0}
 #dock.mini .ovc .im{height:64px}#dock.mini .ovt{bottom:8px}#dock.mini .ovt small{display:none}#dock.mini .ovt h3{font-size:18px}#dock.mini .ty,#dock.mini .when,#dock.mini .cred{display:none}
@@ -199,6 +201,7 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .sb>p{margin:0 0 14px;color:var(--muted);font-size:15.5px}
 .kv{display:grid;gap:8px;margin:14px 0}
 .kv>div>div{min-width:0;overflow-wrap:anywhere}/* une longue adresse dans « Le bon plan » passe à la ligne (#336) */
+#bpOff{margin:4px 0 0}
 .kv>div{display:flex;gap:12px;background:var(--panel);border-radius:14px;padding:11px 13px}
 .kv .k{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--bg);color:var(--c);font-size:17px;font-weight:900}
 .kv b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:1px}

@@ -1,7 +1,7 @@
 //~ Mode skipper : édition des fiches et des journées, branchements.
 /* ---------- mode skipper : édition ---------- */
 /* sur un autre voyage, les photos d'accueil de l'appli ne sont pas proposées pour un lieu (#549) */
-const PHK=()=>Object.keys(PH).filter(k=>!(typeof CO!=="undefined"&&CO&&COSL.some(x=>x[0]===k)));
+const PHK=()=>Object.keys(PH).filter(k=>typeof CO==="undefined"||!(coAutre()?COSL.some(x=>x[0]===k):k==="fond"));
 const F_NAV=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 11:30)"],["pitch","En une phrase",2],["desc","Description",4],["moor","Mouillage & fonds",3],["serv","Sur place",2],["tip","Le bon plan",2],["warn","À vérifier",2],["navily","Lien Navily (https://www.navily.com/…)"]];
 const F_ACT=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 07:00)"],["dur","Durée"],["dist","Distance"],["dplus","Dénivelé"],["pitch","En une phrase",2],["desc","Description",4],["from","Départ",2],["need","À prévoir",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
 const F_RESTO=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Ma · 20:30)"],["pitch","En une phrase",2],["desc","Description",4],["from","Accès, réservation",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
@@ -89,7 +89,7 @@ function startPlacing(msg,cb,back,o={}){const pt=o.at||o.seed||null;
   $("placeB").classList.add("on");$("placeB").classList.toggle("pose",!o.direct);$("app").classList.toggle("pose",!o.direct);$("placeOk").hidden=!!o.direct;
   placeBar();svg.classList.add("placing");closeSheetRaw();syncVue();
   if(pt)goV(placeView(Math.min(S.vb.w,o.at?3:5)));else draw()}
-function endPlacing(){S.placing=null;$("placeB").classList.remove("on","pose");$("app").classList.remove("pose");svg.classList.remove("placing");syncVue();draw()}
+function endPlacing(){S.placing=null;S.finPose=Date.now();$("placeB").classList.remove("on","pose");$("app").classList.remove("pose");svg.classList.remove("placing");syncVue();draw()}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 function placeBar(){const p=S.placing;$("placeT").textContent=p.pt&&!p.direct?"Glisse l'épingle ou touche la carte":p.msg;$("placeOk").disabled=!p.pret}
 /* la vue qui met l'épingle au milieu de ce qui reste au-dessus de la barre */

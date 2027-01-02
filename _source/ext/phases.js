@@ -24,31 +24,26 @@ const pouces=(i,champ)=>{const v=voixPresentes(i[champ],crewSur());return Object
 const likeN=i=>pouces(i,"likes").length;
 const likeWho=i=>pouces(i,"likes").map(mName).join(", ");
 function ideaNear(i){if(i.near&&BY[i.near])return BY[i.near].short;let best=null,bd=1e9;STOPS.forEach(s=>{const d=hav([s.la,s.lo],[i.la,i.lo]);if(d<bd){bd=d;best=s}});return best&&bd<4?best.short:""}
-/* un seul bouton « Proposer » (#144), qui déplie le choix */
-let PROPO=false;
 /* Filtre par famille (#449) : à partir de 10 idées ; oublié en quittant la page, gardé après un vote. */
 var IDF="";
 const FAMILLES=[["manger","Manger et boire"],["baigner","Se baigner"],["marcher","Marcher et visiter"],["bateau","En bateau"],["autres","Autres"]];
-const propoList=()=>'<div class="todo" id="propoL">'+[['data-a2="explore"',"🔎","Chercher un lieu","Restos, plages, balades près du parcours"],['data-a="newIdea"',"💡","Écrire une idée","Un nom, une photo, pourquoi ça vaut le coup"],['data-a="ideaMap"',"📍","Placer sur la carte","Touche l'endroit, puis décris-le"],['data-a="newStop"',"⚓","Une escale","Mouillage, port ou pause bain, à faire voter"]]
-  .map(([a,i,t,d])=>'<button '+a+'><span class="k">'+i+'</span><div><b>'+t+'</b><span>'+d+'</span></div></button>').join("")+'</div>';
-$("crewP").addEventListener("click",e=>{if(e.target.closest("[data-propo]")){PROPO=!PROPO;renderCrew();const b=$("crB").querySelector("[data-propo]");if(b)b.focus({preventScroll:true})}
-  else if(e.target.closest("#propoL button")){PROPO=false;IDF=""}
+/* « ＋ Proposer » ouvre directement l'écran « Proposer un lieu » (idees.js) */
+$("crewP").addEventListener("click",e=>{if(e.target.closest("[data-propo]")){IDF="";needMe(()=>openExplore(""))}
   else if(e.target.closest("[data-tout]")){IDF="";renderCrew()}
   else if(e.target.closest("[data-ct],[data-cg]"))IDF=""},true);
-$("crewP").addEventListener("change",e=>{if(e.target.id==="idf"){IDF=e.target.value;renderCrew()}}); /* le choix se replie pour la prochaine fois */
+$("crewP").addEventListener("change",e=>{if(e.target.id==="idf"){IDF=e.target.value;renderCrew()}});
 function tIdeas(){const TOUTES=DATA.ideas,N=TOUTES.length,compte=k=>TOUTES.filter(i=>familleIdee(i)===k).length;
   if(IDF&&(N<10||!compte(IDF)))IDF="";
   const L=TOUTES.filter(i=>!IDF||familleIdee(i)===IDF).sort((a,b)=>(ideaInProg(a,PROG)-ideaInProg(b,PROG))||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
-  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><button class="btn main propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button>';
-  if(N>=10)h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="idbar"><button class="btn main propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button><select id="idf" aria-label="Voir les idées"><option value="">Voir : Tout</option>'+FAMILLES.filter(f=>compte(f[0])).map(f=>'<option value="'+f[0]+'"'+(IDF===f[0]?" selected":"")+'>'+f[1]+' ('+compte(f[0])+')</option>').join("")+'</select></div>';
-  h+=PROPO?propoList():"";
+  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><button class="btn main propo" data-propo>＋ Proposer un lieu</button>';
+  if(N>=10)h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="idbar"><button class="btn main propo" data-propo>＋ Proposer un lieu</button><select id="idf" aria-label="Voir les idées"><option value="">Voir : Tout</option>'+FAMILLES.filter(f=>compte(f[0])).map(f=>'<option value="'+f[0]+'"'+(IDF===f[0]?" selected":"")+'>'+f[1]+' ('+compte(f[0])+')</option>').join("")+'</select></div>';
   if(IDF)h+='<p class="hint2 idn">'+L.length+' sur '+N+' <button class="btn s sm" data-tout>Tout voir</button></p>';
   h+=L.length?'<ul class="lst">'+L.map(i=>{const n=likeN(i),moi=retire()?null:ME,mine=moi&&i.likes&&i.likes[moi],near=ideaNear(i);
     const P=isProp(i);
     return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+ideaIco(i)+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(ideaInProg(i,PROG)?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:ideaGenre(i),near?"près de "+near:"",i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!moi&&!!i.nons[moi],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
   return h+outList(IDF)}
 function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
-  return'<h3 class="sec">Idées de l\'équipage ici</h3><div class="pa" style="margin:0 0 8px"><button class="btn s sm" data-a3n="'+o.id+'">🔎 Chercher des idées autour</button></div>'+(L.length?'<div class="todo">'+L.map(i=>{return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+ideaIco(i)+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(ideaGenre(i))+(likeN(i)?' · 👍 '+likeN(i):'')+(nopeN(i)?' · 👎 '+nopeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
+  return'<h3 class="sec">Idées de l\'équipage ici</h3><div class="pa" style="margin:0 0 8px"><button class="btn s sm" data-a3n="'+o.id+'">＋ Proposer un lieu près d\'ici</button></div>'+(L.length?'<div class="todo">'+L.map(i=>{return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+ideaIco(i)+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(ideaGenre(i))+(likeN(i)?' · 👍 '+likeN(i):'')+(nopeN(i)?' · 👎 '+nopeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')}
 let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const n=likeN(i),moi=retire()?null:ME,mine=moi&&i.likes&&i.likes[moi],can=ISSK||i.by===ME,near=ideaNear(i);
@@ -71,8 +66,8 @@ $("shB").addEventListener("change",e=>{const t=e.target;if((t.name!=="stop"&&t.n
 /* d.from : ouvert depuis le bas d'une journée (#316). Formulaire court : « Quoi », « Près de » (les escales du jour
    en tête), « Pourquoi » ; le reste se déplie. Jamais enregistré dans la base. */
 function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
-  const duJour=d.from?escalesDuJour(d.from).liste:[],court=!!d.from;
-  if(court)nearSel.sort((a,b)=>duJour.includes(b.id)-duJour.includes(a.id));
+  const duJour=d.from?escalesDuJour(d.from).liste:[],court=!d.id;
+  if(d.from)nearSel.sort((a,b)=>duJour.includes(b.id)-duJour.includes(a.id));
   let h='<div class="edh">'+ideaHead(d,d.stop)+'</div><div class="edb"><form class="frm" id="ideaF">';
   if(d.id&&ideaInProg(d,PROG))h+='<div class="note" style="margin:0">Cette idée est déjà au programme : la modifier ici ne change pas le programme. Le skipper le fait depuis la fiche de l\'escale.</div>';
   h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
@@ -91,10 +86,12 @@ function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const
   h+='<label>Près de quelle escale<select name="near"><option value="">—</option>'+nearSel.map(s=>'<option value="'+s.id+'"'+(d.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label>';
   h+='<div class="note" style="margin:0">'+(d.la!=null?(o&&o.la===d.la&&o.lo===d.lo?'Position enregistrée ✓':'Position choisie sur la carte ✓'):'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
   const lieu=h;
-  h=quoi+(court?lieu+pourquoi+'<details class="plus"><summary>Plus de détails</summary>'+reglages+plus+'</details>':reglages+pourquoi+plus+lieu);
+  /* proposer : le nom, l'endroit, le jour et le genre ; lien, photo et escale voisine se déplient.
+     Modifier : tout est ouvert. */
+  h=quoi+(court?lieu+reglages+pourquoi+'<details class="plus"><summary>Plus de détails</summary>'+plus+'</details>':reglages+pourquoi+plus+lieu);
   h+='<div class="acts"><button type="button" class="btn s" data-a="ideaCancel">Annuler</button><button class="btn">'+(d.id?"Enregistrer":"Proposer")+'</button></div></form></div>';
   closeCrew();$("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
-  if(!d.id)$("ideaF").insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher un lieu (OpenStreetMap, Wikipédia)</button>')}
+  if(!d.id)$("ideaF").insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher ou changer de lieu</button>')}
 function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),imgc:String(fd.get("imgc")||"").trim(),near:fd.get("near")||"",stop:fd.get("stop")||"",day:fd.get("day")||""}}
 
 /* Lien que l'appli ne peut pas garder : on le dit et la case, dépliée au besoin, garde la saisie (#385). Aussi pour la fiche du skipper. */
@@ -116,14 +113,22 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
     const garde=genreGarde(d.stop,d.cat,enBase||null);if(garde!==undefined)data.catAvant=garde; /* #224 */
     /* journal : le type et le jour seulement, jamais le texte ni le prénom */
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
+    const neuve=!d.id;
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data);usage("idee_ok")}
     IDR=null;S.editing=false;toast(!navigator.onLine?"Gardée : elle sera partagée au retour du réseau":d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");
     /* depuis une journée : on reste dans la liste, à la même place (#316) */
     /* l'idée neuve doit se voir : le jour s'ouvre en entier. Venu d'une recherche autour d'un point : on quitte le point, la liste revient */
-    if(d.from){JOUR_OUVERT.add(data.day);closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();return}
+    if(d.from){const attend=xpAttend();JOUR_OUVERT.add(data.day);if(!attend)closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();
+      if(attend)rendreAttente();return}
+    if(neuve&&XP.pin)pinEnd(); /* la recherche est finie : l'épingle ne reste pas sous l'idée */
+    if(neuve&&xpAttend()){rendreAttente();return} /* sans jour aussi (#647) */
     const id=d.id;setTimeout(()=>openIdea(id),150)})}
-function startIdeaPlacing(d){const s=BY[d.near],o=d.la!=null?{at:[d.la,d.lo]}:s?{seed:[+(s.la+0.003).toFixed(5),+(s.lo+0.004).toFixed(5)]}:{};
-  startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d);voirPosition('[data-a="ideaPlace"]')},S.editing?()=>ideaForm(d):null,o)}
+/* une autre idée attendait, mise de côté pour chercher un lieu : elle revient au lieu d'être abandonnée (#521).
+   Son « Proposer » tombe sous le doigt qui vient d'envoyer : il reste sourd un instant (double toucher, #140). */
+function rendreAttente(){xpReprend();const b=$("ideaF").querySelector(".acts .btn:not(.s)");b.disabled=true;setTimeout(()=>b.disabled=false,800);
+  toast((navigator.onLine?"Idée partagée.":"Gardée pour le retour du réseau.")+" Voici celle qui attendait.",5000)}
+function startIdeaPlacing(d,retour,pose){const deFiche=S.editing;const s=BY[d.near],o=d.la!=null?{at:[d.la,d.lo]}:s?{seed:[+(s.la+0.003).toFixed(5),+(s.lo+0.004).toFixed(5)]}:{};
+  startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d);if(pose)pose();if(deFiche)voirPosition('[data-a="ideaPlace"]')},S.editing?()=>ideaForm(d):retour||null,o)}
 function onIdeaAction(t,e){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
   if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
@@ -148,7 +153,8 @@ function onIdeaAction(t,e){const a=t.dataset.a,id=t.dataset.id;
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop","restoreIdea","restoreSpot"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t,e)}},true);
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t,e)}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
-$("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
+/* le toucher qui vient de poser un point ne doit pas, la carte refaite, tomber sur ce bouton */
+$("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}if(S.placing||Date.now()-(S.finPose||0)<400)return;needMe(proposerIci)};
 /* accueil selon la phase */
 /* rejoué par ctaJour (accueil.js) : l'appli restée ouverte à la fin de la croisière change de bouton (#502) */
 /* un voyage à venir sans aucune escale (#549) : le skipper voit par quoi commencer, l'équipage qu'il s'en occupe */
@@ -176,8 +182,12 @@ document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 /* le bouton de « Plus » et le grand bouton de l'accueil : visibles tant que l'appli n'est pas ouverte depuis son icône.
    Su dès l'ouverture, donc rien ne bouge ensuite sous le doigt (#420). La démo ne s'installe pas. */
-function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goInst","instB"]){const b=$(id);if(b)b.hidden=h}}
-function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted")toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
+function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goInst","instB"]){const b=$(id);if(b)b.hidden=h}
+  $("instBan").hidden=!bandeauInstall({installee:isStandalone(),demo:!!window.DEMO,visiteur:!!VIS,ferme:IBFERME})}
+/* le bandeau du haut (#635) : fermé (croix, ou installation acceptée) jusqu'à la prochaine ouverture ; rien n'est gardé sur le téléphone */
+var IBFERME;
+function ibFerme(){IBFERME=true;updInst()}
+function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted"){toast("C'est installé : l'icône est sur ton écran d'accueil");ibFerme()}updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
 function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
   let steps;
   if(ios)steps=['Touche le bouton <b>Partager</b> <span class="kb">⬆︎</span> '+(safari?'en bas de Safari':'du navigateur'),'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>','Touche <b>Ajouter</b> : l\'icône du voilier apparaît'];
@@ -189,8 +199,8 @@ function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.tes
   $("instD").innerHTML=h;$("instM").classList.add("on")}
 $("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
   if(t&&t.dataset.a==="instCopy"){copy(ISSK&&SKC?skLink():crewLink());toast(ISSK?"Lien skipper copié":"Lien d'invitation copié")}});
-$("goInst").onclick=doInstall;$("instB").onclick=doInstall;
-addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
+$("goInst").onclick=doInstall;$("instB").onclick=doInstall;$("ibGo").onclick=doInstall;$("ibX").onclick=ibFerme;
+addEventListener("appinstalled",()=>{DEFERRED=null;ibFerme();toast("C'est installé : l'icône est sur ton écran d'accueil")});
 updInst();
 
 

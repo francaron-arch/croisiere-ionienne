@@ -68,6 +68,13 @@ await denied(ecrit(vieux), 'écriture anonyme, porte on');
 await denied(getDocs(vieux.c(base + '/prog')), 'programme, porte on');
 const nina = await device(); await google(nina, 'nina-' + K);
 await denied(lit(nina), 'Google sans inscription');
+// remarques (#508) : porte allumée, seuls le propriétaire et les inscrits déposent, et personne ne relit
+const rem = { kind: 'souci', t: 'x', at: 1 };
+await denied(setDoc(nina.d(base + '/retours/n1'), rem), 'remarque sans inscription, porte on');
+await denied(setDoc(vieux.d(base + '/retours/n2'), rem), 'remarque anonyme, porte on');
+await assert.doesNotReject(setDoc(camille.d(base + '/retours/c1'), rem), 'remarque d’un inscrit');
+await assert.doesNotReject(setDoc(sk.d(base + '/retours/s1'), rem), 'remarque du propriétaire');
+await denied(getDoc(camille.d(base + '/retours/c1')), 'remarque relue par son auteur');
 await lit(camille); await ecrit(camille); await lit(sk); await ecrit(sk);
 const b = writeBatch(camille.db); for (let i = 0; i < 12; i++) b.set(camille.d(base + '/bring/l' + i), { t: 'x', at: i }); await b.commit();
 

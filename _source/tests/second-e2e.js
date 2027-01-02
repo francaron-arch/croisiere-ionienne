@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browser
 const SHOTS = process.env.SHOTS || '/tmp/ion27-shots', ONLY = process.argv[2] || '', ROOT = path.resolve(__dirname, '../..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const MOB = { width: 390, height: 844, isMobile: true, hasTouch: true };
-let BASE = '', browser, DIR = '';
+let BASE = '', browser, DIR = '', PANNE = false; /* les carreaux simulés tombent en panne (E6400) */
 function ok(c, msg) { if (!c) throw new Error(msg); }
 
 /* ---------- outils ---------- */
@@ -19,7 +19,8 @@ function construit() {
 }
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 const sert = () => new Promise(res => {
-  const s = http.createServer((q, r) => { const f = path.join(DIR, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  const s = http.createServer((q, r) => { if (q.url.startsWith('/carreau/')) { r.writeHead(q.url.startsWith('/carreau/ok/') && !PANNE ? 204 : 500); return r.end(); }
+    const f = path.join(DIR, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (!f.startsWith(DIR) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(fs.readFileSync(f)); })
     .listen(0, '127.0.0.1', () => { BASE = 'http://127.0.0.1:' + s.address().port; res(s); }); });
@@ -38,13 +39,19 @@ const IONIE = /ionien|lefkad|ligia|meganisi|kalamos|kastos|ithaque|c[ée]phaloni
 let ouverts = [];
 async function tel(vp = MOB) {
   const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); await p.setViewport(vp);
-  p.errs = []; p.dialogues = []; p.reponse = true; p.ctx = ctx; ouverts.push(p);
+  p.errs = []; p.carreaux = []; p.dialogues = []; p.reponse = true; p.ctx = ctx; ouverts.push(p);
   p.on('pageerror', e => p.errs.push('JS : ' + e.message));
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|@firebase\//.test(t)) p.errs.push('console : ' + t.slice(0, 200)); });
   p.on('dialog', d => { p.dialogues.push(d.message()); if (p.reponse) d.accept(); else d.dismiss(); });
   await p.setRequestInterception(true);
   p.on('request', r => { const u = r.url(); if (p.ports && u.startsWith('https://photon.komoot.io/')) return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(p.ports) });
-    if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue(); r.abort(); });
+    if (u.startsWith(BASE + '/carreau/')) p.carreaux.push(u);
+    if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue();
+    /* la carte du monde, simulée : la fiche des carreaux puis des carreaux vides ; p.monde « panne » : carreaux refusés.
+       Carte saine : aucun carreau avant le zoom 12, car l'interception en laisse parfois un sans suite (carte jamais finie). */
+    if (u.startsWith('https://tiles.openfreemap.org/')) { p.carreaux.push(u); const tete = { 'Access-Control-Allow-Origin': '*' };
+      if (p.monde && /\/planet$/.test(u)) return r.respond({ status: 200, contentType: 'application/json', headers: tete, body: JSON.stringify({ tilejson: '3.0.0', tiles: [BASE + '/carreau/' + (p.monde === true ? 'ok' : 'panne') + '/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14, ...(p.monde === true ? { minzoom: 12 } : {}) }) }); }
+    r.abort(); });
   return p;
 }
 /* un téléphone : notes de départ, puis l'adresse ouverte */
@@ -60,7 +67,7 @@ const second = (x = {}) => Object.assign({ ['ion27db:' + K2]: JSON.stringify({ v
 const lien = '#w=trips/rec_' + K2;
 const note = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
-const clic = async (p, s, ms = 400) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+const clic = async (p, s, ms = 400) => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.click(); }, s); await sleep(ms); };
 const met = (p, s, v) => p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, v);
 const titre = p => txt(p, '#splash .spc h1');
 const sac = p => p.evaluate(() => window.COT.sac());
@@ -205,7 +212,7 @@ T('E4425', 'Version d’avant (2.27.15) encore sur un téléphone : le lien du s
 T('E4611', 'Mise à jour de la 2.27.15 à la 3.0 sur la page de l’équipage : badges, sac, votes et prénom restent à l’Ionienne, par son lien, par l’icône ou en ouvrant d’abord le lien d’un second voyage', async () => {
   for (const [nom, h] of [['son lien', '#k=' + K1], ['l’icône', ''], ['le second voyage', '#w=trips/' + K2]]) { const p = await tel();
     const lance = await miseAJour(p, '#k=' + K1, ion('eq', second({ 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul', 'ion27:sac': '["gourde"]' })));
-    await lance(h); ok(/3\.\d/.test(await p.evaluate(() => window.APPV)) && !await p.evaluate(() => window.RECETTE), nom + ' : pas la page de l’équipage'); ok((await titre(p) === RESUME.nom) === /#w/.test(h), nom + ' : mauvais voyage : ' + await titre(p));
+    await lance(h); ok(/^v?[3-9]\.\d/.test(await p.evaluate(() => window.APPV)) && !await p.evaluate(() => window.RECETTE), nom + ' : pas la page de l’équipage'); ok((await titre(p) === RESUME.nom) === /#w/.test(h), nom + ' : mauvais voyage : ' + await titre(p));
     if (/#w/.test(h)) { ok(await note(p, 'ion27:brevet:' + K2) === null && await note(p, 'ion27:sac:' + K2) === null, nom + ' : notes copiées'); await lance('#k=' + K1); }
     const db = JSON.parse(await note(p, 'ion27db:' + K1)); ok(await titre(p) !== RESUME.nom && db.polls.v1.votes.paul === 1 && await note(p, 'ion27:me:' + K1) === 'paul' && await note(p, 'ion27:brevet') === '["quiz"]' && await note(p, 'ion27:sac') === '["gourde"]' && await note(p, 'ion27:k') === K1 && await note(p, 'ion27:premier') === K1, nom + ' : notes perdues');
     ok(await p.$('#goVoy'), nom + ' : « Mes voyages » absent'); ok(!await p.$eval('#whoM', e => e.classList.contains('on')), nom + ' : prénom redemandé'); }
@@ -260,8 +267,60 @@ T('E4431', 'Base dans la zone de l’Ionienne : la carte détaillée reste propo
   const q = await tel(); await ouvre(q, lien, ion('eq', second()), 4000); ok((await q.evaluate(() => window.COT.zone()))[1] === false, 'zone de l’Ionienne ailleurs'); return p;
 });
 
+T('E6400', 'Voyage hors des zones préparées : vraie carte en ligne, dessin hors ligne ou en panne ; rien de demandé depuis l’accueil ni pour l’Ionienne (#640)', async () => {
+  const etat = p => p.evaluate(() => ({ monde: document.getElementById('mapbox').classList.contains('monde'), terre: getComputedStyle(document.getElementById('landG')).display !== 'none', credit: (e => e.hidden ? '' : e.textContent)(document.getElementById('osmC')), simpl: (e => !!e && getComputedStyle(e).display !== 'none')(document.getElementById('coC')) }));
+  /* la fenêtre de présentation couvre la carte : on la ferme */
+  const sansPres = p => p.evaluate(() => { const m = document.getElementById('whoM'); if (m) m.classList.remove('on'); });
+  const p = await tel(); p.monde = true; await ouvre(p, lien, ion('eq', second()), 4000); await sansPres(p);
+  ok(!p.carreaux.length, 'demandé depuis l’accueil : ' + p.carreaux[0]);
+  /* la carte arrive quand elle veut : on l'attend, 20 s au plus */
+  /* sur une machine chargée, la présentation peut s'ouvrir après coup et recouvrir la carte : refermée à chaque regard */
+  const arrive = () => p.waitForFunction(() => { const m = document.getElementById('whoM'); if (m) m.classList.remove('on'); return document.getElementById('mapbox').classList.contains('monde'); }, { timeout: 30000, polling: 300 }).catch(() => {});
+  /* ce qu'il faut savoir quand la carte ne vient pas */
+  const pourquoi = () => p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 3); return JSON.stringify({ au_dessus: t && (t.closest('[id]') || {}).id, fond: !!document.getElementById('fond'), trois_d: !!document.createElement('canvas').getContext('webgl2'), biblio: !!window.maplibregl }); });
+  ok(await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2')), 'pas d\'affichage 3D sur cette machine : la carte du monde ne peut pas être essayée');
+  await clic(p, '#goB', 500); await arrive(); let e = await etat(p); ok(e.monde && !e.terre && !e.simpl && /OpenStreetMap.*OpenFreeMap/.test(e.credit), 'carte du monde absente : ' + JSON.stringify(e) + ' ' + await pourquoi() + ' demandes ' + p.carreaux.length);
+  ok(!p.carreaux.some(u => /invent|47\.5|-3\.1/i.test(u)), 'le voyage part dans une adresse'); await p.screenshot({ path: SHOTS + '/E6400.png' });
+  await p.setOfflineMode(true); await sleep(800); e = await etat(p); ok(!e.monde && e.terre && e.simpl && !e.credit, 'hors ligne : ' + JSON.stringify(e));
+  await p.setOfflineMode(false); await arrive(); e = await etat(p); ok(e.monde && !e.terre, 'réseau revenu : ' + JSON.stringify(e));
+  /* le service lâche après l'affichage : le dessin reprend, jamais de la terre à la place de la mer */
+  PANNE = true; for (let i = 0; i < 8; i++) await clic(p, '#zIn', 300);
+  await p.waitForFunction(() => !document.getElementById('mapbox').classList.contains('monde'), { timeout: 20000 }).catch(() => {}); e = await etat(p); PANNE = false;
+  ok(!e.monde && e.terre && !e.credit, 'panne après affichage : ' + JSON.stringify(e)); p.errs = p.errs.filter(x => !/AJAXError|Failed to fetch|net::ERR|carreau/i.test(x));
+  /* un panneau ouvert depuis l'accueil recouvre la carte : rien n'est demandé */
+  const u = await tel(); u.monde = true; await ouvre(u, lien, ion('eq', second()), 4000); await sansPres(u);
+  await clic(u, '#goInfo', 2500); ok(!u.carreaux.length, 'demandé sous un panneau : ' + u.carreaux[0]);
+  const q = await tel(); q.monde = 'panne'; await ouvre(q, lien, ion('eq', second()), 4000); await sansPres(q); await clic(q, '#goB', 3500); e = await etat(q);
+  ok(q.carreaux.length && !e.monde && e.terre && !e.credit, 'carreaux refusés : ' + JSON.stringify(e)); q.errs = q.errs.filter(x => !/AJAXError|Failed to fetch|net::ERR|openfreemap/i.test(x));
+  const s = await tel(); await ouvre(s, lien, ion('eq', second()), 4000); await sansPres(s); await clic(s, '#goB', 3500); e = await etat(s); /* la fiche des carreaux elle-même refusée */
+  ok(s.carreaux.length && !e.monde && e.terre && !e.credit, 'service muet : ' + JSON.stringify(e)); s.errs = s.errs.filter(x => !/AJAXError|Failed to fetch|net::ERR|openfreemap/i.test(x));
+  const r = await tel(); r.monde = true; await ouvre(r, '#k=' + K1, ion('eq'), 2500); await clic(r, '#goB', 2000); ok(!r.carreaux.length, 'Ionienne : ' + r.carreaux[0]); return p;
+});
+
+T('E4432', 'Importer un voyage à venir : aperçu, création coupée puis reprise, programme dans le voyage ; un fichier passé reste un souvenir', async () => {
+  const paquet = o => { const j = JSON.stringify({ format: 1, paquet: [], photos: {}, ...o }), f = path.join(os.tmpdir(), 'essai-' + o.voyage.cle + '.voyage'); fs.writeFileSync(f, 'VOYAGE-PAQUET 1\n' + String(Buffer.byteLength(j)).padStart(10, '0') + '\n' + j); return f; };
+  const lieux = { port: { nom: 'Port Inventé', a: 47.5, o: -3.1, type: 'port' }, anse: { nom: 'Anse <b>Inventée', a: 47.45, o: -3.2, type: 'mouillage' }, loin: { nom: 'Île Lointaine', a: 45, o: -6, type: 'mouillage' } };
+  const jours = { '2031-05-30': { etapes: [{ id: 'a', lieu: 'port', type: 'depart', h: '14:00' }, { id: 'b', lieu: 'anse', type: 'nuit', h: '18:00', note: 'Mouiller dans le sable.' }] }, '2031-05-31': { titre: 'Vers le large', etapes: [{ id: 'c', lieu: 'loin', type: 'nuit' }] } };
+  const fichier = paquet({ voyage: { cle: 'avenir', titre: 'Essai à venir', debut: '2031-05-30', fin: '2031-06-02' }, lieux, jours }), p = await tel();
+  await p.evaluateOnNewDocument(() => { window.VY_MOI = { uid: 'u-skipper', google: true, mel: 'skipper@example.com', chef: true }; });
+  await ouvre(p, '#k=demo&s=codeskipper123', {}, 3500); await mesVoyages(p); await clic(p, '[data-vy="importer"]', 700);
+  await (await p.$('#vyFichier')).uploadFile(fichier); await sleep(1500);
+  const a = await txt(p, '#vyB'); ok(/Voyage à venir/.test(a) && /14:00, Port Inventé/.test(a) && /seront lus par ton équipage/.test(a), 'aperçu : ' + a); await p.screenshot({ path: SHOTS + '/E4432-apercu.png', fullPage: true });
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'coupe')); await clic(p, '[data-vy="ne-imp"]', 1500);
+  ok(await note(p, 'ion27:voyimp') && /Reprendre/.test(await txt(p, '#vyB')), 'brouillon : ' + await txt(p, '#vyB')); ok(!await note(p, 'ion27:voyneuf'), 'ancienne note utilisée');
+  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await clic(p, '[data-vy="ne-envoi"]', 1500);
+  ok(!await note(p, 'ion27:voyimp') && await p.$$eval('#vyB .coV', l => l.length) === 2, 'créé une fois');
+  const c = await p.evaluate(() => { for (const k in localStorage) if (/ion27db:/.test(k)) { const d = JSON.parse(localStorage.getItem(k.replace(/^rec:/, ''))); if (d.voyage && d.voyage.contenu && d.voyage.contenu.c.voyage.nom === 'Essai à venir') return d.voyage.contenu.c; } });
+  ok(c && c.stops.length === 3 && c.jours[0].horaires.some(h => /sable/.test(h.x)), 'programme : ' + JSON.stringify(c && c.stops));
+  await p.evaluate(() => [...document.querySelectorAll('#vyB .coV [data-vy="aller"]')].pop().click()); await sleep(4500); ok(await titre(p) === 'Essai à venir', 'ouvert : ' + await titre(p));
+  await clic(p, '#whoM button.s', 300).catch(() => {}); await clic(p, '#goB', 1500); const un = await toutTexte(p); ok(/Anse <b>Inventée/.test(un), 'escales : ' + un.slice(0, 600)); await clic(p, '#dayBar .dseg[data-d="j02"]', 1200); const deux = await toutTexte(p); ok(/trajet non calculé/.test(deux) && /Vers le large/.test(deux), 'jour 2 : ' + deux.slice(0, 600)); ok(!/Horaires à revoir/.test(deux), 'jour 2 : dit à revoir sans changement'); await p.screenshot({ path: SHOTS + '/E4432-voyage.png' });
+  const q = await tel(); await q.evaluateOnNewDocument(() => { window.VY_MOI = { uid: 'u-skipper', google: true, mel: 'skipper@example.com', chef: true }; });
+  await ouvre(q, '#k=demo&s=codeskipper123', {}, 3500); await mesVoyages(q); await clic(q, '[data-vy="importer"]', 700); await (await q.$('#vyFichier')).uploadFile(paquet({ voyage: { cle: 'passe', titre: 'Essai passé', debut: '2020-05-30', fin: '2020-06-02' }, lieux, jours: {} })); await sleep(1500);
+  ok(await q.$('[data-vy="imp-go"]') && !await q.$('[data-vy="ne-imp"]'), 'fichier passé : ' + await txt(q, '#vyB')); return p;
+});
+
 (async () => {
-  fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] }); let rate = 0;
+  fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé, la carte du monde (E6400) */; let rate = 0;
   const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number); /* une part des essais, les autres sur d'autres machines (ecrans.yml) */
   for (const [id, nom, f] of TESTS.filter((t, i) => i % lots === lot && t[0].startsWith(ONLY))) { ouverts = [];
     try { await f(); const e = ouverts.flatMap(x => x.errs); ok(!e.length, 'erreurs JS : ' + e.join(' | ')); console.log('ok   ' + id + ' ' + nom); }

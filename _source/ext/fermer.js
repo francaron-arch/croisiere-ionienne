@@ -9,7 +9,7 @@ const QUIT_MSG="Fermer sans enregistrer ? Ta saisie sera perdue.";
 function quitNew(){if(!S.editing)SALE=false}
 function quitSheet(){
   /* recherche ouverte sur une saisie en attente, sans point à retrouver : partir la perdrait (#327) */
-  if(xpOpen()&&!XP.pin&&XP.from&&XP.brouillon&&XP.sale){if(!confirm(QUIT_MSG))return false;XP.brouillon=null;return true}
+  if(xpOpen()&&(!XP.pin||XP.auto)&&xpAttend()){if(!confirm(QUIT_MSG))return false;XP.brouillon=null;return true}
   if(!(S.editing&&SALE))return true;if(!confirm(QUIT_MSG))return false;SALE=false;return true}
 $("shB").addEventListener("input",e=>{if(e.target.closest("#ideaF,#edF,#dayF,#noteF"))SALE=true});
 $("shB").addEventListener("change",e=>{if(e.target.closest("#ideaF,#edF,#dayF,#noteF"))SALE=true});

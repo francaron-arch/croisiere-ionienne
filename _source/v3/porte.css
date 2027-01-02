@@ -95,3 +95,5 @@ html:not(.aouv) #ouv:not(.part){display:none}
 #porte.kairos .btn{background:#ff6a3d;color:#0c2333;border:0}#porte.kairos .btn.lnk{background:none;color:#cfe9f1}
 #porte.kairos .addf input{min-width:0}
 @media (max-height:560px){#porte.kairos{--mer:0px}#porte.kairos .pomer{display:none}}
+/* « Nouveau à bord » (#636) : le second geste, moins fort que « OK, vu » */
+.newsb button.neufv{background:transparent;color:#3b2a00;text-decoration:underline;padding:6px 4px}

@@ -114,14 +114,11 @@ function hiSaisies(){const L=[];for(const id of["crewP","infoP","sheet"]){const 
 /* Vider ce que ce téléphone gardait de la croisière : seulement après une marque confirmée par le serveur, et une fois ce qui
    attendait parti ou refusé. Restent la clé, le prénom, les badges, le sac et les brouillons : si le skipper rouvre, tout revient. */
 let HIV=false;
-async function hiVide(){if(HIV||LS.get(hiCle())==="vide")return;HIV=true;emportOte(TK);const ote=()=>{
-  Object.keys(BY).forEach(k=>LS.set("ion27:met:"+k,null));
-  LS.set(snapKey(),null);LS.set(BOATKEY,null);["",":av",":es",":ko",":non"].forEach(s=>LS.set("ion27:cv:"+hiVoy()+s,null));
-  Object.keys(DATA).concat(["prog","days"]).forEach(c=>LS.set("ion27:got:"+c+":"+TK,null))};ote();setTimeout(ote,8000); /* deux fois : la copie Firebase a pu réécrire le dernier programme au démarrage */
+async function hiVide(){if(HIV||LS.get(hiCle())==="vide")return;HIV=true;const ote=copiesOte;ote();setTimeout(ote,8000); /* deux fois : la copie Firebase a pu réécrire le dernier programme au démarrage */
   if(SS.get("ion27:histr")===hiVoy()){HIV=false;return} /* déjà essayé dans cette fenêtre : à la prochaine ouverture, pour garder la marque suivie en direct */
   try{await hiRefuse();
     /* un second voyage partage la même copie Firebase : la vider l'effacerait aussi. La base refuse de toute façon de relire celle-ci. */
-    const seul=!CO&&!coListe().length;if(seul&&await ST.histoire.vider())LS.set(hiCle(),"vide");
+    const seul=!coAutre()&&!coListe().length;if(seul&&await ST.histoire.vider())LS.set(hiCle(),"vide");
     /* une seule fois par ouverture : la page garde encore l'ancien affichage sous l'écran, et la base vidée ne sert plus */
     SS.set("ion27:histr",hiVoy());if(SS.get("ion27:histr")){if(!vyHaut())location.reload();else HI.recharge=true}}
   catch(_){/* pas de réponse : à la prochaine ouverture */}
@@ -153,7 +150,7 @@ function hiMien(){HI.mien=true;if(HI.ferme||$("hiL"))return;const s=document.que
 function hiBloc(){if(!ISSK||!ST||!ST.histoire)return"";
   const h='<h3>Historique</h3>';
   if(HI.mien)return h+'<p class="hint2">'+HILECT+'</p><button class="btn s skm" data-histo>Gérer l\'historique</button>';
-  if(CO&&window.RECETTE)return h+'<p class="hint2">En recette, seule la croisière principale peut passer en historique.</p>';
+  if(coAutre()&&window.RECETTE)return h+'<p class="hint2">En recette, seule la croisière principale peut passer en historique.</p>';
   if(OWNER!==UID)return h+'<p class="hint2">Pour passer cette croisière en historique, connecte d\'abord ton compte Google, plus haut.</p>';
   if(!window.RECETTE&&finVoyage()>now())return"";
   return h+'<p class="hint2">Elle rejoint tes voyages passés quand tu le décides. Rien ne se fait tout seul.</p><button class="btn s skm" data-histo>Passer en historique…</button>'}
@@ -202,7 +199,7 @@ async function hiCopie(B,R){hiAvance(R,"Je relis la croisière, photos comprises
 const hiSur=()=>(vyHaut()||{}).vue==="histo",hiDessine=()=>{if(hiSur())vyDessine()};
 function hiAvance(R,txt,fait,total){R.txt=txt;R.fait=fait||0;R.total=total||0;const t=$("hiAv"),p=$("hiPr");if(!t||HI.run!==R)return;t.textContent=txt;p.max=R.total||1;p.value=R.fait}
 const hiRaison=c=>c==="reseau"||c==="unavailable"||c==="timeout"?"Le réseau ne répond pas.":c==="quota"||c==="resource-exhausted"?"La base a atteint sa limite pour aujourd'hui : reprends demain.":c==="google"?"Connecte-toi d'abord avec Google.":c==="compte"?"Tu es connecté avec un autre compte Google que celui du skipper.":
-  c==="pas-chef"?HI.mien?"La base demande le compte Google du propriétaire de la croisière.":"La base demande le propriétaire Google de la croisière, rattaché par le code skipper. Dans le menu Skipper, « Vérifier mon compte » dit ce qui manque.":c==="recette"?"Impossible depuis cette version de l'appli.":c==="retrait"?"L'ancienne copie est en cours d'effacement : finis de l'effacer, dans « Mes voyages ».":c==="plein"?"Ce téléphone n'arrive pas à charger les derniers textes de la croisière : fais de la place, ou reprends depuis un autre appareil.":c==="fichier"?"Trois photos de suite ne se laissent pas lire, sans doute le réseau. Réessaie plus tard.":c==="contenu"?"Les textes ou les lieux de la croisière ont changé sur un autre appareil : ferme et rouvre l'appli, puis reprends.":c==="rouverte"?"La croisière a été rouverte depuis un autre appareil.":c==="doute"?"Le réseau a lâché au moment de fermer : je ne sais pas encore si c'est passé. Ouvre à nouveau cet écran avec du réseau.":c==="demandes"?"Des photos retirées attendent ta décision. Dans « Mes voyages », ouvre la copie, puis « Photos retirées » : efface ou remets chacune, puis reviens rouvrir.":c==="garde"?"Rien n'a changé : la croisière reste rangée.":c==="arret"?"Arrêté. Ce qui est copié reste.":c==="donnees"?"La croisière ne se laisse pas copier : dis-le dans le fil.":"La base a refusé.";
+  c==="pas-chef"?HI.mien?"La base demande le compte Google du propriétaire de la croisière.":"La base demande le propriétaire Google de la croisière, rattaché par le code skipper. Dans le menu Skipper, « Vérifier mon compte » dit ce qui manque.":c==="recette"?"Impossible depuis cette version de l'appli.":c==="retrait"?"L'ancienne copie est en cours d'effacement : finis de l'effacer, dans « Mes voyages ».":c==="plein"?"Ce téléphone n'arrive pas à charger les derniers textes de la croisière : fais de la place, ou reprends depuis un autre appareil.":c==="fichier"?"Trois photos de suite ne se laissent pas lire, sans doute le réseau. Réessaie plus tard.":c==="contenu"?"Les textes ou les lieux de la croisière ont changé sur un autre appareil : ferme et rouvre l'appli, puis reprends.":c==="rouverte"?"La croisière a été rouverte depuis un autre appareil.":c==="doute"?"Le réseau a lâché au moment de fermer : je ne sais pas encore si c'est passé. Ouvre à nouveau cet écran avec du réseau.":c==="demandes"?"Des photos retirées attendent ta décision. Dans « Mes voyages », ouvre la copie, puis « Photos retirées » : efface ou remets chacune, puis reviens rouvrir.":c==="garde"?"Rien n'a changé : la croisière reste rangée.":c==="arret"?"Arrêté. Ce qui est copié reste.":c==="donnees"?"La croisière ne se laisse pas copier : signale-le par « Une remarque sur l'appli ».":"La base a refusé.";
 /* un seul geste à la fois ; quoi qu'il arrive, l'écran dit où l'on en est vraiment */
 async function hiFais(f,fin){if(HI.run)return false;const R=HI.run={txt:"⏳ Préparation…",fait:0,total:0,fin:!!fin,stop:false};HI.msg="";HI.dit="";hiDessine();
   let veille=null,bon=false;try{veille=navigator.wakeLock?await navigator.wakeLock.request("screen"):null}catch(_){veille=null}
