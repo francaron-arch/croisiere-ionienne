@@ -136,6 +136,8 @@ const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,m
 const DATA={boatPh:{},crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],wx:{},bord:{},ici:[],notes:[],boat:{},quiz:[],manoeuvres:[]};
 /* dossiers reçus au moins une fois depuis l'ouverture (copie du téléphone comprise) */
 const GOT={};
+/* les mêmes, tels que la base les donne : ce qu'une écriture refusée laisserait en place (#485) */
+const RAW={};
 let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se redessine que si elle change (#299) */
 /* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
    reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
@@ -338,7 +340,7 @@ async function initStore(){if(window.DBG)DBG.ev("démarrage, version "+window.AP
   ST.onError=e=>(WFAILS++,wxRefus(e),setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.ev("connecté "+ST.mode);
   const ERRS={},RETRY={};
-  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;ATT[c]=new Set(meta.att||[]);FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;if(FRESH[c])NSRV[c]=list.length;else delete NSRV[c];cb(list,meta);lienControle();if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
+  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;ATT[c]=new Set(meta.att||[]);FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;if(FRESH[c])NSRV[c]=list.length;else delete NSRV[c];RAW[c]=list;cb(list,meta);lienControle();if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});

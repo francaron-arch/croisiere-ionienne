@@ -289,7 +289,8 @@ function tDocs(){const ms=members(),L=triResas(DATA.docs);
   return h+(DOCE?form+liste:'<button class="btn main" data-a2="docN">＋ Ajouter une info</button>'+liste)}
 
 /* actions supplémentaires de l'espace équipage */
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
+$("crewP").addEventListener("click",e=>{if(performance.now()<DOCFIN&&e.target.closest("#crB .docs a")){e.preventDefault();return} /* ni appel ni page ouverte au second toucher */
+  const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
   if((a==="docE"||a==="docD"||a==="docN")&&performance.now()<DOCFIN)return;
   if(a==="vis")makeVisLink();else if(a==="ap")voirCommeProches();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}

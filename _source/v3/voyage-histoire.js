@@ -25,8 +25,11 @@ const hiPlage=()=>IDBKeyRange.bound(hiVoy()+"/",hiVoy()+"/\uffff"),hiAutre=x=>!x
 let HIN=0;
 const HIDEBUT=now(); /* une note plus vieille vient d'une ouverture précédente */
 /* rend la suite à appeler une fois l'écriture faite : elle reçoit l'identifiant d'un ajout */
-function hiNote(col,geste,v,id,fusion){v=geste==="del"?v:hiSuivi(col,v);if(v===null&&col==="crew"&&geste!=="del")return 0;const d=(Array.isArray(DATA[col])?DATA[col]:[]).find(x=>x&&x.id===id);const e=hiAttente(col,geste,v,d)||(hiQuoi(col)?{quoi:hiQuoi(col),texte:"",img:"",muet:true}:null);if(!e||HI.ferme||!ST.histoire)return 0; /* muet : rien à montrer, mais la fiche a changé (#423) */
-  return r=>{const i=id||r,k=hiVoy()+"/"+now()+"-"+String(++HIN).padStart(4,"0")+rid(4);if(typeof i==="string")Object.assign(e,{ou:[col,i],veut:hiVeut(geste,v,fusion,id?d:null)});
+function hiNote(col,geste,v,id,fusion){v=geste==="del"?v:hiSuivi(col,v);if(v===null&&col==="crew"&&geste!=="del")return 0;const d=(Array.isArray(DATA[col])?DATA[col]:[]).find(x=>x&&x.id===id);
+  /* avant d'écrire, ce que la base montrait, tel quel : pas DATA, que les filtres de core.js complètent. Pas trouvée dans un dossier reçu du serveur : fiche neuve. */
+  const brut=(RAW[col]||[]).find(x=>x.id===id),avant=id?brut||(SRV[col]?null:undefined):null;
+  const e=hiAttente(col,geste,v,d)||(hiQuoi(col)?{quoi:hiQuoi(col),texte:"",img:"",muet:true}:null);if(!e||HI.ferme||!ST.histoire)return 0; /* muet : rien à montrer, mais la fiche a changé (#423) */
+  return r=>{const i=id||r,k=hiVoy()+"/"+now()+"-"+String(++HIN).padStart(4,"0")+rid(4);if(typeof i==="string")Object.assign(e,{ou:[col,i],veut:hiVeut(geste,v,fusion,avant)});
     hiJ("readwrite",s=>s.put(Object.assign(e,{at:now()}),k)).then(()=>{hiRange();
       /* « su » : la base a répondu pendant que l'appli était ouverte, un refus a déjà été annoncé (ST.onError) */
       return ST.confirmed&&ST.confirmed().then(()=>hiJ("readwrite",s=>{s.get(k).onsuccess=q=>{const x=q.target.result;if(x)s.put(Object.assign(x,{su:true}),k)}}))}).catch(()=>{/* téléphone sans rangement : comme avant */})}}

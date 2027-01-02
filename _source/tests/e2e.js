@@ -4985,6 +4985,11 @@ T('E485', 'Deux refus anciens, dans deux voyages : les deux sont dits, un préno
   await q.evaluate(() => { const f = document.querySelector('#whoF'); f.elements.n.value = 'Zoé'; f.requestSubmit(); }); await sleep(1000); await q.goto('about:blank'); await q.setOfflineMode(false);
   await q.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' }); await q.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); Object.keys(d.crew).forEach(k => { if (d.crew[k].name === 'Zoé') delete d.crew[k]; }); localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
   await q.goto('about:blank'); await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4000); ok(/Prénom · Zoé/.test(await txt(q, '#toast')), 'prénom perdu sans un mot : ' + await txt(q, '#toast')); await q.ctx.close();
+  /* idée écartée sans réseau puis refusée : l'appli lit « del: 0 » là où la base n'a rien, le refus est quand même dit */
+  const r = await page(); await open(r, { me: 'paul', db: { crew: CREW, ideas: { i1: { t: 'Grotte bleue', by: 'paul', at: 1 } } } }); await r.setOfflineMode(true);
+  await crew(r, 'ideas'); await r.$eval('#crB [data-id="i1"]', e => e.click()); await sleep(700); await r.$eval('[data-a="delIdea"]', e => e.click()); await sleep(800); await r.goto('about:blank'); await r.setOfflineMode(false);
+  await r.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' }); await r.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); delete d.ideas.i1.del; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await r.goto('about:blank'); await r.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4000); ok(/Grotte bleue/.test(await txt(r, '#toast')), 'idée écartée, refusée sans un mot : ' + await txt(r, '#toast')); await r.ctx.close();
   const s = await page(); await open(s, { hash: 'x' }); await s.evaluate(() => navigator.serviceWorker.ready); await s.reload({ waitUntil: 'load' }); await sleep(2000);
   await s.click('#lienB'); await s.type('#lienF input', 'https://exemple.test/#k=demo');
   await s.evaluate(() => { document.activeElement.blur(); window.__la = 1; navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); }); await sleep(2000);

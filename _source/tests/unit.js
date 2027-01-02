@@ -2780,8 +2780,14 @@ test('U485 refus tardifs : prénom et score suivis ; le changement d\'un autre n
   const A = w('set', { t: 'Masque' }, null); assert.deepEqual(P([A], { 'bring/b1': { t: 'Masque et tuba' } }), []); assert.deepEqual(P([A], { 'bring/b1': null }), ['À apporter']);
   /* deux gestes d'affilée refusés : le premier « avant » compte, pas la valeur que le téléphone montrait entre les deux */
   const M = [w('upd', { t: 'deux' }, { t: 'un' }), w('upd', { t: 'trois' }, { t: 'deux' })]; assert.deepEqual(P(M, { 'bring/b1': { t: 'un' } }), ['À apporter']); assert.deepEqual(P(M, { 'bring/b1': { t: 'quatre' } }), []);
-  /* fiche changée sur place avant l'écriture (avant = voulu) : on retombe sur la règle simple */
-  assert.deepEqual(P([w('upd', { t: 'deux' }, { t: 'deux' })], { 'bring/b1': { t: 'un' } }), ['À apporter']);
+  /* le formulaire réécrit tout : un champ que je n'ai pas touché, changé par un autre, ne prouve rien */
+  assert.deepEqual(P([w('upd', { t: 'deux', note: 'n' }, { t: 'un', note: 'n' })], { 'bring/b1': { t: 'deux', note: 'autre' } }), []);
+  /* fiche qui existait, supprimée par un autre : silence */
+  assert.deepEqual(P([J], { 'bring/b1': null }), []);
+  /* le premier changement est arrivé, le second refusé : dit */
+  assert.deepEqual(P(M, { 'bring/b1': { t: 'deux' } }), ['À apporter']);
+  /* champ que la base n'a pas (idée écartée, vote sans « closed ») : refus dit */
+  assert.deepEqual(P([w('upd', { del: 5 }, { t: 'x' })], { 'bring/b1': { t: 'x' } }), ['À apporter']); assert.deepEqual(P([w('upd', { del: null }, { t: 'x', del: 5 })], { 'bring/b1': { t: 'x', del: 5 } }), ['À apporter']);
 });
 
 /* ---------- le bateau d'un voyage passé (ticket 488) ---------- bateau inventé : ni nom, ni prix, ni annonce réels */
