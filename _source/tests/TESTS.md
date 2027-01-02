@@ -650,7 +650,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E248 | « Nouveau spot » depuis une journée : croix, retour et Échap ramènent à la journée telle que tapée (#248) | auto |
 | E2480 | Fiche du bateau en cours de saisie : ce qui arrive ne l'efface pas et n'est pas écrasé ; autre rubrique : on demande (#248) | auto |
 | E2481 | Nouvelle version : pas de rechargement tant qu'un brouillon attend, même panneau fermé (#248) | auto |
-| E485 | Refus de deux voyages et prénom dits à la réouverture ; double toucher dans Résas ; lien collé gardé à l'arrivée d'une version (#485) | auto |
+| E485 | Refus de deux voyages, prénom et idée écartée dits à la réouverture ; double toucher dans Résas ; lien collé gardé à l'arrivée d'une version (#485) | auto |
 | E472 | Vote : choix en double ; Résas : liste seule, formulaire à la demande et gardé (#472) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E363 | Menu du skipper : bouton à côté du bonjour (360×640 et couché, annonce, long prénom), écran sans onglets, carnet à relire, Équipage allégé, retour (✕, « retour », Échap, fond gris), annonce commencée protégée, hors ligne, rien pour un équipier ni après retrait du rôle (#363) | auto |
