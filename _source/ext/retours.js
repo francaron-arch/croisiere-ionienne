@@ -26,7 +26,6 @@ function retLire(){const vieux=LS.get(retCleAncienne()),f=retFile(LS.get(retCle(
   if(vieux){retRanger(f);if(!f.length||LS.get(retCle())===JSON.stringify(f))LS.set(retCleAncienne(),null)}
   return f}
 function retRanger(f){LS.set(retCle(),f.length?JSON.stringify(f):null);if(!f.length)LS.set(retCleAncienne(),null)}
-/* La fenêtre ne porte plus aucun message gardé. */
 /* La réponse d'un message gardé : accepté, le téléphone l'oublie ; refusé, il reste et sera reproposé. */
 function retSuivre(id,envoi,refus){retEnVol.add(id);
   envoi.then(()=>retRanger(retSans(retLire(),id)),()=>{const e=retLire().find(x=>x.id===id);
@@ -35,6 +34,7 @@ const retRefus=()=>toast("Message refusé : il est gardé, rouvre « Une remarqu
 /* À l'ouverture (initStore), ce qui était parti sans réponse repart tout seul, à l'identique (#433). */
 function retRejouer(){if(VIS||!ST||!ST.confirme)return;
   retRejeu(retLire()).forEach(e=>{if(!retEnVol.has(e.id))retSuivre(e.id,ST.confirme("retours",e.d,e.id),retRefus)})}
+/* La fenêtre ne porte plus aucun message gardé. */
 function retVider(f){f.reset();f.dataset.rid=f.dataset.lu=f.dataset.neuf=f.dataset.j=""}
 /* Les messages gardés autres que celui affiché ; la fenêtre dit combien attendent derrière. */
 function retAutres(){const d=$("retF").dataset,id=d.neuf?"":d.rid;return retSans(retAProposer(retLire(),retEnVol),id).length}
@@ -56,11 +56,11 @@ function openRetour(){
       const d=e.target.dataset;
       /* la fenêtre était déjà ouverte dans un autre onglet, qui a envoyé ou annulé ce message : rien à doubler */
       if(!d.neuf&&d.rid&&e.target.t.value===d.lu&&!retLire().some(x=>x.id===d.rid)){retVider(e.target);retCompte();toast("Ce message n'est plus à envoyer : il est déjà parti ou annulé",6000);return}
-      /* un message repris de la liste garde son numéro : le renvoyer le remplace, sans doubler */
-      const k=f.get("k"),t=String(f.get("t")),repris=d.neuf?"":d.rid,id=retNumero(repris,now().toString(36)+Math.random().toString(36).slice(2,6)),
+      /* un message repris de la liste est remplacé par celui qui part, sous un numéro neuf (retRemplace) */
+      const k=f.get("k"),t=String(f.get("t")),repris=d.neuf?"":d.rid,id=now().toString(36)+Math.random().toString(36).slice(2,6),
         j=k==="idee"?"":d.j||"",fiche=retFiche(k,t,j),envoi=retSend(fiche,id),
         fermer=()=>{retVider(e.target);m.classList.remove("on")},
-        garder=(a,doc)=>retRanger(retAvec(retSans(retLire(),repris===id?"":repris),{id,k,t,a,j,...(doc?{d:doc}:{})}));
+        garder=(a,doc)=>retRanger(retRemplace(retLire(),repris,{id,k,t,a,j,...(doc?{d:doc}:{})}));
       if(!envoi){if(VIS)return;garder(1);fermer();toast("Pas encore connecté : message gardé, rouvre « Une remarque » pour l'envoyer",6000);return}
       garder(0,envoi.fixe?fiche:null);
       retSuivre(id,envoi,()=>{retCompte();retRefus()});

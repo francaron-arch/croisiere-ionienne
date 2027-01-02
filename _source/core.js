@@ -987,9 +987,10 @@ const retRejeu=f=>f.filter(e=>!e.a&&!!e.d&&typeof e.d.t==="string");
 /* À reproposer : les refusés, et les envois sans réponse qu'on ne sait pas renvoyer seuls (gardés par une
    version d'avant, sans fiche), sauf ceux partis depuis cette ouverture. */
 const retAProposer=(f,enVol)=>f.filter(e=>e.a||!e.d&&!enVol.has(e.id));
-/* Le numéro d'un message dans la base. Celui de la liste est repris, sauf « a0 », « a1 »… (message d'une
-   version d'avant) : deux téléphones auraient le même. */
-const retNumero=(id,neuf)=>id&&!/^a\d+$/.test(id)?id:neuf;
+/* Renvoi à la main d'un message gardé : il prend sa place sous un numéro neuf. Sous l'ancien, la base
+   refuserait sans fin un message différent d'une fiche déjà arrivée (autre onglet), et la réponse de l'envoi
+   d'avant effacerait celui-ci. Seul le renvoi automatique, à l'identique, garde son numéro (#433). */
+const retRemplace=(f,ancien,e)=>f.some(x=>x.id===ancien)?f.map(x=>x.id===ancien?e:x):retAvec(f,e);
 /* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
 const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */

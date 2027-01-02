@@ -5846,6 +5846,17 @@ T('E433', 'Remarques parties sans réponse, appli fermée : renvoyées seules à
   await ouvrir(); ok(await texte() === 'Quatre', 'texte perdu après refus : ' + await texte());
   await p.evaluate(() => localStorage.removeItem('ion27:deny')); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(600);
   ok((await base()).map(x => x[1].t).join() === 'Quatre' && (await garde()).length === 0, 'renvoi à la main : ' + JSON.stringify(await base()));
+  /* un message refusé affiché dans deux onglets : parti depuis l'autre, puis retouché ici, il part quand même */
+  await p.evaluate(() => localStorage.setItem('ion27:retl:demo', JSON.stringify([{ id: 'zz1', k: 'souci', t: 'Cinq', a: 1 }])));
+  await ouvrir(); ok(await texte() === 'Cinq', 'refusé non proposé : ' + await texte());
+  await p.evaluate(() => { const db = JSON.parse(localStorage.getItem('ion27db:demo')); db.retours.zz1 = { kind: 'souci', t: 'Cinq', page: 'accueil', v: 'autre onglet', by: 'paul', at: 5 }; localStorage.setItem('ion27db:demo', JSON.stringify(db)); });
+  await p.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })));
+  await p.$eval('#retF textarea', e => { e.value = 'Cinq retouché'; }); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(600);
+  ok((await base()).map(x => x[1].t).sort().join() === 'Cinq,Cinq retouché,Quatre' && (await garde()).length === 0, 'bloqué sur l\'ancien numéro : ' + JSON.stringify([await base(), await garde()]));
+  /* un message gardé par une version d'avant (sans fiche) : proposé, comme avant */
+  await p.evaluate(() => localStorage.setItem('ion27:retl:demo', JSON.stringify([{ id: 'vieux1', k: 'idee', t: "D'avant", a: 0 }])));
+  await rouvrir(); ok((await garde()).length === 1, 'renvoyé seul sans fiche');
+  await ouvrir(); ok(await texte() === "D'avant", 'message d\'avant non proposé : ' + await texte());
   return p;
 });
 
