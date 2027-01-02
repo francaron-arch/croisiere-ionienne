@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,adresseDe,gmapsLieu,gmapsRepare,placeEtiquettes,articleDuLieu,surPlaceTexte,creditPhoto,motRemplaceNom,typeSpot,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,retRejeu,retRemplace,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
+  ';Object.assign(globalThis,{resteDoc,resteActif,resteDepuis,joursVitrine,resteRefus,resteBloque,resteCoupeLongue,mentionSansMilles,badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,adresseDe,gmapsLieu,gmapsRepare,placeEtiquettes,articleDuLieu,surPlaceTexte,creditPhoto,motRemplaceNom,typeSpot,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,retRejeu,retRemplace,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
 const C = box;
 /* un moment dit à l'heure grecque d'été (+03:00) : les essais de date ne dépendent pas du réglage de la machine (#344) */
 const surPlace = (a, m, j, h = 0, mi = 0) => new Date(Date.UTC(a, m, j, h - 3, mi));
@@ -4095,6 +4095,41 @@ test('U454 : base sur la carte, légende et filtre (#454)', () => {
   assert.equal(f({ id: 'procida', type: 'nuit' }, 'port'), false);
 });
 
+test('U6960 rester une nuit de plus : journée écrite, filtre et retour (#696)', () => {
+  const avant = { t: 'Ithaque', tl: [['07:00', 'Rando']], seq: ['gidaki', 'vathy'] };
+  const doc = plain(C.resteDoc(avant, 'kioni', 'Kioni', ['rando', 'kioni'], ['gidaki', 'vathy'], 1000));
+  assert.deepEqual(doc.seq, ['kioni', 'rando']); assert.deepEqual(doc.horaires, []); assert.equal(doc.t, 'On reste à Kioni');
+  /* rien que la base refuse : pas de tableau dans un tableau */
+  assert.deepEqual(doc.reste.avant.horaires, [{ h: '07:00', x: 'Rando' }]);
+  const lu = C.cleanDays({ mer: doc }).mer;
+  assert.ok(C.resteActif(lu), 'le retour est proposé');
+  assert.deepEqual(plain(lu.reste.avant), avant);
+  assert.ok(C.resteActif({ ...lu, ordre: ['a'], maj: 5 }), 'ranger une idée ne retire pas le retour');
+  assert.equal(C.resteActif({ ...lu, seq: ['kioni', 'autre'] }), null, 'journée changée depuis : plus de retour');
+  /* journée jamais modifiée : « avant » vide = programme d'origine */
+  assert.deepEqual(plain(C.cleanDays({ mer: C.resteDoc(null, 'kioni', 'Kioni', [], [], 1) }).mer.reste.avant), {});
+  /* champs piégés retirés */
+  const p = plain(C.cleanDays({ mer: { reste: { ou: 'kioni', sig: 's', sortis: ['<b>', 'ok'], avant: { seq: ['x y'], reste: { ou: 'a', sig: 's' } }, x: 1 } } }).mer.reste);
+  assert.deepEqual(p.sortis, ['ok']); assert.deepEqual(p.avant, { seq: [] });
+  assert.equal(C.cleanDays({ mer: { reste: { ou: '<b>', sig: 's' } } }).mer.reste, undefined);
+});
+
+test('U6961 rester une nuit de plus : refus, retour bloqué, option longue, mention sans milles (#696, #698)', () => {
+  const J = ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 's28'], R = { premier: 'sam', dernier: 's28', finNav: 'ven' };
+  assert.deepEqual(J.map(d => C.resteRefus(d, J, R)), ['premier', '', '', '', '', '', 'retour', 'premier']);
+  const doc = C.cleanDays({ a: C.resteDoc(null, 'kioni', 'Kioni', [], ['gidaki'], 1) }).a;
+  assert.equal(C.resteBloque(doc.reste, [['ligia'], ['kioni']]), '');
+  assert.equal(C.resteBloque(doc.reste, [['gidaki']]), 'ailleurs');
+  assert.equal(C.resteBloque(doc.reste, [], doc), 'suite');
+  assert.ok(C.resteCoupeLongue({ jeu: doc }, ['mer', 'jeu', 'ven']));
+  /* retouchée depuis : le retour n'est plus proposé, la nuit reste là ; chez les proches seule la date passe */
+  const vu = { ...doc, tl: [['10 h', 'Baignade']] }; assert.equal(C.resteActif(vu), null); assert.equal(C.resteDepuis(vu), 1);
+  assert.equal(C.resteDepuis({ ...doc, seq: ['vathy'] }), 0); assert.equal(C.resteDepuis(C.cleanDays({ a: { sp: 5 } }).a), 5);
+  const pub = JSON.parse(JSON.stringify(C.joursVitrine({ mer: vu, lun: { t: 'Libre' } })));
+  assert.equal(pub.mer.sp, 1); assert.ok(!pub.mer.reste && !pub.lun.sp); assert.equal(C.resteDepuis(C.cleanDays(pub).mer), 1); assert.ok(!C.resteCoupeLongue({ lun: doc }, ['mer', 'jeu', 'ven']));
+  assert.equal(C.mentionSansMilles('nuit'), "à l'ancre"); assert.equal(C.mentionSansMilles('base'), 'à quai');
+});
+
 test('U689 : fiche d\'un nouveau spot complétée : l\'article du lieu, le « sur place » et le crédit de la photo (#689)', () => {
   const L = [{ t: 'Port', note: 'x' }, { t: 'Saint-Essai', note: 'Commune.' }, { t: 'Église Saint-Essai', note: 'Église.' }, { t: 'Saint-Essai (canton)', note: '' }];
   assert.equal(C.articleDuLieu('Plage de Saint-Essai', L).note, 'Commune.');
@@ -4201,4 +4236,12 @@ test('U6922 houle : la direction de la plus haute est gardée, sur la carte auss
   delete m.hourly.wave_direction;
   assert.equal(C.mtTranches(a, m)['2027-01-02'][0].length, 6);
   assert.equal(C.mtResume([[0.4, 270], [1.2, 270]], 'm'), "0,4 à 1,2 m, d'ouest");
+});
+
+test('U575 retirer un voyage du téléphone : ses notes, et la météo sans suffixe s\'il a écrit les notes d\'origine (#575)', () => {
+  const K = 'premiervoyage001', B = 'autrevoyage00001', part = (n, origine) => C.noteDuVoyage(n, K, origine);
+  assert.ok(part('ion27:sac:' + K) && part('ion27:met:kioni:' + K) && part('ion27:cv:rec_' + K) && part('ion27:cnp:pub-' + K) === false);
+  assert.ok(part('ion27:met:kioni', true) && !part('ion27:met:kioni', false));
+  assert.ok(!part('ion27:met:kioni:' + B, true) && !part('ion27:sac', true) && !part('ion27:brevet', true), 'autre voyage, ou autre note');
+  assert.ok(!part('ion27:retb:' + K) && !part('', true));
 });

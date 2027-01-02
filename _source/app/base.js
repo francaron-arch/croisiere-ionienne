@@ -52,7 +52,8 @@ const SEALBL=[["MER INTÉRIEURE",38.715,20.85,0],["MER IONIENNE",38.66,20.505,-7
 
 /* ---------- état ---------- */
 const S={placing:null,finPose:0,editing:false,sheetId:null,day:null,top:false,long:false,sel:null,vb:null,touched:false,act:0,list:[],mini:false};
-const eff=d=>S.long&&LONGD[d.id]?{...d,...LONGD[d.id],lg:1}:d;
+let LONGCOUPE=false; /* un jour sur place retire l'option longue (#696) */
+const eff=d=>S.long&&!LONGCOUPE&&LONGD[d.id]?{...d,...LONGD[d.id],lg:1}:d;
 const dayLen=d=>d.segs.reduce((s,k)=>s+LEN[k],0);
 /* la base du voyage, par son nom, et si on y dort la première et la dernière nuit (#450) */
 const nomBase=()=>{const o=BY[VOYAGE.roles.base];return o?o.short:""};

@@ -122,6 +122,39 @@ function mergeDeep(o,v){const map=x=>!!x&&typeof x==="object"&&!Array.isArray(x)
    Nom de champ nouveau exprès : un téléphone resté sur une ancienne version l'ignore et garde le
    déroulé d'origine, au lieu d'en afficher un vide. */
 function packDay(d){const{tl,...r}=d||{};if(tl)r.horaires=tl.map(([h,x])=>({h:String(h),x:String(x)}));return r}
+/* ---------- rester une nuit de plus (#696) ----------
+   Une journée « sur place » garde dans `reste` de quoi revenir en arrière : ou (le lieu), at (la date du geste),
+   sortis (les escales qui ne sont plus dans aucune journée), avant (la journée d'avant, vide = programme
+   d'origine) et sig (ce qui a été écrit : changé depuis, le retour n'est plus proposé). */
+function cleanReste(r){if(!r||typeof r!=="object"||!okId(r.ou)||typeof r.sig!=="string")return null;
+  const a=r.avant&&typeof r.avant==="object"?{...r.avant,reste:null,maj:0}:{};
+  return{ou:r.ou,at:numOf(r.at)>0?r.at:0,sig:r.sig,sortis:Array.isArray(r.sortis)?r.sortis.filter(okId):[],avant:cleanDays({a}).a||{}}}
+/* l'ordre des idées (ordre) et la date (maj) n'en font pas partie : ranger une idée ne retire pas le retour */
+/* des fonctions et pas des constantes : le premier affichage s'en sert avant que ce fichier soit lu */
+function resteSig(d){return JSON.stringify([d.t||"",d.tl||[],d.seq||[]])}
+function resteActif(d){return d&&d.reste&&d.reste.sig===resteSig(d)?d.reste:null}
+/* La nuit reste au même endroit même si la journée a été retouchée depuis (le retour, lui, n'est plus proposé).
+   Chez les proches, seule la date du geste (sp) est publiée. Rend cette date, 0 si le jour n'est pas sur place. */
+function resteDepuis(d){if(!d)return 0;const r=d.reste;return r&&(d.seq||[]).includes(r.ou)?r.at||1:d.sp||0}
+/* les journées telles que les proches les reçoivent : sans l'état de retour, avec la date d'un jour sur place */
+function joursVitrine(days){return Object.fromEntries(Object.entries(days).map(([k,{reste,sp,...d}])=>{const n=resteDepuis({...d,reste});return[k,{...packDay(d),...(n?{sp:n}:{})}]}))}
+/* "" : on peut remplacer ce jour ; "premier" : rien à prolonger ; "retour" : le bateau doit rentrer */
+function resteRefus(day,jours,roles){const i=jours.indexOf(day),f=jours.indexOf(roles.finNav);
+  return i<=0||day===roles.premier||day===roles.dernier?"premier":f>=0&&i>=f?"retour":""}
+/* la journée à écrire ; d : la journée actuelle (filtrée), null si jamais modifiée */
+function resteDoc(d,ou,nom,gardees,sortis,at){
+  const avant={};if(d){if(d.t)avant.t=d.t;if(d.tl)avant.tl=d.tl;if(d.seq)avant.seq=d.seq}
+  const neuf={t:"On reste à "+nom,tl:[],seq:[ou,...gardees.filter(x=>x!==ou)]};
+  return{...packDay(neuf),...(d&&d.ordre?{ordre:d.ordre}:{}),reste:{ou,at,sortis,avant:packDay(avant),sig:resteSig(neuf)}}}
+/* pourquoi on ne peut pas revenir : "ailleurs" (une escale sautée a été replacée), "suite" (le lendemain est
+   lui aussi sur place : revenir d'abord sur lui), "" sinon. seqs : les escales de chaque autre journée. */
+function resteBloque(r,seqs,lendemain){
+  if(lendemain&&resteActif(lendemain)&&lendemain.reste.ou===r.ou)return"suite";
+  return r.sortis.some(x=>seqs.some(s=>s.includes(x)))?"ailleurs":""}
+/* l'option longue repart de la nuit d'avant : un jour sur place parmi eux la rend fausse pour tout le monde */
+function resteCoupeLongue(days,ids){return ids.some(id=>!!resteDepuis(days[id]))}
+/* une nuit gardée une deuxième fois n'est pas « à quai » (#698) */
+function mentionSansMilles(nuit){return nuit==="nuit"?"à l'ancre":"à quai"}
 function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
   for(const id in src){const d=src[id];if(!okId(id)||!d||typeof d!=="object")continue;const q={};
     if(typeof d.t==="string")q.t=d.t;
@@ -130,6 +163,8 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
     if(Array.isArray(d.ordre))q.ordre=d.ordre.filter(okId);
     if(numOf(d.maj)>0)q.maj=d.maj;
+    const r=cleanReste(d.reste);if(r)q.reste=r;
+    if(numOf(d.sp)>0)q.sp=d.sp;
     out[id]=q}
   return out}
 const GENRES_IDEE=["mouillage","plage","resto","bar","rando","visite","autre"]; /* les clés d'ICAT (ext/phases.js), vérifiées par U2240 */
@@ -256,6 +291,10 @@ function unreadNews(list,seen,now){return list.filter(n=>n.at>seen.old&&!seen.L.
    En recette, les données vont sous trips/rec_<clé> : même ouverte avec le vrai lien
    d'invitation, la recette ne lit ni n'écrit jamais les données de l'équipage. */
 function tripPath(k,rec){return rec?"rec_"+k:k}
+/* « Retirer de ce téléphone » (coRetire) : la note n part-elle avec le voyage de clé k ? Presque toutes portent la clé à la
+   fin du nom ; les remarques et coupures pas encore parties restent. La météo par escale du voyage qui a écrit les notes
+   d'origine n'a pas de suffixe (coNote, #575) : ce ne sont que des prévisions, redemandées au besoin. */
+function noteDuVoyage(n,k,origine){return/^ion27:(?!(ret[bl]|cnp|pubcut):)/.test(n)&&[":",":rec_",":pub-"].some(d=>n.endsWith(d+k))||!!origine&&/^ion27:met:[\w-]+$/.test(n)}
 /* Rôle skipper (v1.15). Dès qu'un propriétaire (compte Google) est enregistré pour le voyage,
    lui seul est skipper : les anciens appareils « skipper par code » redeviennent équipiers.
    Tant qu'il n'y en a pas, l'ancien mode par code reste valable, pour basculer sans se bloquer.

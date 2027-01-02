@@ -27,7 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v4.5)
+## Fonctions (v4.6)
+
+- **Rester une nuit de plus** (v4.6, #696, `ext/rester.js`) : une seule écriture, sur `days/<jour>`, champ `reste` {ou, at, sortis, avant, sig} filtré par `cleanReste` (core.js), retiré de la vitrine ; `resteActif` (signature égale) décide de tout. Écriture sans fusion par `progRetour(id, doc)`. Le même lieu est alors sur deux jours : `nuitPartagee` (ext/carte.js) empêche de le changer en pause bain.
 
 - **Proposer un lieu** (v4.4, #647, `ext/idees.js`) : un seul écran (`openExplore(escale, jour)`) pour toutes les entrées. Autour d'un point : `XP.pin`, rayon `XP.r` (`XP_R`, `XP_RMAX`), carré `boiteAutour` (core.js), cercle dans `xpMk`. `XP.auto` : épingle posée par l'appli sur une escale, retirée à la fermeture (`xpFerme`). La classe `xpm` sur `#xpF` laisse la carte visible sur téléphone.
 

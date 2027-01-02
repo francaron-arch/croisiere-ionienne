@@ -325,6 +325,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
 | U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
 | U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
+| U575 | météo à emporter (#575) : les notes qui partent avec un voyage retiré du téléphone | unit |
 | U5721 | importer un voyage à venir : escales, nuits, visite, base, horaires, longues notes entières (#572) | unit |
 | U5722 | importer un voyage à venir : refus dits, et ce qui compte comme « à venir » (#572) | unit |
 | U5723 | position hors du cadre des côtes connues (#572) | unit |
@@ -444,6 +445,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
 | I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
 | E5702 | Météo à emporter (#570) : coupé, rien n'a changé ; téléchargée, prêt, carte ; hors ligne après relance ; rien chez le visiteur | auto |
+| E5750 | Météo à emporter (#575) : retirer le voyage des notes d'origine efface sa météo par escale, celle des autres reste | auto |
+| E5751 | Météo à emporter (#575) : mémoire pleine, l'échec est dit, jamais « prêt » ; programme et carnet lisibles hors ligne | auto |
+| E5752 | Météo à emporter (#575) : voyage retiré pendant le téléchargement, rien de lui n'est réécrit | auto |
+| E5753 | Météo à emporter (#575) : prévision d'avant à côté de la nouvelle ; bandeau sur une ancienne ; la nuit lit la dernière | auto |
 | E6380 | Programme au téléphone : le doigt posé sur le texte d’un résumé fait défiler la liste, et passe à la carte suivante (#638) | auto |
 
 ## Espace équipage
@@ -645,6 +650,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
 | U691 | Météo : le menu « Où » garde bains et dernier jour, une fois chacun ; « pas ta semaine » jugé à la date (#691) | unit |
+| U6960 | Rester une nuit de plus : journée écrite sans tableau imbriqué, filtre de `reste`, retour proposé tant que la journée n'a pas changé (#696) | unit |
+| U6961 | Rester une nuit de plus : jours refusés, retour bloqué, option longue coupée, « à l'ancre » sans milles (#696, #698) | unit |
 | E691 | Météo : autant de choix dans « Où » que de lieux téléchargés ; la phrase la veille, plus le premier jour (#691) | auto |
 | U692 | Courants : unité annoncée, sinon rien ; jamais de zéro inventé ; anciennes prévisions à six valeurs (#692) | unit |
 | U6920 | Carte du vent : cadre autour des escales, points en mer, une carte par prévision, résumé (#692) | unit |
@@ -652,6 +659,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U6922 | Houle : direction de la plus haute gardée, sur la carte aussi ; ancienne prévision lisible (#692) | unit |
 | E6920 | Carte du vent : image gardée et relue hors ligne ; image ratée, dessin des côtes et écran qui le dit ; sens de la flèche (#692) | auto |
 | E692 | Carte du vent : escales nommées, jours, heures, escale touchée, courant, ancienne prévision, hors ligne ; sans courant rien d'affiché (#692) | auto |
+| E6960 | Rester une nuit de plus : aperçu, annulation, jour sur place, lendemain à revoir, option longue retirée, retour à l'identique (#696, #698) | auto |
+| E6961 | Rester deux nuits : retour dans l'ordre, vendredi refusé, sortie gardée (#696) | auto |
+| E6962 | Jour sur place chez l'équipier : lisible, sans bouton (#696) | auto |
+| E6963 | Jour sur place retouché ensuite, second skipper pendant l'aperçu, proches : option longue absente (#696) | auto |
 | E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
 | E6470 | Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l'endroit », nom tapé ou introuvable, hors ligne) (#647) | auto |
 | E666 | Lieu trouvé : « Google Maps » porte sur le nom et l'adresse, sinon le point ; ancien lien réparé à l'affichage ; les distances ne cachent aucun numéro (#666) | auto |
@@ -1378,6 +1389,8 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.14 | X288 rouge au hasard (#653) : il attend le panneau automatique après chaque chargement, et un échec dit l'étape et la page ; 64 passages de suite ici, machine chargée (6 échecs sur 64 avant). Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
+| 02/01/2027 | outillage (v4.4.14) | Journal des versions : un titre avalé par une fusion est refusé (`agentique-test.py`, 1 cas complété) ; titre de la 4.4.0 remis. Appli inchangée. |
+| 02/01/2027 | outillage (v4.4.14) | E110 rouge au hasard sur GitHub (« not clickable », #628) : un toucher est repris 5 s si l'écran se redessine, et l'échec nomme le bouton. Non reproduit ici. Seconde cause, vue ici (2 échecs sur 15, attente de 30 s) : il passe par une page vide avant de rouvrir l'appli ; essais ciblés ici, toute la suite par GitHub. Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.16 | Propulseur plus fort, jet d'eau à l'étrave (#663) : U6850 nouveau, E6630 complété ; unitaires et niveaux monocoque avec propulseur |
 | 02/01/2027 | v4.4.15 | Retour du skipper (#655) : « Au vent d'abord » plus tard et moins venté ; U6552 nouveau, U4838 suit l'ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
@@ -1387,3 +1400,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.5.1 | Manœuvres réordonnées (#655) : U6553 nouveau ; U4831, U4834, U4838, U4841, U4844, U6550, U6551, U6552, U654, E2400 et E655 suivent les demandes du skipper (37 niveaux, un badge par chapitre, fixes à sortir, départs à 13 m) ; unitaires, essais des manœuvres et pilote ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, U6921, U6922, E692, E6920 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.6.0 | Rester une nuit de plus (#696) : U6960, U6961, E6960 à E6963 nouveaux ; unitaires et essais nouveaux ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.6.0 | Restes de la météo à emporter (#575) : U575 et E5750 (échoue sans la correction) à E5753 nouveaux ; essais météo ici, toute la suite par GitHub. |

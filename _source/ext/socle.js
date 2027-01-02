@@ -43,7 +43,13 @@ function routeDays(clone){
   joursLongs().forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
   DAYS.forEach((d,i)=>{const b=DAYS0[i];
     d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!==VOYAGE.roles.dernier&&DAYS[i-1].night!==DAYS0[i-1].night));
-    d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""})})}
+    d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""});
+    /* jours sur place (#696) : le lendemain a des horaires à revoir tant qu'il n'est pas réenregistré ; si la nuit
+       d'avant a changé depuis, on le dit sans rien réécrire */
+    const p=DAYS[i-1],veille=p?resteDepuis(DAYO[p.id]):0,ici=resteActif(DAYO[d.id]);
+    if(veille&&d.id!==VOYAGE.roles.dernier&&!((DAYO[d.id]||{}).maj>veille))d.stale=true;
+    if(ici&&p&&p.night!==ici.ou&&BY[ici.ou])d.alerts.push("La nuit d'avant n'est plus à "+BY[ici.ou].short+" : cette journée y retourne")});
+  LONGCOUPE=!!joursLongs().length&&resteCoupeLongue(DAYO,[VOYAGE.roles.avantLongues,...joursLongs()])}
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
 function resegment(d,start,tag){
   if(!BY[start])start=undefined; /* nuit de la veille supprimée : la journée part de sa première étape */
