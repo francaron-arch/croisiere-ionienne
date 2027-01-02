@@ -34,4 +34,6 @@ Prévisions gardées d'avant, alerte d'abri et carnet (format `met:` inchangé),
 ## Tests
 Unitaires : tranches avec courant, unités, relecture d'un ancien format, cadre, points en mer, résumé. Bout en bout : télécharger (service joué), hors ligne, sans courant, ancienne prévision, escale touchée, fond raté.
 
-## Bilan (après le push)
+## Bilan
+
+En recette en 4.5.0 le 02/01, houle avec sa direction ajoutée en cours de route. Échappé à la première relecture : flèche du vent à l'envers (aucun essai ne vérifiait son sens, E6920 et U6921 le font) ; courant nul effacé par la houle (U6922) ; E344 lisait l'ancien emplacement du jour.
