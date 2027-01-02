@@ -10,7 +10,7 @@ const mnServeur=()=>DATA.manoeuvres.find(d=>d.id===ME)||{m:{}};
 const mnDoc=()=>({id:ME,m:{...mnServeur().m,...Object.fromEntries(Object.keys(MNLOC).filter(k=>!MNLOC[k]||MNLOC[k]===ME).map(k=>[k,1]))}});
 /* même règle que le quiz : on ne note un passage que si l'on sait qui joue et ce qu'il a déjà fait */
 const mnKnown=()=>!!(ST&&!UNDECL&&meCrew()&&GOT.crew&&GOT.manoeuvres);
-const mnIco={"Prise en main":"🕹️","Pare-battages":"🛡️","Amarres à quai":"🪢","Tenir et pivoter":"🎯","Pendilles":"🪝","Ancre et chaînes":"⛓️","Ports à l'aveugle":"🙈","Le marinero":"🚤","Ça circule":"🔁","Mouillage":"⚓"};
+const mnIco={"Prise en main":"🕹️","Tenir et pivoter":"🎯","Pendilles":"🪝","Ancre et chaînes":"⛓️","Ports à l'aveugle":"🙈","Le marinero":"🚤","Ça circule":"🔁","Mouillage":"⚓"};
 const mnNom=id=>({cata:"Catamaran",etrave:"Monocoque avec propulseur",mono:"Monocoque sans propulseur"})[id];
 const mnBat=id=>MV_BATEAUX.find(b=>b.id===id);
 
@@ -30,7 +30,7 @@ function mnListe(){const d=mnDoc(),tot=mvTotal(d).pts,F=mvFamilles(d);
         L.map(n=>'<li><span>'+(MV_NIVEAUX.indexOf(n)+1)+'. '+esc(n.nom)+'</span>'+MV_BATEAUX.map(B=>pastille(n,B)).join("")+'</li>').join("")+'</ol></details>'}).join("")+'</div>'+
     '<p class="hint2">Simplifié, et réglé à la main : à bord, c\'est le skipper qui décide.</p>'}
 /* noms courts, sous les ronds de « Mes badges » */
-const mnCourt={"Prise en main":"Manettes","Pare-battages":"Défenses","Amarres à quai":"Amarres","Tenir et pivoter":"Pivoter","Ancre et chaînes":"Chaînes","Ports à l'aveugle":"Aveugle","Le marinero":"Marinero"};
+const mnCourt={"Prise en main":"Base","Tenir et pivoter":"Pivoter","Ancre et chaînes":"Chaînes","Ports à l'aveugle":"Aveugle","Le marinero":"Marinero"};
 
 /* ---------- le dessin ---------- */
 /* Un catamaran vu de dessus, étrave en haut, centré sur 0, dessiné dans 20 sur 32 puis mis à la taille des chocs. */
