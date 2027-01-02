@@ -169,15 +169,15 @@ async function voirCommeProches(){if(APBUSY||VISBUSY||navigator.onLine===false)r
     if(pubEnLecture()&&!await pubPatiente()){toast(PUB_ATTENTE,5000);return}
     const c=pubConf();let vk=c&&!c.off&&c.vk,err;
     /* les deux questions avant de rien faire : un refus ne crée rien et ne perd rien */
-    if(!on("crewP"))return;
+    if(!surSkipper())return;
     if(cnDirty()){toast("Un texte du carnet n'est pas envoyé : termine-le avant l'aperçu",5000);return}
     if(!vk&&!confirm("Créer le lien visiteur ? Il n'est envoyé à personne."))return;
-    if(!on("crewP")||!quitPanel($("crewP")))return;
+    if(!surSkipper()||!quitPanel($("crewP")))return;
     if(!vk)({vk,err}=await creeVis());
     else{toast("Préparation de l'aperçu…",40000);err=await publishPub()}
     if(err){toast(err,8000);return}
     /* la préparation peut durer : panneau quitté ou saisie commencée entre-temps, on ne recharge pas */
-    if(!on("crewP")||on("sheet")||typing()){toast("Aperçu annulé : touche à nouveau quand tu as fini",5000);return}
+    if(!surSkipper()||on("sheet")||typing()){toast("Aperçu annulé : touche à nouveau quand tu as fini",5000);return}
     SS.set("ion27:apat",String(PUBAT));SS.set("ion27:apret","1");
     history.replaceState({ion:0,ap:1},"",location.pathname+location.search+coFin("x",vk)+"&ap=1");location.reload()}
   finally{APBUSY=false;apBouton()}}

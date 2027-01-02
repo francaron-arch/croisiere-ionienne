@@ -244,6 +244,9 @@ const TESTS = [
     /* menu quitté pendant l'attente : rien n'est partagé */
     await p.evaluate(() => sessionStorage.removeItem('essai-refus')); await muette(); await click(p, '#crB [data-a2="vis"]'); await p.evaluate(() => history.back()); await until(() => p.evaluate(() => !document.querySelector('#crewP.on [data-a2="vis"]')), 'menu quitté'); lache(); await sleep(6000);
     ok(!(await partage()), 'partagé après avoir quitté le menu');
+    /* pareil pour « Voir comme mes proches » : pas d'aperçu ni de rechargement */
+    await muette(); await click(p, '#crB [data-a2="ap"]'); await p.evaluate(() => history.back()); await until(() => p.evaluate(() => !document.querySelector('#crewP.on [data-a2="vis"]')), 'menu quitté'); lache(); await sleep(6000);
+    ok(!(await p.$('#apB')), 'aperçu ouvert après avoir quitté le menu');
     return [p];
   }],
   ['F30', '« Embarquer » sur la vraie connexion : téléphone vierge, déjà à bord, autre compte, second voyage (#551, #566)', async k => {
