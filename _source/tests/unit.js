@@ -4133,3 +4133,19 @@ test('U6921 carte du vent : la pointe montre où va le vent ; le courant, donné
   assert.equal(C.mtCap(270), 90, 'vent d\'ouest : la pointe à l\'est');
   assert.equal(C.mtCap(90, true), 90);
 });
+
+test('U6922 houle : la direction de la plus haute est gardée, sur la carte aussi ; une prévision sans direction reste lisible (#692)', () => {
+  const time = ['2027-01-02T00:00', '2027-01-02T01:00'];
+  const a = { elevation: 0, hourly: { time, wind_speed_10m: [10, 10], wind_direction_10m: [300, 300] } };
+  const m = { hourly: { time, wave_height: [0.5, 1.2], wave_direction: [90, 270] } };
+  const s = C.mtTranches(a, m)['2027-01-02'][0];
+  assert.equal(s[3], 1.2); assert.equal(s[8], 270); assert.equal(s[6], null);
+  const p = { f: 1, t: 1, fuseau: 'UTC', l: [{ id: 'x', nom: 'X', p: '', j: { '2027-01-02': [s] } }] };
+  assert.equal(C.mtValide(p).l[0].j['2027-01-02'][0][8], 270);
+  assert.equal(C.mtPeriode(p.l[0], [['2027-01-02', 0]]).houle, 270);
+  const c = C.mtCarte([{ la: 1, lo: 1 }], a, 1, 'UTC', m);
+  assert.equal(JSON.stringify(C.mtCarteValide(c).j['2027-01-02'][0][0]), '[10,300,null,null,1.2,270]');
+  delete m.hourly.wave_direction;
+  assert.equal(C.mtTranches(a, m)['2027-01-02'][0].length, 6);
+  assert.equal(C.mtResume([[0.4, 270], [1.2, 270]], 'm'), "0,4 à 1,2 m, d'ouest");
+});

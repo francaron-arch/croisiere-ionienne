@@ -41,7 +41,7 @@ async function carvImage(cadre){if(typeof FOND_3D==="undefined"||!FOND_3D||!(awa
 EMP_APRES.push(async(run,lieux,fuseau)=>{try{const cadre=mtCadre(lieux),g=cadre&&mtGrille(lieux,cadre);if(!g)return;
   const q=mtQuery(g.pts,fuseau,2);
   const[a,m]=await Promise.all([emportDemande("https://api.open-meteo.com/v1/forecast?"+q+"&cell_selection=sea&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn"),
-    emportDemande("https://marine-api.open-meteo.com/v1/marine?"+q+"&cell_selection=sea&hourly="+EMP_COURANT.slice(1)).catch(()=>null)]);
+    emportMer(q,emportDemande).catch(()=>null)]);
   const c=mtCarte(g.pts,a,run.t,fuseau,m);if(!c||run.stop)return;
   const cache=await caches.open(EMP_CACHE),cartes=mtCartesGarde(await carvCartes(run.cle),c,await emportLire(run.cle));
   await cache.put(carvAdresse(run.cle,"cartes"),new Response(JSON.stringify(cartes)));await cache.put(carvAdresse(run.cle),new Response(JSON.stringify(c)));
@@ -64,20 +64,24 @@ const carvLieux=g=>g.l.map(l=>{const[la,lo]=String(l.p).split(",").map(Number),o
 /* la pastille : la pointe montre où part le vent (ou le courant) ; le chiffre reste droit */
 function carvPastille(x,y,val,dir,coul,r,courant){return'<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+(dir===null||dir===undefined?'<circle r="'+r+'"':'<path transform="rotate('+Math.round(mtCap(dir,courant))+')" d="M0 '+(-r*1.75).toFixed(1)+'L'+(r*.86).toFixed(1)+' '+(-r*.5).toFixed(1)+'A'+r+' '+r+' 0 1 1 '+(-r*.86).toFixed(1)+' '+(-r*.5).toFixed(1)+'Z"')+
   ' fill="'+coul+'" class="past"/><text class="val" text-anchor="middle" y="4">'+esc(val)+'</text></g>'}
-const CARV_COUR="#8fd0ff";
+const CARV_COUR="#8fd0ff",CARV_HOULE="#c4b5fd";
+/* les trois vues de la carte, une à la fois : où lire le chiffre et sa direction, en mer (point de grille) et à une escale */
+const CARV_VUES={vent:{nom:"Vent",titre:"Carte du vent",mer:s=>[s[0],s[1]],escale:s=>s[0]===null?null:[s[0],s[2]]},
+  houle:{nom:"Houle",titre:"Carte de la houle",mer:s=>typeof s[4]==="number"?[s[4],s[5]]:null,escale:s=>typeof s[3]==="number"?[s[3],s[8]]:null},
+  cur:{nom:"Courant",titre:"Carte des courants",mer:s=>typeof s[2]==="number"?[s[2],s[3]]:null,escale:s=>typeof s[6]==="number"?[s[6],s[7]]:null}};
 /* les côtes sans image : le dessin détaillé de l'appli si le cadre est dans sa zone, sinon celui d'Europe, grossier */
 function carvCotes(cadre,passe){const z=zoneVoyage(),b=!passe&&z&&z.bbox,dans=b&&cadre.o>=b[0]&&cadre.e<=b[2]&&cadre.s>=b[1]&&cadre.n<=b[3];
   return(dans?LAND:EUROPE).filter(P=>P.some(q=>q[0]>cadre.s-1.5&&q[0]<cadre.n+1.5&&q[1]>cadre.o-2&&q[1]<cadre.e+2))}
 function carvPlan(c,v,lieux,fond,passe){
   /* l'image gardée ne sert que si toutes les escales de cette prévision y tiennent : jamais des flèches à côté des côtes */
   const f=fond&&lieux.every(l=>mtDans(fond.cadre,l.la,l.lo))?fond:null,cadre=f?f.cadre:mtCadre(lieux);if(!cadre)return"";
-  const cur=v.mode==="cur",cotes=f?[]:carvCotes(cadre,passe),pris=[];
+  const cur=v.mode==="cur",vent=v.mode==="vent",vue=CARV_VUES[v.mode],cotes=f?[]:carvCotes(cadre,passe),pris=[];
   const libre=(x,y,d)=>x>14&&x<MT_W-14&&y>20&&y<MT_H-14&&!pris.some(p=>Math.hypot(p[0]-x,p[1]-y)<d);
-  const valeur=s=>s&&(cur?(typeof s[2]==="number"?[s[2],s[3]]:null):[s[0],s[1]]);
-  const chiffre=n=>cur?String(n).replace(".",","):n,coul=v=>cur?CARV_COUR:mtBande(v);
+  const valeur=s=>s&&vue.mer(s);
+  const chiffre=n=>String(n).replace(".",","),coul=v=>vent?mtBande(v):cur?CARV_COUR:CARV_HOULE;
   /* 1. les escales : la pastille, ou un simple point quand une voisine est déjà là (la toucher donne ses chiffres) */
   let reperes="",noms="";const boites=[],P=lieux.map(l=>{const[x,y]=mtXY(cadre,l.la,l.lo);return{l,x,y}});
-  for(const p of P){const{l,x,y}=p,s=l.j[v.d]&&l.j[v.d][v.i],val=s&&(cur?(typeof s[6]==="number"?[s[6],s[7]]:null):s[0]===null?null:[s[0],s[2]]),seul=!pris.some(q=>Math.hypot(q[0]-x,q[1]-y)<24);
+  for(const p of P){const{l,x,y}=p,s=l.j[v.d]&&l.j[v.d][v.i],val=s&&vue.escale(s),seul=!pris.some(q=>Math.hypot(q[0]-x,q[1]-y)<24);
     if(val&&seul)pris.push([x,y]);boites.push(val&&seul?[x-13,y-13,x+13,y+13]:[x-4,y-4,x+4,y+4]);
     reperes+='<g class="carl'+(l.id===v.lieu?" on":"")+'" data-carl="'+esc(l.id)+'" tabindex="0" role="button" aria-label="'+esc(l.nom)+'"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(val&&seul?22:14)+'" class="cible"/>'+
       (val&&seul?carvPastille(x,y,chiffre(val[0]),val[1],coul(val[0]),13,cur):'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" class="pt"/>')+'</g>'}
@@ -95,15 +99,15 @@ function carvPlan(c,v,lieux,fond,passe){
     if(!libre(x,y,36)||boites.some(b=>x+13>b[0]&&x-13<b[2]&&y+13>b[1]&&y-13<b[3]))return;pris.push([x,y]);
     mer+=carvPastille(x,y,chiffre(val[0]),val[1],coul(val[0]),11,cur)});
   const fondSvg=f?'<image href="'+esc(f.url)+'" width="'+MT_W+'" height="'+MT_H+'" preserveAspectRatio="none"/>':cotes.map(P=>'<path class="terre" d="M'+P.map(q=>mtXY(cadre,q[0],q[1]).map(n=>n.toFixed(1)).join(" ")).join("L")+'Z"/>').join("");
-  return'<svg class="mtplan"'+(f?' data-th="'+f.theme+'"':"")+' viewBox="0 0 '+MT_W+' '+MT_H+'" role="img" aria-label="'+(cur?"Carte des courants":"Carte du vent")+'">'+fondSvg+mer+reperes+noms+'</svg>'+
+  return'<svg class="mtplan"'+(f?' data-th="'+f.theme+'"':"")+' viewBox="0 0 '+MT_W+' '+MT_H+'" role="img" aria-label="'+vue.titre+'">'+fondSvg+mer+reperes+noms+'</svg>'+
     (f?'<p class="mtcred">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · OpenFreeMap © OpenMapTiles</p>':'<p class="hint2">'+(cotes.length?"Dessin simplifié des côtes : pas d\'image de la carte sur ce téléphone.":"Pas de dessin des côtes pour cette région.")+'</p>')}
 
 /* ---------- page ---------- */
 const carvJourNom=(d,court)=>new Date(d+"T12:00").toLocaleDateString("fr-FR",court?{weekday:"short",day:"numeric"}:{weekday:"long",day:"numeric"});
 /* l'escale touchée : la journée par tranches de 3 h */
 function carvTable(l,d){const J=l.j[d]||[],avecC=J.some(s=>s&&typeof s[6]==="number"),n=x=>String(x).replace(".",",");
-  const R=J.map((s,i)=>s&&s[0]!==null?'<tr><th scope="row">'+i*3+' h</th><td><span class="mtkn" style="background:'+mtBande(s[0])+'">'+s[0]+'</span></td><td>'+(s[1]===null?"–":s[1])+'</td><td>'+dirTxt(s[2])+'</td><td>'+(s[3]===null?"–":n(s[3])+" m")+'</td>'+(avecC?'<td>'+(typeof s[6]==="number"?n(s[6])+"<br><small>"+dirTxt(s[7])+"</small>":"–")+'</td>':"")+'</tr>':"").join("");
-  return'<div class="mtesc"><p><b>'+esc(l.nom)+'</b> · '+esc(carvJourNom(d))+'</p>'+(R?'<table><tr><th>Heure</th><th>Vent</th><th>Raf.</th><th>D\'où</th><th>Mer</th>'+(avecC?'<th>Courant<br><small>vers</small></th>':"")+'</tr>'+R+'</table>':'<p>Pas de prévision ce jour-là.</p>')+'</div>'}
+  const R=J.map((s,i)=>s&&s[0]!==null?'<tr><th scope="row">'+i*3+' h</th><td><span class="mtkn" style="background:'+mtBande(s[0])+'">'+s[0]+'</span></td><td>'+(s[1]===null?"–":s[1])+'</td><td>'+dirTxt(s[2])+'</td><td>'+(s[3]===null?"–":n(s[3])+" m"+(typeof s[8]==="number"?"<br><small>"+dirTxt(s[8])+"</small>":""))+'</td>'+(avecC?'<td>'+(typeof s[6]==="number"?n(s[6])+"<br><small>"+dirTxt(s[7])+"</small>":"–")+'</td>':"")+'</tr>':"").join("");
+  return'<div class="mtesc"><p><b>'+esc(l.nom)+'</b> · '+esc(carvJourNom(d))+'</p>'+(R?'<table><tr><th>Heure</th><th>Vent</th><th>Raf.</th><th>D\'où</th><th>Houle<br><small>d\'où</small></th>'+(avecC?'<th>Courant<br><small>vers</small></th>':"")+'</tr>'+R+'</table>':'<p>Pas de prévision ce jour-là.</p>')+'</div>'}
 function carvBloc(cle,vu,L){const cartes=CARV.m.get(cle)||[],g=L&&L[vu];if(!g||!cartes.length)return"";
   const c=mtCarteDe(cartes,g);
   /* les prévisions gardées, de la plus ancienne à la dernière */
@@ -111,21 +115,23 @@ function carvBloc(cle,vu,L){const cartes=CARV.m.get(cle)||[],g=L&&L[vu];if(!g||!
   const tete='<div class="mtc mtcarte" data-cle="'+esc(cle)+'"><h4>Carte du vent</h4>';
   const vue=c&&carvVue(cle,c);if(!vue)return tete+nav+'<p class="hint2">Pas de carte gardée pour cette prévision.</p></div>';
   const{v,T}=vue,lieux=carvLieux(g),vieux=metAge(g.t,Date.now()).old,avecCour=c.pts.some((p,j)=>T.some(([d,i])=>c.j[d][i][j]&&typeof c.j[d][i][j][2]==="number"))||lieux.some(mtACourant);
-  if(!avecCour)v.mode="vent";
-  const cur=v.mode==="cur";
+  /* la houle sans direction ne dit pas grand-chose : la vue n'existe que si la prévision en donne une */
+  const avecHoule=c.pts.some((p,j)=>T.some(([d,i])=>c.j[d][i][j]&&typeof c.j[d][i][j][5]==="number"))||lieux.some(l=>Object.values(l.j).some(J=>J.some(s=>s&&typeof s[8]==="number")));
+  if(!CARV_VUES[v.mode]||(v.mode==="cur"&&!avecCour)||(v.mode==="houle"&&!avecHoule))v.mode="vent";
+  const cur=v.mode==="cur",vent=v.mode==="vent",mode=CARV_VUES[v.mode];
   /* les valeurs à l'écran : en mer et aux escales */
-  const a=(d,i)=>c.j[d][i].map(s=>s&&(cur?(typeof s[2]==="number"?[s[2],s[3]]:null):[s[0],s[1]])).concat(lieux.map(l=>{const s=l.j[d]&&l.j[d][i];return s&&(cur?(typeof s[6]==="number"?[s[6],s[7]]:null):s[0]===null?null:[s[0],s[2]])})).filter(Boolean);
+  const a=(d,i)=>c.j[d][i].map(s=>s&&mode.mer(s)).concat(lieux.map(l=>{const s=l.j[d]&&l.j[d][i];return s&&mode.escale(s)})).filter(Boolean);
   const maxi=(d,i)=>{const x=a(d,i);return x.length?Math.max(...x.map(y=>y[0])):null},n=x=>String(x).replace(".",",");
   const ici=a(v.d,v.i),mx=ici.length?Math.max(...ici.map(x=>x[0])):null,mn=ici.length?Math.min(...ici.map(x=>x[0])):null;
-  const resume=!ici.length?"pas de courant prévu":cur?"courant de "+(mn===mx?n(mx):n(mn)+" à "+n(mx))+" nd":mtResume(ici);
-  const jours=[...new Set(T.map(x=>x[0]))],coul=k=>cur?CARV_COUR:mtBande(k),haut=Math.max(1,...T.filter(x=>x[0]===v.d).map(([d,i])=>maxi(d,i)||0),cur?1:20);
+  const resume=!ici.length?(cur?"pas de courant prévu":vent?"":"pas de houle prévue"):cur?"courant de "+(mn===mx?n(mx):n(mn)+" à "+n(mx))+" nd":vent?mtResume(ici):"houle de "+mtResume(ici,"m");
+  const jours=[...new Set(T.map(x=>x[0]))],coul=k=>vent?mtBande(k):cur?CARV_COUR:CARV_HOULE,haut=Math.max(1,...T.filter(x=>x[0]===v.d).map(([d,i])=>maxi(d,i)||0),vent?20:1);
   const choisi=lieux.find(l=>l.id===v.lieu);
-  return tete+'<p class="hint2 mtage">'+esc(emportQuand(g.t))+' · en nœuds · se lit sans réseau</p>'+nav+(vieux?'<p class="shw">⚠️ Carte de plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':"")+
-    (avecCour?'<div class="mtmode"><button class="btn s sm" data-carm="vent" aria-pressed="'+!cur+'">Vent</button><button class="btn s sm" data-carm="cur" aria-pressed="'+cur+'">Courant</button></div>':"")+
+  return tete+'<p class="hint2 mtage">'+esc(emportQuand(g.t))+' · en '+(v.mode==="houle"?"mètres":"nœuds")+' · se lit sans réseau</p>'+nav+(vieux?'<p class="shw">⚠️ Carte de plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':"")+
+    (avecCour||avecHoule?'<div class="mtmode">'+["vent"].concat(avecHoule?"houle":[],avecCour?"cur":[]).map(k=>'<button class="btn s sm" data-carm="'+k+'" aria-pressed="'+(k===v.mode)+'">'+CARV_VUES[k].nom+'</button>').join("")+'</div>':"")+
     '<p class="mtbig mtres">'+esc(carvJourNom(v.d))+', '+v.i*3+' h à '+(v.i*3+3)+' h : '+esc(resume)+'</p>'+
     '<div class="'+(vieux?"mtvieux":"")+'">'+carvPlan(c,v,lieux,CARV.fond.get(cle),cle.slice(0,2)==="s:")+'</div>'+
-    (cur?"":'<div class="mtleg">'+MT_BANDES.map(b=>'<span style="background:'+b[0]+'">'+b[1]+'<br>'+b[2]+'</span>').join("")+'</div>')+
-    '<p class="hint2">La pointe montre où part le '+(cur?"courant":"vent")+'. Le plus fort sur 3 h.</p>'+
+    (!vent?"":'<div class="mtleg">'+MT_BANDES.map(b=>'<span style="background:'+b[0]+'">'+b[1]+'<br>'+b[2]+'</span>').join("")+'</div>')+
+    '<p class="hint2">'+(vent?"La pointe montre où va le vent ; le texte dit d\'où il vient.":cur?"La pointe montre où porte le courant ; le texte aussi.":"La pointe montre où va la houle ; le texte dit d\'où elle vient. Vagues du vent et houle réunies.")+' Le plus fort sur 3 h.</p>'+
     '<div class="mtdays">'+jours.map(d=>{const k=Math.max(-1,...T.filter(x=>x[0]===d).map(([d,i])=>{const m=maxi(d,i);return m===null?-1:m}));return'<button data-carj="'+d+'" aria-pressed="'+(d===v.d)+'">'+esc(carvJourNom(d,true))+(k<0?"":'<b style="border-color:'+coul(k)+'">'+n(k)+'</b>')+'</button>'}).join("")+'</div>'+
     '<div class="mtbars">'+T.filter(x=>x[0]===v.d).map(([d,i])=>{const k=maxi(d,i);return'<button data-carh="'+i+'" aria-pressed="'+(i===v.i)+'" aria-label="'+i*3+' h"><b>'+(k===null?"–":n(k))+'</b><i style="height:'+Math.round((k||0)/haut*44+3)+'px;background:'+coul(k||0)+'"></i><span>'+i*3+' h</span></button>'}).join("")+'</div>'+
     (choisi?carvTable(choisi,v.d):'<p class="hint2">Touche une escale sur la carte pour sa journée.</p>')+

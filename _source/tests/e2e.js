@@ -7894,7 +7894,7 @@ T('E384', 'Skipper : les cases suivent le « Type » choisi, et un resto n\'affi
 const meteoJouee = p => p.evaluate(() => { const vrai = window.fetch; window.fetch = (u, o) => { u = String(u); if (!/open-meteo\.com/.test(u)) return vrai(u, o);
   if (window.MT_COUPE && window.MT_COUPE.test(u)) return Promise.reject(new TypeError('coupé')); const n = new URL(u).searchParams.get('latitude').split(',').length;
   const h = []; for (let j = 0; j < 7; j++) { const d = new Date(Date.now() + j * 864e5).toISOString().slice(0, 10); for (let i = 0; i < 24; i++) h.push(d + 'T' + String(i).padStart(2, '0') + ':00'); }
-  const un = () => ({ hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => 13), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 19), wave_height: h.map(() => .4), ...(window.MT_COURANT && /ocean_current/.test(u) ? { ocean_current_velocity: h.map(() => 1.852), ocean_current_direction: h.map(() => 90) } : {}) }, hourly_units: { ocean_current_velocity: 'km/h' }, elevation: 0 });
+  const un = () => ({ hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => 13), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 19), wave_height: h.map(() => .4), wave_direction: h.map(() => 270), ...(window.MT_COURANT && /ocean_current/.test(u) ? { ocean_current_velocity: h.map(() => 1.852), ocean_current_direction: h.map(() => 90) } : {}) }, hourly_units: { ocean_current_velocity: 'km/h' }, elevation: 0 });
   return Promise.resolve(new Response(JSON.stringify(n === 1 ? un() : Array.from({ length: n }, un)))); }; });
 const pageMeteo = async p => { await p.evaluate(() => { document.querySelectorAll('.dlg.on').forEach(e => e.classList.remove('on')); }); await p.$eval('#goInfo', e => e.click()); await sleep(700); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(900); };
 const meteoRangee = p => p.evaluate(async () => (await (await caches.open('meteo-ion27')).keys()).length);
@@ -7934,12 +7934,16 @@ T('E692', 'Carte du vent : escales nommées, jours, heures, escale touchée, cou
   await clic('#mtZ [data-carm="cur"]'); ok(/courant de 1 nd/.test(await carte()), 'courant : ' + (await carte()).slice(0, 200));
   ok(/courant 1 nd vers E/.test(await txt(p, '#mtZ')), 'réponses : ' + (await txt(p, '#mtZ')).slice(0, 300));
   await clic('#mtZ [data-carm="vent"]');
+  /* la houle : sa vue, sa hauteur et d'où elle vient ; venue d'ouest, la pointe va à l'est */
+  await clic('#mtZ [data-carm="houle"]'); ok(/houle de 0,4 m, d'ouest/.test(await carte()) && await p.$eval('#mtZ .mtplan path.past', e => e.getAttribute('transform')) === 'rotate(90)', 'houle : ' + (await carte()).slice(0, 200));
+  ok(/mer 0,4 m d'ouest/.test(await txt(p, '#mtZ')), 'réponses, houle : ' + (await txt(p, '#mtZ')).slice(0, 300));
+  await clic('#mtZ [data-carm="vent"]');
   const jours = await p.$$eval('#mtZ [data-carj]', l => l.map(e => e.dataset.carj)); ok(jours.length >= 6, 'jours : ' + jours.length);
   await clic('#mtZ [data-carj="' + jours[2] + '"]'); await clic('#mtZ [data-carh="5"]'); ok(/15 h à 18 h/.test(await carte()), 'heure : ' + (await carte()).slice(0, 200));
   await clic('#mtZ .mtplan .carl'); ok(await has(p, '#mtZ .mtesc table') && /Courant/.test(await txt(p, '#mtZ .mtesc')), 'escale : ' + await carte());
   await shot(p, 'E692-carte');
   ok(await p.$eval('#meteoP', e => e.scrollWidth - e.clientWidth <= 1), 'déborde');
-  await clic('#mtZ [data-carp="1"]'); t = await carte(); ok(/1 sur 2 gardées/.test(t) && !(await has(p, '#mtZ [data-carm]')) && await has(p, '#mtZ .mtplan'), 'ancienne : ' + t.slice(0, 300));
+  await clic('#mtZ [data-carp="1"]'); t = await carte(); ok(/1 sur 2 gardées/.test(t) && !(await has(p, '#mtZ [data-carm="cur"]')) && await has(p, '#mtZ .mtplan'), 'ancienne : ' + t.slice(0, 300));
   await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
   ok(await has(p, '#mtZ .mtplan') && await nommees(), 'hors ligne : ' + await carte()); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|météo|image de la carte|carte/.test(e));

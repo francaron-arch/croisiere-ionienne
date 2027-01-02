@@ -87,7 +87,7 @@ function emportReponses(o,s,L,vu,fuseau){
   if(vieux)h+='<p class="shw mtperime">⚠️ Cette prévision a plus de 24 h : à ne pas suivre sans la rafraîchir.</p>';
   h+='<div class="'+(vieux?"mtvieux":"")+'">'+mtMoments(Date.now(),fuseau).map(m=>{const r=mtPeriode(s.l,m.tranches),a=al&&mtPeriode(al,m.tranches);
     return'<div class="mtc"><h4>'+esc(m.nom)+'</h4>'+(r?'<p class="mtbig">'+emportPastille(r.kn)+' '+esc(dirTxt(r.dir))+' · '+mtMot(r.kn)+'</p><p>'+
-      (r.rafales===null?"":"rafales "+r.rafales+" · ")+(r.vague===null?"mer absente":"mer "+String(r.vague).replace(".",",")+" m")+'</p>'+(r.courant?'<p class="mtcour">courant '+esc(emportKn(r.courant))+'</p>':""):'<p>Pas de prévision.</p>')+
+      (r.rafales===null?"":"rafales "+r.rafales+" · ")+(r.vague===null?"mer absente":"mer "+String(r.vague).replace(".",",")+" m"+(r.houle===undefined?"":" "+mtDirMots(r.houle)))+'</p>'+(r.courant?'<p class="mtcour">courant '+esc(emportKn(r.courant))+'</p>':""):'<p>Pas de prévision.</p>')+
       (av&&r?'<p class="mtavant">'+(a?esc(emportQuand(av.t))+" : "+a.kn+" nds "+esc(dirTxt(a.dir)):"pas de comparaison pour ce lieu")+'</p>':"")+'</div>'}).join("")+'</div>';
   return h+(mtACourant(s.l)?'<p class="hint2">'+esc(EMP_SOURCE_COURANT)+'</p>':"")}
 
