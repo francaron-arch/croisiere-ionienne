@@ -178,13 +178,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
-| U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
+| U4831 | Manœuvres : 37 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
 | U6630 | Manœuvres : demi-tour du monocoque de 13,5 m environ ; jet de l'hélice sur le safran ; rien sans moteur (#663) | unit |
 | U6740 | Manœuvres : poids de la chaîne et de la pendille molles ; l'ancre tirée trop fort prévient puis glisse (#674) | unit |
 | U6850 | Manœuvres : force du propulseur, du bon côté, plus rien à 3 nœuds (#663) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
 | U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
-| U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
+| U4834 | Manœuvres : barème, 518 au plus, réglages de base seuls classés (#585) | unit |
 | U4835 | Manœuvres : meilleur passage gardé, après le départ hors classement, données piégées écartées (#585) | unit |
 | U4836 | Classement des Jeux : quiz et manœuvres additionnés (#585) | unit |
 | U4837 | Manœuvres : ce qui est écrit est relu ; un document gonflé est réduit (#585) | unit |
@@ -198,9 +198,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4846 | Mouillage : suivre la consigne mène à la réussite ; herbier, chaîne courte, limite de chaîne (#600) | unit |
 | U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
 | U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
-| U6550 | Manœuvres, débuts : suivre le pas à pas mène à la réussite sans faute, cinq niveaux en catamaran (#655) | unit |
+| U6550 | Manœuvres, débuts : suivre le pas à pas mène à la réussite sans faute, six niveaux, avec les trois bateaux (#655) | unit |
 | U6552 | Manœuvres : « Au vent d'abord » vient après les bases et se gagne en suivant la consigne (#655) | unit |
-| U6551 | Manœuvres, débuts : amarres à quai d'abord ; arrivée plus large sur trois niveaux seulement (#655) | unit |
+| U6551 | Manœuvres, débuts : l'erre nez en haut d'abord ; arrivée plus large sur trois niveaux seulement (#655) | unit |
+| U6553 | Manœuvres : chapitres entiers, départs à 13 m, volant et pare-battages du tableau, port d'ouverture, badge de chapitre gardé (#655) | unit |
 | U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
 | U6310 | « Bilan » : une case par jour, jamais zéro quand on ne sait pas ; nom et modèle du bateau (#631) | unit |
 | U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
@@ -486,7 +487,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
-| E655 | Manœuvres, débuts : amarres à quai d'abord, consigne puis geste à faire, arrivée plus large (#655) | auto |
+| E655 | Manœuvres, débuts : « Prise en main » d'abord, consigne puis geste à faire, arrivée plus large (#655) | auto |
 | E6630 | Manœuvres : safran qui suit la barre en monocoque ; boutons du propulseur lisibles en sombre, bâbord et tribord, état (#663) | auto |
 | E6740 | Manœuvres : sillon de l'ancre qui glisse (#674) | auto |
 | E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
@@ -1373,8 +1374,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.5 | Lien Google Maps et étiquettes de distance (#666), recherche pour un nouveau spot (#668) : U666, U668, E666 et E668 nouveaux ; E73 et E549 suivent le nouvel écran ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.20 | Nouveau spot complété, photos au choix, Navily (#689) : U689 et E689 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.3 | Monocoque moins agile, safran, propulseur (#663) : U6630 et E6630 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
-| 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
-| 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.4 | « Urgences » dans les voyages passés ouverts depuis le programme ou la carte (#623) : E6230 nouveau (échoue sans la correction) ; lui, E5870, E5101 et E4550 ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.2 | « Passés » devient « Mes voyages » dans la barre (#665) : E479 et E105 vérifient le libellé, entier à 360, 341 et 320 points. |
 | 02/01/2027 | v4.4.6 | « Qui a accès » dit qu'il faut Google quand la porte est allumée (#580) : U580 et E580 nouveaux ; unitaires, E580 et essais de l'entrée ici, toute la suite par GitHub. |
@@ -1391,6 +1390,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.15 | Retour du skipper (#655) : « Au vent d'abord » plus tard et moins venté ; U6552 nouveau, U4838 suit l'ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.17 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.18 | Prénom retrouvé d'un voyage à l'autre (#690) : U690 et E690 nouveaux, U4075 classe la nouvelle lecture ; unitaires et essais d'entrée ici, toute la suite par GitHub. La lecture par le compte Google sur la vraie base reste à essayer. |
+| 02/01/2027 | outillage (v4.4.14) | Journal des versions : un titre avalé par une fusion est refusé (`agentique-test.py`, 1 cas complété) ; titre de la 4.4.0 remis. Appli inchangée. |
+| 02/01/2027 | outillage (v4.4.14) | E110 rouge au hasard sur GitHub (« not clickable », #628) : un toucher est repris 5 s si l'écran se redessine, et l'échec nomme le bouton. Non reproduit ici. Seconde cause, vue ici (2 échecs sur 15, attente de 30 s) : il passe par une page vide avant de rouvrir l'appli ; essais ciblés ici, toute la suite par GitHub. Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.1 | Manœuvres réordonnées (#655) : U6553 nouveau ; U4831, U4834, U4838, U4841, U4844, U6550, U6551, U6552, U654, E2400 et E655 suivent les demandes du skipper (37 niveaux, un badge par chapitre, fixes à sortir, départs à 13 m) ; unitaires, essais des manœuvres et pilote ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, U6921, U6922, E692, E6920 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.6.0 | Rester une nuit de plus (#696) : U6960, U6961, E6960 à E6963 nouveaux ; unitaires et essais nouveaux ici, toute la suite par GitHub. |

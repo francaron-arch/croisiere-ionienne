@@ -7,6 +7,9 @@ Dans la vraie appli : 4.4.14
 ## 4.6.0 · 02/01
 - Skipper : « Rester une nuit de plus » sur la journée qui vient. Tu vois ce qui saute et ce qui change avant de valider, et tu peux revenir comme avant.
 - Une journée passée au mouillage dit « à l'ancre » au lieu de « à quai », et la carte montre ce mouillage.
+- Manœuvres : les niveaux sont rangés du plus facile au plus dur. Un seul chapitre « Prise en main » (amarres, prise en main, pare-battages), puis le mouillage. Deux niveaux en plus : une erre le nez vers le haut, et un premier port plus court.
+- Départs plus loin de la place (13 m) sur sept niveaux. Le pare-battage volant sert du 22 au 37, et les pare-battages déjà sortis par l'appli se voient sur le bateau.
+- En monocoque aussi, la consigne 👉 dit le geste suivant. Un badge par chapitre ; points gagnés gardés. Qui n'avait qu'un des anciens badges réunis dans « Prise en main » le retrouve en finissant le chapitre.
 
 ## 4.5.0 · 02/01
 - Houle avec sa direction : vue « Houle » sur la carte, et partout où sa hauteur est affichée dans la météo (#692).

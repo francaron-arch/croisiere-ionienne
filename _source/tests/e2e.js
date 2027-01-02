@@ -6190,9 +6190,9 @@ T('E6740', 'Manœuvres (#674) : l’ancre arrachée laisse son sillon à l’éc
 });
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
-  ok((await p.$$('#crB .mnfam li')).length === 35, '35 niveaux attendus');
+  ok((await p.$$('#crB .mnfam li')).length === 37, '37 niveaux attendus');
   /* les familles sont des volets comme au quiz : la première à jouer ouverte, les autres se déplient */
-  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 10 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'dix volets, un seul ouvert');
+  ok((await p.$$('#crB details.qfam[data-mnfam]')).length === 8 && (await p.$$('#crB details.qfam[data-mnfam][open]')).length === 1, 'huit volets, un seul ouvert');
   await p.$eval('#crB details[data-mnfam="Mouillage"] > summary', s => s.click()); await sleep(200);
   ok((await p.$$('#crB details.qfam[data-mnfam][open]')).length === 2, 'le volet ne s\'ouvre pas'); ok(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled), 'le monocoque doit être fermé'); await noOverflow(p, 'liste des manœuvres'); await shot(p, 'E2400_liste');
   await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
@@ -6208,15 +6208,14 @@ T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau g
   ok(/10 points · sans faute/.test(await txt(p, '#manP .mnfin')), 'résultat : ' + await txt(p, '#manP .mnfin')); await shot(p, 'E2400_reussi');
   const m = Object.keys(((await DB(p)).manoeuvres || {}).paul?.m || {}); ok(m.length === 1 && /^manettes:cata:0:\d+$/.test(m[0]), 'passage non écrit : ' + m);
   await sleep(700); await p.$eval('#manP .mnfin [data-mn="retour"]', e => e.click()); await sleep(500);
-  ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 490/.test(await txt(p, '#mnTot')), 'liste après la partie');
+  ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 518/.test(await txt(p, '#mnTot')), 'liste après la partie');
   ok(!(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled)), 'le monocoque à propulseur reste fermé');
   await jeu(p, 'classement'); ok(/10 points/.test(await txt(p, '#crB')), 'classement : ' + await txt(p, '#crB'));
   return p;
 });
-T('E655', 'Manœuvres, débuts : « Amarres à quai » d\'abord ; aux manettes, la consigne puis le geste à faire, arrivée plus large à l\'écran (#655)', async () => {
+T('E655', 'Manœuvres, débuts : « Prise en main » d\'abord ; aux manettes, la consigne puis le geste à faire, arrivée plus large à l\'écran (#655)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
-  ok(await p.$eval('#crB details.qfam[open]', d => d.dataset.mnfam) === 'Amarres à quai', 'la première famille ouverte'); await shot(p, 'E655_liste');
-  await p.$eval('#crB details[data-mnfam="Prise en main"] > summary', s => s.click()); await sleep(200);
+  ok(await p.$eval('#crB details.qfam[open]', d => d.dataset.mnfam) === 'Prise en main', 'la première famille ouverte'); await shot(p, 'E655_liste');
   await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(700);
   ok(/Entre dans la place/.test(await txt(p, '#manP .mnmsg')), 'la consigne d\'abord : ' + await txt(p, '#manP .mnmsg'));
   ok(await p.$eval('#manP .mnmer rect[stroke-dasharray]', r => r.getAttribute('width')) === '10.4', 'rectangle d\'arrivée');
