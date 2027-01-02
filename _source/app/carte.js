@@ -31,7 +31,8 @@ const home=()=>fitPts(visKeys().flatMap(k=>ROUTES[k]),.8);
 const actPts=d=>seqOf(d).map(i=>BY[i]).filter(o=>isAct(o)&&(o.day!=="long"||S.long)).map(o=>[o.la,o.lo]);
 const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(d.segs.length?actPts(d):[]);if(!pts.length){
   /* un jour sans trajet a son cadre dans le voyage ; sans lui, et dans la démo de Naples, on cadre ses escales */
-  const c=!window.CADRE_CARTE&&VOYAGE.cadres&&VOYAGE.cadres[id===VOYAGE.roles.dernier?"dernier":"premier"];
+  /* seuls l'arrivée et le départ ont ce cadre : un jour sur place au milieu de la semaine montre son mouillage (#698) */
+  const c=!window.CADRE_CARTE&&VOYAGE.cadres&&(id===VOYAGE.roles.dernier?VOYAGE.cadres.dernier:id===VOYAGE.roles.premier&&VOYAGE.cadres.premier);
   return c?fitPts(c.map(p=>[p.la,p.lo]),1.5):fitPts(d.stops.filter(i=>BY[i]).flatMap(i=>[[BY[i].la-.03,BY[i].lo-.03],[BY[i].la+.03,BY[i].lo+.03]]),1.2)}/* aucun repère du jour sous un bouton de la carte (#470) */
   /* repères du jour : ses escales et les bouts de ses trajets (le mouillage d'où l'on part n'est pas dans la journée) */
   const reperes=seqOf(d).filter(i=>BY[i]&&(BY[i].day!=="long"||S.long)).map(i=>[BY[i].la,BY[i].lo]).concat(d.segs.flatMap(k=>[ROUTES[k][0],ROUTES[k][ROUTES[k].length-1]]));

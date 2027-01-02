@@ -123,9 +123,11 @@ function tryProg(prog,days){const P0=PROG,D0=DAYO;
 /* Où mettre une escale dans la journée day. type "nuit" : à la fin, et l'ancienne nuit devient un
    bain (old="bain") ou sort de la journée (old="rm"). Sinon : là où le détour est le plus court,
    sans jamais passer après l'endroit où l'on dort. */
+/* la nuit d'un jour sur place est aussi celle de la veille : elle n'est jamais changée en pause bain (#696) */
+const nuitPartagee=(id,day)=>DAYS.some(x=>x.id!==day&&seqOf(x).includes(id));
 function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let seq=seqOf(d).filter(x=>x!==id);
   const night=d.night&&BY[d.night]&&seq.includes(d.night)?d.night:null;
-  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){prog[id]={rep:night};if(old==="rm")seq=seq.filter(x=>x!==night);else prog[night]={type:"bain"}}
+  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){const part=nuitPartagee(night,day);if(old==="rm"||!part)prog[id]={rep:night};if(old==="rm")seq=seq.filter(x=>x!==night);else if(!part)prog[night]={type:"bain"}}
     seq=seq.concat(id)}
   else{const navs=seq.filter(x=>NAV_T.includes(BY[x].type)),p=DAYS[i-1],start=p&&BY[p.night]?[BY[p.night].la,BY[p.night].lo]:null;
     const at=bestInsert(start,navs.map(x=>[BY[x].la,BY[x].lo]),[o.la,o.lo],night?navs.indexOf(night):navs.length);
@@ -138,7 +140,7 @@ function retainPanel(i){if(!RET||RET.idea!==i.id||RET.jour!==i.day)RET={jour:i.d
 function retainBody(i){const d=DAY[RET.day],night=d.night&&BY[d.night],o=newStopOf(i);
   const before=dayLen(d),stops=planStop(RET.id,o,RET.day,RET.old),after=tryProg({...stops.prog,[RET.id]:o},stops.days)[RET.day];
   return'<h3>Retenir cette escale</h3><label>Journée<select id="retDay">'+joursEscale().map(k=>'<option value="'+k+'"'+(k===RET.day?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>'+
-    (o.type==="nuit"&&night&&night.type==="nuit"?'<label>La nuit prévue à '+esc(night.short)+'<select id="retOld"><option value="bain"'+(RET.old==="bain"?" selected":"")+'>Devient une pause bain</option><option value="rm"'+(RET.old==="rm"?" selected":"")+'>Sort de la journée</option></select></label>':'')+
+    (o.type==="nuit"&&night&&night.type==="nuit"?'<label>La nuit prévue à '+esc(night.short)+'<select id="retOld"><option value="bain"'+(RET.old==="bain"?" selected":"")+'>'+(nuitPartagee(night.id,RET.day)?"Reste aussi dans la journée":"Devient une pause bain")+'</option><option value="rm"'+(RET.old==="rm"?" selected":"")+'>Sort de la journée</option></select></label>':'')+
     '<p class="retm">'+fmt(before)+' MN → <b>'+fmt(after.miles)+' MN</b> ce jour-là</p>'+after.alerts.map(a=>'<p class="alr">⚠ '+esc(a)+'</p>').join("")+
     '<button class="btn s skm" data-a="retain" data-id="'+i.id+'">✓ Retenir au programme</button>'}
 $("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay"&&t.id!=="retOld"))return;if(t.id==="retDay")RET.day=t.value;else RET.old=t.value;
@@ -161,7 +163,7 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
   const home=DAYS0.find(x=>joursEscale().includes(x.id)&&(x.seq||x.stops).includes(id)),day=joursEscale().includes(o.day)?o.day:home?home.id:VOYAGE.roles.parDefaut,d=DAY[day];let seq=seqOf(d).slice();
   /* la nuit de CETTE journée : d.night peut être celle de la veille (journée vidée) ou l'escale elle-même */
   let night=seq.slice().reverse().find(x=>x!==id&&BY[x]&&BY[x].type==="nuit")||null;
-  if(o.type==="nuit"&&night&&o.rep===night){progSet("prog",night,{type:"bain"});night=null}
+  if(o.type==="nuit"&&night&&o.rep===night){if(!nuitPartagee(night,day))progSet("prog",night,{type:"bain"});night=null}
   const asNight=o.type==="nuit"&&!night;
   const was=home&&home.id===day&&restoreSeq(seq,id,home.seq||home.stops,x=>!!BY[x]&&NAV_T.includes(BY[x].type),night,asNight);
   if(was)seq=was;else if(asNight)seq.push(id);

@@ -54,6 +54,7 @@
 /*@inclure ext/notes.js*/
 /*@inclure ext/journee.js*/
 /*@inclure ext/modifs.js*/
+/*@inclure ext/rester.js*/
 /*@inclure ext/bateau.js*/
 /*@inclure ext/nouveautes.js*/
 /*@inclure ext/visionneuse.js*/

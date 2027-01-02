@@ -6,8 +6,10 @@ function progAffiche(c,id){if(c==="prog")return BY[id]||PROG[id];const d=DAY[id]
 function progSet(c,id,patch){
   if(majUtile(progAffiche(c,id),patch)){const t=now();patch={...patch,maj:t};majNoter([c+":"+id+":"+t])}
   ST.set(c,id,patch,true)}
-/* « Revenir au programme d'origine » : une seule écriture, qui remplace le document par sa seule date */
-function progRetour(id){const t=now();majNoter(["days:"+id+":"+t]);ST.set("days",id,{maj:t})}
+/* Remplace le document d'une journée en une seule écriture : sans contenu, « Revenir au programme d'origine »
+   (seule la date reste). Avec contenu : « Rester une nuit de plus » et son retour (#696), sans fusion, pour qu'un
+   ancien `reste` ne se mélange pas au nouveau. */
+function progRetour(id,doc){const t=now();majNoter(["days:"+id+":"+t]);ST.set("days",id,{...doc,maj:t})}
 
 /* Ce que ce téléphone a déjà vu. Rien n'est signalé avant que la liste existe : elle est créée à la
    première visite, quand le programme est confirmé. En aperçu visiteur, rien n'est gardé. */
