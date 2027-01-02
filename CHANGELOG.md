@@ -7,8 +7,6 @@ Dans la vraie appli : 3.11.3
 ## 4.4.6 · 02/01
 - « Voir comme mes proches » et les liens à envoyer aux proches s'ouvrent du premier coup, même juste après l'ouverture de l'appli : elle patiente quelques secondes au lieu de dire « Pas encore synchronisé ».
 
-## 4.4.2 · 02/01
-
 ## 4.4.5 · 02/01
 - Skipper : « Nouveau spot », dans une journée, cherche le lieu comme « Proposer un lieu » (ports et baies compris) et remplit la fiche. Placer l'épingle à la main reste possible.
 - Le bouton Google Maps d'un lieu trouvé par la recherche ouvre le bon endroit, y compris pour les idées déjà enregistrées.
