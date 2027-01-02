@@ -125,7 +125,7 @@ function emportDessine(){const P=$("meteoP"),sel=$("metSel");if(!P||!sel||!empor
     const h=document.createElement("h3");h.textContent="Heure par heure";P.insertBefore(h,z.nextSibling);h.after(detail)}
   const g=EMP.L[EMP.vu];
   z.innerHTML=(EMP.vu>0&&g?'<div class="note mtancien">Tu lis une prévision ancienne, '+esc(emportQuand(g.t))+'. <button class="btn s sm" data-mt="voir" data-i="0">Revenir à la dernière</button></div>':"")+
-    (PHASE()==="prep"||PHASE()==="soon"?'<p class="hint2">C\'est la météo d\'aujourd\'hui, pas celle de ta semaine.</p>':"")+
+    (metAvant()?'<p class="hint2">C\'est la météo d\'aujourd\'hui, pas celle de ta semaine.</p>':"")+
     emportReponses(o,emportSource(o),EMP.L,EMP.vu,VOYAGE.fuseau)+'<p class="hint2">Open-Meteo · ne remplace pas le bulletin officiel.</p>'+emportEtat(emportChoix(),EMP.L,EMP.vu,EMP.msg,"data-mt",DAYS.map(d=>dateNuit(d.id)),emportAuj(),EMP.L[0]?emportSansAlerte(EMP.L[0]):[])+EMP_BLOCS.map(f=>f(TK,EMP.vu)).join("")+emportJours()}
 async function emportOuvre(){if(!emportActif())return;const cle=TK;if(EMP.cle!==cle){EMP.cle=cle;EMP.L=[];EMP.vu=0;EMP.msg=""}
   emportDessine();const L=await emportLire(cle);for(const f of EMP_LUS)await f(cle);if(EMP.cle!==cle)return;EMP.L=L;if(EMP.vu>=L.length)EMP.vu=0;emportDessine()}

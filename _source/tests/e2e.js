@@ -7877,6 +7877,17 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
 });
 
+T('E691', 'Météo : chaque lieu téléchargé se choisit dans « Où » ; « pas celle de ta semaine » la veille, plus le premier jour (#691)', async () => {
+  for (const [iso, avant] of [['2027-08-20T10:00:00+03:00', true], ['2027-08-21T10:00:00+03:00', false]]) {
+    const p = await page(); await faireDate(p, iso); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p);
+    ok(/pas celle de ta semaine/.test(await txt(p, '#mtZ')) === avant, iso + ' : ' + (await txt(p, '#mtZ')).slice(0, 120));
+    await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(1500);
+    const n = +((await txt(p, '#mtZ')).match(/(\d+) lieux? sur (\d+)/) || [])[2], o = await p.$$eval('#metSel option', l => l.map(e => e.value));
+    ok(n > 1 && o.length === n && new Set(o).size === n, 'téléchargés ' + n + ', au choix ' + o.length);
+    await p.close();
+  }
+});
+
 T('E647', 'Proposer un lieu : même écran depuis la carte et une journée, distance sur chaque ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647)', async () => {
   const vus = []; const nomi = [/nominatim/, u => { const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number); vus.push([x0, y0, x1, y1]);
     const la = (y0 + y1) / 2, lo = (x0 + x1) / 2; return [{ lat: String(la + .02), lon: String(lo), name: 'Taverne Loin', display_name: 'Taverne Loin, Essai', category: 'amenity', type: 'restaurant' }, { lat: String(la + .004), lon: String(lo), name: 'Taverne Près', display_name: 'Taverne Près, Essai', category: 'amenity', type: 'restaurant' }]; }];

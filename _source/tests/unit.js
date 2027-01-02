@@ -4057,3 +4057,13 @@ test('U454 : base sur la carte, légende et filtre (#454)', () => {
   assert.equal(f({ id: 'x', type: 'nuit' }, 'base'), false);
   assert.equal(f({ id: 'procida', type: 'nuit' }, 'port'), false);
 });
+
+test('U691 : météo, le menu « Où » et « pas celle de ta semaine » (#691)', () => {
+  const by = { a: { type: 'base', short: 'Base' }, b: { type: 'bain', short: 'Bain' }, c: { type: 'port', short: 'Port' }, r: { type: 'resto', short: 'Resto' } };
+  const jours = [{ d: 'Sa 2', stops: ['a', 'b', 'r', 'inconnu'] }, { d: 'Di 3', stops: ['a', 'c'] }];
+  assert.deepEqual(plain(C.mtMenu(jours, by, ['nuit', 'port', 'bain', 'base'])), [['a', 'Sa 2 · Base'], ['b', 'Sa 2 · Bain'], ['c', 'Di 3 · Port']]);
+  assert.equal(C.mtAvantVoyage('2027-01-01', '2027-01-02'), true);
+  assert.equal(C.mtAvantVoyage('2027-01-02', '2027-01-02'), false, 'le premier jour, c\'est sa météo');
+  assert.equal(C.mtAvantVoyage('2027-01-03', '2027-01-02'), false);
+  assert.equal(C.mtAvantVoyage('2027-01-01', ''), false);
+});

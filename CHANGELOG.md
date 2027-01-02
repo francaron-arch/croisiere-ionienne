@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.16 · 02/01
+- Météo : « Où » propose tous les lieux téléchargés, bains et dernier jour compris. Le premier jour, l'écran ne dit plus que ce n'est pas la météo de ta semaine.
+
 ## 4.4.15 · 02/01
 - Manœuvres : les premiers niveaux se jouent sans vent, puis il monte peu à peu ; « Au vent d'abord » passe du n° 3 au n° 11. Points et badges gagnés gardés.
 
