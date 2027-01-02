@@ -218,11 +218,14 @@ function inscritsNeufs(fiches, vus, now) {
   }
   return { neufs, vus: [...connus] };
 }
+/* Titre du mail : qui, puis quoi. Le prénom d'abord, car GitHub met déjà le nom du dépôt devant et un téléphone coupe la suite. */
+const titreInscrits = noms => { const n = noms.length, qui = n > 4 ? noms[0] + ' et ' + (n - 1) + ' autres' : n > 1 ? noms.slice(0, -1).join(', ') + ' et ' + noms[n - 1] : noms[0];
+  return qui[0].toUpperCase() + qui.slice(1) + (n > 1 ? ' viennent' : ' vient') + ' de s’inscrire sur Kairos'; };
 /* La fiche à créer, ou null. premier : premier passage, qui sert aussi à vérifier que les mails arrivent. */
 function motInscrits(neufs, premier, qui) {
   if (!premier && !neufs.length) return null;
   const noms = neufs.map(n => n || 'quelqu’un sans prénom'), s = noms.length > 1 ? 's' : '';
-  const titre = premier ? 'Le robot des inscrits veille' : 'Nouveau à bord : ' + noms.join(', ');
+  const titre = premier ? 'Le robot des inscrits veille' : titreInscrits(noms);
   const dit = premier ? 'Premier passage : ' + (noms.length ? noms.length + ' personne' + s + ' déjà inscrite' + s + ' (' + noms.join(', ') + ')' : 'personne d’inscrit pour l’instant') + '.\nSi ce message t’arrive par mail, tout marche.'
     : noms.join(', ') + (noms.length > 1 ? ' se sont inscrits' : ' s’est inscrit') + ' avec Google.';
   return { title: titre.slice(0, 200), body: '@' + qui + '\n\n' + dit + '\n\nPour voir qui c’est : appli › Skipper › Qui a accès. Une personne inconnue : « Retirer ».\n' };

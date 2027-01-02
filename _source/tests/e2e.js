@@ -6115,8 +6115,13 @@ T('E6630', 'Manœuvres (#663) : en monocoque le safran suit la barre ; propulseu
   await shot(p, 'E6630');
   await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   ok(await txt(p, '#manP .prop') === 'Propulseur : étrave à bâbord', await txt(p, '#manP .prop')); ok(await haut() === h0, 'la barre bouge pendant l’appui : ' + h0 + ' puis ' + await haut());
+  /* le jet sort du côté opposé au nez : nez à bâbord, eau à tribord (abscisses positives dans le dessin du bateau) */
+  const jet = () => p.$$eval('#manB .mnjet circle', L => L.map(c => +c.getAttribute('cx'))); let J = await jet();
+  ok(J.length === 4 && J.every(x => x > 0), 'jet absent ou du mauvais côté : ' + J); await shot(p, 'E6850');
   await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
-  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche');
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche'); ok(!(await jet()).length, 'jet resté à l’écran');
+  await p.$eval('#manP [data-e="1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); J = await jet(); ok(J.length === 4 && J.every(x => x < 0), 'nez à tribord, jet : ' + J);
+  await p.$eval('#manP [data-e="1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
   await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(600); await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
   ok(!(await has(p, '#manB .mnsafran')) && !(await vis(p, '#manP .prop')), 'le catamaran n’a ni safran ni propulseur');
   return p;
@@ -7782,7 +7787,7 @@ T('E5830', 'Page Skipper : un sommaire, une page par sujet, retours nommés et �
   await p.evaluate(() => history.back()); await sleep(600); ok(await ici() === '‹ Accueil', 'retour au sommaire');
   /* « Modifier le voyage » s'ouvre au-dessus de sa page : le retour y revient, puis remonte cran par cran */
   await p.click('#crB [data-skr="voyage"]'); await sleep(400); if (await has(p, '#crB [data-skp="textes"]') && await vus() === '') { await p.click('#crB [data-skp="textes"]'); await sleep(400); }
-  await p.click('#crB section[data-sk="voyage/textes"] [data-cv="va"]'); await sleep(600); ok(await ici() === '‹ Textes et photos' || await ici() === '‹ Le voyage', 'dans les textes : ' + await ici());
+  await p.click('#crB section[data-sk="voyage/textes"] [data-cv="va"]'); await sleep(600); ok(await ici() === '‹ Textes et photos', 'dans les textes : ' + await ici());
   await p.evaluate(() => history.back()); await sleep(700); ok(await vus() === 'voyage/textes' && await cls(p, '#crewP', 'on'), '« retour » des textes : ' + await vus());
   for (let i = 0; i < 2 && await vus() !== '' || i < 1; i++) { await p.evaluate(() => history.back()); await sleep(600); } if (await ici() !== '‹ Accueil') { await p.evaluate(() => history.back()); await sleep(600); }
   ok(await ici() === '‹ Accueil' && await cls(p, '#crewP', 'on'), 'des textes au sommaire : ' + await ici());
