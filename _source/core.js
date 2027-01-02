@@ -560,6 +560,12 @@ function gmapsLieu(nom,adr,la,lo){return GM_Q+(adr?encodeURIComponent(nom+", "+a
 function gmapsRepare(u){if(u.indexOf(GM_Q)!==0)return u;let q;try{q=decodeURIComponent(u.slice(GM_Q.length))}catch(_){return u}
   const m=/ @(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(q);return m?GM_Q+m[1]+","+m[2]:u}
 /* le type d'un nouveau spot d'après le lieu choisi (#668) : un commerce n'est jamais une nuit */
+/* le mot tapé dans la recherche devient-il le « Quoi » d'une idée qu'on écrit ensuite soi-même (#528) ? titre : le nom déjà
+   écrit ; nom : le champ de recherche ; x : la recherche {q, busy, err, part} ; quandMeme : « Proposer « … » quand même ».
+   Non quand le mot cherché n'a pas eu de réponse entière (en cours, ratée ou partielle) et que l'idée a déjà un nom.
+   Un mot seulement tapé ou introuvable le remplace (#647). nom arrive coupé à 70 signes, comme le mot cherché ici. */
+function motRemplaceNom(titre,nom,x,quandMeme){if(!nom)return false;if(quandMeme||!titre)return true;
+  return!((x.busy||x.err||x.part)&&nom.trim()===String(x.q||"").slice(0,70).trim())}
 function typeSpot(r){if(r.port)return"port";const t={mouillage:"nuit",plage:"bain",resto:"resto",bar:"resto",rando:"rando",visite:"visite"}[r.cat];return t||(r.commerce?"visite":"nuit")}
 /* ---------- étiquettes de distance sur la carte (#666) ----------
    Chaque point veut son étiquette dessous, sinon dessus, à droite ou à gauche ; une étiquette qui recouvrirait un numéro, l'épingle ou une autre

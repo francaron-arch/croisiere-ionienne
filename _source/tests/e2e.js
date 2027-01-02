@@ -6503,6 +6503,34 @@ T('E520', 'Chercher un lieu sans réseau depuis une idée neuve sans jour : on r
   await p.setOfflineMode(false); await sleep(300);
   return p;
 });
+T('E528', 'Réseau muet : idée neuve sans jour, « Chercher un lieu » puis recherche ratée, la saisie se retrouve (#528)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p);
+  /* le téléphone se croit connecté, mais aucun service de lieux ne répond */
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /photon|nominatim|wikipedia|wikimedia/.test(String(u)) ? Promise.reject(new Error('muet')) : f(u, o); });
+  const questions = []; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); d.accept(); });
+  const val = n => p.$eval('#ideaF [name="' + n + '"]', e => e.value).catch(() => null);
+  const saisie = async () => [await val('t'), await val('note'), await val('url')].join('|'), ENTIERE = 'Glace|au citron|https://exemple.test/';
+  const chercher = async () => { await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(700); await p.type('#xpQ', 'kioni'); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(900);
+    ok(/Recherche impossible/.test(await txt(p, '#xpR')), 'échec non dit : ' + await txt(p, '#xpR')); };
+  const toucher = async s => { await p.$eval(s, e => e.click()); await sleep(600); };
+  await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600);
+  await p.$eval('#ideaF', f => { for (const [n, v] of [['t', 'Glace'], ['note', 'au citron'], ['url', 'https://exemple.test/']]) { f.elements[n].value = v; f.elements[n].dispatchEvent(new Event('input', { bubbles: true })); } });
+  /* fermer la recherche ratée, ou « Revenir à mon idée », rend la fiche entière */
+  await chercher(); await shot(p, 'E528-echec'); await toucher('#shB [data-xx]'); ok((await saisie()) === ENTIERE, 'Fermer : ' + await saisie());
+  await chercher(); await toucher('#shB [data-xb]'); ok((await saisie()) === ENTIERE, 'Revenir : ' + await saisie());
+  /* écrire soi-même ou montrer l'endroit : le mot cherché ne remplace pas le nom déjà tapé */
+  await chercher(); await toucher('#shB h3.sec ~ [data-xn]'); ok((await saisie()) === ENTIERE, 'Écrire sans chercher : ' + await saisie());
+  await chercher(); await toucher('#shB [data-xmap]'); await p.mouse.click(150, 300); await sleep(500); await toucher('#placeOk'); ok((await saisie()) === ENTIERE, "Montrer l'endroit : " + await saisie());
+  /* la recherche tourne encore (réseau qui ne répond pas) : le nom reste aussi */
+  await p.evaluate(() => { const f = window.fetch; window.__rate = f; window.fetch = (u, o) => /photon|nominatim|wikipedia|wikimedia/.test(String(u)) ? new Promise(() => {}) : f(u, o); });
+  await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(700); await p.$eval('#xpQ', e => { e.value = ''; }); await p.type('#xpQ', 'lent'); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(400); /* un mot neuf : la demande qui ne finit pas reste en mémoire */
+  ok(/Recherche…/.test(await txt(p, '#xpR')), 'pas en cours : ' + await txt(p, '#xpR')); await toucher('#shB h3.sec ~ [data-xn]'); ok((await saisie()) === ENTIERE, 'Pendant la recherche : ' + await saisie());
+  await p.evaluate(() => { window.fetch = window.__rate; });
+  /* « Proposer « kioni » quand même » nomme ce qui sera proposé */
+  await chercher(); await toucher('#xpR [data-xn]'); ok((await saisie()) === 'kioni|au citron|https://exemple.test/', 'Proposer quand même : ' + await saisie());
+  ok(!questions.length, 'question posée : ' + questions.join(' | '));
+  return p;
+});
 T('E526', 'Résas : les lignes sans date viennent après les datées ; dater une ligne la met à sa place aussitôt (#526)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: { crew: CREW, docs: {
     d1: { cat: 'bateau', t: 'Base', by: 'paul', at: 1 }, d2: { cat: 'taxi', t: 'Taxi', when: '2027-08-21T14:00', by: 'paul', at: 2 },

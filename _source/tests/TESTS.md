@@ -256,6 +256,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U6470 | Carré autour d'un point : le rayon en milles, élargi en longitude (#647) | unit |
 | U4051 | Voyages passés, 3.0 (#405) : relance d'import après des corrections : journées et lieux corrigés, couvertures et photos ajoutées restent | unit |
 | U666 | Lien Google Maps d'un lieu trouvé (adresse, sinon le point), ancien lien réparé, étiquettes de distance sans recouvrement (#666) | unit |
+| U528 | Mot cherché et nom d'une idée : recherche en cours, ratée ou partielle, le nom reste ; « quand même », mot introuvable, autre mot tapé ou idée sans nom, le mot le remplace (#528) | unit |
 | U4052 | Voyages passés, 3.0 (#405) : écriture refusée si le document a changé, rien n'est écrit à moitié | unit |
 | U4053 | Voyages passés, 3.0 (#405) : « appliquer quand même » ne pose que ce qui a été changé ; un total de milles tapé reste | unit |
 | U4054 | Voyages passés, 3.0 (#404) : relance d'import coupée deux fois : les couvertures choisies restent | unit |
@@ -711,6 +712,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E521 | Depuis une journée, envoyer une autre idée alors qu’une saisie attend : la première revient (jour, texte), « Annuler » demande, double toucher et hors ligne (#521) | auto |
 | E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E520 | Idée neuve sans jour, sans réseau : « Chercher un lieu » laisse sur l'idée, saisie gardée, et dit que la recherche demande du réseau (#520) | auto |
+| E528 | Idée neuve sans jour, réseau muet : « Chercher un lieu » puis recherche ratée ; « Fermer » et « Revenir à mon idée » rendent la fiche entière ; « Écrire sans chercher » et « Montrer l'endroit » gardent le nom tapé dans la fiche, « Proposer « … » quand même » prend le mot cherché, sans question (#528) | auto |
 | E526 | Résas : les lignes sans date viennent après les datées, et une ligne qu'on date prend sa place aussitôt (#526) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
@@ -1348,4 +1350,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.2 | « Passés » devient « Mes voyages » dans la barre (#665) : E479 et E105 vérifient le libellé, entier à 360, 341 et 320 points. |
 | 02/01/2027 | v4.4.6 | « Qui a accès » dit qu'il faut Google quand la porte est allumée (#580) : U580 et E580 nouveaux ; unitaires, E580 et essais de l'entrée ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.8 | Attente avant de publier la vue des proches (#566) : F8 sans sa retouche (10 réussites sur 10), F29 et F30 nouveaux, X290 accepte une seconde tentative réelle ; tout emu-e2e ici, toute la suite par GitHub à la recette. |
-| 02/01/2027 | v4.4.10 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |
+| 02/01/2027 | v4.4.10 | Le nom déjà tapé d'une idée reste quand la recherche échoue, réseau muet (#528) : E528 nouveau (échoue sans la correction) ; lui et ses voisins ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.11 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |

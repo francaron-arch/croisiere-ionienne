@@ -108,7 +108,7 @@ function xpTitre(){const n=XP.res.length,l=n+" lieu"+(n>1?"x":"");
   return XP.q?l+" dans toute la zone du voyage"+(XP.ctr?", depuis "+xpDepart():""):l}
 const xpBande=()=>'<p class="xpb"><b>'+esc(xpTitre())+'</b><span>à vol d’oiseau</span></p>';
 /* « Proposer quand même » : le nom tapé ne doit pas se perdre parce que les cartes libres l'ignorent */
-const xpQuandMeme=()=>XP.q?'<button type="button" class="btn xpmap" '+(XP.spot?'data-xmap>📍 Placer « '+esc(XP.q)+' » sur la carte':'data-xn>Proposer « '+esc(XP.q)+' » quand même')+'</button>':'';
+const xpQuandMeme=()=>XP.q?'<button type="button" class="btn xpmap" '+(XP.spot?'data-xmap>📍 Placer « '+esc(XP.q)+' » sur la carte':'data-xn="q">Proposer « '+esc(XP.q)+' » quand même')+'</button>':'';
 const xpPlusLoin=()=>XP.pin&&XP.r<XP_RMAX&&!XP.busy?'<button type="button" class="btn s xpmap" data-xl>Chercher plus loin ('+XP_RMAX+' MN)</button>':'';
 function xpListe(){
   if(XP.q&&!XP.res.length)return'<div class="empty">Rien trouvé pour « '+esc(XP.q)+' », même dans toute la zone du voyage.</div>'+xpQuandMeme();
@@ -294,21 +294,23 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-
   if(t.dataset.xm!=null){pinMap();return}
   if(t.dataset.xr!=null){if(XP.pin)runPin();else runExplore(true);return}
   if(t.dataset.xl!=null){XP.r=XP_RMAX;XP.fit=true;S.touched=false;runPin();return}
-  if(t.dataset.xn!=null){xpEcrire();return}
+  if(t.dataset.xn!=null){xpEcrire(t.dataset.xn==="q");return}
   if(t.dataset.xmap!=null){if(XP.spot)spotPlacer(XP.spot,String(($("xpQ")||{}).value||XP.q).trim().slice(0,70));else xpPlacer();return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
   else if(t.dataset.xc&&XP.pin){const f=XP.f===t.dataset.xc?"":t.dataset.xc;if(f&&!PIN_G[f]){XP.f=f;runPin()}else pinTri(f)}
   else if(t.dataset.xc&&XP.ctr){const f=t.dataset.xc;pinAt(XP.ctr[0],XP.ctr[1],XP.near);XP.f=f;if(PIN_G[f])renderExplore();else runPin()}
   else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
-/* écrire soi-même : le jour, l'escale ou le point de départ et le nom déjà tapé suivent dans la fiche */
-function xpEcrire(){const b=XP.brouillon,from=XP.from,o=XP.pin||XP.ctr,pt=o&&!BY[XP.near]?{la:o[0],lo:o[1]}:{},near=BY[XP.near]?XP.near:"",nom=String(($("xpQ")||{}).value||XP.q).trim().slice(0,70);
-  needMe(()=>{if(b&&XP.deFiche){XP.brouillon=null;ideaForm({...b,...pt,...(nom?{t:nom}:{})});SALE=true;return}
+/* écrire soi-même : le jour, l'escale ou le point de départ et le nom déjà tapé suivent dans la fiche.
+   Le mot cherché ne remplace pas toujours le « Quoi » d'une saisie venue de la fiche : motRemplaceNom (core.js, #528). */
+const xpNom=(b,nom,quandMeme)=>motRemplaceNom(b&&b.t,nom,XP,quandMeme)?{t:nom}:{};
+function xpEcrire(cherche){const b=XP.brouillon,from=XP.from,o=XP.pin||XP.ctr,pt=o&&!BY[XP.near]?{la:o[0],lo:o[1]}:{},near=BY[XP.near]?XP.near:"",nom=String(($("xpQ")||{}).value||XP.q).trim().slice(0,70);
+  needMe(()=>{if(b&&XP.deFiche){XP.brouillon=null;ideaForm({...b,...pt,...xpNom(b,nom,cherche)});SALE=true;return}
     ideaForm({near,...(from?{from,day:from}:{}),...(nom?{t:nom}:{}),...pt});if(nom)SALE=true})}
 /* montrer l'endroit : la carte prend la place, puis la fiche s'ouvre avec le nom, le jour et ce point ; « Annuler » revient à l'écran.
    La saisie venue de la fiche reste en attente tant que le point n'est pas posé : quitter en route ne la perd pas. */
-function xpPlacer(){const b=XP.deFiche?XP.brouillon:null,sale=XP.sale,from=XP.from,near=BY[XP.near]?XP.near:"",nom=String(($("xpQ")||{}).value||XP.q).trim().slice(0,70);
+function xpPlacer(){const b=XP.deFiche?XP.brouillon:null,sale=XP.sale,from=XP.from,near=BY[XP.near]?XP.near:"",nom=String(($("xpQ")||{}).value||XP.q).trim().slice(0,70),titre=xpNom(b,nom); /* avant pinEnd, qui change XP */
   needMe(()=>{XP.auto=false;if(XP.pin)pinEnd();
-    startIdeaPlacing({...(b||{near,...(from?{from,day:from}:{})}),...(nom?{t:nom}:{})},()=>{openExplore(near,from);if(b){XP.brouillon=b;XP.sale=sale;XP.deFiche=true}renderExplore()},
+    startIdeaPlacing({...(b||{near,...(from?{from,day:from}:{})}),...titre},()=>{openExplore(near,from);if(b){XP.brouillon=b;XP.sale=sale;XP.deFiche=true}renderExplore()},
       ()=>{if(b)XP.brouillon=null;if(b&&sale||nom)SALE=true})})}
 /* genre saisi à la main */
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpG")return;e.preventDefault();e.stopImmediatePropagation();
