@@ -7,6 +7,8 @@ Dans la vraie appli : 4.4.0
 ## 4.4.18 · 02/01
 - Nouveau spot : la fiche se remplit avec ce que le web a (marqué « à vérifier »), propose des photos à choisir et un bouton « Chercher sur Navily », et tu peux prendre une photo avec ton téléphone dès la création.
 
+- Ton prénom n'est plus redemandé d'un voyage à l'autre : tu es inscrit d'office sur celui que tu crées, et reconnu avec ton compte Google. Déjà pris par quelqu'un d'autre, ou sans compte : il est proposé, tu valides.
+
 ## 4.4.17 · 02/01
 - Skipper, « Modifier le voyage » : chaque bouton retour dit le nom de l'écran où il mène.
 
