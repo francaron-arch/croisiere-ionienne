@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
+  ';Object.assign(globalThis,{badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,adresseDe,gmapsLieu,gmapsRepare,placeEtiquettes,typeSpot,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
 const C = box;
 /* un moment dit à l'heure grecque d'été (+03:00) : les essais de date ne dépendent pas du réglage de la machine (#344) */
 const surPlace = (a, m, j, h = 0, mi = 0) => new Date(Date.UTC(a, m, j, h - 3, mi));
@@ -3535,6 +3535,22 @@ test('U4832 manœuvres : poussée au cran, ralenti, pleine ; deux moteurs oppos�
   assert.ok(mvJoue(calme, cata, { l: 1, r: -1 }, 2).s.r > .05);
   assert.equal(mvJoue(calme, mono, { barre: 1 }, 2).s.r, 0);
 });
+test('U6630 monocoque (#663) : demi-tour large (13,5 m environ) quelle que soit la vitesse, coup de gaz barre toute avant l’erre, rien sans moteur', () => {
+  const mono = C.MV_BATEAUX[2];
+  for (const l of [.18, 1]) {
+    let s = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] }, x = null;
+    for (let i = 0; i < 2000 && x === null; i++) { s = C.mvPas(s, { l, barre: 1 }, {}, .02, C.MV_REG, mono); if (s.h >= 180) x = Math.hypot(s.x - 100, s.y - 100); }
+    assert.ok(x > 11 && x < 17, 'diamètre ' + x);
+  }
+  for (const [l, barre] of [[-.18, 1], [-.18, -1], [-1, 1], [-1, -1]]) {
+    let s = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] }, tourne = 0, h = 0;
+    for (let i = 0; i < 3000 && Math.abs(tourne) < 180; i++) { s = C.mvPas(s, { l, barre }, {}, .02, C.MV_REG, mono); tourne += ((s.h - h + 540) % 360) - 180; h = s.h; }
+    const x = Math.hypot(s.x - 100, s.y - 100); assert.ok(Math.abs(tourne) >= 180 && x > 10 && x < 17, 'arrière ' + l + ' ' + barre + ' : ' + x);
+  }
+  const arret = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] };
+  assert.ok(C.mvPas(arret, { l: 1, barre: 1 }, {}, .02, C.MV_REG, mono).r > 0, 'le jet sur le safran');
+  assert.equal(C.mvPas(arret, { barre: 1 }, {}, .02, C.MV_REG, mono).r, 0);
+});
 test('U4833 manœuvres : un contact doux ne coûte rien, même s’il dure ; trop vite, une seule faute par contact, bateau repoussé et arrêté, la partie continue (barème du 31/12)', () => {
   const niv = C.MV_NIVEAUX.find(n => n.id === 'voisins'), [cata] = C.MV_BATEAUX, P = C.mvPartie(niv);
   const v = P.voisins[2], contre = { x: v.x - v.large / 2 - cata.large / 2 + .05, y: v.y, h: 0, u: 0, v: .05 };
@@ -3669,6 +3685,8 @@ const mvSuit = (id, B, vise, depuis) => { const P = C.mvPartie(mvNiv(id), () => 
       else if (/Point mort »\.$|au point mort avant/.test(e) && !/puis « Point/.test(e) || /laisse le bateau/.test(e)) m = 0;
       else if (/^Recule|^Reviens|Encore/.test(e)) m = C.mvAuQuai(s, P, B) > 5 ? -.4 : -.18;
       else if (/Coup de marche avant/.test(e)) m = .18;
+      /* monocoque : sans erre la barre ne fait rien, le nez se redresse par un coup de moteur en avant (#663) */
+      else if (B.safran && /la barre et un coup de moteur/.test(e)) m = .4;
       else if (N.tenir && /^Pousse le moteur tribord|^Touche « Les deux ▲/.test(e)) m = .25;
       else if (/Pousser à la jambe/.test(e)) s = C.mvPousser(s, P, B, P.env).s;
       else if (/« Passer »|« Prendre »/.test(e)) g('passer'); else if (/Défaire/.test(e)) { g('defaire'); g('moins'); }
@@ -3910,4 +3928,24 @@ test('U654 badges des nœuds et ronds des manœuvres (#654)', () => {
   assert.deepEqual(plain(C.MV_RONDS.flatMap(r => r.familles)).sort(), [...familles].sort());
   const F = familles.map(nom => ({ nom, fini: nom === 'Prise en main' || nom === 'Tenir et pivoter' || nom === 'Pendilles' }));
   assert.deepEqual(plain(C.mvRonds(F).map(r => r.fini)), [true, false, false, false, false]);
+});
+
+test('U666 : lien Google Maps d\'un lieu trouvé (adresse, sinon le point), ancien lien réparé, étiquettes sans recouvrement (#666)', () => {
+  const B = 'https://www.google.com/maps/search/?api=1&query=';
+  const adr = C.adresseDe({ road: 'Rue des Essais', town: 'Port Inventé', postcode: '29000', country: 'France' });
+  assert.equal(C.gmapsLieu('Chez Nous', adr, 47.51234, -3.12345), B + encodeURIComponent('Chez Nous, Rue des Essais, 29000 Port Inventé, France'));
+  assert.equal(C.adresseDe({ town: 'Kioni' }), ''); assert.equal(C.adresseDe({ road: 'Quai' }), ''); assert.equal(C.adresseDe(undefined), '');
+  assert.equal(C.gmapsLieu('Chez Nous', '', 47.51234, -3.12345), B + '47.51234,-3.12345');
+  const vieux = B + encodeURIComponent('Chez Nous @47.51234,-3.12345');
+  assert.equal(C.gmapsRepare(vieux), B + '47.51234,-3.12345');
+  for (const u of ['', 'https://exemple.fr/@1,2', B + 'Kioni%2C%20Ithaque', B + '%E0%A4%A']) assert.equal(C.gmapsRepare(u), u);
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: vieux }])[0].url, B + '47.51234,-3.12345');
+  /* dessous, dessus, à droite, à gauche, sinon rien : jamais sur un numéro ni sur une autre étiquette */
+  const pts = [[100, 100], [100, 118], [110, 100]], pris = pts.map(([x, y]) => ({ x, y, w: 22, h: 22 })), Y = C.placeEtiquettes(pts, pris);
+  Y.forEach(c => { if (c) pris.forEach(b => assert.ok(Math.abs(b.x - c[0]) >= (54 + b.w) / 2 || Math.abs(b.y - c[1]) >= (21 + b.h) / 2)); });
+  assert.deepEqual(plain(C.placeEtiquettes([[0, 0], [200, 0], [0, 0], [0, 0], [0, 0], [0, 0]], [])), [[0, 22], [200, 22], [0, -22], [39, 0], [-39, 0], null]);
+});
+test('U668 : type d\'un nouveau spot d\'après le lieu choisi (#668)', () => {
+  for (const [r, t] of [[{ port: true, cat: 'autre' }, 'port'], [{ cat: 'mouillage' }, 'nuit'], [{ cat: 'plage' }, 'bain'], [{ cat: 'bar' }, 'resto'], [{ cat: 'visite' }, 'visite'], [{ cat: 'autre', commerce: true }, 'visite'], [{ cat: 'autre' }, 'nuit']])
+    assert.equal(C.typeSpot(r), t, JSON.stringify(r));
 });

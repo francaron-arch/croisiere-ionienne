@@ -3,7 +3,6 @@
    Navily, météo, mode visiteur, annonces, résas, recherche d'idées
    ===================================================================== */
 /*@inclure donnees/navily.js*/
-const gmaps=(q,la,lo)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q+(la!=null?" @"+la.toFixed(5)+","+lo.toFixed(5):""));
 const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?"+la.toFixed(3)+","+lo.toFixed(3)+",11";
 /*@inclure donnees/meteoconsult.js*/
 function mcons(la,lo){const m=MCONS.slice().sort((a,b)=>hav([la,lo],[a[1],a[2]])-hav([la,lo],[b[1],b[2]]))[0];return hav([la,lo],[m[1],m[2]])<=5.5?m:null}
