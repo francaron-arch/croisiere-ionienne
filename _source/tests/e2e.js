@@ -7347,18 +7347,19 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   return p;
 });
 /* #413 : la languette ne mord sur aucun bouton de la carte, sur un petit téléphone */
-T('E413', 'Démo à 320 px : la languette ne recouvre ni « Photos », ni « Tout voir », ni « Ma position » (#413)', async () => {
-  for (const h of [460, 480, 520, 568, 640]) {
+T('E413', 'Démo à 320 px : la languette ne recouvre aucun bouton de la carte (#413)', async () => {
+  for (const role of ['equipier', 'skipper']) for (const h of [420, 460, 500, 545, 568, 640]) {
     const p = await demo(); await p.setViewport({ ...MOB, width: 320, height: h });
+    await p.$eval('#demoC [data-r="' + role + '"]', e => e.click());
     await p.$eval('#demoC .dc[data-t="ion"]', e => e.click()); await sleep(2000);
     await p.$eval('#demoG [data-a="ok"]', e => e.click()); await p.$eval('#goB', e => e.click()); await sleep(1200);
     for (const jour of [0, 2]) {
       await p.$$eval('#dayBar button', (l, i) => l[i].click(), jour); await sleep(900);
       const mord = await p.evaluate(() => { const l = document.getElementById('demoP').getBoundingClientRect();
-        const vus = [...document.querySelectorAll('#gpsB, #zFit, #grip')].filter(e => e.offsetParent);
+        const vus = [...document.querySelectorAll('#legB, #propB, #ideaB, #gpsB, #zFit, #grip')].filter(e => e.offsetParent);
         return { vus: vus.length, pris: vus.filter(e => { const r = e.getBoundingClientRect(); return r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top; }).map(e => e.id), large: l.height }; });
-      ok(mord.vus >= 2 && mord.large > 30, h + ' px : carte ou languette absente ' + JSON.stringify(mord));
-      ok(!mord.pris.length, h + ' px, jour ' + jour + ' : la languette recouvre ' + mord.pris.join(', '));
+      ok(mord.vus >= 2 && mord.large > 30, role + ' ' + h + ' px : carte ou languette absente ' + JSON.stringify(mord));
+      ok(!mord.pris.length, role + ' ' + h + ' px, jour ' + jour + ' : la languette recouvre ' + mord.pris.join(', '));
     }
     await p.close();
   }

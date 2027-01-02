@@ -69,7 +69,7 @@ addEventListener("DOMContentLoaded",()=>{
   if(!nap){const r=document.querySelector('.ipane[data-p="rythme"]');if(r)r.querySelectorAll(".tips,h3,h3+p,#checks").forEach(x=>x.hidden=true)}
   if(!role){document.body.append(entreeDemo(C,pref,carteVue,choisir,(p,c)=>{carteVue=c;garderNom(null,voyage,p,c)}));montrerPage();return}
   if(acc){const b=document.createElement("button");b.id="demoV";b.type="button";b.textContent="⛵ Voyages";b.onclick=e=>{e.stopPropagation();choisir(null)};acc.append(b)}
-  const p=document.createElement("button");p.id="demoP";p.type="button";p.innerHTML="DÉMO<span> · visite</span>"; /* « · visite » s'efface sur les petits écrans bas (entree.js) */
+  const p=document.createElement("button");p.id="demoP";p.type="button";p.textContent="DÉMO · visite";
   const g=document.createElement("div");g.id="demoG";g.setAttribute("role","dialog");g.setAttribute("aria-label","Visite de la démo");
   const montrer=v=>{g.hidden=!v;p.hidden=v};
   /* la bulle garde la même place et la même taille d'une étape à l'autre : seul son texte change */
