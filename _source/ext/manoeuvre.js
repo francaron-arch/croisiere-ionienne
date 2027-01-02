@@ -119,6 +119,9 @@ function mnParebats(){const{niv,B,s}=MN;if(!niv.parebat)return"";const x=B.large
 function mnLignes(){const{partie,niv,B,s}=MN,trait=(p,coul,w,tirets)=>'<path d="M'+p.join("L")+'" stroke="'+coul+'" stroke-width="'+w+'"'+(tirets?' stroke-dasharray=".9 .5"':'')+'/>';let sous="",sur="";
   const devant=mvPoint(s,B.long/2,0),pied=k=>[partie.place+MV_LIGNES[k].c*B.large*.4,partie.q];
   if(s.ancre)sous+=trait([s.ancre,devant],"#3d352c",.35,niv.mouil?mvMou(s,s.ancre,B)<mvPortee(partie,s.out)-.5:!mvRaide(s,B))+'<text x="'+s.ancre[0]+'" y="'+(s.ancre[1]+.8)+'" font-size="2.6" text-anchor="middle">⚓</text>';
+  /* la glisse de l'ancre : le sillon qu'elle laisse depuis l'endroit où elle a été posée, et un mot tant qu'elle bouge */
+  if(s.ancre&&s.glisse){sous+='<g class="mnglisse"><path d="M'+s.glisse+'L'+s.ancre+'" stroke="#e0662f" stroke-width=".8" stroke-dasharray=".5 .5" fill="none"/><circle cx="'+s.glisse[0]+'" cy="'+s.glisse[1]+'" r=".8" fill="none" stroke="#e0662f" stroke-width=".3"/></g>';
+    if(s.t-s.glisseT<1)sur+=mnEcrit(s.ancre[0]+1.6,s.ancre[1],"L'ancre glisse !")}
   if(niv.lignes&&(niv.but.type!=="port"||s.annonce)){
     for(const k of mvVoulues(partie,B)){const f=mvLgFixe(k,partie,B),l=mvLgLien(k,s),av=MV_LIGNES[k].av;
       sous+='<circle cx="'+f[0]+'" cy="'+f[1]+'" r=".7" fill="'+(av?"#7d5ba6":"#2c2620")+'"/>';

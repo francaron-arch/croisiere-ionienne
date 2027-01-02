@@ -179,6 +179,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
 | U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
 | U6630 | Manœuvres : demi-tour du monocoque de 13,5 m environ ; jet de l'hélice sur le safran ; rien sans moteur (#663) | unit |
+| U6740 | Manœuvres : poids de la chaîne et de la pendille molles ; l'ancre tirée trop fort prévient puis glisse (#674) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
 | U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
 | U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
@@ -480,6 +481,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
 | E655 | Manœuvres, débuts : amarres à quai d'abord, consigne puis geste à faire, arrivée plus large (#655) | auto |
 | E6630 | Manœuvres : safran qui suit la barre en monocoque ; boutons du propulseur lisibles en sombre, bâbord et tribord, état (#663) | auto |
+| E6740 | Manœuvres : sillon de l'ancre qui glisse (#674) | auto |
 | E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
 | E2401 | Manœuvres : un réglage changé fait un entraînement ; « retour » ; téléphone couché (#585) | auto |
 | E2402 | Manœuvres : bateau et consigne jamais cachés à l'arrivée au port ; « À venir » et « Choisir mon prénom » ferment la partie (#585) | auto |
@@ -1331,6 +1333,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
 | 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.7 | Chaîne molle, ancre qui glisse (#674) : U6740 et E6740 nouveaux ; unitaires, essais des manœuvres et simulation des niveaux d'ancre et de pendille ici. |
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.5 | Lien Google Maps et étiquettes de distance (#666), recherche pour un nouveau spot (#668) : U666, U668, E666 et E668 nouveaux ; E73 et E549 suivent le nouvel écran ; essais ciblés ici, toute la suite par GitHub. |

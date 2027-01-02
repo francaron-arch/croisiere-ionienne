@@ -6023,6 +6023,17 @@ T('E6630', 'Manœuvres (#663) : en monocoque le safran suit la barre ; propulseu
   ok(!(await has(p, '#manB .mnsafran')) && !(await vis(p, '#manP .prop')), 'le catamaran n’a ni safran ni propulseur');
   return p;
 });
+T('E6740', 'Manœuvres (#674) : l’ancre arrachée laisse son sillon à l’écran, avec un mot tant qu’elle glisse', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); const m = {};
+  for (const id of ['manettes', 'mouil-sable']) m[id + ':cata:0:30'] = 1;
+  await open(p, { me: 'paul', db: { crew: CREW, manoeuvres: { paul: { m } } } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="mouil-sable:cata"]', e => e.click()); await sleep(600);
+  ok(!(await has(p, '#manP .mnglisse')), 'pas de sillon au départ');
+  await p.$eval('#manB', e => { const s = e.man; Object.assign(s, { y: 40, ancre: [20, 20], out: 25, croc: 0, glisse: [20, 16], glisseT: s.t }); }); await sleep(300);
+  ok(await has(p, '#manP .mnglisse path'), 'sillon absent'); ok(/L.ancre glisse/.test(await txt(p, '#manP .mnsur')), 'mot absent : ' + await txt(p, '#manP .mnsur'));
+  await shot(p, 'E6740'); await sleep(1300); ok(await has(p, '#manP .mnglisse') && !/L.ancre glisse/.test(await txt(p, '#manP .mnsur')), 'le mot reste');
+  return p;
+});
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
   ok((await p.$$('#crB .mnfam li')).length === 35, '35 niveaux attendus');

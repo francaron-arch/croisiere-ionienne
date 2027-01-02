@@ -6,6 +6,7 @@ Dans la vraie appli : 4.4.0
 
 ## 4.4.7 · 02/01
 - « Voir comme mes proches » et les liens à envoyer aux proches s'ouvrent du premier coup, même juste après l'ouverture de l'appli : elle patiente quelques secondes au lieu de dire « Pas encore synchronisé ».
+- Manœuvres : la chaîne et la pendille, même molles, freinent et redressent le bateau ; tirée trop fort, l'ancre prévient, puis glisse, et on voit son sillon.
 
 ## 4.4.6 · 02/01
 - Qui vient : la ligne « Qui a accès » dit qu'avec le lien d'équipage, il faut aussi se connecter avec Google.
