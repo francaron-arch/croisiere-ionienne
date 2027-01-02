@@ -76,7 +76,7 @@ const sansDebord = async (p, ou) => { const o = await p.evaluate(() => { const b
 const retour = async p => { await p.evaluate(() => history.back()); await sleep(600); };
 /* d'une page d'un voyage jusqu'à « Mes voyages » : la page, puis le sommaire (#582) */
 const aLaListe = async p => { for (let i = 0; i < 4 && await vue(p) !== 'liste'; i++) await retour(p); };
-/* l'entrée des voyages : « Passés » dans la barre (#538) ; à défaut, le bouton de l'accueil */
+/* l'entrée des voyages : « Mes voyages » dans la barre (#538) ; à défaut, le bouton de l'accueil */
 const mesVoyages = async p => { await clic(p, (await vis(p, '#goVoyB')) ? '#goVoyB' : '#goVoy', 700); };
 const etat = p => p.evaluate(() => JSON.parse(JSON.stringify(VYT.base()._etat())));
 const vue = p => p.evaluate(() => (VYT.haut() || {}).vue || '');
@@ -268,7 +268,7 @@ T('E5870', 'Grand écran : dans un voyage passé, la croix et « Urgences » son
 });
 
 /* #623 : ouverts depuis la croisière (programme, carte), les voyages passés n'avaient pas « Urgences » */
-T('E6230', '« Passés » ouvert depuis le programme ou la carte : « Urgences » entier, les numéros devant, « retour » rend le voyage ; rien sur la carte seule ni sur une photo en grand (#623)', async () => {
+T('E6230', '« Mes voyages » ouvert depuis le programme ou la carte : « Urgences » entier, les numéros devant, « retour » rend le voyage ; rien sur la carte seule ni sur une photo en grand (#623)', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('urg')); await fini(p);
   await clic(p, '#vyP [data-vy="fermer"]', 900);
   const bouton = () => p.evaluate(() => { const e = document.getElementById('urgTop'), r = e.getBoundingClientRect(); if (!r.width) return 'absent';

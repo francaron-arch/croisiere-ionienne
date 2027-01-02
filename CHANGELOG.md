@@ -6,6 +6,7 @@ Dans la vraie appli : 3.11.3
 
 ## 4.4.2 · 02/01
 - « Urgences » est aussi là dans les voyages passés ouverts depuis le programme ou la carte. Une photo en grand n'est plus recouverte par le bouton.
+- En bas, « Passés » s'appelle maintenant « Mes voyages » : il ouvre la liste de tes voyages, à venir comme passés.
 
 ## 4.4.1 · 01/01
 - Manœuvres, débuts plus faciles : « Amarres à quai » passe en premier ; aux niveaux « manettes », « vent » et « courant », départ plus près, arrivée plus large, vent et courant plus doux ; « Les voisins » part aussi plus près ; en catamaran, les niveaux de début et « Les voisins » disent le geste à faire, un à la fois. Points et badges gagnés gardés.

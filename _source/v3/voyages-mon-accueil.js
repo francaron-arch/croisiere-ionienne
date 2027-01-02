@@ -41,7 +41,7 @@ function accDessine(recu){const m=accMode(),R=document.documentElement;
   /* sans aucun voyage, il ne reste que « Infos » (la sécurité) ; après la croisière, les onglets servent toujours dans le voyage (#538) */
   for(const id of ["goProg","goCrew","goInfo"])$(id).hidden=m==="rien"&&id!=="goInfo";
   $("plusEq").hidden=!(m==="passes"&&TK);$("plusInfo").hidden=!(m==="passes"&&TK);$("plusCn").hidden=!(m==="passes"&&TK&&!VIS);
-  /* « Passés » : mêmes conditions qu'avant pour voir ses voyages ; jamais dans l'aperçu « comme mes proches » */
+  /* « Mes voyages » dans la barre : mêmes conditions qu'avant pour voir ses voyages ; jamais dans l'aperçu « comme mes proches » */
   $("goVoyB").hidden=(typeof APERCU!=="undefined"&&!!APERCU)||!((TK&&!VIS)||!!LS.get("ion27:vyc")||coListe().length>0);
   if(m!==accVu){accVu=m;renderLien()}
   let A=$("accP"),D=$("accR");const C=$("accCta");

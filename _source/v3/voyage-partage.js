@@ -108,7 +108,7 @@ function vyInvitBloc(){const B=vyBase(),dedans=(PO.membres||[]).concat(PO.bannis
 const vyInvitRelit='<p><button type="button" class="btn s sm" data-inv="voir">Actualiser cette liste</button></p>';
 async function vyInvitVoit(){if(PI.lit)return;PI.lit=true;PI.msg="";renderCrew();
   try{if(!await vyPrete())throw new Error("base");const B=vyBase();
-    if(!B.moi().google)PI.msg="Connecte-toi d'abord avec Google dans « Passés », puis reviens ici.";
+    if(!B.moi().google)PI.msg="Connecte-toi d'abord avec Google dans « Mes voyages », puis reviens ici.";
     else{const T=await voyAppel(B.tousAcces()),titres={};
       try{for(const v of await voyAppel(B.liste()))titres[v.id]=v.titre}catch(_){/* la liste se passe des titres */}
       Object.assign(PI,{liste:T,titres,uid:B.moi().uid})}}
