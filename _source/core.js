@@ -1285,7 +1285,7 @@ function mtTranches(a,m){const J={},H=a&&a.hourly,M=m&&m.hourly,mer=new Map(),me
     const te=mtNombre(de("temperature_2m",i),-60,60);x[4]=haut(x[4],te===null?null:Math.round(te));
     const c=mtNombre(de("weather_code",i),0,99);x[5]=haut(x[5],c);
     /* courant : le plus fort de la tranche et sa direction (vers où il porte) ; ajoutés en fin, seulement s'il y en a */
-    const u=cour.get(t);if(u&&!(x[6]>=u[0])){x[6]=u[0];x[7]=u[1]}});
+    const u=cour.get(t);if(u&&!(typeof x[6]==="number"&&x[6]>=u[0])){x[6]=u[0];x[7]=u[1]}});
   return J}
 /* Réponses du service (un objet pour un seul lieu, une liste pour plusieurs) → la prévision à garder.
    Rend null si le vent manque pour un seul lieu : c'est tout ou rien. */

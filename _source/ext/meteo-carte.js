@@ -126,7 +126,7 @@ function carvBloc(cle,vu,L){const cartes=CARV.m.get(cle)||[],g=L&&L[vu];if(!g||!
   const resume=!ici.length?(cur?"pas de courant prévu":vent?"":"pas de houle prévue"):cur?"courant de "+(mn===mx?n(mx):n(mn)+" à "+n(mx))+" nd":vent?mtResume(ici):"houle de "+mtResume(ici,"m");
   const jours=[...new Set(T.map(x=>x[0]))],coul=k=>vent?mtBande(k):cur?CARV_COUR:CARV_HOULE,haut=Math.max(1,...T.filter(x=>x[0]===v.d).map(([d,i])=>maxi(d,i)||0),vent?20:1);
   const choisi=lieux.find(l=>l.id===v.lieu);
-  return tete+'<p class="hint2 mtage">'+esc(emportQuand(g.t))+' · en '+(v.mode==="houle"?"mètres":"nœuds")+' · se lit sans réseau</p>'+nav+(vieux?'<p class="shw">⚠️ Carte de plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':"")+
+  return tete.replace("Carte du vent",mode.titre)+'<p class="hint2 mtage">'+esc(emportQuand(g.t))+' · en '+(v.mode==="houle"?"mètres":"nœuds")+' · se lit sans réseau</p>'+nav+(vieux?'<p class="shw">⚠️ Carte de plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':"")+
     (avecCour||avecHoule?'<div class="mtmode">'+["vent"].concat(avecHoule?"houle":[],avecCour?"cur":[]).map(k=>'<button class="btn s sm" data-carm="'+k+'" aria-pressed="'+(k===v.mode)+'">'+CARV_VUES[k].nom+'</button>').join("")+'</div>':"")+
     '<p class="mtbig mtres">'+esc(carvJourNom(v.d))+', '+v.i*3+' h à '+(v.i*3+3)+' h : '+esc(resume)+'</p>'+
     '<div class="'+(vieux?"mtvieux":"")+'">'+carvPlan(c,v,lieux,CARV.fond.get(cle),cle.slice(0,2)==="s:")+'</div>'+

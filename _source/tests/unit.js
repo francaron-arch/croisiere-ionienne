@@ -4145,6 +4145,9 @@ test('U6922 houle : la direction de la plus haute est gardée, sur la carte auss
   assert.equal(C.mtPeriode(p.l[0], [['2027-01-02', 0]]).houle, 270);
   const c = C.mtCarte([{ la: 1, lo: 1 }], a, 1, 'UTC', m);
   assert.equal(JSON.stringify(C.mtCarteValide(c).j['2027-01-02'][0][0]), '[10,300,null,null,1.2,270]');
+  /* un courant nul reste un courant, même après la direction de la houle */
+  const z = C.mtTranches(a, { hourly_units: { ocean_current_velocity: 'kn' }, hourly: { ...m.hourly, ocean_current_velocity: [0, 0], ocean_current_direction: [90, 90] } })['2027-01-02'][0];
+  assert.equal(z[6], 0); assert.equal(z[8], 270);
   delete m.hourly.wave_direction;
   assert.equal(C.mtTranches(a, m)['2027-01-02'][0].length, 6);
   assert.equal(C.mtResume([[0.4, 270], [1.2, 270]], 'm'), "0,4 à 1,2 m, d'ouest");
