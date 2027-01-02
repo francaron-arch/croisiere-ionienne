@@ -501,6 +501,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - La page s'ouvre sur six rubriques : Annonce à l'équipage, Accès, Carnet (avec le nombre à relire), Le voyage, Ce qui sert, Mon compte. Aucune commande n'a disparu.
 - Une rubrique à plusieurs pages ouvre leur liste (Accès : L'équipage, Les proches, Lien visiteur ; Le voyage : Textes et photos, Historique, Voyages passés), sinon sa page s'ouvre tout de suite. « Ce qui sert » s'ouvre en un geste.
 - Retour nommé (« ‹ Skipper », « ‹ Accès »), et le « retour » du téléphone remonte d'un cran à la fois ; du sommaire, il ferme la page comme avant.
+- 🧪 v4.4.15 (#590) : dans « Modifier le voyage », les deux boutons retour (en haut et dans l'écran) nomment le même écran, celui où ils mènent : « ‹ Textes et photos », « ‹ Le voyage », ou la rubrique depuis un texte. En grand écran, le bouton du haut dit « Accueil » et y mène.
 - Ce qui est tapé reste quand on change de page.
 - En grand écran : ce menu à gauche, à la place des rubriques du voyage, et la page à droite.
 

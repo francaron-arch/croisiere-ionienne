@@ -13,11 +13,15 @@ const cvPhotoNom=k=>k.startsWith("l_")?"📷 "+((BY[k.slice(2)]||{}).short||k.sl
 
 /* ---------- vues ---------- */
 function cvBloc0(){return'<h3>Le voyage</h3><p class="hint2">Titres, textes et photos de la croisière.</p>'+cvBtn("va","Modifier le voyage ›","s skm","acc")}
-function cvEcran(){const v=CV.vue,tete=(t,r)=>'<p>'+cvBtn("va","‹ "+(r==="menu"?"Skipper":r==="acc"?"Le voyage":cvPageNom(r.slice(2))),"s sm",r)+"</p><h2>"+t+"</h2>";
-  if(!v||v==="acc"||!CV.doc)return tete("Le voyage","menu")+cvAccueil();
-  if(v==="hist")return tete("Derniers changements","acc")+cvHist();
-  if(v.startsWith("p:")){const p=v.slice(2);return tete(esc(cvPageNom(p)),"acc")+'<div class="cvl">'+cvChamps(cvC()).filter(x=>x.page===p).map(x=>'<button type="button" data-cv="va" data-d="c:'+esc(x.ch)+'"><small>'+esc(x.lib)+"</small><span>"+(esc(cvApercu(x))||"<i>vide</i>")+"</span></button>").join("")+"</div>"}
-  const x=cvChamp(v.slice(2));return x?tete(esc(x.lib),"p:"+x.page)+cvForm(x):tete("Le voyage","menu")+cvAccueil()}
+/* Un cran en arrière : où il mène, et son nom. Un seul calcul pour les deux boutons retour et pour « retour » (#590). */
+const cvVers=()=>{const v=CV.vue;if(v==="acc"||!CV.doc)return"menu";if(!v.startsWith("c:"))return"acc";const x=cvChamp(v.slice(2));return x?"p:"+x.page:"menu"};
+/* « menu » n'est pas le sommaire du skipper : c'est la page d'où l'on est entré, restée dessous */
+const cvVersNom=r=>r==="menu"?skPageNom():r==="acc"?"Le voyage":cvPageNom(r.slice(2));
+function cvEcran(){const v=CV.vue,tete=t=>{const r=cvVers();return'<p>'+cvBtn("va","‹ "+esc(cvVersNom(r)),"s sm",r)+"</p><h2>"+t+"</h2>"};
+  if(!v||v==="acc"||!CV.doc)return tete("Le voyage")+cvAccueil();
+  if(v==="hist")return tete("Derniers changements")+cvHist();
+  if(v.startsWith("p:")){const p=v.slice(2);return tete(esc(cvPageNom(p)))+'<div class="cvl">'+cvChamps(cvC()).filter(x=>x.page===p).map(x=>'<button type="button" data-cv="va" data-d="c:'+esc(x.ch)+'"><small>'+esc(x.lib)+"</small><span>"+(esc(cvApercu(x))||"<i>vide</i>")+"</span></button>").join("")+"</div>"}
+  const x=cvChamp(v.slice(2));return x?tete(esc(x.lib))+cvForm(x):tete("Le voyage")+cvAccueil()}
 function cvApercu(x){const v=cvLit(cvC(),x.ch);return x.genre==="photos"?v.map(cvPhotoNom).join(" · "):cvExtrait(v)}
 function cvAccueil(){let h="";
   if(!CV.vu)return'<p class="hint2">En attente de la base. Il faut du réseau pour modifier le voyage.</p>';
@@ -87,7 +91,7 @@ function cvFin(E){const f=$("cvF");if(f)f.elements.touche.checked=false;const x=
 /* ---------- clics et saisie ---------- */
 function cvVa(v){if(!quitPanel($("crewP")))return false;CV.ed=null;CV.vue=v==="menu"?null:v;cvDessine(true);return true}
 /* un cran en arrière, pour « retour » d'Android */
-function cvRecule(){const v=CV.vue;return cvVa(v==="acc"?"menu":v.startsWith("c:")&&cvC()&&cvChamp(v.slice(2))?"p:"+cvChamp(v.slice(2)).page:"acc")}
+function cvRecule(){return cvVa(cvVers())}
 async function cvClic(a,d){const E=CV.ed,i=E&&Array.isArray(E.v)?E.v.findIndex(r=>String(r.n)===d):-1;
   if(a==="va"){cvVa(d);return}
   if(a==="affiche"){SS.set("ion27:cvr",CV.attend);location.reload();return}

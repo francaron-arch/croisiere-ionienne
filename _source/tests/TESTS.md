@@ -910,6 +910,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4730 | Voyage passé de 21 jours : frise sur une ligne qui montre le jour ouvert, météo inconnue en tiret (#473) | auto (voyages-e2e.js) |
 | E4740 | Choisir : plusieurs photos ou tout un jour montrés après une seule confirmation, réservées laissables de côté, annulables d'un coup ; hors ligne rien n'est écrit (#504) | auto (voyages-e2e.js) |
 | E4401 | L'Ionienne en base : copier l'Ionienne puis rouvrir : les mêmes écrans, pour le skipper, un équipier, un visiteur et sans la 3.0 (#440) | auto (contenu-e2e.js) |
+| E590 | « Modifier le voyage » : les deux boutons retour nomment l'écran où ils mènent, jusqu'à un champ et retour, saisie refusée puis acceptée ; grand écran (#590) | auto (contenu-e2e.js) |
 | E4402 | L'Ionienne en base : un texte changé : enregistré avec ce qu'il remplace, vu par un équipier à l'ouverture suivante, puis remis d'un toucher (#440) | auto (contenu-e2e.js) |
 | E4403 | L'Ionienne en base : une liste : ligne ajoutée, montée, retirée ; ligne vide jetée ; saisie gardée quand la base répond ; quitter demande (#440) | auto (contenu-e2e.js) |
 | E4404 | L'Ionienne en base : deux téléphones sur le même texte : le second voit l'autre version et choisit ; sur deux textes différents, rien ne se perd (#440) | auto (contenu-e2e.js) |
@@ -1363,3 +1364,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.14 | X288 rouge au hasard (#653) : il attend le panneau automatique après chaque chargement, et un échec dit l'étape et la page ; 64 passages de suite ici, machine chargée (6 échecs sur 64 avant). Essai seul, appli inchangée. |
 | 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
+| 02/01/2027 | v4.4.15 | Noms des boutons retour de « Modifier le voyage » (#590) : E590 nouveau (échoue sans la correction), E5830 resserré ; essais ciblés ici, toute la suite par GitHub. |

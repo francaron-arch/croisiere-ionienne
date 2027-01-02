@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.15 · 02/01
+- Skipper, « Modifier le voyage » : chaque bouton retour dit le nom de l'écran où il mène.
+
 ## 4.4.14 · 02/01
 - « Une remarque » envoyée sans réseau : l'appli la renvoie toute seule à la réouverture, sans doublon, au lieu de te la reproposer.
 

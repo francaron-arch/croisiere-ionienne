@@ -15,8 +15,10 @@ const skSousTextes=()=>typeof CV!=="undefined"&&!!CV.vue;
 function skNiveau(){if(!skLa()||navLarge()||!SKM)return 0;const R=SKM.rubs.find(x=>x.k===SKR);return!R?0:R.pages.length>1&&SKP?2:1}
 function skRecule(){const n=skNiveau();if(!n)return false;if(skSousTextes()){cvRecule();return true}if(n===2)SKP=null;else SKR=SKP=null;skDessine();return true}
 function skDessine(){renderCrew();$("crewP").scrollTop=0;syncHist()}
+/* la page du menu restée sous « Modifier le voyage » (contenu-ecran.js) */
+function skPageNom(){const R=SKM&&SKM.rubs.find(x=>x.k===SKR),P=R&&R.pages.find(x=>x.id===SKP);return P?P.t:"Skipper"}
 /* le nom de l'écran d'en dessous, pour le bouton de retour (nav.js) */
-function skDessous(){const n=skNiveau();if(n&&skSousTextes())return CV.vue==="acc"?SKM.rubs.find(x=>x.k===SKR).pages.find(x=>x.id===SKP).t:"Retour";return n===2?SKM.rubs.find(x=>x.k===SKR).t:n===1?"Skipper":""}
+function skDessous(){const n=skNiveau();if(n&&skSousTextes())return cvVersNom(cvVers());return n===2?SKM.rubs.find(x=>x.k===SKR).t:n===1?"Skipper":""}
 /* ✕ ou « retour » : un cran dans le menu ; puis, ouvert depuis Équipage, on y revient, le panneau reste */
 function skRetour(){if(skRecule())return true;if(CT!=="skipper"||!SKRET)return false;CT="crew";renderCrew();$("crewP").scrollTop=0;return true}
 /* Une rubrique ou une page touchée. « Ce qui sert » n'a qu'un écran : il s'ouvre tout de suite (data-a="usEcran"). */
