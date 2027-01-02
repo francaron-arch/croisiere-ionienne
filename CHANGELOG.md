@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.14
 
+## 4.5.1 · 02/01
+- Retirer de son téléphone le premier voyage qu'on y a ouvert efface aussi ses prévisions météo par escale (#575).
+
 ## 4.5.0 · 02/01
 - Houle avec sa direction : vue « Houle » sur la carte, et partout où sa hauteur est affichée dans la météo (#692).
 - Météo, carte du vent refaite : la vraie carte autour des escales, leur nom, le vent en mer, les jours et les heures à toucher, une escale à toucher pour sa journée.

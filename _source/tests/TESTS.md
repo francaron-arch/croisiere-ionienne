@@ -443,6 +443,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
 | I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
 | E5702 | Météo à emporter (#570) : coupé, rien n'a changé ; téléchargée, prêt, carte ; hors ligne après relance ; rien chez le visiteur | auto |
+| E5750 | Météo à emporter (#575) : retirer le voyage des notes d'origine efface sa météo par escale, celle des autres reste | auto |
+| E5751 | Météo à emporter (#575) : mémoire pleine, l'échec est dit, jamais « prêt » ; programme et carnet lisibles hors ligne | auto |
+| E5752 | Météo à emporter (#575) : voyage retiré pendant le téléchargement, rien de lui n'est réécrit | auto |
+| E5753 | Météo à emporter (#575) : prévision d'avant à côté de la nouvelle ; bandeau sur une ancienne ; la nuit lit la dernière | auto |
 | E6380 | Programme au téléphone : le doigt posé sur le texte d’un résumé fait défiler la liste, et passe à la carte suivante (#638) | auto |
 
 ## Espace équipage
@@ -1387,3 +1391,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.18 | Prénom retrouvé d'un voyage à l'autre (#690) : U690 et E690 nouveaux, U4075 classe la nouvelle lecture ; unitaires et essais d'entrée ici, toute la suite par GitHub. La lecture par le compte Google sur la vraie base reste à essayer. |
 | 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, U6921, U6922, E692, E6920 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.1 | Restes de la météo à emporter (#575) : E5750 (échoue sans la correction) à E5753 nouveaux ; essais météo ici, toute la suite par GitHub. |

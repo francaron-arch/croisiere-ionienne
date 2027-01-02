@@ -7907,7 +7907,7 @@ T('E384', 'Skipper : les cases suivent le « Type » choisi, et un resto n\'affi
 const meteoJouee = p => p.evaluate(() => { const vrai = window.fetch; window.fetch = (u, o) => { u = String(u); if (!/open-meteo\.com/.test(u)) return vrai(u, o);
   if (window.MT_COUPE && window.MT_COUPE.test(u)) return Promise.reject(new TypeError('coupé')); const n = new URL(u).searchParams.get('latitude').split(',').length;
   const h = []; for (let j = 0; j < 7; j++) { const d = new Date(Date.now() + j * 864e5).toISOString().slice(0, 10); for (let i = 0; i < 24; i++) h.push(d + 'T' + String(i).padStart(2, '0') + ':00'); }
-  const un = () => ({ hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => 13), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => 19), wave_height: h.map(() => .4), wave_direction: h.map(() => 270), ...(window.MT_COURANT && /ocean_current/.test(u) ? { ocean_current_velocity: h.map(() => 1.852), ocean_current_direction: h.map(() => 90) } : {}) }, hourly_units: { ocean_current_velocity: 'km/h' }, elevation: 0 });
+  const un = () => ({ hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => window.MT_KN || 13), wind_direction_10m: h.map(() => window.MT_DIR || 315), wind_gusts_10m: h.map(() => (window.MT_KN || 13) + 6), wave_height: h.map(() => .4), wave_direction: h.map(() => 270), ...(window.MT_COURANT && /ocean_current/.test(u) ? { ocean_current_velocity: h.map(() => 1.852), ocean_current_direction: h.map(() => 90) } : {}) }, hourly_units: { ocean_current_velocity: 'km/h' }, elevation: 0 });
   return Promise.resolve(new Response(JSON.stringify(n === 1 ? un() : Array.from({ length: n }, un)))); }; });
 const pageMeteo = async p => { await p.evaluate(() => { document.querySelectorAll('.dlg.on').forEach(e => e.classList.remove('on')); }); await p.$eval('#goInfo', e => e.click()); await sleep(700); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(900); };
 const meteoRangee = p => p.evaluate(async () => (await (await caches.open('meteo-ion27')).keys()).length);
@@ -7931,6 +7931,69 @@ T('E5702', 'Météo à emporter : coupé, « rien n\'a changé » ; télécharg�
   const h = await txt(p, '#mtZ'); ok(/pas pour tous les jours/.test(h) && /13 nds/.test(h) && await has(p, '#mtZ .mtcarte svg'), 'hors ligne : ' + h); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|coupé|météo/.test(e));
   const v = await page(); await open(v, { hash: 'v=demo' }); await pageMeteo(v); ok(!(await has(v, '[data-mt="telecharger"]')) && !(await has(v, '#mtZ')), 'bouton chez le visiteur'); v.errs = v.errs.filter(e => !/météo/.test(e));
+});
+
+/* météo à emporter : les restes des relectures (#575). La semaine du voyage, pour que les nuits soient prévues. */
+const semaine = '2027-08-21T10:00:00+03:00';
+const clicMt = async (p, s, attente = 500) => { await p.$eval(s, e => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))); await sleep(attente); };
+const notesMet = p => p.evaluate(() => Object.keys(localStorage).filter(k => /ion27:met:/.test(k)).sort().join());
+/* « Retirer de ce téléphone » dans « Mes voyages », comme au doigt (la boîte de confirmation est acceptée) */
+const retire = async (p, i) => { await p.$eval('#goVoy', e => e.click()); await sleep(700); await p.$eval('[data-vy="aller-ote"][data-id="s' + i + '"]', e => e.click()); await sleep(500); };
+const videMet = p => p.evaluate(() => Object.keys(localStorage).filter(k => /ion27:met:/.test(k)).forEach(k => localStorage.removeItem(k)));
+T('E5750', 'Retirer le voyage des notes d\'origine : sa météo par escale part, celle des autres voyages reste (#575)', async () => {
+  const A = 'premiervoyage001', B = 'autrevoyage00001', p = await page(); await open(p, { me: 'paul' }); await videMet(p);
+  await p.evaluate((A, B) => { localStorage.setItem('ion27:premier', A); localStorage.setItem('ion27:voys', JSON.stringify([{ q: 'w', k: A, f: null }, { q: 'w', k: B, f: null }]));
+    for (const n of ['ion27:met:abelike', 'ion27:met:kioni:' + A, 'ion27:met:kioni:' + B]) localStorage.setItem(n, '{}'); }, A, B);
+  /* un autre voyage retiré : les notes d'origine restent */
+  await retire(p, 1);
+  ok(await notesMet(p) === 'ion27:met:abelike,ion27:met:kioni:' + A, 'autre voyage retiré : ' + await notesMet(p));
+  await p.evaluate(B => localStorage.setItem('ion27:met:kioni:' + B, '{}'), B); await retire(p, 0);
+  ok(await notesMet(p) === 'ion27:met:kioni:' + B, 'voyage d\'origine retiré : ' + await notesMet(p));
+  return p;
+});
+T('E5751', 'Météo à emporter, mémoire pleine : l\'échec est dit, jamais « prêt » ; programme et carnet lisibles hors ligne (#575)', async () => {
+  const p = await page(); await faireDate(p, semaine);
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'dim', text: 'Premier bain', img: '', by: 'fran', at: 1 } } } }); await meteoJouee(p); await pageMeteo(p);
+  await p.evaluate(() => { window.__put = Cache.prototype.put; Cache.prototype.put = function (r, x) { return /meteo\//.test(r.url || r) ? Promise.reject(new DOMException('plein', 'QuotaExceededError')) : window.__put.call(this, r, x); }; });
+  await clicMt(p, '#mtZ [data-mt="telecharger"]', 1500);
+  let t = await txt(p, '#mtZ'); ok(/Pas assez de place/.test(t) && !/✅|Prêt pour la mer/.test(t) && !(await meteoRangee(p)), 'cache plein : ' + t);
+  /* les lieux se rangent, mais pas la copie lue par l'alerte des nuits */
+  await videMet(p);
+  await p.evaluate(() => { Cache.prototype.put = window.__put; const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/ion27:met:/.test(k)) throw new DOMException('plein', 'QuotaExceededError'); return s.call(this, k, v); }; });
+  await clicMt(p, '#mtZ [data-mt="telecharger"]', 2500);
+  t = await txt(p, '#mtZ'); ok(/sauf pour l'alerte de vent des nuits/.test(t) && !/✅|Prêt pour la mer/.test(t), 'notes pleines : ' + t);
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true);
+  await carnet(p); ok(/Notre semaine/.test(await txt(p, '#cnB')) && /1 souvenir/.test(await txt(p, '#cnB')), 'carnet : ' + await txt(p, '#cnB'));
+  ok((await p.$$('#cards .card')).length > 3, 'programme absent'); await p.setOfflineMode(false);
+  p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|météo|carte|plein|Quota/.test(e));
+  return p;
+});
+T('E5752', 'Météo à emporter : voyage retiré pendant le téléchargement, rien de lui n\'est réécrit (#575)', async () => {
+  const K = 'voyagedessai0001', p = await page(); await faireDate(p, semaine); await open(p, { k: K, sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p); await videMet(p);
+  await p.evaluate(K => { localStorage.setItem('ion27:voys', JSON.stringify([{ q: 'w', k: K, f: null }])); const f = window.fetch;
+    window.__porte = new Promise(r => { window.__lacher = r; }); window.fetch = (u, o) => /open-meteo/.test(String(u)) ? window.__porte.then(() => f(u, o)) : f(u, o); }, K);
+  await clicMt(p, '#mtZ [data-mt="telecharger"]');
+  ok(/Téléchargement…/.test(await txt(p, '#mtZ')), 'pas en route : ' + await txt(p, '#mtZ'));
+  await retire(p, 0); await p.evaluate(() => window.__lacher()); await sleep(2000);
+  ok(!(await meteoRangee(p)) && await notesMet(p) === '', 'réécrit : ' + await meteoRangee(p) + ' / ' + await notesMet(p));
+  p.errs = p.errs.filter(e => !/météo|carte/.test(e));
+  return p;
+});
+T('E5753', 'Météo à emporter : la prévision d\'avant à côté de la nouvelle ; ancienne ouverte, bandeau, et la nuit lit la dernière (#575)', async () => {
+  const p = await page(); await faireDate(p, semaine); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await pageMeteo(p);
+  await clicMt(p, '#mtZ [data-mt="telecharger"]', 2500);
+  ok(!(await has(p, '#mtZ .mtavant')), 'une seule prévision, et déjà une comparaison');
+  /* treize heures plus tard, le vent a forci, du sud */
+  await p.evaluate(() => { window.__avance(13 * 36e5); window.MT_KN = 27; window.MT_DIR = 180; });
+  await clicMt(p, '#mtZ [data-mt="telecharger"]', 2500);
+  const t = await txt(p, '#mtZ'), av = await p.$$eval('#mtZ .mtavant', l => l.map(e => e.textContent));
+  ok(/27 nds/.test(t) && av.some(x => /: 13 nds/.test(x)), 'comparaison : ' + av.join(' | '));
+  await clicMt(p, '#mtZ [data-mt="voir"][data-i="1"]');
+  ok(/Tu lis une prévision ancienne/.test(await txt(p, '#mtZ .mtancien')) && /13 nds/.test(await txt(p, '#mtZ')), 'bandeau : ' + await txt(p, '#mtZ'));
+  await marqueur(p, 'sarakiniko'); await sleep(1500);
+  ok(/Vent exposé prévu cette nuit : 27 nœuds/.test(await txt(p, '#shelB')), 'nuit : ' + await txt(p, '#shelB'));
+  p.errs = p.errs.filter(e => !/météo|carte/.test(e));
+  return p;
 });
 
 T('E692', 'Carte du vent : escales nommées, jours, heures, escale touchée, courant et ancienne prévision, hors ligne ; sans courant, rien (#692)', async () => {
