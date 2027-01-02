@@ -256,6 +256,10 @@ function unreadNews(list,seen,now){return list.filter(n=>n.at>seen.old&&!seen.L.
    En recette, les données vont sous trips/rec_<clé> : même ouverte avec le vrai lien
    d'invitation, la recette ne lit ni n'écrit jamais les données de l'équipage. */
 function tripPath(k,rec){return rec?"rec_"+k:k}
+/* « Retirer de ce téléphone » (coRetire) : la note n part-elle avec le voyage de clé k ? Presque toutes portent la clé à la
+   fin du nom ; les remarques et coupures pas encore parties restent. La météo par escale du voyage qui a écrit les notes
+   d'origine n'a pas de suffixe (coNote, #575) : ce ne sont que des prévisions, redemandées au besoin. */
+function noteDuVoyage(n,k,origine){return/^ion27:(?!(ret[bl]|cnp|pubcut):)/.test(n)&&[":",":rec_",":pub-"].some(d=>n.endsWith(d+k))||!!origine&&/^ion27:met:[\w-]+$/.test(n)}
 /* Rôle skipper (v1.15). Dès qu'un propriétaire (compte Google) est enregistré pour le voyage,
    lui seul est skipper : les anciens appareils « skipper par code » redeviennent équipiers.
    Tant qu'il n'y en a pas, l'ancien mode par code reste valable, pour basculer sans se bloquer.

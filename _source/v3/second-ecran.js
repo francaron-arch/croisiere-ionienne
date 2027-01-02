@@ -82,10 +82,8 @@ function coRetire(o){const x=coListe().find(y=>y.q===o.q&&y.k===o.k);if(!x)retur
   /* tout ce que ce téléphone gardait de lui porte sa clé à la fin du nom : code, prénom, dernier programme, vitrine, badges,
      sac. En recette, les noms commencent par « rec: », ajouté tout seul par la page. Restent : une remarque ou une correction de souvenir pas
      encore partie, et la coupure de vitrine pas confirmée, qui empêche de la republier. */
-  /* et la météo par escale du voyage qui a écrit les notes d'origine (coNote) : elle n'a pas de clé dans son nom. Ce ne
-     sont que des prévisions, redemandées au besoin (#575). */
   const origine=COL.lit("ion27:premier")===x.k;
-  try{Object.keys(localStorage).forEach(n=>{const k=window.RECETTE?/^rec:/.test(n)?n.slice(4):"":n;if(/^ion27:(?!(ret[bl]|cnp|pubcut):)/.test(k)&&[":",":rec_",":pub-"].some(d=>k.endsWith(d+x.k))||origine&&/^ion27:met:[\w-]+$/.test(k))COL.pose(k,null)})}catch(_){/* stockage refusé : rien n'y est */}
+  try{Object.keys(localStorage).forEach(n=>{const k=window.RECETTE?/^rec:/.test(n)?n.slice(4):"":n;if(noteDuVoyage(k,x.k,origine))COL.pose(k,null)})}catch(_){/* stockage refusé : rien n'y est */}
   if(COL.lit("ion27:ici")===coId(x))COL.pose("ion27:ici",null);
   /* la page se recharge : on laisse à l'effacement le temps de finir (1 s au plus) */
   if(CO&&coId(CO)===coId(x))Promise.race([meteo,new Promise(r=>setTimeout(r,1000))]).then(()=>coVers(null));else vyDessine()}

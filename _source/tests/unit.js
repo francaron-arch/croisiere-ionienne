@@ -4165,3 +4165,11 @@ test('U6922 houle : la direction de la plus haute est gardée, sur la carte auss
   assert.equal(C.mtTranches(a, m)['2027-01-02'][0].length, 6);
   assert.equal(C.mtResume([[0.4, 270], [1.2, 270]], 'm'), "0,4 à 1,2 m, d'ouest");
 });
+
+test('U575 retirer un voyage du téléphone : ses notes, et la météo sans suffixe s\'il a écrit les notes d\'origine (#575)', () => {
+  const K = 'premiervoyage001', B = 'autrevoyage00001', part = (n, origine) => C.noteDuVoyage(n, K, origine);
+  assert.ok(part('ion27:sac:' + K) && part('ion27:met:kioni:' + K) && part('ion27:cv:rec_' + K) && part('ion27:cnp:pub-' + K) === false);
+  assert.ok(part('ion27:met:kioni', true) && !part('ion27:met:kioni', false));
+  assert.ok(!part('ion27:met:kioni:' + B, true) && !part('ion27:sac', true) && !part('ion27:brevet', true), 'autre voyage, ou autre note');
+  assert.ok(!part('ion27:retb:' + K) && !part('', true));
+});

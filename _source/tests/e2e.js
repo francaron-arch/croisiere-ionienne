@@ -7962,7 +7962,7 @@ T('E5751', 'Météo à emporter, mémoire pleine : l\'échec est dit, jamais « 
   await p.evaluate(() => { Cache.prototype.put = window.__put; const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/ion27:met:/.test(k)) throw new DOMException('plein', 'QuotaExceededError'); return s.call(this, k, v); }; });
   await clicMt(p, '#mtZ [data-mt="telecharger"]', 2500);
   t = await txt(p, '#mtZ'); ok(/sauf pour l'alerte de vent des nuits/.test(t) && !/✅|Prêt pour la mer/.test(t), 'notes pleines : ' + t);
-  await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true);
+  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }); await sleep(2000);
   await carnet(p); ok(/Notre semaine/.test(await txt(p, '#cnB')) && /1 souvenir/.test(await txt(p, '#cnB')), 'carnet : ' + await txt(p, '#cnB'));
   ok((await p.$$('#cards .card')).length > 3, 'programme absent'); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|météo|carte|plein|Quota/.test(e));
@@ -7987,7 +7987,7 @@ T('E5753', 'Météo à emporter : la prévision d\'avant à côté de la nouvell
   await p.evaluate(() => { window.__avance(13 * 36e5); window.MT_KN = 27; window.MT_DIR = 180; });
   await clicMt(p, '#mtZ [data-mt="telecharger"]', 2500);
   const t = await txt(p, '#mtZ'), av = await p.$$eval('#mtZ .mtavant', l => l.map(e => e.textContent));
-  ok(/27 nds/.test(t) && av.some(x => /: 13 nds/.test(x)), 'comparaison : ' + av.join(' | '));
+  ok(/27 nds/.test(t) && av.some(x => /\d h.*: 13 nds/.test(x)), 'comparaison : ' + av.join(' | '));
   await clicMt(p, '#mtZ [data-mt="voir"][data-i="1"]');
   ok(/Tu lis une prévision ancienne/.test(await txt(p, '#mtZ .mtancien')) && /13 nds/.test(await txt(p, '#mtZ')), 'bandeau : ' + await txt(p, '#mtZ'));
   await marqueur(p, 'sarakiniko'); await sleep(1500);

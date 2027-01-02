@@ -324,6 +324,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5708 | carte du vent (#570) : vent et direction par point et par tranche, relecture bornée | unit |
 | U5709 | voyage rangé (#570) : étapes d'aujourd'hui et à venir seulement, positions à 2 décimales | unit |
 | U5710 | météo à emporter (#570) : mer non reçue, rien n'est écrasé ; premier jour du voyage pas encore prévu | unit |
+| U575 | météo à emporter (#575) : les notes qui partent avec un voyage retiré du téléphone | unit |
 | U5721 | importer un voyage à venir : escales, nuits, visite, base, horaires, longues notes entières (#572) | unit |
 | U5722 | importer un voyage à venir : refus dits, et ce qui compte comme « à venir » (#572) | unit |
 | U5723 | position hors du cadre des côtes connues (#572) | unit |
@@ -1391,4 +1392,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.18 | Prénom retrouvé d'un voyage à l'autre (#690) : U690 et E690 nouveaux, U4075 classe la nouvelle lecture ; unitaires et essais d'entrée ici, toute la suite par GitHub. La lecture par le compte Google sur la vraie base reste à essayer. |
 | 02/01/2027 | v4.4.19 | Météo : tout lieu téléchargé se choisit (#691) : U691, E691 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.5.0 | Carte du vent refaite, courants, sources (#692) : U692, U6920, U6921, U6922, E692, E6920 nouveaux ; unitaires et essais météo ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.5.1 | Restes de la météo à emporter (#575) : E5750 (échoue sans la correction) à E5753 nouveaux ; essais météo ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.5.1 | Restes de la météo à emporter (#575) : U575 et E5750 (échoue sans la correction) à E5753 nouveaux ; essais météo ici, toute la suite par GitHub. |
