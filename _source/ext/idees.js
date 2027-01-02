@@ -4,7 +4,7 @@ const BOX=coBoite("20.40,38.95,21.10,38.20");
 const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"],glace:["🍦 Glaces","ice cream"],courses:["🛒 Courses","supermarket"],pain:["🥖 Boulangerie","bakery"],pharma:["💊 Pharmacie","pharmacy"],dab:["🏧 Distributeur","atm"],carbu:["⛽ Carburant","fuel"]};
 /* le mot envoyé à OpenStreetMap pour un genre : celui de la liste, ou celui que l'équipier a tapé */
 const genreQ=k=>k==="libre"?genreTerm(XP.lib):(XCAT[k]||XSPOT[k])[1];
-/* deux genres de plus pour un spot du programme (XP.spot, la journée en cours de modification) : où dormir et s'arrêter (#667) */
+/* deux genres de plus pour un spot du programme (XP.spot, la journée en cours de modification) : où dormir et s'arrêter (#668) */
 const XSPOT={port:["⚓ Ports & marinas","marina"],baie:["🏝️ Baies","bay"]};
 const xpGenres=()=>XP.spot?{...XSPOT,...XCAT}:XCAT;
 var XP={near:"",cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:false};
@@ -50,7 +50,7 @@ function openExplore(near,from,spot){usage("explorer");if(XP.pin)pinEnd();pickN+
 function xpAttend(){return!!(XP&&XP.brouillon&&XP.sale)}
 /* d'où part le « Proposer » de la carte : l'escale ouverte, sinon la nuit du jour affiché, sinon toute la zone */
 function proposerIci(){const id=BY[S.sel]&&!isAct(BY[S.sel])?S.sel:S.day&&DAY[S.day]?escalesDuJour(S.day).choix:"";openExplore(id,S.day&&DAY[S.day]?S.day:"")}
-/* ---------- chercher un nouveau spot depuis la modification d'une journée (#667) ----------
+/* ---------- chercher un nouveau spot depuis la modification d'une journée (#668) ----------
    Le même écran ; le lieu choisi remplit la fiche « Nouveau spot », et fermer ramène à la journée telle que tapée. */
 function openSpot(dd){if(progLock())return;const ici=escalesDuJour(dd.id).choix||VOYAGE.roles.base;openExplore(BY[ici]?ici:"","",dd)}
 function spotJournee(){const dd=XP.spot;XP.spot=null;if(XP.pin)pinEnd();backToDay(dd,!!dd.touchee)}

@@ -7751,7 +7751,7 @@ T('E666', 'Lieu trouvé : « Google Maps » porte sur le nom et l\'adresse, sino
   } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
 
-T('E667', 'Nouveau spot depuis une journée : le même écran de recherche, ports et baies en plus ; le lieu choisi remplit la fiche ; fermer ramène à la journée telle que tapée (#667)', async () => {
+T('E668', 'Nouveau spot depuis une journée : le même écran de recherche, ports et baies en plus ; le lieu choisi remplit la fiche ; fermer ramène à la journée telle que tapée (#668)', async () => {
   const vus = []; const nomi = [/nominatim/, u => { const q = decodeURIComponent((u.match(/[?&]q=([^&]+)/) || [])[1] || ''); vus.push(q);
     const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number), la = (y0 + y1) / 2, lo = (x0 + x1) / 2;
     return q === 'marina' ? [{ lat: String(la + .004), lon: String(lo), name: 'Marina Essai', display_name: 'Marina Essai, Essai', category: 'leisure', type: 'marina' }] : []; }];
