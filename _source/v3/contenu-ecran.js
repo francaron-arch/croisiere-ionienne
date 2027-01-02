@@ -142,4 +142,4 @@ if(CVOK&&!VIS&&!CV.hors){
     $("cvPhM").oninput=()=>{SALE=true;const c=CV.pre||CV.photos[lieu];if(c)CV.pre={id:lieu,img:c.img,mot:$("cvPhM").value.trim()}};
     $("cvPhF").onchange=async()=>{const f=$("cvPhF").files[0];if(!f)return;if(!CV.photos[lieu]&&Object.keys(CV.photos).length>=cvMax().lieux){toast("Pas plus de "+cvMax().lieux+" photos de téléphone : remets-en une d'origine d'abord",6000);return}
       const go=$("edF").querySelector(".acts .btn:not(.s)");go.disabled=true;toast("Préparation de la photo…",2500);
-      try{const img=await shrink(f,1200,cvMax().image);if(!z.isConnected)return;CV.pre={id:lieu,img,mot:$("cvPhM").value.trim()};SALE=true;pose();$("cvPhI").src=img;maj()}catch(err){console.warn(err);toast(PHERR,6000)}finally{go.disabled=false}}}}
+      try{const img=await shrink(f,1200,cvMax().image);if(!z.isConnected)return;CV.pre={id:lieu,img,mot:$("cvPhM").value.trim()};SALE=true;pose();$("cvPhI").src=img;maj();s.dispatchEvent(new Event("change",{bubbles:true}))}catch(err){console.warn(err);toast(PHERR,6000)}finally{go.disabled=false}}}}

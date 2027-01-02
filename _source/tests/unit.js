@@ -4050,8 +4050,10 @@ test('U689 : fiche d\'un nouveau spot complétée : l\'article du lieu, le « su
   assert.equal(C.articleDuLieu('Plage de Saint-Essai', L).note, 'Commune.');
   assert.equal(C.articleDuLieu('Plage des Dunes', L), null);
   assert.equal(C.articleDuLieu('Aéroport', L), null);
-  assert.equal(C.surPlaceTexte([3, 0, 1]), "À moins de 1 km, d'après OpenStreetMap : 3 restos, 1 boulangerie.");
+  assert.equal(C.surPlaceTexte([3, 0, 1]), "À environ 1 km, d'après OpenStreetMap : 3 restos, 1 boulangerie.");
+  assert.match(C.surPlaceTexte([15, 0, 0]), /au moins 15 restos/);
   assert.equal(C.surPlaceTexte([0, 0, 0]), '');
-  assert.equal(C.creditPhoto('', 'Anne'), 'Photo : Anne');
-  assert.equal(C.creditPhoto('Arriver tôt\nPhoto : Anne', 'Marc'), 'Arriver tôt\nPhoto : Marc');
+  assert.equal(C.creditPhoto('', '', 'Anne'), 'Photo : Anne');
+  assert.equal(C.creditPhoto('Photo : au coucher du soleil\nPhoto : Anne', 'Anne', 'Marc'), 'Photo : au coucher du soleil\nPhoto : Marc');
+  assert.equal(C.creditPhoto('Arriver tôt\nPhoto : Anne', 'Anne', ''), 'Arriver tôt');
 });

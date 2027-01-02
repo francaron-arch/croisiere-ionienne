@@ -571,11 +571,11 @@ function typeSpot(r){if(r.port)return"port";const t={mouillage:"nuit",plage:"bai
 /* l'article dont le titre est dans le nom du lieu, le plus long : « Gravelines » pour « Plage de Gravelines » ; sinon rien */
 function articleDuLieu(nom,L){const n=" "+latin(nom).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()+" ";
   return(L||[]).filter(a=>{const t=latin(a.t).toLowerCase().replace(/\(.*\)/,"").replace(/[^a-z0-9]+/g," ").trim();return t.length>3&&a.note&&n.includes(" "+t+" ")}).sort((a,b)=>b.t.length-a.t.length)[0]||null}
-/* [restos, supermarchés, boulangeries] comptés à moins d'un kilomètre ; rien trouvé : on n'écrit pas « aucun » */
-function surPlaceTexte(n){const L=["resto","supermarché","boulangerie"].map((m,i)=>n[i]?n[i]+" "+m+(n[i]>1?"s":""):"").filter(Boolean);
-  return L.length?"À moins de 1 km, d'après OpenStreetMap : "+L.join(", ")+".":""}
-/* le crédit de la photo choisie remplace le précédent, sans toucher au reste du « bon plan » */
-function creditPhoto(tip,credit){return[String(tip||"").replace(/(^|\n)Photo : .*(?=\n|$)/g,"").trim(),"Photo : "+credit].filter(Boolean).join("\n")}
+/* [restos, supermarchés, boulangeries] comptés à environ un kilomètre ; rien trouvé : on n'écrit pas « aucun » */
+function surPlaceTexte(n){const L=["resto","supermarché","boulangerie"].map((m,i)=>n[i]?(n[i]>=15?"au moins ":"")+n[i]+" "+m+(n[i]>1?"s":""):"") /* 15 : le plafond d'une recherche */.filter(Boolean);
+  return L.length?"À environ 1 km, d'après OpenStreetMap : "+L.join(", ")+".":""}
+/* le crédit de la photo choisie remplace celui que l'appli avait écrit ; une ligne « Photo : … » tapée à la main reste */
+function creditPhoto(tip,ancien,credit){const L=String(tip||"").split("\n").filter(l=>!ancien||l!=="Photo : "+ancien);if(credit)L.push("Photo : "+credit);return L.join("\n").trim()}
 /* ---------- étiquettes de distance sur la carte (#666) ----------
    Chaque point veut son étiquette dessous, sinon dessus, à droite ou à gauche ; une étiquette qui recouvrirait un numéro, l'épingle ou une autre
    étiquette n'est pas dessinée (la distance reste écrite dans la liste). Rectangles : centre x, y, largeur, hauteur.

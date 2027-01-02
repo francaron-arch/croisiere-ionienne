@@ -8024,6 +8024,10 @@ T('E689', 'Nouveau spot : bouton Navily, cases vides complétées et marquées �
     await p.$eval('#edPh [data-edphi="2"]', e => e.click()); await sleep(300); ok((await v('tip')).match(/Photo : /g).length === 1 && /Auteur 3/.test(await v('tip')), 'crédit doublé : ' + await v('tip'));
     ok(await has(p, '#edF #cvPhB'), 'pas de photo du téléphone à la création');
     await (await p.$('#cvPhF')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f))); await sleep(2500);
+    ok(!/Photo : /.test(await v('tip')), 'crédit du web resté sur la photo du téléphone : ' + await v('tip'));
+    /* le type change, la fiche se redessine : cases et photos reviennent */
+    await p.select('#edF [name="type"]', 'bain'); await sleep(6000);
+    ok(/1 resto/.test(await v('serv')) && await p.$$eval('#edPh [data-edphi]', l => l.length) === 3, 'perdu au changement de type');
     await p.$eval('#edF button:not([type])', e => e.click()); await sleep(1500);
     const db = await DB(p), [id, spot] = Object.entries(db.prog || {}).find(([, x]) => x.name === 'Plage de Saint-Essai') || [], ph = (db.voyage || {})['ph-' + id];
     ok(spot && ph && ph.o === (spot.ph || '') && /^data:image/.test((db.voyage[ph.im] || {}).img || ''), 'photo du téléphone perdue à l\'enregistrement : ' + JSON.stringify([id, spot && spot.ph, ph]));
