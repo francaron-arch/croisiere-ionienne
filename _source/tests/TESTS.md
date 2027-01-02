@@ -1359,7 +1359,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.5 | Lien Google Maps et étiquettes de distance (#666), recherche pour un nouveau spot (#668) : U666, U668, E666 et E668 nouveaux ; E73 et E549 suivent le nouvel écran ; essais ciblés ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.4.19 | Nouveau spot complété, photos au choix, Navily (#689) : U689 et E689 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.20 | Nouveau spot complété, photos au choix, Navily (#689) : U689 et E689 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.3 | Monocoque moins agile, safran, propulseur (#663) : U6630 et E6630 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |

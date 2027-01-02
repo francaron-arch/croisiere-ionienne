@@ -97,8 +97,9 @@ const PRN={occ:false,nom:"",compte:undefined}; /* compte : la réponse de Google
 /* le prénom gardé sur ce téléphone, avec le compte qui l'a donné : « compte|prénom » */
 function prnGarde(){const v=String(LS.get(PRNCLE)||""),k=v.indexOf("|");return k<0?{u:"",n:""}:{u:v.slice(0,k),n:v.slice(k+1)}}
 const prnRetient=n=>{if(UID&&n)LS.set(PRNCLE,UID+"|"+n)};
-/* remplit une case vide ; « pro » la distingue d'une saisie commencée */
-function prnRemplit(nom){const i=$("whoD").querySelector("#whoF input"),n=nom||PRN.nom||prnGarde().n;if(i&&!i.value&&n)i.value=i.dataset.pro=n}
+/* remplit une case vide, jamais pour qui est déjà identifié (« Changer » : on tape un autre prénom) ; « pro » la
+   distingue d'une saisie commencée */
+function prnRemplit(nom){if(!sansPrenom(ME,GOT.crew,DATA.crew))return;const i=$("whoD").querySelector("#whoF input"),n=nom||PRN.nom||prnGarde().n;if(i&&!i.value&&n)i.value=i.dataset.pro=n}
 async function prenomCherche(){
   /* déjà identifié : retenu pour les voyages suivants s'il n'y a rien (un retrait par le skipper reste : on redemande) */
   if(ME){const m=DATA.crew.find(m=>m.id===ME&&m.name);if(m&&!prnGarde().n)prnRetient(m.name);return}
