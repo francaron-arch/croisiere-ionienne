@@ -19,9 +19,10 @@ function openEditor(id,draft){
   h+=R?typeSel:'<div class="r2">'+typeSel+(A?'<label>Niveau<select name="lvl">'+["","Facile","Moyen","Sportif"].map(l=>'<option'+(o.lvl===l?" selected":"")+'>'+l+'</option>').join("")+'</select></label>':'<label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label>')+'</div>';
   /* activités et restos : « Jour » est sur la ligne suivante, une seule fois (un second champ serait ignoré, #325) */
   if(A)h+='<div class="r2"><label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label><label>Depuis l\'escale<select name="near"><option value="">—</option>'+STOPS.map(s=>'<option value="'+s.id+'"'+(o.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label></div>';
-  F.forEach(f=>h+=ta(f[0],f[1],f[2]));
+  F.forEach(f=>{h+=ta(f[0],f[1],f[2]);if(f[0]==="navily")h+='<button type="button" class="btn s sm" data-navily>🔎 Chercher sur Navily (par Google), puis coller l’adresse ici</button>'});
   h+='<label class="cb"><input type="checkbox" name="star"'+(o.star?" checked":"")+'> ★ Incontournable</label>';
   const phs=PHK();h+='<label>Photo<select name="ph"><option value="">Aucune</option>'+phs.map(k=>'<option value="'+k+'"'+(o.ph===k?" selected":"")+'>'+esc(PH[k].c||k)+'</option>').join("")+'<option value="url"'+(o.ph&&!PH[o.ph]?" selected":"")+'>Lien vers une image…</option></select></label><label>Lien de l\'image (https://…)<input name="phu" value="'+esc(o.ph&&!PH[o.ph]?o.ph:"")+'" placeholder="Seulement si « Lien vers une image »"></label>';
+  h+='<button type="button" class="btn s sm" data-edph>🖼️ Photos libres autour du lieu</button><div id="edPh"></div>';
   h+='<div class="note" style="margin:0">Position : '+o.la.toFixed(4)+' N, '+o.lo.toFixed(4)+' E <button type="button" class="btn s sm" data-a="move" style="margin-left:8px">Déplacer sur la carte</button></div>';
   h+='<div class="acts"><button type="button" class="btn s" data-a="cancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(EDR.isNew?'':id===VOYAGE.roles.base?'<p class="hint2">La base ne se supprime pas : le bateau en part et y revient. Pour partir d\'ailleurs, change son nom et déplace-la sur la carte.</p>':'<button type="button" class="btn d" data-a="del">Supprimer ce spot</button>')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
@@ -34,7 +35,7 @@ function typeChange(sel){if(!EDR)return;const avant=EDR.choisi||EDR.o.type; /* r
   if($("edF").querySelector(".acts .btn:not(.s)").disabled){sel.value=avant;toast("La photo se prépare : change le type juste après");return}
   const e=$("edF").elements,ph=e.ph.value,phu=e.phu.value,photos=[...e.ph.options];
   const d=readEditor(),{id,isNew,afterDay,fromIdea}=EDR,y=$("sheet").scrollTop;d.id=id;SALE=true;
-  openEditor(isNew?null:id,d);Object.assign(EDR,{id,isNew,afterDay,fromIdea});
+  openEditor(isNew?null:id,d);Object.assign(EDR,{id,isNew,afterDay,fromIdea});spotSuite();
   const n=$("edF").elements;photos.forEach(o=>{if(![...n.ph.options].some(x=>x.value===o.value))n.ph.add(new Option(o.text,o.value),1)});n.ph.value=ph;n.phu.value=phu;n.ph.dispatchEvent(new Event("change"));
   $("sheet").scrollTop=y;n.type.focus({preventScroll:true})}
 function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
@@ -151,7 +152,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
   const a=t.dataset.a;
   if(EDR&&$("edF")){if(a==="cancel"){if(!(EDR.afterDay&&SALE==="jour")&&!quitSheet())return true;if(EDR.afterDay){backToDay(EDR.afterDay,!!EDR.afterDay.touchee);return true}const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
     if(a==="del"){delEditor();return true}
-    if(a==="move"){const d=readEditor();d.id=EDR.id;const{isNew,afterDay,fromIdea}=EDR,rouvre=()=>{openEditor(isNew?null:d.id,d);Object.assign(EDR,{isNew,afterDay,fromIdea})}; /* d'où l'on vient : gardé en déplaçant */startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre();voirPosition('[data-a="move"]')},rouvre,{at:[d.la,d.lo]});return true}}
+    if(a==="move"){const d=readEditor();d.id=EDR.id;const{isNew,afterDay,fromIdea}=EDR,rouvre=()=>{openEditor(isNew?null:d.id,d);Object.assign(EDR,{isNew,afterDay,fromIdea});spotSuite()}; /* d'où l'on vient : gardé en déplaçant */startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre();voirPosition('[data-a="move"]')},rouvre,{at:[d.la,d.lo]});return true}}
   if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
     if(a==="tlAdd")DED.tl.push(["",""]);else if(a==="tlDel")DED.tl.splice(i,1);
     else if(a==="up"&&i>0)[DED.seq[i-1],DED.seq[i]]=[DED.seq[i],DED.seq[i-1]];else if(a==="dn"&&i<DED.seq.length-1)[DED.seq[i+1],DED.seq[i]]=[DED.seq[i],DED.seq[i+1]];

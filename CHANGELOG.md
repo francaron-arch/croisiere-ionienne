@@ -4,11 +4,16 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+<<<<<<< HEAD
 ## 4.5.0 · 02/01
 - Houle avec sa direction : vue « Houle » sur la carte, et partout où sa hauteur est affichée dans la météo (#692).
 - Météo, carte du vent refaite : la vraie carte autour des escales, leur nom, le vent en mer, les jours et les heures à toucher, une escale à toucher pour sa journée.
 - Les courants s'affichent, avec leur force et leur direction, quand la source en donne (indicatifs près des côtes).
 - La source des prévisions est nommée, et on passe d'une prévision gardée à l'autre sur la carte.
+=======
+## 4.4.20 · 02/01
+- Nouveau spot : la fiche se remplit avec ce que le web a (marqué « à vérifier »), propose des photos à choisir et un bouton « Chercher sur Navily », et tu peux prendre une photo avec ton téléphone dès la création.
+>>>>>>> origin/recette
 
 ## 4.4.19 · 02/01
 - Météo : « Où » propose tous les lieux téléchargés, bains et dernier jour compris. Le premier jour, l'écran ne dit plus que ce n'est pas la météo de ta semaine.
