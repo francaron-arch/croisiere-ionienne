@@ -52,9 +52,11 @@ function openExplore(near,from,spot){usage("explorer");if(XP.pin)pinEnd();pickN+
 /* une idée commencée et pas envoyée attend derrière la recherche : la seule règle pour ne pas la perdre */
 function xpAttend(){return!!(XP&&XP.brouillon&&XP.sale)}
 /* d'où part le « Proposer » de la carte : l'escale ouverte, sinon la nuit du jour affiché, sinon toute la zone */
-function proposerIci(){const id=BY[S.sel]&&!isAct(BY[S.sel])?S.sel:S.day&&DAY[S.day]?escalesDuJour(S.day).choix:"";openExplore(id,S.day&&DAY[S.day]?S.day:"")}
+function proposerIci(){if(spotEnCours())return;const id=BY[S.sel]&&!isAct(BY[S.sel])?S.sel:S.day&&DAY[S.day]?escalesDuJour(S.day).choix:"";openExplore(id,S.day&&DAY[S.day]?S.day:"")}
 /* ---------- chercher un nouveau spot depuis la modification d'une journée (#668) ----------
    Le même écran ; le lieu choisi remplit la fiche « Nouveau spot », et fermer ramène à la journée telle que tapée. */
+/* la carte reste touchable au-dessus de la recherche : un repère ou « Proposer » remplacerait la journée sans rien demander (#668) */
+function spotEnCours(){if(!(xpOpen()&&XP.spot))return false;toast("Choisis le spot, ou ferme la recherche pour revenir à la journée");return true}
 function openSpot(dd){if(progLock())return;const ici=escalesDuJour(dd.id).choix||VOYAGE.roles.base;openExplore(BY[ici]?ici:"","",dd)}
 function spotJournee(){const dd=XP.spot;XP.spot=null;if(XP.pin)pinEnd();backToDay(dd,!!dd.touchee)}
 function spotFiche(dd,o){XP.spot=null;if(XP.pin)pinEnd();EDR=null;openEditor(null,{type:"nuit",name:"",short:"",day:dd.id,when:"",...o});EDR.isNew=true;EDR.afterDay=dd;SALE=dd.touchee&&"jour"} /* « jour » : seule la journée a changé, Annuler y ramène sans question */
@@ -224,7 +226,7 @@ function pinMap(){XP.auto=false;closeSheet();if(XP.pin){S.touched=false;goV(pinF
 function pinEnd(){if(pinMini){pinMini=false;if(S.mini&&!(bas.matches&&!dockChoisi))dockMini(false)}pinN++;XP.pin=null;XP.res=[];XP.busy=false;syncVue();pinBar();draw()}
 $("xpBL").onclick=()=>{if($("xpBL")&&XP.pin){renderExplore();if(XP.err&&navigator.onLine!==false)runPin()}};
 /* la croix du bandeau termine la recherche : une saisie en attente revient à l'écran (#327) */
-$("xpBX").onclick=()=>{pinEnd();if(xpAttend()&&!S.editing)xpReprend()};
+$("xpBX").onclick=()=>{if(XP.spot){spotJournee();return}pinEnd();if(xpAttend()&&!S.editing)xpReprend()};
 /* repères du point et des lieux trouvés (numéros de la liste), ajoutés à la carte par draw() */
 function xpMk(toS){if(!XP||!XP.pin||S.placing)return"";const p=toS(XP.pin[0],XP.pin[1]);
   /* les numéros, l'épingle et la portée du cercle passent avant les distances (#666) */

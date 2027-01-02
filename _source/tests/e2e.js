@@ -7765,6 +7765,9 @@ T('E668', 'Nouveau spot depuis une journée : le même écran de recherche, port
     ok(await has(p, '#xpQ') && await has(p, '#shB [data-xc="port"]') && await has(p, '#shB [data-xc="baie"]') && !(await has(p, '#shB [data-xn]')), 'recherche, genres ou boutons');
     ok(vus.includes('marina') && vus.includes('bay'), 'marinas et baies non demandées : ' + vus);
     ok(!(await has(p, '#shB [data-xm]')) && !(await has(p, '#xpNear option[value="__pin"]')) && !(await has(p, '#shB [data-xc="pharma"]')), 'sortie vers la carte seule ou genre de commerce');
+    /* la carte reste touchable au-dessus : ni « Proposer » ni un repère ne remplacent la recherche */
+    await p.$eval('#ideaB', e => e.click()); await sleep(400); await p.evaluate(() => { const m = document.querySelector('#ov g.mk:not([data-id^="xp:"])'); if (m) m.dispatchEvent(new MouseEvent('click', { bubbles: true })); }); await sleep(600);
+    ok(/Nouveau spot/.test(await txt(p, '#shB h2')), 'la carte a remplacé la recherche : ' + await txt(p, '#shB h2'));
     await p.$eval('#shX', e => e.click()); await sleep(600); ok(await titre() === 'Lundi changé', 'fermer ne ramène pas à la journée : ' + await titre());
     await chercher(); await p.$eval('#shB [data-xi]', e => e.click()); await sleep(900);
     const v = n => p.$eval('#edF [name="' + n + '"]', e => e.value);
