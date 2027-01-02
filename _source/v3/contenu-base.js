@@ -57,13 +57,13 @@ function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:hora
   CV.c=c0;cnvPhotos(c)}
 
 /* ---------- refaire l'écran ---------- tout ce qui a été calculé au chargement ; les cartes et la barre des jours
-   viennent ensuite, par start(). La légende garde ses lignes (des filtres y sont accrochés) : seuls deux textes changent. */
+   viennent ensuite, par start(). La légende garde ses lignes (des filtres y sont accrochés) : la ligne de la base
+   est réécrite par applyProg (legBase), l'option longue ici. */
 function cvRefait(){const c=CV.c;
   if(VIS){if(PUBV){PROG=cleanProg(PUBV.prog);DAYO=cleanDays(PUBV.days);setIdeas(cleanIdeas(PUBV.ideas).map(visIdee))}}
   else{if(Array.isArray(SNAP.prog))PROG=cleanProg(toMap(SNAP.prog));if(Array.isArray(SNAP.days))DAYO=cleanDays(toMap(SNAP.days))}
   cvPhotosAttente();applyProg();drawRoutes();
   const L=[...$("legend").children].map(d=>d.querySelector("span")).filter(Boolean),pose=(re,t)=>{const s=L.find(x=>re.test(x.cv0||x.textContent));if(s){s.cv0=s.cv0||s.textContent;s.textContent=t}};
-  pose(/la base/i,(nomBase()?nomBase()+", la base":"La base")+(nuitsBase()?" (1re et dernière nuit)":""));
   /* ligne absente : le voyage converti n'était pas encore là quand la légende a été dessinée */
   if(VOYAGE.longue){if(!L.some(x=>/^Option longue/.test(x.cv0||x.textContent))){$("legend").insertAdjacentHTML("beforeend",legLongue());const s=$("legend").lastElementChild.querySelector("span");s.cv0="Option longue";L.push(s)}pose(/^Option longue/,VOYAGE.longue.legende)}
   const A=cvAcc();[[A.k,c.accueil.accroche],[A.h,c.accueil.titre],[A.p,c.accueil.texte]].forEach(([e,t])=>{const h=cvTexte(t);if(e.innerHTML!==h)e.innerHTML=h});
@@ -120,13 +120,13 @@ function cvVerifie(){if(document.querySelector("#cards .card")){CVMEM.set(CVK+":
 
 /* ---------- nouveautés ---------- un nouveau contenu ne s'affiche que par une ouverture : tout est alors redessiné
    (légende, bouton d'accueil, carte). On ne recharge seul que sur l'accueil, sans rien d'ouvert ni de saisi. */
-function cvOccupe(){return S.editing||CNP==="wait"||!!CNPUB||!!CNSERIE||!!S.placing||typing()||!!document.querySelector(".panel.on:not(#rubP),.dlg.on,#vyP.on,#feuille")||!!VZ||!!CNV||
+function cvOccupe(){return S.editing||CNP==="wait"||!!CNPUB||!!CNSERIE||!!S.placing||typing()||lienColle()||!!document.querySelector(".panel.on:not(#rubP),.dlg.on,#vyP.on,#feuille")||!!VZ||!!CNV||
   !!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))}
 /* une fois par version et par fenêtre : si cette note ne peut pas s'écrire, on ne recharge pas (sinon, en boucle) */
 function cvRecharge(){const r=CV.attend;if(!r||SS.get("ion27:cvr")===r)return false;SS.set("ion27:cvr",r);if(SS.get("ion27:cvr")!==r)return false;location.reload();return true}
 function cvNouveau(rev){CV.attend=rev;if(document.visibilityState==="visible"&&!$("splash").classList.contains("off")&&!cvOccupe()&&cvRecharge())return;cvPuce()}
 function cvPuce(){let b=$("cvN");if(!CV.attend){if(b)b.remove();return}if(b)return;b=document.createElement("button");b.id="cvN";b.type="button";b.innerHTML="Le voyage a changé · <b>Afficher</b>";
-  b.onclick=()=>{if((cvOccupe()&&(typing()||CNPUB||CNSERIE))&&!confirm("Afficher la nouvelle version ? Ce que tu es en train de saisir peut être perdu."))return;SS.set("ion27:cvr",CV.attend);location.reload()};document.body.appendChild(b)}
+  b.onclick=()=>{if((cvOccupe()&&(typing()||lienColle()||CNPUB||CNSERIE))&&!confirm("Afficher la nouvelle version ? Ce que tu es en train de saisir peut être perdu."))return;SS.set("ion27:cvr",CV.attend);location.reload()};document.body.appendChild(b)}
 document.addEventListener("visibilitychange",()=>{if(!CVOK)return;if(document.visibilityState!=="visible"){CV.cache=now();return}
   if(CV.attend&&CV.cache&&now()-CV.cache>3e5&&!cvOccupe())cvRecharge()});
 /* d'où vient ce qu'on lit, quand ce n'est pas la dernière version : une ligne en bas de l'accueil */

@@ -186,9 +186,14 @@ a.btn.vybc{display:flex;align-items:center;justify-content:center;min-height:44p
 
 /* gabarit des voyages passés (#455) : retour nommé à gauche, onglets en haut ; « Urgences » est le bouton de toute l'appli, en haut à droite */
 #vyP .px button.mot{width:auto;padding:0 12px;font-size:14px;font-weight:800;border-radius:12px}
-/* depuis l'accueil, « Urgences » est fixé en haut à droite (z-index au-dessus) : dès que la croix existe (900 px),
-   elle se pose à sa gauche (#587). 164 px : le bouton, avec une police plus large que la nôtre. `.hiF` le cache */
-@media(min-width:900px){html:not(.hiF) body:has(#splash:not(.off)) #vyP .px{padding-right:calc(env(safe-area-inset-right) + 164px)}}
+/* « Urgences » est fixé en haut à droite (z-index au-dessus) : depuis l'accueil, la règle de l'accueil le montre ; ouverts
+   depuis le programme ou la carte, celle-ci (#623). Sous les numéros déjà ouverts et sous une fiche, il se retire. */
+body:has(#vyP.on):not(:has(#sheet.on,#infoP.on #urgP.on,#vyZ:not([hidden]))) #urgTop{display:block}
+/* une photo en grand prend tout l'écran : le bouton ne la recouvre pas, il revient quand elle se ferme (#623) */
+body:has(#vyP.on #vyZ:not([hidden])) #urgTop{display:none}
+/* dès que la croix existe (900 px), elle se pose à la gauche du bouton (#587). 164 px : le bouton, avec une police
+   plus large que la nôtre. `.hiF` le cache */
+@media(min-width:900px){html:not(.hiF) #vyP .px{padding-right:calc(env(safe-area-inset-right) + 164px)}}
 /* ---------- sommaire et pages d'un voyage (#582) ---------- */
 .vysom{position:relative;border-radius:18px;overflow:hidden;background:var(--navy);color:#fff;min-height:calc(100vh - var(--barH) - 90px);display:flex;flex-direction:column;justify-content:flex-end}
 .vysom>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

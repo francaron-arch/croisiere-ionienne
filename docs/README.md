@@ -1,6 +1,6 @@
 # La documentation : quoi lire, où
 
-État au 02/01/2027. En service chez l'équipage : **v4.4.0**.
+État au 02/01/2027. En service chez l'équipage : **v4.4.14**.
 
 L'appli, qui s'appelle **Kairos** depuis la 3.4.0, prépare et accompagne une croisière en catamaran à Lefkada, du 21 au 28 août 2027, à 9 adultes. On y entre avec le lien du skipper puis un compte Google ; elle s'installe sur le téléphone et marche en mer sans réseau. Une démo avec deux voyages inventés, à montrer à des curieux, a sa propre adresse (celle de l'appli suivie de `demo/`).
 

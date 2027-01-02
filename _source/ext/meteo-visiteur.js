@@ -3,7 +3,6 @@
    Navily, météo, mode visiteur, annonces, résas, recherche d'idées
    ===================================================================== */
 /*@inclure donnees/navily.js*/
-const gmaps=(q,la,lo)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q+(la!=null?" @"+la.toFixed(5)+","+lo.toFixed(5):""));
 const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?"+la.toFixed(3)+","+lo.toFixed(3)+",11";
 /*@inclure donnees/meteoconsult.js*/
 function mcons(la,lo){const m=MCONS.slice().sort((a,b)=>hav([la,lo],[a[1],a[2]])-hav([la,lo],[b[1],b[2]]))[0];return hav([la,lo],[m[1],m[2]])<=5.5?m:null}
@@ -123,6 +122,14 @@ const publishPub=()=>pubSerie(pubNow);
 /* rend "" quand la vue est publiée, sinon la raison à dire ; PUBAT : date de la dernière vue publiée */
 let PUBAT=0;
 const PUB_ATTENTE="Pas encore synchronisé : réessaie avec du réseau";
+/* Encore en train de lire (#566) : juste après l'ouverture ou le retour d'un aperçu, le programme ou le voyage en base
+   (cvPubGarde, contenu-base.js) n'est pas arrivé. Les boutons patientent 8 s au plus avant de dire « pas synchronisé » ;
+   hors ligne, rien n'arrivera. Un voyage illisible n'est pas une attente : pubNow dit sa raison. */
+const pubEnLecture=()=>!pubPret()||(typeof cvPubGarde==="function"&&cvPubGarde()===PUB_ATTENTE);
+async function pubPatiente(){
+  if(pubEnLecture()&&navigator.onLine!==false)toast("Un instant : l'appli relit le voyage…",9000);
+  for(let t=0;t<8000&&pubEnLecture()&&navigator.onLine!==false;t+=200)await new Promise(ok=>setTimeout(ok,200));
+  return!pubEnLecture()}
 async function pubNow(){const c=pubConf();
   if(!ST||!ST.pubSet)return"Il faut être connecté à Firebase";
   if(!pubPret())return PUB_ATTENTE;
@@ -138,33 +145,38 @@ async function creeVis(){pubCut(null);
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
   toast("Publication de la vitrine…",40000);return{vk,err:await publishPub()}}
+/* toujours sur le menu du skipper, d'où partent ces boutons (un autre onglet du même panneau compte comme parti) */
+const surSkipper=()=>on("crewP")&&CT==="skipper";
+let VISBUSY=false; /* un second toucher pendant l'attente n'ouvre pas un second partage */
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
-  if(progLock())return;
-  if(!pubPret()){toast(PUB_ATTENTE,4000);return}
-  const{vk,err}=await creeVis();if(err){toast(err,8000);return}
-  shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
+  if(VISBUSY||APBUSY)return;VISBUSY=true;
+  try{
+    if(pubEnLecture()&&!await pubPatiente()){toast(PUB_ATTENTE,4000);return}
+    if(!surSkipper())return; /* parti pendant l'attente : pas de partage qui surgit ailleurs */
+    const{vk,err}=await creeVis();if(err){toast(err,8000);return}
+    shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
+  finally{VISBUSY=false}}
 
 /* ---------- voir comme mes proches (#31) ----------
    L'aperçu est la vraie vue visiteur, ouverte dans la même appli avec « ap=1 ». L'adresse remplace
    l'entrée en cours de l'historique : « retour » retrouve donc l'entrée du skipper (voir fermer.js). */
 let APBUSY=false;
-async function voirCommeProches(){if(APBUSY||navigator.onLine===false)return;
+async function voirCommeProches(){if(APBUSY||VISBUSY||navigator.onLine===false)return;
   if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
   APBUSY=true;apBouton();
   try{
-    for(let t=0;t<8000&&!pubPret();t+=200)await new Promise(ok=>setTimeout(ok,200));
-    if(!pubPret()){toast(PUB_ATTENTE,5000);return}
+    if(pubEnLecture()&&!await pubPatiente()){toast(PUB_ATTENTE,5000);return}
     const c=pubConf();let vk=c&&!c.off&&c.vk,err;
     /* les deux questions avant de rien faire : un refus ne crée rien et ne perd rien */
-    if(!on("crewP"))return;
+    if(!surSkipper())return;
     if(cnDirty()){toast("Un texte du carnet n'est pas envoyé : termine-le avant l'aperçu",5000);return}
     if(!vk&&!confirm("Créer le lien visiteur ? Il n'est envoyé à personne."))return;
-    if(!on("crewP")||!quitPanel($("crewP")))return;
+    if(!surSkipper()||!quitPanel($("crewP")))return;
     if(!vk)({vk,err}=await creeVis());
     else{toast("Préparation de l'aperçu…",40000);err=await publishPub()}
     if(err){toast(err,8000);return}
     /* la préparation peut durer : panneau quitté ou saisie commencée entre-temps, on ne recharge pas */
-    if(!on("crewP")||on("sheet")||typing()){toast("Aperçu annulé : touche à nouveau quand tu as fini",5000);return}
+    if(!surSkipper()||on("sheet")||typing()){toast("Aperçu annulé : touche à nouveau quand tu as fini",5000);return}
     SS.set("ion27:apat",String(PUBAT));SS.set("ion27:apret","1");
     history.replaceState({ion:0,ap:1},"",location.pathname+location.search+coFin("x",vk)+"&ap=1");location.reload()}
   finally{APBUSY=false;apBouton()}}
@@ -249,6 +261,9 @@ const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Lo
    saisie, à ne pas perdre. En modification (#484) : base, la fiche à l'ouverture ; vu, ce que le formulaire montrait ;
    conflit, les champs changés des deux côtés, en attente d'un choix. */
 let DOCE=null;
+/* juste après « Ajouter » ou « Enregistrer », la liste reprend sa place sous le doigt : un double toucher ouvrirait une
+   autre fiche (#485) */
+let DOCFIN=0;
 function docOuvre(d){const vu=docChamps(d);if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(vu.when))vu.when=""; /* une date illisible laisse la case vide */return{...d,base:{...d},vu}}
 const DNOM={cat:"Type",who:"Pour qui",t:"Quoi",when:"Quand",ref:"N° de réservation",tel:"Téléphone",url:"Lien",note:"Note"};
 /* L'avertissement (#484) : sa version des seuls champs en cause, et les deux choix. */
@@ -274,7 +289,9 @@ function tDocs(){const ms=members(),L=triResas(DATA.docs);
   return h+(DOCE?form+liste:'<button class="btn main" data-a2="docN">＋ Ajouter une info</button>'+liste)}
 
 /* actions supplémentaires de l'espace équipage */
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
+$("crewP").addEventListener("click",e=>{if(performance.now()<DOCFIN&&e.target.closest("#crB .docs a")){e.preventDefault();return} /* ni appel ni page ouverte au second toucher */
+  const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
+  if((a==="docE"||a==="docD"||a==="docN")&&performance.now()<DOCFIN)return;
   if(a==="vis")makeVisLink();else if(a==="ap")voirCommeProches();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
   else if(a==="docE"){DOCE=docOuvre(DATA.docs.find(d=>d.id===id));renderCrew();$("crewP").scrollTop=0}
@@ -307,5 +324,5 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
       /* upd et non set : supprimée ailleurs sans que ce téléphone le sache, elle ne renaît pas en morceau sans titre,
          l'échec est annoncé */
       if(Object.keys(r.patch).length)ST.upd("docs",DOCE.id,r.patch)}
-    else ST.add("docs",{...d,by:ME,at:now()});const msg=DOCE&&DOCE.gardee?"Sa version est gardée":"Enregistré";DOCE=null;crbReset("doc");toast(msg);renderCrew()})},true);
+    else ST.add("docs",{...d,by:ME,at:now()});const msg=DOCE&&DOCE.gardee?"Sa version est gardée":"Enregistré";DOCE=null;DOCFIN=performance.now()+500;crbReset("doc");toast(msg);renderCrew()})},true);
 

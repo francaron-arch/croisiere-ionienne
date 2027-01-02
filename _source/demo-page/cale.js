@@ -44,7 +44,12 @@ const garderNom=(r,v,p,c)=>{window.name=JSON.stringify({demo:1,role:r,v,pref:p,c
 const voile=document.createElement("style");voile.textContent="html{background:"+(role?"#0a3b58":"#fff")+"}body{visibility:hidden!important}";document.head.append(voile);
 const montrerPage=()=>voile.remove();setTimeout(montrerPage,4000); /* filet : jamais d'écran vide plus de 4 s */
 history.replaceState(history.state,"",location.pathname+"#k=demo");
-const choisir=(r,v)=>{garderNom(r||null,v||voyage,r?pref:role||pref,carteVue);location.reload()};
+/* changer de voyage ou de rôle recharge la page, et la démo n'a pas de copie hors ligne (#413) : sans réseau, le
+   navigateur afficherait sa page d'erreur. On reste sur place et on le dit. */
+const sansReseau=()=>{let m=document.getElementById("demoH");if(!m){m=document.createElement("p");m.id="demoH";m.setAttribute("role","status");document.body.append(m)}
+  m.textContent="Pas de réseau : il en faut pour changer de voyage.";clearTimeout(m._t);m._t=setTimeout(()=>m.remove(),5000)};
+addEventListener("online",()=>{const m=document.getElementById("demoH");if(m)m.remove()});
+const choisir=(r,v)=>{if(navigator.onLine===false)return sansReseau();garderNom(r||null,v||voyage,r?pref:role||pref,carteVue);location.reload()};
 
 /* ---------- visite guidée ---------- */
 addEventListener("DOMContentLoaded",()=>{

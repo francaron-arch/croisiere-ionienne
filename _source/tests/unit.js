@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
+  ';Object.assign(globalThis,{badgesABord,badgesRares,NDS,noGagne,mvRonds,MV_RONDS,MV_NIVEAUX,MV_BATEAUX,mvPartie,mvDepart,mvTour,mvPousse,mvPts,mvMax,mvClasse,mvBest,mvTotal,mvNouveau,mvOuvert,mvFamilles,mvAPrendre,cleanMan,MV_CATA,MV_LIGNES,MV_REPRIS,MV_REG,mvPousser,mvLgPose,mvLgMolle,mvLgLien,mvLgDist,mvAppui,mvLoin,mvLigne,mvPareb,mvAncre,mvMouille,mvEtape,mvVoulues,mvAuQuai,mvMou,NOEUDS,noCourbe,noCroise,noQuestion,noTire,jeuxBoard,jeuxRecus,mtPos,mtPlus,mtIci,mtChoisit,mtTranches,mtPrevision,mtValide,mtGarde,mtJusqua,mtSansMer,mtPeriode,mtMoments,mtMot,mtDes,mtQuery,mtCarte,mtCarteValide,mtEtapesAVenir,mtMerPerdue,mtPasPrevu,mtGrille,accueilMode,mentionHorsLigne,choixVote,parseVitrine,feuilleDate,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,rubriques,libPrep,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,boiteAutour,adresseDe,gmapsLieu,gmapsRepare,placeEtiquettes,motRemplaceNom,typeSpot,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,genreGarde,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,retRejeu,retRemplace,cadreLibre,journalRecent,tagVoyage,masqueJournal,sansRando,vueLien,prochesCourant,nuitPassee,vueZoom})', box);
 const C = box;
 /* un moment dit à l'heure grecque d'été (+03:00) : les essais de date ne dépendent pas du réglage de la machine (#344) */
 const surPlace = (a, m, j, h = 0, mi = 0) => new Date(Date.UTC(a, m, j, h - 3, mi));
@@ -2763,6 +2763,33 @@ test('U423 refus après une fermeture : ce qui manque dans la base est trouvé, 
   assert.ok(!JSON.stringify(hiVeut('add', { t: 'Secret', img: 'data:image/jpeg;base64,AAAA' })).match(/Secret|base64/));
 });
 
+test('U485 refus tardifs : prénom et score suivis ; le changement d\'un autre n\'est pas pris pour un refus (#485)', () => {
+  const lire = f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8'), b = {}; vm.createContext(b);
+  vm.runInContext(lire('contenu-format.js') + lire('voyage-histoire-regles.js') + ';globalThis.R={hiVeut,hiPerdues,hiAttente,hiSuivi,hiQuoi}', b); const { hiVeut, hiPerdues, hiAttente, hiSuivi } = b.R;
+  const P = (L, lus) => plain(hiPerdues(L, lus)).map(x => x.quoi);
+  /* le prénom : seul le nom est suivi, la liste des appareils d'un autre ne compte pas */
+  const v = plain(hiSuivi('crew', { name: 'Paul', uids: ['a1'], at: 5 })); assert.deepEqual(v, { name: 'Paul' }); assert.equal(hiSuivi('crew', { sk: true }), null);
+  assert.equal(hiAttente('crew', 'set', v).texte, 'Paul'); assert.equal(hiAttente('quiz', 'set', { c: { q1: 2 } }), null); assert.equal(b.R.hiQuoi('quiz'), 'Score au quiz', 'rien à relire : noté sans texte');
+  const N = { ou: ['crew', 'paul'], veut: hiVeut('set', v, true), quoi: 'Prénom' };
+  assert.deepEqual(P([N], { 'crew/paul': null }), ['Prénom']); assert.deepEqual(P([N], { 'crew/paul': { name: 'Paul', uids: ['a1', 'b2'] } }), []);
+  /* champ retouché par un autre : ni ma valeur ni celle d'avant → silence ; resté comme avant → refus */
+  const w = (geste, x, avant) => ({ ou: ['bring', 'b1'], veut: hiVeut(geste, x, false, avant), quoi: 'À apporter' });
+  const J = w('upd', { who: 'paul' }, { t: 'Enceinte', who: null });
+  assert.deepEqual(P([J], { 'bring/b1': { t: 'Enceinte', who: 'lea' } }), []); assert.deepEqual(P([J], { 'bring/b1': { t: 'Enceinte', who: null } }), ['À apporter']); assert.deepEqual(P([J], { 'bring/b1': { t: 'Enceinte' } }), ['À apporter'], 'absent vaut vide');
+  /* ajout retouché depuis par un autre : il est bien arrivé ; jamais arrivé : dit */
+  const A = w('set', { t: 'Masque' }, null); assert.deepEqual(P([A], { 'bring/b1': { t: 'Masque et tuba' } }), []); assert.deepEqual(P([A], { 'bring/b1': null }), ['À apporter']);
+  /* deux gestes d'affilée refusés : le premier « avant » compte, pas la valeur que le téléphone montrait entre les deux */
+  const M = [w('upd', { t: 'deux' }, { t: 'un' }), w('upd', { t: 'trois' }, { t: 'deux' })]; assert.deepEqual(P(M, { 'bring/b1': { t: 'un' } }), ['À apporter']); assert.deepEqual(P(M, { 'bring/b1': { t: 'quatre' } }), []);
+  /* le formulaire réécrit tout : un champ que je n'ai pas touché, changé par un autre, ne prouve rien */
+  assert.deepEqual(P([w('upd', { t: 'deux', note: 'n' }, { t: 'un', note: 'n' })], { 'bring/b1': { t: 'deux', note: 'autre' } }), []);
+  /* fiche qui existait, supprimée par un autre : silence */
+  assert.deepEqual(P([J], { 'bring/b1': null }), []);
+  /* le premier changement est arrivé, le second refusé : dit */
+  assert.deepEqual(P(M, { 'bring/b1': { t: 'deux' } }), ['À apporter']);
+  /* champ que la base n'a pas (idée écartée, vote sans « closed ») : refus dit */
+  assert.deepEqual(P([w('upd', { del: 5 }, { t: 'x' })], { 'bring/b1': { t: 'x' } }), ['À apporter']); assert.deepEqual(P([w('upd', { del: null }, { t: 'x', del: 5 })], { 'bring/b1': { t: 'x', del: 5 } }), ['À apporter']);
+});
+
 /* ---------- le bateau d'un voyage passé (ticket 488) ---------- bateau inventé : ni nom, ni prix, ni annonce réels */
 const BAT = (x = {}) => ({ format: 1, nom: 'Mouette', modele: 'Essai 38', annonce: 'https://exemple.fr/bateau/1?resa=42#x', photos: [{ id: 'b1', mot: 'Le pont' }, { id: 'b2', mot: 'Le plan', plan: true }],
   blocs: [{ b: 'h2', x: 'Essai 38 « Mouette »' }, { b: 'p', x: 'Loué **au port**.' }, { b: 'galerie' }, { b: 'mesures', l: [{ a: '11 m', x: 'longueur' }] }, { b: 'etiquettes', l: [{ x: '🧭 Pilote' }] }, { b: 'puces', l: [{ x: 'Caution : 1 000 €' }] }], ...x });
@@ -2987,7 +3014,7 @@ test('U4073 historique (#407) : coupée à chaque écriture, la copie se reprend
 });
 test('U4074 historique (#407) : ce qui reste d\'un ajout refusé ; combien perdent l\'accès', () => {
   const a = (...x) => plain(VF.hiAttente(...x)); assert.deepEqual(a('carnetp', 'set', { day: 'j01', text: 'Mon mot', by: 'eq1', img: 'data:image/jpeg;base64,AA', at: 5 }), { quoi: 'Souvenir', texte: 'Mon mot', img: 'data:image/jpeg;base64,AA' });
-  assert.equal(a('crew', 'set', { name: 'x' }), null); assert.equal(a('usage', 'set', { n: 1 }), null); assert.equal(a('carnet', 'set', { day: 'j01', wx: { kn: 5 }, spot: 'baie' }), null, 'météo automatique');
+  assert.deepEqual(a('crew', 'set', { name: 'x' }), { quoi: 'Prénom', texte: 'x', img: '' }, 'le prénom est suivi (#485)'); assert.equal(a('crew', 'set', { sk: true }), null); assert.equal(a('usage', 'set', { n: 1 }), null); assert.equal(a('carnet', 'set', { day: 'j01', wx: { kn: 5 }, spot: 'baie' }), null, 'météo automatique');
   assert.equal(a('bring', 'upd', { who: 'eq1' }, { t: 'Palmes' }).texte, 'Je m\'en occupe : Palmes'); assert.match(a('bring', 'upd', { who: null }, undefined).texte, /ne m'en occupe plus/); assert.equal(a('polls', 'upd', { 'votes.eq1': 1 }, { q: 'Où ?', opts: ['Ici', 'Là'] }).texte, 'Mon vote « Là » : Où ?');
   assert.equal(a('polls', 'upd', { 'votes.eq1': null }, { q: 'Où ?', opts: 'x' }).texte, 'Mon vote retiré : Où ?'); assert.equal(a('ideas', 'upd', { 'likes.eq1': true, 'nons.eq1': false }, { t: 'Grotte' }).texte, 'Ça me tente : Grotte'); assert.equal(a('docs', 'del', undefined, { t: 'Taxi' }).texte, 'Suppression demandée : Taxi'); assert.match(a('polls', 'upd', { 'votes.eq1': 1 }).texte, /vote/); assert.match(a('envies', 'set', { s: ['x'] }).texte, /choix/); assert.match(a('docs', 'del').texte, /Suppression/); assert.equal(a('constructor', 'set', { t: 'x' }), null);
   assert.deepEqual([VF.hiPerdent(9, 6), VF.hiPerdent(9, 9), VF.hiPerdent(3, 5)], [3, 0, 0]);
@@ -3301,6 +3328,11 @@ test('U5352 messageries qui gênent la connexion Google ; le lien porte son code
   assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&s=code12&i=neuf23')), { k: 'abc', s: 'code12', i: 'neuf23' });
   assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&i=neuf23.')), { k: 'abc', s: '', i: 'neuf23' });
 });
+test('U580 « Qui a accès » : porte allumée, le lien et Google ; état inconnu, le lien n\'est pas dit suffisant (#580)', () => {
+  assert.match(C.quiAccesDit('on'), /lien d'équipage et se connecte avec Google/);
+  for (const e of ['off', 'absente', 'prepare']) assert.match(C.quiAccesDit(e), /car il ouvre aussi l'appli\./, e);
+  for (const e of ['', 'inconnue', undefined]) { const t = C.quiAccesDit(e); assert.match(t, /personnes entrées/, String(e)); assert.doesNotMatch(t, /toute personne|ouvre aussi/, String(e)); }
+});
 test('U5353 le code du lien refait se prend appli ouverte ; les fiches de l\'entrée sont bornées (#535)', () => {
   const ici = { k: 'abc', s: '', v: null, i: 'ancien' };
   assert.equal(C.otherLink('#k=abc&i=neuf', ici), true); assert.equal(C.otherLink('#k=abc&i=ancien', ici), false); assert.equal(C.otherLink('#k=abc', ici), false);
@@ -3531,9 +3563,44 @@ test('U4831 manœuvres : 35 niveaux, les bateaux dans l’ordre voulu, chaque d�
 });
 test('U4832 manœuvres : poussée au cran, ralenti, pleine ; deux moteurs opposés font tourner le catamaran ; sans vitesse le monocoque ne tourne pas à la barre', () => {
   assert.deepEqual([C.mvPousse(0), C.mvPousse(.1), C.mvPousse(.18), C.mvPousse(1), C.mvPousse(-1)], [0, 0, .25, 1, -1]);
-  const [cata, , mono] = C.MV_BATEAUX, calme = C.MV_NIVEAUX[0];
+  const [cata, , mono] = C.MV_BATEAUX, calme = mvNiv('manettes');
   assert.ok(mvJoue(calme, cata, { l: 1, r: -1 }, 2).s.r > .05);
   assert.equal(mvJoue(calme, mono, { barre: 1 }, 2).s.r, 0);
+});
+test('U6630 monocoque (#663) : demi-tour large (13,5 m environ) quelle que soit la vitesse, coup de gaz barre toute avant l’erre, rien sans moteur', () => {
+  const mono = C.MV_BATEAUX[2];
+  for (const l of [.18, 1]) {
+    let s = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] }, x = null;
+    for (let i = 0; i < 2000 && x === null; i++) { s = C.mvPas(s, { l, barre: 1 }, {}, .02, C.MV_REG, mono); if (s.h >= 180) x = Math.hypot(s.x - 100, s.y - 100); }
+    assert.ok(x > 11 && x < 17, 'diamètre ' + x);
+  }
+  for (const [l, barre] of [[-.18, 1], [-.18, -1], [-1, 1], [-1, -1]]) {
+    let s = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] }, tourne = 0, h = 0;
+    for (let i = 0; i < 3000 && Math.abs(tourne) < 180; i++) { s = C.mvPas(s, { l, barre }, {}, .02, C.MV_REG, mono); tourne += ((s.h - h + 540) % 360) - 180; h = s.h; }
+    const x = Math.hypot(s.x - 100, s.y - 100); assert.ok(Math.abs(tourne) >= 180 && x > 10 && x < 17, 'arrière ' + l + ' ' + barre + ' : ' + x);
+  }
+  const arret = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] };
+  assert.ok(C.mvPas(arret, { l: 1, barre: 1 }, {}, .02, C.MV_REG, mono).r > 0, 'le jet sur le safran');
+  assert.equal(C.mvPas(arret, { barre: 1 }, {}, .02, C.MV_REG, mono).r, 0);
+});
+test('U6740 ancre et chaîne (#674) : molle, la chaîne freine et ramène l’avant, la pendille à peine, l’amarre pas du tout ; tirée trop fort, l’ancre prévient puis glisse', () => {
+  const [cata] = C.MV_BATEAUX, avec = nom => { let s = { x: 100, y: 100, h: 0, u: 1, v: 0, r: 0, liens: nom ? [{ nom, av: cata.long / 2, lat: 0, x: 110, y: 100 - cata.long / 2, long: 14 }] : [] };
+    for (let i = 0; i < 100; i++) s = C.mvPas(s, {}, {}, .02, C.MV_REG, cata); return s; };
+  const libre = avec(), chaine = avec('chaine'), pendille = avec('pt'), amarre = avec('at');
+  assert.ok(chaine.u < pendille.u && pendille.u < libre.u, 'frein'); assert.ok(chaine.h > pendille.h && pendille.h > libre.h, 'le nez vers l’ancre'); assert.deepEqual([amarre.u, amarre.h], [libre.u, libre.h]);
+  let { P, s } = mvPose('mouil-sable', cata, { x: 20, y: 32, u: 0, v: 0 }); s = C.mvMouille(s, 'mouiller', P, cata); for (let i = 0; i < 5; i++) s = C.mvMouille(s, 'filer', P, cata);
+  const recule = (l, sec) => { for (let i = 0; i < sec / .05 && !s.fin; i++) s = C.mvTour(s, { l, r: l }, P, .05, C.MV_REG, cata, {}); };
+  recule(-.3, 40); assert.equal(s.croc, 1); recule(0, 5); recule(-.4, 8); assert.equal(s.croc, 1, 'doux : elle tient'); assert.ok(!s.glisse);
+  const ancre = s.ancre.slice(); recule(-1, 1); assert.equal(s.croc, 1); assert.match(s.alerte.texte, /va lâcher/); recule(-1, 4);
+  assert.equal(s.croc, 0); assert.match(s.alerte.texte, /glisse/); assert.deepEqual(plain(s.glisse), plain(ancre)); assert.ok(Math.hypot(s.ancre[0] - ancre[0], s.ancre[1] - ancre[1]) > .5);
+  /* de côté à mi-gaz, et en avant avec l'ancre derrière : elle glisse franchement, sans raccrocher tant qu'on tire */
+  const loin = (depart, l) => { let s2 = { ...C.mvDepart(P, cata), ancre: [20, 20], out: 25, croc: 1, ...depart }; s2.pose = s2.pose || [0, -1];
+    for (let i = 0; i < 400 && !s2.fin; i++) s2 = C.mvTour(s2, { l, r: l }, P, .05, C.MV_REG, cata, {}); return s2; };
+  for (const [nom, depart, l] of [['côté', { x: 20, y: 44 + cata.long / 2, h: 0, pose: [1, 0] }, -.6], ['avant', { x: 20, y: 40, h: 180, pose: [0, -1] }, .9]]) {
+    const s2 = loin(depart, l); assert.ok(s2.glisse && s2.croc === 0, nom); assert.ok(Math.hypot(s2.ancre[0] - 20, s2.ancre[1] - 20) > 2, nom + ' : ' + s2.ancre); }
+  /* arrêté, la chaîne molle ne fait pas avancer le bateau */
+  let r = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [{ nom: 'chaine', av: cata.long / 2, lat: 0, x: 100, y: 70, long: 30 }] };
+  for (let i = 0; i < 500; i++) r = C.mvPas(r, {}, {}, .02, C.MV_REG, cata); assert.ok(Math.hypot(r.x - 100, r.y - 100) < .05, 'dérive ' + r.y);
 });
 test('U4833 manœuvres : un contact doux ne coûte rien, même s’il dure ; trop vite, une seule faute par contact, bateau repoussé et arrêté, la partie continue (barème du 31/12)', () => {
   const niv = C.MV_NIVEAUX.find(n => n.id === 'voisins'), [cata] = C.MV_BATEAUX, P = C.mvPartie(niv);
@@ -3582,8 +3649,8 @@ test('U4837 manœuvres : ce qui est écrit est relu ; un document gonflé est r�
   assert.deepEqual(plain(C.cleanMan([{ id: 'a', m }, { id: 'b', m: [1] }, { id: 'c', m: 'x' }, { id: 'd' }])).map(d => d.m), [{ 'erre:cata:0:1': 1 }, {}, {}, {}]);
 });
 test('U4838 manœuvres : identifiants des niveaux figés, familles et badges, bateaux débloqués dans l’ordre, même après le départ', () => {
-  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'manettes erre vent courant pareb-entrer pareb-cote pareb-volant voisins amarre-une amarre-regler amarre-vent tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port port-passe port-chicane port-mole port-epi marinero-passe marinero-chicane marinero-mole trafic-passe trafic-chicane trafic-epi mouil-sable mouil-vent mouil-herbier mouil-repartir');
-  assert.deepEqual(plain(C.mvFamilles({})).map(f => [f.nom, f.total]), [['Prise en main', 4], ['Pare-battages', 4], ['Amarres à quai', 3], ['Tenir et pivoter', 3], ['Pendilles', 4], ['Ancre et chaînes', 2], ["Ports à l'aveugle", 5], ['Le marinero', 3], ['Ça circule', 3], ['Mouillage', 4]]);
+  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'amarre-une amarre-regler amarre-vent manettes erre vent courant pareb-entrer pareb-cote pareb-volant voisins tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port port-passe port-chicane port-mole port-epi marinero-passe marinero-chicane marinero-mole trafic-passe trafic-chicane trafic-epi mouil-sable mouil-vent mouil-herbier mouil-repartir');
+  assert.deepEqual(plain(C.mvFamilles({})).map(f => [f.nom, f.total]), [['Amarres à quai', 3], ['Prise en main', 4], ['Pare-battages', 4], ['Tenir et pivoter', 3], ['Pendilles', 4], ['Ancre et chaînes', 2], ["Ports à l'aveugle", 5], ['Le marinero', 3], ['Ça circule', 3], ['Mouillage', 4]]);
   assert.ok(C.mvFamilles({ m: { 'amarrage:cata:3:80:h': 1 } })[5].fini);
   const d = { m: { 'erre:cata:0:9:h': 1 } };
   assert.ok(C.mvOuvert({}, 'erre', 'cata')); assert.ok(!C.mvOuvert({}, 'erre', 'etrave'));
@@ -3600,7 +3667,7 @@ test('U4840 le classement des Jeux attend l\'équipage, le quiz et les manœuvre
 });
 
 test('U4839 manœuvres : pas de temps plafonné ; accoster doucement le quai ne coûte rien, fort c’est une faute (barème du 31/12)', () => {
-  const [cata] = C.MV_BATEAUX, P = C.mvPartie(C.MV_NIVEAUX[0]);
+  const [cata] = C.MV_BATEAUX, P = C.mvPartie(mvNiv('manettes'));
   assert.equal(C.mvTour(C.mvDepart(P), {}, P, 5, {}, cata).t, .05);
   const quai = v => { let s = Object.assign(C.mvDepart(P), { x: 20, y: P.q - cata.long / 2 - .02, h: 0, u: -v });
     for (let i = 0; i < 5; i++) s = C.mvTour(s, {}, P, .02, {}, cata, {}); return s; };
@@ -3618,7 +3685,7 @@ test('U4841 manœuvres : les points et badges de la 3.10 restent acquis quand un
   assert.equal(C.mvTotal(d).pts, 10 + 8 + 10 + 10 + 5); assert.equal(C.mvBest(d, 'pendille-une', 'cata').t, 40);
   const F = n => C.mvFamilles(d).find(f => f.nom === n); assert.ok(F('Pendilles').fini, 'La pendille'); assert.ok(F('Ancre et chaînes').fini, 'Sur ancre');
   const bases = { m: Object.fromEntries(['manettes', 'erre', 'vent', 'courant', 'voisins', 'chaines'].map(n => [n + ':cata:0:9', 1])) };
-  assert.ok(C.mvFamilles(bases)[0].fini, 'Les bases');
+  assert.ok(C.mvFamilles({ m: { ...bases.m, 'pareb-entrer:cata:0:9': 1 } }).find(f => f.nom === 'Prise en main').fini, 'Prise en main');
   /* rejouer mieux le niveau qui prend la suite ne compte pas deux fois */
   assert.equal(C.mvNouveau(d, 'pendille-une', 'cata', 0, 45), null); assert.equal(C.mvTotal({ m: { ...m, 'pendille-vent:cata:1:50': 1, 'pendille-deux:cata:0:30': 1 } }).pts, 45);
   for (const [vieux, neuf] of Object.entries(C.MV_REPRIS)) assert.ok(mvNiv(neuf) && !mvNiv(vieux), vieux);
@@ -3669,6 +3736,8 @@ const mvSuit = (id, B, vise, depuis) => { const P = C.mvPartie(mvNiv(id), () => 
       else if (/Point mort »\.$|au point mort avant/.test(e) && !/puis « Point/.test(e) || /laisse le bateau/.test(e)) m = 0;
       else if (/^Recule|^Reviens|Encore/.test(e)) m = C.mvAuQuai(s, P, B) > 5 ? -.4 : -.18;
       else if (/Coup de marche avant/.test(e)) m = .18;
+      /* monocoque : sans erre la barre ne fait rien, le nez se redresse par un coup de moteur en avant (#663) */
+      else if (B.safran && /la barre et un coup de moteur/.test(e)) m = .4;
       else if (N.tenir && /^Pousse le moteur tribord|^Touche « Les deux ▲/.test(e)) m = .25;
       else if (/Pousser à la jambe/.test(e)) s = C.mvPousser(s, P, B, P.env).s;
       else if (/« Passer »|« Prendre »/.test(e)) g('passer'); else if (/Défaire/.test(e)) { g('defaire'); g('moins'); }
@@ -3739,6 +3808,34 @@ test('U4848 manœuvres : plaqué contre un voisin par le courant, le moteur dég
 });
 test('U4849 manœuvres : « Tenir », la consigne suivie mène à la réussite avec les trois bateaux (relecture de la 3.11)', () => {
   for (const id of ['tenir-une', 'tenir-deux']) for (const B of C.MV_BATEAUX) { const { s, vu } = mvSuit(id, B); assert.equal(s.fin, 'ok', id + ' ' + B.id + ' : ' + (s.fin || 'pas fini') + ' ' + vu.slice(-4).join(' / ')); }
+});
+/* obéit au pas à pas affiché, geste après geste, avec un temps de réaction */
+const mvObeit = (id, delai, levier = .18, lire = 0) => { const [cata] = C.MV_BATEAUX, P = C.mvPartie(mvNiv(id), () => .1), vu = new Set(); let s = C.mvDepart(P, cata), cmd = { l: 0, r: 0 }, agir = 0;
+  while (s.t < 150 && !s.fin) { if (s.t >= agir && s.t >= lire) { const e = C.mvEtape(s, cmd, P, cata); agir = s.t + delai; vu.add(e);
+      if (/bâbord vers AVANT, tribord/.test(e)) cmd = { l: levier, r: -levier }; else if (/tribord vers AVANT, bâbord/.test(e)) cmd = { l: -levier, r: levier };
+      else if (/Point mort/.test(e)) cmd = { l: 0, r: 0 }; else if (/Les deux ▲/.test(e)) { if (!(cmd.l > 0 && cmd.r > 0)) cmd = { l: .18, r: .18 }; }
+      else if (/Les deux ▼/.test(e)) { if (!(cmd.l < 0 && cmd.r < 0)) cmd = { l: -.18, r: -.18 }; } }
+    s = C.mvTour(s, cmd, P, .02, C.MV_REG, cata); }
+  return { s, vu }; };
+test('U6550 manœuvres, débuts : suivre le pas à pas affiché mène à la réussite, sans faute (#655)', () => {
+  assert.deepEqual(plain(C.MV_NIVEAUX.filter(n => n.guide).map(n => n.id)), ['manettes', 'erre', 'vent', 'courant', 'voisins']);
+  for (const id of ['manettes', 'erre', 'vent', 'courant', 'voisins']) for (const delai of [.3, .7]) { const { s, vu } = mvObeit(id, delai);
+    assert.equal(s.fin, 'ok', id + ' ' + delai); assert.equal(s.chocs, 0, id + ' ' + delai); assert.ok(vu.size > 2, id + ' : des gestes'); }
+  /* on lit d'abord la consigne, on réagit lentement, ou on pousse les manettes d'un cran de trop */
+  for (const id of ['manettes', 'erre', 'vent', 'courant']) for (const [delai, levier, lire] of [[1.2, .18, 3], [.5, .4, 0]]) assert.equal(mvObeit(id, delai, levier, lire).s.fin, 'ok', [id, delai, levier, lire].join(' '));
+  { const P = C.mvPartie(mvNiv('erre')), [cata] = C.MV_BATEAUX, dit = e => C.mvEtape({ ...C.mvDepart(P), t: 9, u: 0, ...e }, {}, P, cata);
+    assert.equal(dit({}), ''.concat(dit({}))); assert.match(dit({ x: 20, y: 22, h: 180 }), /Ne touche plus/); assert.doesNotMatch(dit({ x: 28, y: 22, h: 180 }), /Ne touche plus/, 'à côté du rond'); assert.match(dit({ x: 20, y: 14, h: 0 }), /▼|Tourne/, 'nez à l\'envers');
+    assert.equal(C.mvEtape({ ...C.mvDepart(P), t: 2 }, {}, P, cata), '', 'la consigne du niveau d\'abord'); }
+  /* en monocoque (ouvert après la réussite en catamaran), la consigne du niveau reste */
+  for (const B of C.MV_BATEAUX.slice(1)) { const P = C.mvPartie(mvNiv('vent')); assert.equal(C.mvEtape({ ...C.mvDepart(P, B), t: 9 }, {}, P, B), ''); }
+});
+test('U6551 manœuvres, débuts : « Amarres à quai » d\'abord, arrivée plus large sur trois niveaux seulement (#655)', () => {
+  assert.equal(C.MV_NIVEAUX[0].groupe, 'Amarres à quai');
+  assert.deepEqual(plain(C.MV_NIVEAUX.filter(n => n.large).map(n => n.id)), ['manettes', 'vent', 'courant']);
+  const [cata] = C.MV_BATEAUX, dedans = (id, dx, h) => { const P = C.mvPartie(mvNiv(id)); let s = { ...C.mvDepart(P), x: P.place + dx, y: P.q - cata.long / 2 - .6, h, u: 0, v: 0 };
+    for (let i = 0; i < 30; i++) s = C.mvTour(s, {}, P, .02, C.MV_REG, cata, {}); return s.tenu > 0; };
+  assert.ok(dedans('manettes', 1.8, 17), 'à 1,8 m et 17° : accepté'); assert.ok(!dedans('manettes', 2.3, 0)); assert.ok(!dedans('manettes', 0, 24));
+  assert.ok(!dedans('voisins', 1.5, 0), 'entre deux voisins, l\'arrivée reste serrée');
 });
 
 test('U4850 pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu’à 1 m, fixée ou non (#630)', () => {
@@ -3888,4 +3985,68 @@ test('U654 badges des nœuds et ronds des manœuvres (#654)', () => {
   assert.deepEqual(plain(C.MV_RONDS.flatMap(r => r.familles)).sort(), [...familles].sort());
   const F = familles.map(nom => ({ nom, fini: nom === 'Prise en main' || nom === 'Tenir et pivoter' || nom === 'Pendilles' }));
   assert.deepEqual(plain(C.mvRonds(F).map(r => r.fini)), [true, false, false, false, false]);
+});
+
+test('U666 : lien Google Maps d\'un lieu trouvé (adresse, sinon le point), ancien lien réparé, étiquettes sans recouvrement (#666)', () => {
+  const B = 'https://www.google.com/maps/search/?api=1&query=';
+  const adr = C.adresseDe({ road: 'Rue des Essais', town: 'Port Inventé', postcode: '29000', country: 'France' });
+  assert.equal(C.gmapsLieu('Chez Nous', adr, 47.51234, -3.12345), B + encodeURIComponent('Chez Nous, Rue des Essais, 29000 Port Inventé, France'));
+  assert.equal(C.adresseDe({ town: 'Kioni' }), ''); assert.equal(C.adresseDe({ road: 'Quai' }), ''); assert.equal(C.adresseDe(undefined), '');
+  assert.equal(C.gmapsLieu('Chez Nous', '', 47.51234, -3.12345), B + '47.51234,-3.12345');
+  const vieux = B + encodeURIComponent('Chez Nous @47.51234,-3.12345');
+  assert.equal(C.gmapsRepare(vieux), B + '47.51234,-3.12345');
+  for (const u of ['', 'https://exemple.fr/@1,2', B + 'Kioni%2C%20Ithaque', B + '%E0%A4%A']) assert.equal(C.gmapsRepare(u), u);
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: vieux }])[0].url, B + '47.51234,-3.12345');
+  /* dessous, dessus, à droite, à gauche, sinon rien : jamais sur un numéro ni sur une autre étiquette */
+  const pts = [[100, 100], [100, 118], [110, 100]], pris = pts.map(([x, y]) => ({ x, y, w: 22, h: 22 })), Y = C.placeEtiquettes(pts, pris);
+  Y.forEach(c => { if (c) pris.forEach(b => assert.ok(Math.abs(b.x - c[0]) >= (54 + b.w) / 2 || Math.abs(b.y - c[1]) >= (21 + b.h) / 2)); });
+  assert.deepEqual(plain(C.placeEtiquettes([[0, 0], [200, 0], [0, 0], [0, 0], [0, 0], [0, 0]], [])), [[0, 22], [200, 22], [0, -22], [39, 0], [-39, 0], null]);
+});
+test('U528 : le mot cherché ne remplace pas le nom d\'une idée quand la recherche n\'a pas répondu (#528)', () => {
+  const m = C.motRemplaceNom, x = (e = {}) => ({ q: 'kioni', busy: false, err: '', part: false, ...e });
+  for (const e of [{ busy: true }, { err: 'Recherche impossible' }, { part: true }]) {
+    assert.equal(m('Glace', 'kioni', x(e)), false, JSON.stringify(e));
+    assert.equal(m('Glace', 'kioni', x(e), true), true, '« quand même »');
+    assert.equal(m('', 'kioni', x(e)), true, 'idée sans nom');
+    assert.equal(m('Glace', 'autre mot', x(e)), true, 'autre mot tapé depuis');
+  }
+  assert.equal(m('Glace', 'kioni', x()), true, 'introuvable (#647)');
+  assert.equal(m('Glace', '', x({ err: 'x' })), false, 'champ vide');
+  const long = 'a'.repeat(69) + ' bcd';
+  assert.equal(m('Glace', long.slice(0, 70), x({ q: long, err: 'x' })), false, 'plus de 70 signes, le 70e étant une espace');
+});
+test('U668 : type d\'un nouveau spot d\'après le lieu choisi (#668)', () => {
+  for (const [r, t] of [[{ port: true, cat: 'autre' }, 'port'], [{ cat: 'mouillage' }, 'nuit'], [{ cat: 'plage' }, 'bain'], [{ cat: 'bar' }, 'resto'], [{ cat: 'visite' }, 'visite'], [{ cat: 'autre', commerce: true }, 'visite'], [{ cat: 'autre' }, 'nuit']])
+    assert.equal(C.typeSpot(r), t, JSON.stringify(r));
+});
+
+test('U445 : la page de démo dit son encodage dans les 1024 premiers octets (#445)', () => {
+  const debut = fs.readFileSync(path.join(__dirname, '..', '..', 'demo', 'index.html')).subarray(0, 1024).toString('latin1');
+  assert.match(debut, /<meta charset="UTF-8">/);
+});
+
+test('U433 remarques parties sans réponse : renvoyées telles quelles, jamais reproposées ; à la main, numéro neuf (#433)', () => {
+  const d = { kind: 'souci', t: 'A', page: 'accueil', v: 'v', by: 'paul', at: 1 };
+  const f = [{ id: 'x1', t: 'A', a: 0, d }, { id: 'x2', t: 'refusé', a: 1, d }, { id: 'x3', t: 'version d\'avant', a: 0 }, { id: 'x4', t: 'abîmé', a: 0, d: 'zz' }];
+  assert.deepEqual(plain(C.retRejeu(f).map(e => e.id)), ['x1']);
+  /* avec fiche : repart seul, jamais reproposé ; refusé ou sans fiche : reproposé */
+  assert.deepEqual(plain(C.retAProposer(f.slice(0, 3), new Set()).map(e => e.id)), ['x2', 'x3']);
+  assert.deepEqual(plain(C.retAProposer(f.slice(0, 3), new Set(['x2', 'x3'])).map(e => e.id)), ['x2']);
+  /* la liste rangée sur le téléphone garde la fiche */
+  assert.deepEqual(plain(C.retFile(JSON.stringify([f[0]]), null)), [f[0]]);
+  /* renvoi à la main : même place dans la liste, numéro neuf ; message neuf : à la suite */
+  assert.deepEqual(plain(C.retRemplace(f, 'x2', { id: 'n', t: 'B', a: 0 }).map(e => e.id)), ['x1', 'n', 'x3', 'x4']);
+  assert.deepEqual(plain(C.retRemplace(f, '', { id: 'n', t: 'B', a: 0 }).map(e => e.id)), ['x1', 'x2', 'x3', 'x4', 'n']);
+});
+
+test('U454 : base sur la carte, légende et filtre (#454)', () => {
+  assert.equal(C.baseLegende('Ligia', true), 'Ligia, la base (1re et dernière nuit)');
+  assert.equal(C.baseLegende('Procida', false), 'Procida, la base');
+  assert.equal(C.baseLegende('', false), 'La base');
+  const f = (o, flt) => C.stopSousFiltre(o, flt, 'procida');
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'base'), true, 'la base désignée, au mouillage');
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'nuit'), true, 'elle reste un mouillage de nuit');
+  assert.equal(f({ id: 'x', type: 'base' }, 'base'), true);
+  assert.equal(f({ id: 'x', type: 'nuit' }, 'base'), false);
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'port'), false);
 });

@@ -73,6 +73,8 @@ async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, 
     if (meteo && /open-meteo\.com\/v1\/(forecast|archive)\?.*start_date=/.test(u)) { const d = /start_date=([0-9-]+)/.exec(u)[1], h = Array.from({ length: 24 }, (_, i) => d + 'T' + String(i).padStart(2, '0') + ':00');
       return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map(() => meteo), wind_direction_10m: h.map(() => 315) } }) }); }
     if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
+    /* base qui tarde (F29) : les demandes attendent, l'essai les relâche */
+    if (p.retenu && u.startsWith('http://127.0.0.1:' + EMU.fs)) return void p.retenu.push(r);
     if (p.coupe && u.startsWith('http://127.0.0.1:' + EMU.fs)) return r.abort(); /* la base ne répond plus (F13) */
     if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:' + EMU.fs) || u.startsWith('http://127.0.0.1:' + EMU.auth)) return r.continue();
     r.abort();
@@ -193,15 +195,8 @@ const TESTS = [
     const p = await phone(k, { sk: true, me: 'fran' });
     await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni modifié' });
     const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]'); };
-    /* #566 : juste après un retour en skipper, le voyage en base n'est pas encore relu et l'appli répond aussitôt « Pas
-       encore synchronisé ». On fait comme la personne : on retouche, jusqu'à 40 s. À retirer quand l'appli attendra. */
-    const apercu = () => until(async () => {
-      await p.evaluate(() => { document.getElementById('toast').textContent = ''; });
-      await click(p, '#crB [data-a2="ap"]');
-      const r = await until(async () => await p.$('#apB') ? 'ouvert' : /Pas encore synchronisé/.test(await txt(p, '#toast')) && 'attente', 'réponse à « Voir »', 40000);
-      if (r === 'attente') { await sleep(500); return false; }
-      return true;
-    }, 'aperçu ouvert', 40000);
+    /* un seul toucher, même juste après un retour en skipper : l'appli attend que le voyage en base soit relu (#566) */
+    const apercu = async () => { await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert d\'un seul toucher', 40000); };
     const skipper = () => until(() => p.evaluate(() => !document.getElementById('apB') && document.documentElement.classList.contains('isSk') && !!document.querySelector('#crewP.on [data-a2="ap"]')), 'retour en skipper, sur Équipage', 30000);
     const vue = t => until(async () => new RegExp(t).test(await txt(p, '#cards')), t + ' dans l’aperçu', 30000);
     await enter(p); await onglet();
@@ -226,6 +221,92 @@ const TESTS = [
     await p.evaluate(() => history.back()); await skipper();
     await p.evaluate(() => history.back()); await sleep(1500); ok(!(await p.$('#apB')), '« retour » ramène dans l’aperçu');
     return [p];
+  }],
+  ['F29', 'Lien visiteur touché avant la fin de la lecture : l’appli patiente puis partage ; base muette, « Pas encore synchronisé » et rien de publié (#566)', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    /* partage du téléphone simulé ; à la fin il refuse un toucher trop ancien : l'appli le dit */
+    await p.evaluateOnNewDocument(() => { navigator.share = async d => { if (sessionStorage.getItem('essai-refus')) throw new DOMException('trop tard', 'NotAllowedError'); window.PARTAGE = d.url; }; });
+    const onglet = async () => { await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]'); };
+    const muette = async () => { p.retenu = []; await p.reload({ waitUntil: 'load' }); await onglet(); await until(() => p.$('#crB [data-a2="vis"]'), 'bouton du lien'); await sleep(1500); };
+    const lache = () => { const L = p.retenu; p.retenu = null; L.forEach(r => r.continue()); };
+    const partage = () => p.evaluate(() => window.PARTAGE || ''), dit = () => txt(p, '#toast');
+    await muette(); await click(p, '#crB [data-a2="vis"]'); await sleep(1500);
+    ok(/Un instant/.test(await dit()) && !(await partage()), 'pas d’attente : ' + await dit());
+    ok(!(await read(k, 'conf/pub')), 'lien créé avant la lecture'); lache();
+    const url = await until(partage, 'vue partie après l’attente', 20000), vk = (await read(k, 'conf/pub')).vk;
+    ok(url.includes(vk) && (await db.doc('pub/' + vk).get()).exists, 'partage sans vue publiée : ' + url);
+    const at = (await db.doc('pub/' + vk).get()).data().at;
+    await muette(); await click(p, '#crB [data-a2="vis"]');
+    await until(async () => /Pas encore synchronisé/.test(await dit()), 'refus après 8 s', 12000);
+    ok(!(await partage()) && (await db.doc('pub/' + vk).get()).data().at === at, 'publié sans avoir relu');
+    lache(); await p.evaluate(() => sessionStorage.setItem('essai-refus', '1')); await sleep(3000);
+    await click(p, '#crB [data-a2="vis"]'); await until(async () => /touche à nouveau/.test(await dit()), 'partage refusé : dit', 20000);
+    /* menu quitté pendant l'attente : rien n'est partagé */
+    await p.evaluate(() => sessionStorage.removeItem('essai-refus')); await muette(); await click(p, '#crB [data-a2="vis"]'); await p.evaluate(() => history.back()); await until(() => p.evaluate(() => !document.querySelector('#crewP.on [data-a2="vis"]')), 'menu quitté'); lache(); await sleep(6000);
+    ok(!(await partage()), 'partagé après avoir quitté le menu');
+    /* pareil pour « Voir comme mes proches » : pas d'aperçu ni de rechargement */
+    await muette(); await click(p, '#crB [data-a2="ap"]'); await p.evaluate(() => history.back()); await until(() => p.evaluate(() => !document.querySelector('#crewP.on [data-a2="vis"]')), 'menu quitté'); lache(); await sleep(6000);
+    ok(!(await p.$('#apB')), 'aperçu ouvert après avoir quitté le menu');
+    return [p];
+  }],
+  ['F30', '« Embarquer » sur la vraie connexion : téléphone vierge, déjà à bord, autre compte, second voyage (#551, #566)', async k => {
+    const { declarer } = await import('./regles-emu.mjs'), T = Date.now(), k2 = k + 'b', k3 = k + 'c', w = k + 'w';
+    const mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'e-' + n + '-' + T, email: mel(n), email_verified: true });
+    const sha = x => require('crypto').createHash('sha256').update(x).digest('hex');
+    const attendre = (cle, n, t = 'k') => db.doc('attendus/' + sha(cle) + '_' + sha(mel(n))).set({ k: cle, t, a: mel(n), p: 'skipper', v: 'Croisière ' + cle.slice(-1) });
+    const inscrit = async (cle, n) => (await db.collection('portes/' + cle + '/membres').get()).docs.some(d => d.data().a === mel(n));
+    const ici = (p, x) => p.evaluate(x => localStorage.getItem(x) || '', x);
+    /* « Embarquer » recharge la page : on attend la clé sur la page revenue */
+    const ouvert = (p, cle) => until(async () => await ici(p, 'ion27:k') === cle, 'croisière ' + cle + ' ouverte', 30000);
+    /* « Mes voyages », connexion Google de la page avec le compte voulu, puis « Embarquer » */
+    const embarque = async (p, cle, n) => {
+      await until(() => p.evaluate(() => { const v = document.querySelector('#vyP.on'); if (v) return true; /* téléphone vierge : « Retrouver mes voyages avec Google » ; sinon « Mes voyages » de la barre */
+        const b = document.querySelector('#goVoyB:not([hidden])') || [...document.querySelectorAll('button')].find(e => /Retrouver mes voyages/.test(e.textContent)); if (b) b.click(); return false; }), '« Mes voyages » ouvert', 30000);
+      if (n) { await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred(n)); await until(() => p.evaluate(() => { const b = document.querySelector('#vyB [data-vy="google"]'); if (b) b.click(); return !!document.querySelector('#vyB [data-vy="embarquer"]'); }), 'connexion et carte', 30000); }
+      await click(p, '#vyB [data-vy="embarquer"][data-id="' + cle + '"]');
+    };
+    /* l'appli se recharge parfois d'elle-même juste après « Embarquer » : un rechargement de l'essai qui la croise se rejoue */
+    const rouvre = p => until(async () => { await p.reload({ waitUntil: 'load' }); return true; }, 'rouverte', 20000);
+    await declarer(...CLES, k2, k3, w);
+    try {
+      /* une croisière sans aucune fiche serait prise pour un lien mort, et l'appli reviendrait à l'ancienne */
+      for (const x of [k2, k3]) await db.doc('trips/' + x + '/crew/fran').set({ name: 'François', sk: true });
+      for (const x of [k, k2, k3, w]) { await db.doc('portes/' + x).set({ etat: 'on' }); await db.doc('portes/' + x + '/prive/code').set({ code: '' }); }
+      /* 1. téléphone vierge : ni lien ni compte ; il entre sans que Google soit redemandé */
+      await attendre(k, 'ami');
+      const v = await browser.createBrowserContext(), p = await v.newPage(); p.errs = []; p.logs = []; p.ctx = v; ouverts.push(p);
+      await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await p.setBypassServiceWorker(true); p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => p.logs.push(m.text().slice(0, 160))); await p.setRequestInterception(true);
+      p.on('request', r => { const u = r.url(); if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
+        if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:')) return r.continue(); r.abort(); });
+      await p.evaluateOnNewDocument(emu => { window.FIREBASE_EMU = emu; }, EMU);
+      await p.goto(BASE + '/index.html', { waitUntil: 'load' });
+      await embarque(p, k, 'ami');
+      await until(async () => await inscrit(k, 'ami'), 'vierge : inscrit', 40000);
+      await ouvert(p, k);
+      /* 2. déjà à bord (même compte) : une autre croisière s'ouvre, sans redemander Google */
+      await attendre(k2, 'ami'); await rouvre(p);
+      await embarque(p, k2);
+      await until(async () => await inscrit(k2, 'ami'), 'déjà à bord : inscrit', 40000);
+      await ouvert(p, k2); ok(await inscrit(k, 'ami'), 'déjà à bord : inscription perdue');
+      /* 3. second voyage à venir : il s'ajoute sur ce téléphone, la croisière principale reste */
+      await attendre(w, 'ami', 'w'); await rouvre(p);
+      await embarque(p, w);
+      await until(async () => await inscrit(w, 'ami'), 'second voyage : inscrit', 40000);
+      await sleep(3000); ok(await ici(p, 'ion27:k') === k2, 'second voyage : croisière principale changée');
+      ok(await p.evaluate(w => Object.keys(localStorage).some(x => (x + localStorage.getItem(x)).includes(w)), w), 'second voyage pas gardé');
+      /* 4. autre compte : le téléphone est à bord avec « bord », la désignation vise « ami » : refusé, rien ne change */
+      await attendre(k3, 'ami');
+      const q = await phone(k);
+      await q.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; try { localStorage.setItem('appli-voyages:sorti', '1'); } catch (_) { /* page vide */ } }, cred('bord'));
+      /* le premier rechargement peut croiser celui que l'appli fait d'elle-même */
+      await sleep(2000); await rouvre(q);
+      await until(async () => await inscrit(k, 'bord'), 'autre compte : à bord', 40000);
+      await sleep(3000);
+      await embarque(q, k3, 'ami');
+      await until(async () => (await txt(q, '#toast')).includes('déjà à bord avec ' + mel('bord')), 'autre compte pas dit', 20000);
+      ok(await ici(q, 'ion27:k') === k && !(await inscrit(k3, 'ami')), 'autre compte : quelque chose a changé');
+      return [p, q];
+    } finally { await declarer(...CLES); }
   }],
   ['F12', 'Mode équipier : avec la vraie base, aucun contrôle ne rend les droits, le vote est à son nom, retour en skipper (#297)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' });
@@ -447,7 +528,7 @@ const TESTS = [
     const q = await invite('ami'); await vu(q, /Îles Inventées/, 'le lien ouvre le voyage', 30000); const r = await invite('autre'); await vu(r, /ne peut pas s'ouvrir avec ce compte/, 'refus', 30000); ok(!/Inventées/.test(await texte(r, '#vyP')), 'titre montré à un compte non désigné');
     ok(!(await db.collection('trips/rec_' + k + '/crew').get()).docs.some(d => /ami-|autre-/.test(JSON.stringify(d.data()))), 'une personne inscrite à la croisière par le lien');
     /* garder, puis retirer une photo : elle quitte le téléphone du skipper sans recharger, et la copie */
-    await click(q, '[data-vy="garder"]'); await click(q, '[data-vy="g-oui"]'); await until(async () => /Complet/.test(await texte(q, '#vyG')), 'copie complète');
+    await click(q, '[data-vy="garder"]'); await click(q, '[data-vy="g-oui"]'); await until(async () => /sauf les photos et notes ajoutées/.test(await texte(q, '#vyG')), 'copie complète');
     const ranges = x => x.evaluate(() => new Promise(o => { const d = indexedDB.open('voyages-gardes-rec'); d.onsuccess = () => { const g = d.result.transaction('images').objectStore('images').getAllKeys(); g.onsuccess = () => { d.result.close(); o(g.result); }; g.onerror = () => o(null); }; d.onerror = () => o(null); })); ok((await ranges(q)).length === 2, 'images gardées');
     await recule(q); /* « Sur ce téléphone » est une page du sommaire : retour aux photos */
     await recule(p); await until(() => p.$('#vyB [data-vy="photo"][data-id="p1"]'), 'photo chez le skipper'); await click(q, '#vyB [data-vy="photo"][data-id="p1"]'); await click(q, '#vyZ [data-vy="ret"]'); await click(q, '#vyZ [data-vy="ret-oui"]');
@@ -709,6 +790,26 @@ const TESTS = [
     await until(async () => !(await attend()), 'plus d’attente');
     return [p];
   }],
+  ['F433', 'Remarques sans réseau puis appli fermée, vraies règles : renvoyées seules, une fiche chacune, rien à valider (#433)', async k => {
+    const p = await phone(k, { me: 'paul' }), garde = () => p.evaluate(k => JSON.parse(localStorage.getItem('ion27:retl:' + k) || '[]'), k);
+    const recus = async () => (await db.collection('trips/' + k + '/retours').get()).docs;
+    const ouvrir = async () => { await until(() => p.evaluate(() => { const b = document.querySelector('#spRet'); if (b && !b.hidden) b.click(); return !!document.querySelector('#retM.on'); }), 'fenêtre'); };
+    const envoyer = async t => { await ouvrir(); await p.evaluate(t => { document.querySelector('#retF textarea').value = t; document.querySelector('#retF .btn:not(.s)').click(); }, t); await sleep(400); };
+    await envoyer('En ligne'); await until(async () => (await recus()).length === 1 && !(await garde()).length, 'premier message');
+    await p.setOfflineMode(true); for (const t of ['Un', 'Deux', 'Trois']) await envoyer(t);
+    const g = await garde(); ok(g.length === 3 && g.every(e => e.d && e.d.t === e.t), 'gardés : ' + JSON.stringify(g));
+    await until(() => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result >= 3); }; }; })), 'envois rangés sur le téléphone');
+    await p.goto('about:blank').catch(() => {}); await p.setOfflineMode(false);
+    await p.goto(BASE + '/#k=' + k, { waitUntil: 'load' });
+    await until(async () => (await recus()).length === 4 && !(await garde()).length, 'renvoi accepté et oublié', 45000);
+    ok((await recus()).map(d => d.data().t).sort().join() === 'Deux,En ligne,Trois,Un', 'doublon ou perte : ' + (await recus()).map(d => d.data().t).join());
+    /* le même renvoyé alors qu'il est déjà dans la base : accepté par les règles, rien de doublé */
+    await p.evaluate((k, e) => localStorage.setItem('ion27:retl:' + k, JSON.stringify([e])), k, g[0]);
+    await p.reload({ waitUntil: 'load' });
+    await until(async () => !(await garde()).length, 'rejeu d\'un message arrivé refusé', 45000);
+    ok((await recus()).length === 4, 'doublé');
+    return [p];
+  }],
   ['F25', 'Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l’échec est dit ; accepté : rien (#423)', async k => {
     const { declarer } = await import('./regles-emu.mjs'), p = await phone(k, { me: 'paul' });
     const enFile = () => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result > 0); }; }; }));
@@ -789,7 +890,7 @@ const TESTS = [
       const errs = phones.flatMap(p => p.errs); ok(!errs.length, 'erreurs JavaScript : ' + errs.join(' | '));
       console.log('✅ ' + id + ' ' + name);
     } catch (e) {
-      failed++; console.log('❌ ' + id + ' ' + name + '\n   ' + e.message); phones = ouverts;
+      failed++; console.log('❌ ' + id + ' ' + name + '\n   ' + e.message + (process.env.PILE ? '\n' + e.stack : '')); phones = ouverts;
       for (const p of ouverts) console.log('   écran : ' + await txt(p, '#toast') + ' | ' + (await txt(p, '#vyB')).slice(0, 300) + ' | ' + p.logs.slice(-4).join(' / '));
     }
     for (const p of phones) await p.ctx.close();

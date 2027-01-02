@@ -76,7 +76,7 @@ const sansDebord = async (p, ou) => { const o = await p.evaluate(() => { const b
 const retour = async p => { await p.evaluate(() => history.back()); await sleep(600); };
 /* d'une page d'un voyage jusqu'à « Mes voyages » : la page, puis le sommaire (#582) */
 const aLaListe = async p => { for (let i = 0; i < 4 && await vue(p) !== 'liste'; i++) await retour(p); };
-/* l'entrée des voyages : « Passés » dans la barre (#538) ; à défaut, le bouton de l'accueil */
+/* l'entrée des voyages : « Mes voyages » dans la barre (#538) ; à défaut, le bouton de l'accueil */
 const mesVoyages = async p => { await clic(p, (await vis(p, '#goVoyB')) ? '#goVoyB' : '#goVoy', 700); };
 const etat = p => p.evaluate(() => JSON.parse(JSON.stringify(VYT.base()._etat())));
 const vue = p => p.evaluate(() => (VYT.haut() || {}).vue || '');
@@ -263,6 +263,32 @@ T('E5870', 'Grand écran : dans un voyage passé, la croix et « Urgences » son
     await clic(p, '#urgTop', 900); await clic(p, '#urgP [data-open-sec]', 1500);
     ok(await p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
       const t = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(40, r.height / 2)); return !!(t && t.closest(s)); }, cible), '« Que faire » à ' + w + ' : la sécurité ne se voit pas');
+  }
+  return p;
+});
+
+/* #623 : ouverts depuis la croisière (programme, carte), les voyages passés n'avaient pas « Urgences » */
+T('E6230', '« Mes voyages » ouvert depuis le programme ou la carte : « Urgences » entier, les numéros devant, « retour » rend le voyage ; rien sur la carte seule ni sur une photo en grand (#623)', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('urg')); await fini(p);
+  await clic(p, '#vyP [data-vy="fermer"]', 900);
+  const bouton = () => p.evaluate(() => { const e = document.getElementById('urgTop'), r = e.getBoundingClientRect(); if (!r.width) return 'absent';
+    return [[.5, .5], [.15, .5], [.85, .5], [.5, .15], [.5, .85]].every(([x, y]) => document.elementFromPoint(r.x + r.width * x, r.y + r.height * y) === e) && r.right <= innerWidth && r.top >= 0 ? 'entier' : 'couvert'; });
+  const devant = () => p.evaluate(() => { const e = document.querySelector('#urgP'), r = e.getBoundingClientRect(); if (!e.classList.contains('on') || !r.width) return false;
+    const h = document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + 60, innerHeight / 2)); return !!(h && h.closest('#infoP')); });
+  for (const [w, h] of [[390, 844], [320, 568], [1280, 800]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(600); const t = ' ' + w + ' × ' + h;
+    await ouvre(p); await clic(p, '#goProg', 900);
+    ok(await bouton() === 'absent' || w >= 1000, 'la carte seule' + t + ' : ' + await bouton());
+    await mesVoyages(p); ok(await bouton() === 'entier', 'liste depuis la carte' + t + ' : ' + await bouton());
+    await importe(p, await fichier('urg' + w)); await fini(p); await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
+    ok(await bouton() === 'entier', 'voyage' + t + ' : ' + await bouton()); await shot(p, 'E6230-' + w);
+    const av = await p.evaluate(() => VYT.E.pile.length);
+    await clic(p, '#urgTop', 900); ok(await devant(), 'les numéros ne se voient pas' + t);
+    await retour(p); await sleep(400);
+    ok(!(await devant()) && await p.evaluate(() => VYT.E.pile.length) === av && await bouton() === 'entier', '« retour » : on ne retrouve pas le voyage' + t);
+    await va(p, 'jours'); await clic(p, '#vyB [data-vy="jour"]', 600); await clic(p, '#vyB [data-vy="photo"]', 900);
+    ok(await vis(p, '#vyZ') && await bouton() === 'absent', 'photo en grand' + t + ' : ' + await bouton());
+    await clic(p, '[data-vy="zx"]', 600); ok(await bouton() === 'entier', 'photo fermée' + t + ' : ' + await bouton());
   }
   return p;
 });
@@ -990,23 +1016,23 @@ T('E4029', 'Lien direct sans droit : « Demander au skipper » ; lui voit la dem
 const copie = p => p.evaluate(async () => { const n = (await indexedDB.databases()).map(d => d.name); if (!n.includes('voyages-gardes-rec')) return { n, v: [], i: [], t: '' };
   const d = await new Promise((o, x) => { const r = indexedDB.open('voyages-gardes-rec'); r.onsuccess = () => o(r.result); r.onerror = () => x(r.error); }), tout = (s, m) => new Promise(o => { const r = d.transaction(s).objectStore(s)[m](); r.onsuccess = () => o(r.result); });
   const o = { n, v: await tout('voyages', 'getAllKeys'), i: await tout('images', 'getAllKeys'), t: JSON.stringify(await tout('voyages', 'getAll')) }; d.close(); return o; });
-const garde = async p => { await clic(p, '[data-vy="garder"]', 500); await attend(p, () => !!document.querySelector('[data-vy="g-oui"]'), 'poids'); await clic(p, '[data-vy="g-oui"]'); await attend(p, () => /Complet/.test((document.getElementById('vyG') || {}).innerText || ''), 'copie complète'); };
+const garde = async p => { await clic(p, '[data-vy="garder"]', 500); await attend(p, () => !!document.querySelector('[data-vy="g-oui"]'), 'poids'); await clic(p, '[data-vy="g-oui"]'); await attend(p, () => /sauf les photos et notes ajoutées/.test((document.getElementById('vyG') || {}).innerText || ''), 'copie complète'); };
 /* rouvre l'appli en gardant ce que le téléphone a rangé ; la page est servie par l'essai : le réseau se coupe avant le premier geste */
 const rouvre = async (p, { moi = DESIGNE, g = null, hors = false, panne = null, hash = 'k=demo' } = {}) => { await p.removeScriptToEvaluateOnNewDocument(p.semis); p.semis = (await p.evaluateOnNewDocument((moi, g, panne) => { window.VY_MOI = moi; window.VY_GRAINE = g; window.VY_PANNE = panne; }, moi, g, panne)).identifier; await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#' + hash, { waitUntil: 'load' }); await sleep(1200); if (hors) await p.setOfflineMode(true); };
-T('E4031', 'Garder : poids avant, avancement, « Complet » ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s\'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie', async () => {
+T('E4031', 'Garder : poids avant, avancement, copie complète ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s\'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie', async () => {
   const { g, id } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g); ok(!(await copie(p)).n.includes('voyages-gardes-rec'), 'rangement créé sans demande');
   await clic(p, '[data-vy="garder"]', 500); const t = await txt(p, '#vyG'); ok(/Environ [\d,]+ Mo/.test(t) && /navigateur/.test(t), 'avant : ' + t); ok(!(await copie(p)).v.length, 'copié avant l\'accord'); await p.$eval('#vyG', e => e.scrollIntoView()); await shot(p, 'E4031-poids');
-  await clic(p, '[data-vy="g-oui"]'); await attend(p, () => /Complet/.test(document.getElementById('vyG').innerText), 'complet'); await shot(p, 'E4031-complet');
+  await clic(p, '[data-vy="g-oui"]'); await attend(p, () => /sauf les photos et notes ajoutées/.test(document.getElementById('vyG').innerText), 'complet'); await shot(p, 'E4031-complet');
   const c = await copie(p); ok(c.v.join() === DESIGNE.uid + '/' + id && c.i.length === 3, 'copie : ' + c.v + ' ' + c.i.length); ok(!/@example\.com|suppose|cacheePar|proprio|u-skipper/.test(c.t), 'de trop dans la copie');
   await rouvre(p, { g, hors: true }); await mesVoyages(p); await listePrete(p); ok(/Sans réseau/.test(await txt(p, '#vyB')) && /Îles Inventées/.test(await txt(p, '#vyB')) && await has(p, '#vyB .vyci img'), 'liste hors ligne'); await shot(p, 'E4031-hors-ligne');
-  await ouvreVoyage(p); ok(/Copie du téléphone/.test(await txt(p, '#vyB')), 'voyage hors ligne'); await clic(p, '#vyB .vyrub [data-id="gerer"]', 300); ok(/Complet/.test(await txt(p, '#vyG')), 'copie hors ligne'); await retour(p); await clic(p, '#vyB .vyjrs', 300); await photoEnGrand(p, 'p003'); ok(await p.evaluate(() => document.querySelector('#vyZ img').naturalWidth > 600), 'grande image hors ligne'); await clic(p, '[data-vy="ret"]'); ok(/Il faut du réseau/.test(await txt(p, '#vyZ')), 'retirer hors ligne'); await retour(p);
+  await ouvreVoyage(p); ok(/Copie du téléphone/.test(await txt(p, '#vyB')), 'voyage hors ligne'); await clic(p, '#vyB .vyrub [data-id="gerer"]', 300); ok(/Il s'ouvre sans réseau, sauf/.test(await txt(p, '#vyG')), 'copie hors ligne'); await retour(p); await clic(p, '#vyB .vyjrs', 300); await photoEnGrand(p, 'p003'); ok(await p.evaluate(() => document.querySelector('#vyZ img').naturalWidth > 600), 'grande image hors ligne'); await clic(p, '[data-vy="ret"]'); ok(/Il faut du réseau/.test(await txt(p, '#vyZ')), 'retirer hors ligne'); await retour(p);
   await clic(p, '#vyB [data-vy="jour"]', 400); ok(/Port Factice/.test(await txt(p, '#vyB')), 'jour hors ligne'); await retour(p); await retour(p); await clic(p, '#vyB [data-vy="carte"]', 500); ok(await has(p, '#vyB svg.vymap .vypt'), 'carte hors ligne'); await p.setOfflineMode(false); return p;
 });
 T('E4032', 'Copie interrompue : « N photos manquent », « Reprendre » ne relit que le reste ; « Ne plus garder » rend la place et le voyage reste lisible', async () => {
   const { g } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g);
   await p.evaluate(() => { const B = VYT.base(), f = B.grande; window.LUES = []; B.grande = async (v, i) => { window.LUES.push(i); if (window.LUES.length === 2 && !window.OK) throw { code: 'unavailable' }; return f(v, i); }; });
-  await clic(p, '[data-vy="garder"]', 500); await clic(p, '[data-vy="g-oui"]', 800); let t = await txt(p, '#vyG'); ok(/2 photos manquent/.test(t) && /réseau ne répond plus/.test(t), 'coupé : ' + t); await shot(p, 'E4032-manque');
-  await p.evaluate(() => { window.OK = 1; window.LUES = []; }); await clic(p, '[data-vy="g-rep"]', 500); await clic(p, '[data-vy="g-oui"]', 800); ok((await p.evaluate(() => window.LUES.length)) === 2 && /Complet/.test(await txt(p, '#vyG')), 'reprise : ' + await p.evaluate(() => window.LUES.join()));
+  await clic(p, '[data-vy="garder"]', 500); await clic(p, '[data-vy="g-oui"]', 800); let t = await txt(p, '#vyG'); ok(/2 photos manquent/.test(t) && /réseau ne répond plus/.test(t) && /rubrique « Ajouts » des journées[^]*pas dans la copie/.test(t), 'coupé : ' + t); await shot(p, 'E4032-manque');
+  await p.evaluate(() => { window.OK = 1; window.LUES = []; }); await clic(p, '[data-vy="g-rep"]', 500); await clic(p, '[data-vy="g-oui"]', 800); ok((await p.evaluate(() => window.LUES.length)) === 2 && /Il s'ouvre sans réseau, sauf/.test(await txt(p, '#vyG')), 'reprise : ' + await p.evaluate(() => window.LUES.join()));
   await clic(p, '[data-vy="g-ote"]', 600); const c = await copie(p); ok(!c.v.length && !c.i.length && await vis(p, '[data-vy="garder"]'), 'place pas rendue'); await retour(p); ok(/Inventées/.test(await txt(p, '#vyB')), 'voyage plus lisible'); ok(!(await p.evaluate(() => localStorage.getItem('ion27:vyc'))), 'marque restée'); return p;
 });
 T('E4033', 'Copie et droits : accès retiré, elle s\'efface à la prochaine ouverture avec réseau ; panne, réseau muet, quota ou voyage en cours de remplacement ne l\'effacent pas ; une photo retirée en sort', async () => {
@@ -1039,6 +1065,18 @@ T('E4036', 'Téléphone plein : dit avant si la place manque ; en route, ce que 
   await clic(p, '[data-vy="g-non"]'); const usage = await p.evaluate(async () => { const e = (await StorageManager.prototype.estimate.call(navigator.storage)).usage; navigator.storage.estimate = async () => ({}); return e; });
   const cdp = await p.createCDPSession(); await cdp.send('Storage.overrideQuotaForOrigin', { origin: BASE, quotaSize: usage + 60000 });
   await clic(p, '[data-vy="garder"]', 500); await clic(p, '[data-vy="g-oui"]', 900); const c = await copie(p); ok(/plus de place/.test(await txt(p, '#vyG')) && !c.v.length && !c.i.length, 'plein : ' + await txt(p, '#vyG') + ' ' + c.i.length); return p;
+});
+T('E4450', 'Voyage gardé : avant, à la confirmation, une fois gardé et sur la journée lue sans réseau, l\'écran dit que les photos et notes ajoutées n\'y sont pas ; un ajout pas parti se voit une seule fois (#445)', async () => {
+  const { g } = await ouvert(), p = await page(); await p.setViewport({ width: 320, height: 568, isMobile: true, hasTouch: true }); await dansVoyage(p, DESIGNE, g);
+  const gerer = '#vyB .vyrub [data-id="gerer"]';
+  await clic(p, gerer, 300); ok(/Les photos et notes ajoutées \(rubrique « Ajouts » des journées\) ne seront pas gardées/.test(await txt(p, '#vyG')), 'avant : ' + await txt(p, '#vyG'));
+  await clic(p, '[data-vy="garder"]', 500); await attend(p, () => !!document.querySelector('[data-vy="g-oui"]'), 'poids'); ok(/Sans les photos et notes ajoutées \(rubrique « Ajouts » des journées\)/.test(await txt(p, '#vyG')), 'confirmation : ' + await txt(p, '#vyG')); await sansDebord(p, 'confirmation'); await p.$eval('#vyG', e => e.scrollIntoView()); await shot(p, 'E4450-confirme');
+  await clic(p, '[data-vy="g-oui"]'); await attend(p, () => /sauf les photos et notes ajoutées/.test(document.getElementById('vyG').innerText), 'gardé'); const t = await txt(p, '#vyG'); ok(/rubrique « Ajouts » des journées, par toi ou les autres, ne sont pas dans la copie/.test(t) && !/Complet/.test(t), 'gardé : ' + t); await sansDebord(p, 'gardé'); await p.$eval('#vyG', e => e.scrollIntoView()); await shot(p, 'E4450-garde');
+  await retour(p); await clic(p, '#vyB [data-vy="jour"]', 700); await clic(p, '#vyB [data-vy="ajout"]', 700);
+  await sel(p, '[data-fo="nom"]', 'Sam'); await sel(p, '[data-fo="texte"]', 'Mot en attente'); await p.setOfflineMode(true); await clic(p, '[data-vy="fo-ok"]', 1200); await p.setOfflineMode(false);
+  await rouvre(p, { g, hors: true }); await mesVoyages(p); await listePrete(p); await ouvreVoyage(p); await clic(p, '#vyB [data-vy="jour"]', 700);
+  const j = await txt(p, '#vyB'); ok(/La rubrique « Ajouts » \(photos et notes déjà envoyées, par toi ou les autres\) n'est pas dans la copie : il faut du réseau pour la voir/.test(j), 'journée : ' + j);
+  ok((j.match(/Pas encore envoyé/gi) || []).length === 1 && await p.evaluate(() => document.querySelectorAll('#vyB .vygarde textarea').length) === 1, 'ajout en attente : ' + j); await sansDebord(p, 'journée'); await shot(p, 'E4450-journee'); await p.setOfflineMode(false); return p;
 });
 T('E4039', 'Appli restée ouverte : l\'accès retiré efface la copie dès que « Mes voyages » se rouvre avec du réseau, sans redémarrer', async () => {
   const { g, id } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g); await garde(p); await clic(p, '#vyP [data-vy="fermer"]', 500); await mesVoyages(p); await listePrete(p); await sleep(900); ok((await copie(p)).i.length === 3, 'copie'); await clic(p, '#vyP [data-vy="fermer"]', 500);

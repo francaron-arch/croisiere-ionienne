@@ -1,6 +1,6 @@
 # Produit
 
-État au 02/01/2027. En service chez l'équipage : v4.4.0.
+État au 02/01/2027. En service chez l'équipage : v4.4.14.
 
 ## En une phrase
 
@@ -80,7 +80,7 @@ Depuis les versions 3.4.0 à 3.5.5 :
 - le nom **Kairos**, une nouvelle icône et une page d'ouverture à chaque lancement ;
 - on **entre avec le lien puis un compte Google** ; le skipper voit « Qui a accès » et peut retirer une personne ;
 - un voyage passé se **demande au skipper**, et le partage propose les anciens équipiers ;
-- un **accueil en sommaire**, la barre « À venir · Passés · Mon profil », plus d'onglets, et un menu à gauche sur tablette couchée et ordinateur.
+- un **accueil en sommaire**, la barre « À venir · Mes voyages · Mon profil », plus d'onglets, et un menu à gauche sur tablette couchée et ordinateur.
 
 Depuis la version 3.11.0 : dans l'onglet Jeux, **35 niveaux de manœuvres** (pare-battages, amarres et pendilles une par une, ports, mouillage), avec le geste suivant toujours écrit, et un **jeu des nœuds** au doigt (huit, chaise, cabestan).
 
@@ -92,6 +92,13 @@ Depuis les versions 3.5.6 à 4.4.0 :
 - un seul écran « **Proposer un lieu** », depuis partout, avec les distances ;
 - pour d'autres voyages : **importer un voyage à venir** depuis un fichier, une vraie carte en ligne hors de l'Ionienne, et « **Bilan** » dans les voyages passés ;
 - pour le skipper : « Nouveau à bord » quand quelqu'un s'inscrit, et « **Convertir ce voyage** », qui range l'Ionienne dans la base comme un voyage ordinaire (disponible, pas encore fait sur les vraies données).
+
+Depuis les versions 4.4.1 à 4.4.14 :
+
+- dans la barre du bas, « Passés » devient « **Mes voyages** » ;
+- pour le skipper, « Nouveau spot » cherche le lieu comme « Proposer un lieu » ;
+- manœuvres : débuts plus faciles, monocoque retouché, chaîne et ancre qui pèsent ;
+- moins de pertes et d'impasses : une remarque envoyée sans réseau repart seule, « Voir comme mes proches » patiente au lieu de refuser, des refus tardifs sont mieux dits, et « Urgences » est là dans les voyages passés ouverts depuis la croisière.
 
 ## Ce qui est dehors
 
@@ -120,3 +127,5 @@ Depuis les versions 3.5.6 à 4.4.0 :
 Chaque idée devient un ticket (une fiche de suivi). Les agents travaillent d'abord le besoin : quel problème, pour qui, quelles options. Le skipper tranche trois choses : l'idée, l'essai en recette et la mise en service. Voir [Kanban](kanban.md) et [Chaîne agentique](../CHAINE-AGENTIQUE.md).
 
 L'usage est mesuré par de simples totaux, sans nom (vingt gestes comptés depuis la 2.5.0, trente-trois depuis la 2.9.0). Il sert à choisir les améliorations, jamais à suivre une personne. Le skipper les lit dans « Ce qui sert », depuis son menu (la règle de la base qui l'autorise est en service), et dans une page privée hors de l'appli (mise en route à vérifier). Aucun prénom.
+
+À part, et seulement à la demande, le skipper peut savoir quel jour chaque équipier a ouvert l'appli pour la dernière fois, sur une page privée (mise en route à vérifier).

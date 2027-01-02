@@ -874,6 +874,15 @@ class Fiches(unittest.TestCase):
         self.assertIn('200 et 12 000 au plus', r.stderr)
         self.assertIn("oubliee.md n'est pas citée", r.stderr)
         self.assertIn("firebase.md, qui n'existe pas", r.stderr)
+        # journal : le titre de la version en production, avalé par une fusion (la 4.4.0, le 02/01/2027)
+        self.assertNotIn('a perdu son titre', r.stderr)
+        with open(os.path.join(d, 'CHANGELOG.md'), encoding='utf-8') as h:
+            journal = h.read()
+        prod = re.search(r'^Dans la vraie appli : (\S+)', journal, re.M).group(1)
+        with open(os.path.join(d, 'CHANGELOG.md'), 'w', encoding='utf-8') as h:
+            h.write(journal.replace('\n## ' + prod + ' ·', '\n- ' + prod + ' ·'))
+        r2 = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py')], env=env, capture_output=True, text=True)
+        self.assertIn('« ## ' + prod + ' », a perdu son titre', r2.stderr)
         # la carte de la chaîne : une pièce du dépôt non citée, une citée qui a disparu
         self.assertIn("CHAINE-AGENTIQUE.md : .claude/rules/oubliee.md n'est pas cité", r.stderr)
         self.assertIn("CHAINE-AGENTIQUE.md : cite .claude/rules/firebase.md, qui n'existe pas", r.stderr)

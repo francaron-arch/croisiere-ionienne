@@ -34,7 +34,9 @@ export async function makeFire(cfg,K,emu,name){
     add(c,v){const r=doc(col(c));bg(()=>setDoc(r,v));return r.id},
     /* comme add, mais rend la réponse de la base, sans passer par onError : l'appelant garde le texte tant qu'elle
        n'a pas accepté, ou se tait (retours, #129). Hors ligne, la réponse attend le réseau. */
-    confirme(c,v){try{return setDoc(doc(col(c)),v)}catch(e){return Promise.reject(e)}},
+    /* « id » : numéro choisi par l'appli. Le même contenu renvoyé sous le même numéro ne double rien, et les
+       règles l'acceptent (#433) ; « fixe » dit à l'appli que ce numéro a été pris. */
+    confirme(c,v,id){try{const p=setDoc(id?dref(c,id):doc(col(c)),v);p.fixe=!!id;return p}catch(e){return Promise.reject(e)}},
     upd(c,id,p){bg(()=>updateDoc(dref(c,id),p))},
     del(c,id){bg(()=>deleteDoc(dref(c,id)))},
     /* répond quand la base a traité (acceptée ou refusée) toute écriture en file, y compris celles d'avant la dernière

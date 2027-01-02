@@ -138,6 +138,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
 | U348 | Remarques en attente : liste, reprise du message unique, envois en vol écartés (#348) | unit |
+| U433 | Remarques sans réponse : lesquelles repartent seules, lesquelles sont reproposées, numéro gardé (#433) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U378 | « Le bon plan » : apostrophe au milieu d'une adresse gardée, autour elle reste du texte ; des milliers de signes collés ne figent rien (#378) | unit |
@@ -178,6 +179,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
 | U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
+| U6630 | Manœuvres : demi-tour du monocoque de 13,5 m environ ; jet de l'hélice sur le safran ; rien sans moteur (#663) | unit |
+| U6740 | Manœuvres : poids de la chaîne et de la pendille molles ; l'ancre tirée trop fort prévient puis glisse (#674) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
 | U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
 | U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
@@ -194,6 +197,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4846 | Mouillage : suivre la consigne mène à la réussite ; herbier, chaîne courte, limite de chaîne (#600) | unit |
 | U4847 | Manœuvres : amarres passées dans n'importe quel ordre, la consigne répond toujours (#608) | unit |
 | U4848 | Manœuvres : plaqué par le courant, le moteur dégage le bateau (#608) | unit |
+| U6550 | Manœuvres, débuts : suivre le pas à pas mène à la réussite sans faute, cinq niveaux en catamaran (#655) | unit |
+| U6551 | Manœuvres, débuts : amarres à quai d'abord ; arrivée plus large sur trois niveaux seulement (#655) | unit |
 | U4849 | Manœuvres : « Tenir », suivre la consigne mène à la réussite, trois bateaux (#608) | unit |
 | U6310 | « Bilan » : une case par jour, jamais zéro quand on ne sait pas ; nom et modèle du bateau (#631) | unit |
 | U4850 | Pendilles : « − 1 m » reprend tout le mou même loin du quai, puis on recule jusqu'à 1 m, trois bateaux (#630) | unit |
@@ -220,6 +225,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U472 | Vote : le même choix écrit deux fois ne compte qu'une fois, tel qu'écrit d'abord (#472) | unit |
 | U2820 | Lien d'invitation : faux seulement si la base a tout dit vide, sans propriétaire, et jamais pour un skipper ; clé d'un lien visiteur (#282) | unit |
 | U2821 | Lien pas encore vérifié : on note ce que le téléphone ouvrait, on y revient s'il est faux (#282) | unit |
+| U485 | Refus tardifs : prénom et score suivis ; le changement d'un autre n'est pas pris pour un refus (#485) | unit |
 | U423 | Refus après une fermeture : ce qui manque dans la base est trouvé, jamais une écriture arrivée ou retouchée (#423) | unit |
 | U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli ; réponse perdue : geste reconnu passé si la liste relue montre l'adresse | unit |
 | U3960 | Voyages passés, 3.0 (#396) : paquet : vide, coupé, autre forme, trop long ; table des photos qui ne tombe pas juste | unit |
@@ -250,6 +256,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U6273 | Panne après l'ouverture : seules les fautes de code passées par la 3.0 comptent (#627) | unit |
 | U6470 | Carré autour d'un point : le rayon en milles, élargi en longitude (#647) | unit |
 | U4051 | Voyages passés, 3.0 (#405) : relance d'import après des corrections : journées et lieux corrigés, couvertures et photos ajoutées restent | unit |
+| U666 | Lien Google Maps d'un lieu trouvé (adresse, sinon le point), ancien lien réparé, étiquettes de distance sans recouvrement (#666) | unit |
+| U528 | Mot cherché et nom d'une idée : recherche en cours, ratée ou partielle, le nom reste ; « quand même », mot introuvable, autre mot tapé ou idée sans nom, le mot le remplace (#528) | unit |
 | U4052 | Voyages passés, 3.0 (#405) : écriture refusée si le document a changé, rien n'est écrit à moitié | unit |
 | U4053 | Voyages passés, 3.0 (#405) : « appliquer quand même » ne pose que ce qui a été changé ; un total de milles tapé reste | unit |
 | U4054 | Voyages passés, 3.0 (#404) : relance d'import coupée deux fois : les couvertures choisies restent | unit |
@@ -323,6 +331,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5820 | voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés, grand écran avec menu à gauche | auto (voyages-e2e.js) |
 | U476 | menu du skipper (#476, #583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
 | E5870 | voyage passé en grand écran (#587) : la croix et « Urgences » entiers, chacun répond à son toucher (jours, bateau, carte, « Partager ») ; les numéros se voient devant le voyage, « retour » les ferme, « Que faire » mène à la sécurité | auto (voyages-e2e.js) |
+| E6230 | « Mes voyages » ouvert depuis le programme ou la carte (390, 320, 1280) : « Urgences » entier, les numéros devant, « retour » rend le voyage ; rien sur la carte seule au téléphone ni sur une photo en grand (#623) | auto (voyages-e2e.js) |
 | E5830 | page Skipper (#583) : sommaire, pages, retours nommés et « retour » un cran à la fois, saisie gardée, menu à gauche en grand écran, rotation | auto |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
@@ -349,7 +358,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
-| F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31) | auto (émulateur) |
+| F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31), ouvert d'un seul toucher après « Revenir » (#566) | auto (émulateur) |
+| F29 | Lien visiteur touché avant la fin de la lecture : attente puis partage ; base muette, « Pas encore synchronisé » et rien de publié ; partage refusé, dit à l'écran ; menu quitté, rien de partagé (#566) | auto (émulateur) |
+| F30 | « Embarquer » sur la vraie connexion : téléphone vierge, déjà à bord, second voyage, autre compte (#551, #566) | auto (émulateur) |
 | F12 | Mode équipier avec la vraie base : droits non rendus, vote à son nom, rien compté, retour (#297) | auto (émulateur) |
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
@@ -366,6 +377,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F26 | Recette sur sa propre clé, fiche du skipper restée sur la recette : « Importer » y remet la croisière de la vraie appli du téléphone et l'import passe ; pas chef de cette croisière, la fiche ne bouge pas (#469) | auto (émulateur) |
 | F15 | Recette, 3.0, page branchée à l'émulateur avec les vraies règles et le vrai accès à la base : le skipper se connecte à part, importe un voyage inventé depuis « Mes voyages » (images sans donnée cachée, toutes fermées), le lit, voit sa carte ; une personne désignée le lit avec la seule photo ouverte, sans commande ; un compte non désigné ne voit rien ; rien n'est rangé dans les téléphones (#396, #397, #398, #400) | auto CI |
 | F14 | Suppression seule sans réseau, vraie base : annoncée, encore après réouverture, puis envoyée (#186) | auto (émulateur) |
+| F433 | Remarques sans réseau puis appli fermée, vraie base : renvoyées seules, une fiche chacune ; rejeu accepté (#433) | auto (émulateur) |
 | F25 | Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l'échec est dit ; accepté : rien (#423) | auto (émulateur) |
 | F24 | Lien coupé, vraie base : téléphone relié gardé, téléphone neuf invité à recoller ; base muette : jamais déclaré faux (#282) | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
@@ -471,6 +483,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
+| E655 | Manœuvres, débuts : amarres à quai d'abord, consigne puis geste à faire, arrivée plus large (#655) | auto |
+| E6630 | Manœuvres : safran qui suit la barre en monocoque ; boutons du propulseur lisibles en sombre, bâbord et tribord, état (#663) | auto |
+| E6740 | Manœuvres : sillon de l'ancre qui glisse (#674) | auto |
 | E2400 | Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné compte et ouvre le monocoque, classement commun (#585) | auto |
 | E2401 | Manœuvres : un réglage changé fait un entraînement ; « retour » ; téléphone couché (#585) | auto |
 | E2402 | Manœuvres : bateau et consigne jamais cachés à l'arrivée au port ; « À venir » et « Choisir mon prénom » ferment la partie (#585) | auto |
@@ -576,6 +591,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E448 | Voyage du 28 août au 4 septembre, puis au nouvel an : barre des jours, « Aujourd'hui », carte « La semaine », période du carnet, jour proposé à 2 h du matin et prévision de l'abri pour la bonne nuit (#448) | auto |
 | E4481 | Voyage sans option longue (liste vide ou absente) : ni interrupteur ni légende, aucun plantage, même avec une escale restée « longue » (#448) | auto |
 | E450 | Phrases de la semaine : identiques pour l'Ionienne ; un autre voyage nomme sa base, ses jours et son vent, ou se tait (#450) | auto |
+| E454 | Base renommée par le skipper : légende et filtre suivent aussitôt et après réouverture, puis reviennent avec l'ancien nom (#454) | auto |
 | E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
 | E88 | Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105) | auto |
 | E89 | Éditeur de journée : le texte dit que le trajet contourne la terre (#106) | auto |
@@ -625,6 +641,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
 | E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
 | E6470 | Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l'endroit », nom tapé ou introuvable, hors ligne) (#647) | auto |
+| E666 | Lieu trouvé : « Google Maps » porte sur le nom et l'adresse, sinon le point ; ancien lien réparé à l'affichage ; les distances ne cachent aucun numéro (#666) | auto |
+| U454 | Ligne « base » de la légende ; le filtre « base » prend aussi l'escale désignée comme base du voyage (#454) | unit |
+| U668 | Type d'un nouveau spot d'après le lieu choisi : un commerce n'est jamais une nuit (#668) | unit |
+| E668 | Nouveau spot depuis une journée : même écran de recherche (ports, baies), le lieu choisi remplit la fiche, fermer ramène à la journée (#668) | auto |
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, « Proposer » à gauche, toujours là (#253, #647) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E282 | Lien coupé collé : l'appli dit qu'il ne mène à aucun voyage et laisse recoller ; bon lien ; lien visiteur (#282) | auto |
@@ -635,6 +655,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E248 | « Nouveau spot » depuis une journée : croix, retour et Échap ramènent à la journée telle que tapée (#248) | auto |
 | E2480 | Fiche du bateau en cours de saisie : ce qui arrive ne l'efface pas et n'est pas écrasé ; autre rubrique : on demande (#248) | auto |
 | E2481 | Nouvelle version : pas de rechargement tant qu'un brouillon attend, même panneau fermé (#248) | auto |
+| E485 | Refus de deux voyages, prénom et idée écartée dits à la réouverture ; double toucher dans Résas ; lien collé gardé à l'arrivée d'une version (#485) | auto |
 | E472 | Vote : choix en double ; Résas : liste seule, formulaire à la demande et gardé (#472) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E363 | Menu du skipper : bouton à côté du bonjour (360×640 et couché, annonce, long prénom), écran sans onglets, carnet à relire, Équipage allégé, retour (✕, « retour », Échap, fond gris), annonce commencée protégée, hors ligne, rien pour un équipier ni après retrait du rôle (#363) | auto |
@@ -687,6 +708,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E384 | Skipper : les cases suivent le « Type » choisi sans perdre la saisie, « Annuler » demande confirmation, un resto né d'une rando n'affiche rien d'elle et la retrouve en redevenant rando (#384) | auto |
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
 | E348 | Remarques : deux messages refusés reviennent tous les deux ; « Annuler » n'abandonne que celui affiché (#348) | auto |
+| E433 | Remarques parties sans réponse : renvoyées à la réouverture, une fois chacune ; refusées, le texte revient (#433) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
@@ -695,6 +717,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E521 | Depuis une journée, envoyer une autre idée alors qu’une saisie attend : la première revient (jour, texte), « Annuler » demande, double toucher et hors ligne (#521) | auto |
 | E330 | Idée sans jour alors qu'une saisie d'une journée attend : question avant de l'abandonner, refus sans perte, puis lieu choisi sans le jour ni la note d'avant (#330) | auto |
 | E520 | Idée neuve sans jour, sans réseau : « Chercher un lieu » laisse sur l'idée, saisie gardée, et dit que la recherche demande du réseau (#520) | auto |
+| E528 | Idée neuve sans jour, réseau muet : « Chercher un lieu » puis recherche ratée ; « Fermer » et « Revenir à mon idée » rendent la fiche entière ; « Écrire sans chercher » et « Montrer l'endroit » gardent le nom tapé dans la fiche, « Proposer « … » quand même » prend le mot cherché, sans question (#528) | auto |
 | E526 | Résas : les lignes sans date viennent après les datées, et une ligne qu'on date prend sa place aussitôt (#526) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
@@ -752,6 +775,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5351 | Entrée avec Google : on ne ferme que sur une réponse de la base ; skipper jamais dehors ; retiré, connexion, inscription | unit |
 | U5352 | Messageries qui gênent Google reconnues ; le lien porte son code | unit |
 | U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
+| U580 | « Qui a accès » suit l'état de la porte : Google quand elle est allumée ; état inconnu, le lien n'est pas dit suffisant (#580) | unit |
 | U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un petit geste | unit |
 | U5481 | Page d'ouverture : bouton grisé tant que ça charge ; hors ligne ou réseau qui traîne, on entre quand même (#548) | unit |
 | U5482 | La page d’ouverture est écrite en tête de la page, pas dans la démo ; la police ne change pas de forme (#548) | unit |
@@ -763,6 +787,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5351 | Entrée par le lien : pleine page tout de suite, quatre pages qui suivent le doigt (boutons compris), jeux sans devise ; « Passer » ; invitation reconnue et Google ; prénom prérempli (#546) | auto |
 | E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
 | E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
+| E580 | « Qui vient » : porte allumée, éteinte et état inconnu disent chacun la bonne règle (#580) | auto |
 | E5354 | Skipper : la porte s'allume seule ; « Qui a accès » retire et coupe le lien | auto |
 | E5356 | Pas encore entré : « Infos » ne montre que « Sécurité » ; à bord, tout revient (#535) | auto |
 | E5355 | Porte éteinte ou pas posée : la présentation reste, en trois pages, sans Google ni l'ancienne en quatre écrans (#535, #546) | auto |
@@ -852,7 +877,9 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4026 | Lien direct : il ouvre le voyage dès le premier toucher ; chez un visiteur, il ouvre sans l'inscrire, et « Mes voyages » reste sur l'accueil (#402) | auto (voyages-e2e.js) |
 | E4027 | Par personne : le rappel demandé pour une personne ne reste pas quand on passe à une autre ; l'accès ne part jamais à la mauvaise adresse (#402) | auto (voyages-e2e.js) |
 | E4028 | Adresse retouchée après « Tu voulais dire » : elle n'est pas perdue ; un échec dit après changement de personne ne se colle pas sous un autre nom (#402) | auto (voyages-e2e.js) |
-| E4031 | Garder : poids avant, avancement, « Complet » ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
+| E4031 | Garder : poids avant, avancement, copie complète ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
+| U445 | La page de démo dit son encodage dans les 1024 premiers octets : accents lisibles même sans en-tête du serveur (#445) | unit |
+| E4450 | Voyage gardé : avant, à la confirmation, une fois gardé et sur la journée lue sans réseau, l'écran dit que les photos et notes ajoutées n'y sont pas ; un ajout pas parti se voit une seule fois (#445) | auto (voyages-e2e.js) |
 | E4032 | Copie interrompue : « N photos manquent », « Reprendre » ne relit que le reste ; « Ne plus garder » rend la place et le voyage reste lisible (#403) | auto (voyages-e2e.js) |
 | E4033 | Copie et droits : accès retiré, elle s'efface à la prochaine ouverture avec réseau ; panne, réseau muet, quota ou voyage en cours de remplacement ne l'effacent pas ; une photo retirée en sort (#403) | auto (voyages-e2e.js) |
 | E4034 | Réseau muet : au bout de quatre secondes la copie s'affiche ; un refus tardif la ferme (#403) | auto (voyages-e2e.js) |
@@ -994,6 +1021,8 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3920 | Nouveau dans l'appli : rien par-dessus une autre fenêtre ou après un toucher, rien pour le visiteur (#392) | auto |
 | E393 | Journal regroupé : replié, déroulé, refermé, liste à plat sans groupes, 320×568 (#393) | auto |
 | E345 | Démo : entrée « Mes voyages », visite en équipier sans rechargement, mémoire du téléphone intacte, aucune base jointe, ni bateau loué ni prix réel (#345) | auto |
+| E413 | Démo à 320 px : la languette ne recouvre aucun bouton de la carte, en équipier et en skipper, de 420 à 640 px de haut (#413) | auto |
+| E4130 | Démo sans réseau : « Voyages », « Terminer » et le choix d'un voyage laissent sur place avec un message, puis remarchent (#413) | auto |
 | E3450 | Démo : en skipper, puis Naples avec sa carte et son carnet (#345) | auto |
 
 ## Lien visiteur
@@ -1317,4 +1346,22 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
 | 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.7 | Chaîne molle, ancre qui glisse (#674) : U6740 et E6740 nouveaux ; unitaires, essais des manœuvres et simulation des niveaux d'ancre et de pendille ici. |
+| 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
+| 02/01/2027 | v4.4.5 | Lien Google Maps et étiquettes de distance (#666), recherche pour un nouveau spot (#668) : U666, U668, E666 et E668 nouveaux ; E73 et E549 suivent le nouvel écran ; essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.3 | Monocoque moins agile, safran, propulseur (#663) : U6630 et E6630 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
+| 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
+| 02/01/2027 | v4.4.4 | « Urgences » dans les voyages passés ouverts depuis le programme ou la carte (#623) : E6230 nouveau (échoue sans la correction) ; lui, E5870, E5101 et E4550 ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.2 | « Passés » devient « Mes voyages » dans la barre (#665) : E479 et E105 vérifient le libellé, entier à 360, 341 et 320 points. |
+| 02/01/2027 | v4.4.6 | « Qui a accès » dit qu'il faut Google quand la porte est allumée (#580) : U580 et E580 nouveaux ; unitaires, E580 et essais de l'entrée ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.8 | Attente avant de publier la vue des proches (#566) : F8 sans sa retouche (10 réussites sur 10), F29 et F30 nouveaux, X290 accepte une seconde tentative réelle ; tout emu-e2e ici, toute la suite par GitHub à la recette. |
+| 02/01/2027 | v4.4.10 | Le nom déjà tapé d'une idée reste quand la recherche échoue, réseau muet (#528) : E528 nouveau (échoue sans la correction) ; lui et ses voisins ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.11 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |
+| 02/01/2027 | v4.4.12 | Voyage gardé, ajouts annoncés comme absents (#445) : E4450 nouveau, E4031, E4032 et F17 suivent le nouveau texte ; essais « garder » et ajouts ici, toute la suite par GitHub. U445 nouveau (encodage de la démo, cause du rouge de E345). |
+| 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.14 | X288 rouge au hasard (#653) : il attend le panneau automatique après chaque chargement, et un échec dit l'étape et la page ; 64 passages de suite ici, machine chargée (6 échecs sur 64 avant). Essai seul, appli inchangée. |
+| 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
+| 02/01/2027 | outillage (v4.4.14) | Journal des versions : un titre avalé par une fusion est refusé (`agentique-test.py`, 1 cas complété) ; titre de la 4.4.0 remis. Appli inchangée. |
+| 02/01/2027 | outillage (v4.4.14) | E110 rouge au hasard sur GitHub (« not clickable », #628) : un toucher est repris 5 s si l'écran se redessine, et l'échec nomme le bouton. Non reproduit ici. Seconde cause, vue ici (2 échecs sur 15, attente de 30 s) : il passe par une page vide avant de rouvrir l'appli ; essais ciblés ici, toute la suite par GitHub. Essai seul, appli inchangée. |

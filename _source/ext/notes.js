@@ -46,6 +46,8 @@ function renderLien(){const B=$("lienH");if(!B)return;
   if(!$("lienF")||B.dataset.acc!==String(rien)+passes){B.dataset.acc=String(rien)+passes;
     B.innerHTML=(lienDit()?'<p role="status">'+LIENDIT+'</p>':'')+(rien?'<h1>Où partons-nous&nbsp;?</h1><p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':passes?'<p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':'<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p>')+'<p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">'+(rien?"Coller mon lien d\'invitation":"Coller mon lien")+'</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>'}
   $("lienOff").hidden=navigator.onLine!==false}
+/* un lien collé sur l'accueil et pas encore envoyé : une nouvelle version ne doit pas recharger la page dessous (#485) */
+function lienColle(){const f=$("lienF");return!!(f&&!f.hidden&&!$("splash").classList.contains("off")&&f.elements.l.value.trim())}
 $("lienH").addEventListener("click",e=>{if(e.target.id==="lienR"){if(!typing()||confirm("Revenir à ton voyage ? Ta saisie en cours sera perdue."))lienRemet(false);return}
   if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
 $("lienH").addEventListener("submit",e=>{e.preventDefault();rejoindre(e.target.elements.l.value)});
