@@ -1640,6 +1640,7 @@ T('X288', 'Hors ligne : une fausse réponse « OK » ne remplace jamais la bonne
     const recharge = async () => { await p.reload({ waitUntil: 'load' }); await pose(); };
     const horsLigne = async quand => { s.coupe = true; await p.goto('about:blank'); await p.goto(app, { waitUntil: 'load' }); await pose();
       ok(await has(p, '#goB'), 'appli absente sans réseau ' + quand); s.coupe = false; };
+    await pose(); // l'ouverture recharge aussi une fois
     etape = '1 fausse page';
     /* 1. une page « OK » qui n'est pas l'appli : ni affichée, ni gardée */
     s.panne = f => f === 'index.html' && faux; await recharge();
@@ -1666,7 +1667,7 @@ T('X288', 'Hors ligne : une fausse réponse « OK » ne remplace jamais la bonne
     etape = '5 page plus récente';
     /* 5. une page plus récente que la liste reste acceptée et gardée */
     s.panne = f => f === 'index.html' && Buffer.from(page1 + '<!-- plus récente -->'); await recharge(); s.panne = null;
-    ok(await p.evaluate(async () => (await (await caches.match('index.html')).text()).includes('plus récente')), 'nouvelle page pas gardée');
+    ok(await p.evaluate(async () => (await (await caches.match('index.html')).text()).includes('<!-- plus récente -->')), 'nouvelle page pas gardée');
     return p;
   } catch (e) { e.message += ' (étape ' + etape + ', page ' + (p ? p.url() : 'pas ouverte') + ')'; throw e; }
   finally { s.fin(); }
