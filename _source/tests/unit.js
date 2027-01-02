@@ -4032,3 +4032,15 @@ test('U433 remarques parties sans réponse : renvoyées telles quelles, jamais r
   assert.deepEqual(plain(C.retRemplace(f, 'x2', { id: 'n', t: 'B', a: 0 }).map(e => e.id)), ['x1', 'n', 'x3', 'x4']);
   assert.deepEqual(plain(C.retRemplace(f, '', { id: 'n', t: 'B', a: 0 }).map(e => e.id)), ['x1', 'x2', 'x3', 'x4', 'n']);
 });
+
+test('U454 : base sur la carte, légende et filtre (#454)', () => {
+  assert.equal(C.baseLegende('Ligia', true), 'Ligia, la base (1re et dernière nuit)');
+  assert.equal(C.baseLegende('Procida', false), 'Procida, la base');
+  assert.equal(C.baseLegende('', false), 'La base');
+  const f = (o, flt) => C.stopSousFiltre(o, flt, 'procida');
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'base'), true, 'la base désignée, au mouillage');
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'nuit'), true, 'elle reste un mouillage de nuit');
+  assert.equal(f({ id: 'x', type: 'base' }, 'base'), true);
+  assert.equal(f({ id: 'x', type: 'nuit' }, 'base'), false);
+  assert.equal(f({ id: 'procida', type: 'nuit' }, 'port'), false);
+});

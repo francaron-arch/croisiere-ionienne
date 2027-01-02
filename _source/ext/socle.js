@@ -26,6 +26,7 @@ function applyProg(){
   W_LONG=uniq(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
   TOT=DAYS.reduce((s,d)=>s+dayLen(d),0);
   TOTL=joursLongs().reduce((s,j)=>s-dayLen(DAY[j])+dayLen(LONGD[j]),TOT);
+  legBase();
 }
 /* Refait les trajets de toute la semaine : chaque journée part de l'endroit où l'on a dormi la
    veille, même quand c'est la veille qui a changé. Les trajets dessinés à la main sont gardés tant

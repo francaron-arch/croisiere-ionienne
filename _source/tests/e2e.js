@@ -3917,6 +3917,21 @@ T('E448', 'Voyage du 28 août au 4 septembre, puis au nouvel an : jours dans l\'
     if (p.errs.length) throw new Error(premier + ' : ' + p.errs.join(' | ')); await p.ctx.close();
   }
 });
+T('E454', 'Base renommée par le skipper : la légende et le filtre disent le nouveau nom aussitôt et après réouverture ; l\'ancien nom remis, ils le reprennent (#454)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+  const leg = () => p.$eval('#legend [data-flt="base"] span', e => e.textContent);
+  const filtre = async () => { await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="base"]', e => e.click()); await sleep(900); const r = [await txt(p, '#fltB'), await p.$$eval('#ov .mk[data-id]', l => l.map(m => m.dataset.id).join())]; await p.$eval('#fltB', e => e.click()); await sleep(600); return r; };
+  const nomme = async nom => { await marqueur(p, 'ligia'); await sleep(900); await p.click('#shB [data-edit]'); await sleep(400); await p.$eval('#edF [name="short"]', (e, v) => e.value = v, nom); await p.$eval('#edF .acts .btn:not(.s)', e => e.click()); await sleep(900); await p.click('#shX'); await sleep(500); };
+  let r = await filtre(); ok(/Base de Ligia/.test(r[0]) && /ligia/.test(r[1]), 'avant : ' + r);
+  await nomme('Ligia (quai B)');
+  ok(await leg() === 'Ligia (quai B), la base (1re et dernière nuit)', 'légende après renommage : ' + await leg());
+  r = await filtre(); ok(/Base de Ligia \(quai B\)/.test(r[0]) && /ligia/.test(r[1]), 'filtre après renommage : ' + r);
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(await leg() === 'Ligia (quai B), la base (1re et dernière nuit)', 'légende après réouverture : ' + await leg());
+  if (!(await cls(p, '#splash', 'off'))) await enter(p);
+  await nomme('Ligia'); ok(await leg() === 'Ligia, la base (1re et dernière nuit)', 'ancien nom remis : ' + await leg());
+  return p;
+});
 T('E4481', 'Voyage sans option longue : ni interrupteur, ni légende ; une escale restée « longue » s\'ouvre sans casser (#448)', async () => {
   for (const vide of ['VOYAGE.roles.longues=[];', 'delete VOYAGE.roles.longues;delete VOYAGE.roles.avantLongues;delete VOYAGE.roles.debutLongue;delete VOYAGE.longue;delete VOYAGE.cadres;delete VOYAGE.roles.premierSoir;', 'garde']) {
     /* « garde » : les étapes longues sont encore là, mais plus aucun jour ne les propose */
@@ -7508,6 +7523,9 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
   ok(/Procida, la base/.test(await txt(p, '#legend')) && !/Ligia|dernière nuit/.test(await txt(p, '#legend')), 'légende de Naples : ' + await txt(p, '#legend')); /* (#450) */
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="base"]'); await sleep(1200); /* Procida est un mouillage : le filtre « base » la montre quand même (#454) */
+  ok(/Base de Procida/.test(await txt(p, '#fltB')) && await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(), L = [...document.querySelectorAll('#ov .mk')]; return L.length && L.every(m => m.dataset.id === 'procida') && L.some(m => { const q = m.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }); }), 'Naples, filtre base : ' + await txt(p, '#fltB'));
+  await p.click('#fltB'); await sleep(900);
   await demoCarte(p, 'cartes/demo-naples-');
   await p.$eval('#dayBar [data-d="sam"]', b => b.click()); await sleep(1200);
   ok(await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(); return [...document.querySelectorAll('.mk[data-id="procida"]')].some(m => { const q = m.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }); }), 'Naples, samedi : Procida hors de la carte');

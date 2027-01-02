@@ -591,6 +591,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E448 | Voyage du 28 août au 4 septembre, puis au nouvel an : barre des jours, « Aujourd'hui », carte « La semaine », période du carnet, jour proposé à 2 h du matin et prévision de l'abri pour la bonne nuit (#448) | auto |
 | E4481 | Voyage sans option longue (liste vide ou absente) : ni interrupteur ni légende, aucun plantage, même avec une escale restée « longue » (#448) | auto |
 | E450 | Phrases de la semaine : identiques pour l'Ionienne ; un autre voyage nomme sa base, ses jours et son vent, ou se tait (#450) | auto |
+| E454 | Base renommée par le skipper : légende et filtre suivent aussitôt et après réouverture, puis reviennent avec l'ancien nom (#454) | auto |
 | E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
 | E88 | Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105) | auto |
 | E89 | Éditeur de journée : le texte dit que le trajet contourne la terre (#106) | auto |
@@ -641,6 +642,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E647 | Proposer un lieu : même écran depuis la carte et une journée, distance par ligne, 3 MN puis 8, fiche ouverte en haut, épingle retirée à la fermeture (#647, #641) | auto |
 | E6470 | Proposer un lieu : aucune saisie perdue (idée sans jour qui attend, « Montrer l'endroit », nom tapé ou introuvable, hors ligne) (#647) | auto |
 | E666 | Lieu trouvé : « Google Maps » porte sur le nom et l'adresse, sinon le point ; ancien lien réparé à l'affichage ; les distances ne cachent aucun numéro (#666) | auto |
+| U454 | Ligne « base » de la légende ; le filtre « base » prend aussi l'escale désignée comme base du voyage (#454) | unit |
 | U668 | Type d'un nouveau spot d'après le lieu choisi : un commerce n'est jamais une nuit (#668) | unit |
 | E668 | Nouveau spot depuis une journée : même écran de recherche (ports, baies), le lieu choisi remplit la fiche, fermer ramène à la journée (#668) | auto |
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, « Proposer » à gauche, toujours là (#253, #647) | auto |
@@ -1358,4 +1360,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.10 | Le nom déjà tapé d'une idée reste quand la recherche échoue, réseau muet (#528) : E528 nouveau (échoue sans la correction) ; lui et ses voisins ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.11 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |
 | 02/01/2027 | v4.4.12 | Voyage gardé, ajouts annoncés comme absents (#445) : E4450 nouveau, E4031, E4032 et F17 suivent le nouveau texte ; essais « garder » et ajouts ici, toute la suite par GitHub. U445 nouveau (encodage de la démo, cause du rouge de E345). |
-| 02/01/2027 | v4.4.13 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
+| 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.14 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |
