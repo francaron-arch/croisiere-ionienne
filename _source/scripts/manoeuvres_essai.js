@@ -74,7 +74,7 @@ function cherche(niv, B, hasard, V) {
     if (tient && s.liens.some(l => l.fixe)) d = -30 + ecart(s.h, 0) * .3 + Math.abs(s.x - P.place) + v * 6 - s.calme * 10;
     return d + s.chocs * 30 - s.tenu * 30 - (s.tenu ? 20 : 0);
   };
-  let debut = C.mvDepart(P, B); if (niv.volant) debut = C.mvPareb(debut, 'tri', P); else if (niv.parebat) for (const k of niv.besoin || ['bab', 'tri', 'ar']) debut = C.mvPareb(debut, k, P);
+  let debut = C.mvDepart(P, B); if (niv.volant) { for (const k of niv.pose > 1 ? ['ar', 'bab'] : niv.pose ? ['ar'] : []) debut = C.mvPareb(debut, k, P); debut = C.mvPareb(debut, 'tri', P); } else if (niv.parebat) for (const k of niv.besoin || ['bab', 'tri', 'ar']) debut = C.mvPareb(debut, k, P);
   let faisceau = [{ s: debut, cmd: {} }]; const C0 = commandes(B);
   for (let k = 0; k < MAXI; k++) {
     const cases = new Map();
