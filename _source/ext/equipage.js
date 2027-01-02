@@ -197,12 +197,16 @@ function crewDetail(R){const noms=(l,fini)=>l.filter(x=>x.fini===fini).map(x=>es
   return'<div class="bdet">'+R.map(r=>'<p><b>'+r.t+'</b> '+(!r.l?'en cours de réception.':(noms(r.l,true)?'gagné : '+noms(r.l,true)+'. ':'')+(noms(r.l,false)?'À gagner : '+noms(r.l,false)+'.':''))+'</p>').join("")+'</div>'}
 function crewBadges(m){const R=crewRonds(m),ouvert=SEC.bdg===m.id;
   return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'" aria-expanded="'+ouvert+'">'+R.map(r=>'<span class="brow"><u>'+r.t+'</u><span>'+(!r.l?'<em>…</em>':r.l.map(c=>{const t=c.nom+(c.fini?' : gagné':' : à gagner');return'<i class="med sup mini'+(c.fini?' on':'')+'" role="img" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+c.icone+'</i>'}).join(""))+'</span></span>').join("")+'</button>'+(ouvert?crewDetail(R):'')}
+/* État de la porte (« Qui a accès », #580), tenu par v3/porte.js. var : lu avant que ce fichier-là soit exécuté. */
+var QA_ETAT="";
+/* démo sans porte, ou base qui n'en a pas : le lien suffit ; base pas encore là : on ne sait pas */
+const quiAccesTexte=()=>quiAccesDit(ST&&!ST.porte?"off":QA_ETAT);
 function tCrew(){
   const ms=members();
   let h='<h2>L\'équipage</h2>'+TETE_CREW.map(f=>f()).join("")+syncLine()+(ISSK?'<p class="hint2 skleg"><span class="skm">Liseré doré</span> = réservé au skipper, les autres ne le voient pas.</p>':'');
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="'+avCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x skm" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
-  if(!window.DEMO&&!VIS&&TK)h+='<p class="hint2" id="quiAcces">Qui a accès : les inscrits ci-dessus, et toute personne qui a le lien d\'équipage, car il ouvre aussi l\'appli.</p>';
+  if(!window.DEMO&&!VIS&&TK)h+='<p class="hint2" id="quiAcces">'+esc(quiAccesTexte())+'</p>';
   h+=(ISSK?'<p><button class="btn s skm" data-a="skMenu">Menu skipper ›</button></p>':'')+newsBlock()+(window.DEMO?'':'<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn main" data-a="share">Partager le lien d\'invitation</button>');
   h+=skBlock();
   return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Une remarque sur l\'appli ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}

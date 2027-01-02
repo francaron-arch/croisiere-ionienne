@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.5 · 02/01
+- Qui vient : la ligne « Qui a accès » dit qu'avec le lien d'équipage, il faut aussi se connecter avec Google.
+
 ## 4.4.4 · 02/01
 - « Urgences » est aussi là dans les voyages passés ouverts depuis le programme ou la carte. Une photo en grand n'est plus recouverte par le bouton.
 

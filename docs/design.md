@@ -40,8 +40,6 @@ Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une r
 
 - En bas : la barre **À venir · Mes voyages · Jeux · Mon profil** (pas d'onglet Jeux pour un visiteur), l'écran ouvert surligné. Elle se cache quand on tape au clavier ou qu'on pose un point sur la carte. Une saisie non enregistrée : l'appli demande avant de partir.
 - Dans le voyage, **ni onglets ni rangées de boutons** : « Me préparer », puis une rubrique, puis une page. Le bouton en haut à gauche dit où il mène (« ‹ Accueil », « ‹ Sécurité »). « Urgences » reste en haut à droite.
-- En bas : la barre **À venir · Mes voyages · Mon profil**, l'écran ouvert surligné. Elle se cache quand on tape au clavier ou qu'on pose un point sur la carte. Une saisie non enregistrée : l'appli demande avant de partir.
-- Dans le voyage, **ni onglets ni rangées de boutons** : on choisit une rubrique dans le sommaire, puis une page dans sa liste. Le bouton en haut à gauche dit où il mène (« ‹ Accueil », « ‹ Sécurité »). « Urgences » reste en haut à droite.
 - Sur **tablette couchée et ordinateur** (à partir de 1000 × 600, en paysage) : la barre passe à gauche, le menu du voyage à côté, la page à droite. L'appli installée pivote sur tablette ; un téléphone reste debout.
 - Pas encore entré : « Sécurité » seule.
 - Sur la carte, sur téléphone, un bouton **Liste** / **Carte** montre le programme en liste de photos.

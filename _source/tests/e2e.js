@@ -739,6 +739,15 @@ T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retir
   ok(/La base refuse la lecture/.test(await txt(p, '#crB')) && !/illisible sans réseau/.test(await txt(p, '#crB')), 'refus mal dit : ' + await txt(p, '#crB'));
   return p;
 });
+T('E580', '« Qui vient » (#580) : porte allumée, le lien et Google ; éteinte, le lien ; état inconnu, le lien n\'est pas dit suffisant', async () => {
+  const dit = async (porte, gg) => { const p = await page(); await porteOuvre(p, { porte, me: 'paul' });
+    if (gg) { await p.evaluate(() => localStorage.setItem('ion27:gg', '1')); await p.reload({ waitUntil: 'load' }); await sleep(3000); }
+    await crew(p, 'crew'); return [p, await txt(p, '#quiAcces')]; };
+  let [p, t] = await dit('on', true); ok(/lien d'équipage et se connecte avec Google/.test(t), 'allumée : ' + t); await shot(p, 'E580-allumee'); await p.ctx.close();
+  [p, t] = await dit('off'); ok(/car il ouvre aussi l'appli/.test(t), 'éteinte : ' + t); await p.ctx.close();
+  [p, t] = await dit('inconnue'); ok(/personnes entrées/.test(t) && !/toute personne|ouvre aussi/.test(t), 'inconnue : ' + t);
+  return p;
+});
 T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans liste, une seule fois ; ensuite « Qui es-tu ? »', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   ok(await fen(p), 'pas de présentation');

@@ -3301,6 +3301,11 @@ test('U5352 messageries qui gênent la connexion Google ; le lien porte son code
   assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&s=code12&i=neuf23')), { k: 'abc', s: 'code12', i: 'neuf23' });
   assert.deepEqual(plain(C.parseInvite('https://x/#k=abc&i=neuf23.')), { k: 'abc', s: '', i: 'neuf23' });
 });
+test('U580 « Qui a accès » : porte allumée, le lien et Google ; état inconnu, le lien n\'est pas dit suffisant (#580)', () => {
+  assert.match(C.quiAccesDit('on'), /lien d'équipage et se connecte avec Google/);
+  for (const e of ['off', 'absente', 'prepare']) assert.match(C.quiAccesDit(e), /car il ouvre aussi l'appli\./, e);
+  for (const e of ['', 'inconnue', undefined]) { const t = C.quiAccesDit(e); assert.match(t, /personnes entrées/, String(e)); assert.doesNotMatch(t, /toute personne|ouvre aussi/, String(e)); }
+});
 test('U5353 le code du lien refait se prend appli ouverte ; les fiches de l\'entrée sont bornées (#535)', () => {
   const ici = { k: 'abc', s: '', v: null, i: 'ancien' };
   assert.equal(C.otherLink('#k=abc&i=neuf', ici), true); assert.equal(C.otherLink('#k=abc&i=ancien', ici), false); assert.equal(C.otherLink('#k=abc', ici), false);
