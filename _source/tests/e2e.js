@@ -2782,7 +2782,7 @@ T('E635', 'Bandeau d’installation : à chaque ouverture, au-dessus de tout le 
   /* appli ouverte depuis son icône */
   const q = await page(); await q.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = m => /standalone/.test(m) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, m); });
   await open(q, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(q, '#instBan')), 'bandeau dans l’appli installée'); await q.ctx.close();
-  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Passés » ni sous une fenêtre */
+  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Mes voyages » ni sous une fenêtre */
   const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } });
   const urg = () => r.$eval('#urgTop', e => e.getBoundingClientRect().top);
   ok(await urg() > 60, '« Urgences » pas descendu sur l’accueil');
@@ -4307,8 +4307,8 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
     await p.$eval('#spVer', e => { e.textContent = 'v10.10.10 recette · 26/12 00:25'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent);
-      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.getElementById('todoH').offsetHeight }; });
-    ok(!m.petits.length && m.ordre === 'goB,goAcc,goVoyB,goJeux,goPlus' && !m.coupe.length && m.ver && m.pas <= 110, w + ' : accueil pas rangé ' + JSON.stringify(m));
+      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), nom: document.querySelector('#goVoyB span').textContent, ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.getElementById('todoH').offsetHeight }; });
+    ok(!m.petits.length && m.ordre === 'goB,goAcc,goVoyB,goJeux,goPlus' && !m.coupe.length && m.nom === 'Mes voyages' && m.ver && m.pas <= 110, w + ' : accueil pas rangé ' + JSON.stringify(m));
   }
   for (const [f, l] of [['trip', 'abord,secu,crew,bateau,vols,idee,sac'], ['after', 'abord,crew,vols,bateau,idee,secu,sac']]) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === l, f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok((await L()) === 'vols,bateau,sac,abord,secu', 'visiteur : ' + await L());
@@ -5985,6 +5985,27 @@ async function mnGagne(p, chocs = 0) {
   await p.$eval('#manB', (e, chocs) => { Object.assign(e.man, { x: 20, y: 52 - 11.74 / 2 - .4, h: 0, u: 0, v: 0, r: 0, chocs }); }, chocs);
   await sleep(2800);
 }
+T('E6630', 'Manœuvres (#663) : en monocoque le safran suit la barre ; propulseur lisible en affichage sombre, « bâbord » et « tribord », arrêté quand on lâche', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+  await open(p, { me: 'paul', db: { crew: CREW, manoeuvres: { paul: { m: { 'manettes:cata:0:30': 1, 'manettes:etrave:0:30': 1 } } } } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="manettes:etrave"]', e => e.click()); await sleep(600);
+  const angle = () => p.$eval('#manB .mnsafran', e => +e.getAttribute('transform').match(/rotate\((-?\d+)/)[1]);
+  ok(await angle() === 0, 'safran droit au départ'); await p.focus('#manP .barre'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); ok(await angle() < 0, 'barre à droite : ' + await angle());
+  /* le dessin refait en cours de partie (place annoncée au port) garde le safran où est la barre */
+  const avant = await angle(); await p.$eval('#manB', e => { e.man.annonce = true; }); await sleep(500); ok(await angle() === avant, 'safran remis droit au nouveau dessin');
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', await txt(p, '#manP .prop'));
+  const haut = () => p.$eval('#manP .barre', e => e.getBoundingClientRect().top + ' ' + e.parentNode.querySelector('.prop').getBoundingClientRect().height), h0 = await haut();
+  const B = await p.$$eval('#manP .etr button', L => L.map(b => { const lum = c => { const [r, g, v] = c.match(/[\d.]+/g).map(Number); return (.2126 * r + .7152 * g + .0722 * v) / 255; }, cs = getComputedStyle(b), r = b.getBoundingClientRect(); return { t: b.textContent, ecart: Math.abs(lum(cs.color) - lum(cs.backgroundColor)), tient: b.scrollWidth <= b.clientWidth && r.bottom <= innerHeight }; }));
+  ok(B[0].t === '◀Étrave à bâbord' && B[1].t === '▶Étrave à tribord', B.map(b => b.t).join(' / ')); ok(B.every(b => b.ecart > .5 && b.tient), 'illisible ou coupé : ' + JSON.stringify(B));
+  await shot(p, 'E6630');
+  await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  ok(await txt(p, '#manP .prop') === 'Propulseur : étrave à bâbord', await txt(p, '#manP .prop')); ok(await haut() === h0, 'la barre bouge pendant l’appui : ' + h0 + ' puis ' + await haut());
+  await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche');
+  await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(600); await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
+  ok(!(await has(p, '#manB .mnsafran')) && !(await vis(p, '#manP .prop')), 'le catamaran n’a ni safran ni propulseur');
+  return p;
+});
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
   ok((await p.$$('#crB .mnfam li')).length === 35, '35 niveaux attendus');
@@ -7415,6 +7436,7 @@ T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la j
   ok(/Aujourd'hui : Port Leone/.test(await txt(p, '#goB')), 'bouton : ' + await txt(p, '#goB'));
   ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goJeux,goPlus', 'barre du bas');
   ok(await vis(p, '#urgTop') && await vis(p, '#spVer') && await vis(p, '#spCred'), 'urgences, version ou crédit absents');
+  ok((await txt(p, '#goVoyB')).includes('Mes voyages'), 'libellé de la liste des voyages (#665) : ' + await txt(p, '#goVoyB'));
   await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on') && await vis(p, '#spRet'), '« Mon profil » incomplet');
   await retour(p); ok(!(await cls(p, '#plusM', 'on')) && !(await cls(p, '#splash', 'off')), '« retour » ne ferme pas « Plus »');
   await rub(p, 'abord'); await sleep(600); await p.click('#rubB [data-page="carnet"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'carnet pas ouvert');

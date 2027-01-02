@@ -4,10 +4,16 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
-## 4.4.1 · 01/01
+## 4.4.4 · 02/01
 - Skipper : « Nouveau spot », dans une journée, cherche le lieu comme « Proposer un lieu » (ports et baies compris) et remplit la fiche. Placer l'épingle à la main reste possible.
 - Le bouton Google Maps d'un lieu trouvé par la recherche ouvre le bon endroit, y compris pour les idées déjà enregistrées.
 - Sur la carte, les distances ne cachent plus les numéros.
+
+## 4.4.3 · 02/01
+- Manœuvres : le monocoque tourne moins court, on voit son safran bouger avec la barre, et les boutons du propulseur sont lisibles : « Étrave à bâbord » et « Étrave à tribord ».
+- En bas, « Passés » s'appelle maintenant « Mes voyages » : il ouvre la liste de tes voyages, à venir comme passés.
+
+## 4.4.1 · 01/01
 - Manœuvres, débuts plus faciles : « Amarres à quai » passe en premier ; aux niveaux « manettes », « vent » et « courant », départ plus près, arrivée plus large, vent et courant plus doux ; « Les voisins » part aussi plus près ; en catamaran, les niveaux de début et « Les voisins » disent le geste à faire, un à la fois. Points et badges gagnés gardés.
 - Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
 - Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
