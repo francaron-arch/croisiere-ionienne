@@ -44,6 +44,10 @@ function manCata(l,h,roof){const x=l/2,y=h/2,c=l*.3, /* c : largeur d'une coque 
     '<path d="M'+(-l*.16)+' '+y*.62+'H'+l*.16+'" stroke="#0a3b58" stroke-width=".8" stroke-linecap="round"/>'}
 function mnCoque(large,long,cata,roof){if(cata)return'<g transform="scale('+large/20+' '+long/32+')">'+manCata(20,32,roof)+'</g>';
   const x=large/2,y=long/2;return'<path d="M0 '+-y+'C'+x*.9+' '+-y*.6+' '+x+' '+-y*.2+' '+x+' '+y*.2+'L'+x*.8+' '+y+'H'+-x*.8+'L'+-x+' '+y*.2+'C'+-x+' '+-y*.2+' '+-x*.9+' '+-y*.6+' 0 '+-y+'Z" fill="#fff" stroke="#0a3b58" stroke-width=".22"/><rect x="'+-x*.55+'" y="'+-y*.25+'" width="'+x*1.1+'" height="'+y*.8+'" rx=".8" fill="'+roof+'"/><circle cy="'+-y*.3+'" r=".3" fill="#0a3b58"/>'}
+/* le safran du monocoque, à l'arrière : il pivote avec la barre (#663). Dessiné seulement : les chocs suivent la coque */
+const mnSafran=long=>'<g class="mnsafran" transform="'+mnAngle(long,0)+'"><path d="M0 0V2" stroke="#0a3b58" stroke-width=".7" stroke-linecap="round"/><path d="M0 0V2" stroke="#ff6a3d" stroke-width=".36" stroke-linecap="round"/><circle r=".3" fill="#0a3b58"/></g>';
+/* barre à droite : le bout du safran part à droite (tribord) */
+const mnAngle=(long,barre)=>"translate(0 "+(long/2-.6)+") rotate("+Math.round(-35*barre)+")";
 const mnq=s=>$("manP").querySelector(s);
 const mnNb=(x,d)=>x.toFixed(d).replace(".",",");
 /* ce qui ne bouge pas pendant la partie : l'eau (hors du plan d'eau, on reste sur le fond grisé), murs, voisins */
@@ -64,7 +68,7 @@ function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.typ
   if(but.type!=="zone"&&voir)h+='<path d="M'+(partie.place-B.large/2-.6)+' '+(Q+1)+'h.8M'+(partie.place+B.large/2-.2)+' '+(Q+1)+'h.8" stroke="#2c2620" stroke-width=".8" stroke-linecap="round"/>';
   if(niv.bouee)h+='<circle class="mnbouee" cx="'+niv.bouee[0]+'" cy="'+niv.bouee[1]+'" r="1.1" fill="#e8452c" stroke="#fff" stroke-width=".35"/>';
   h+='<g class="mnmar" style="display:none">'+mnCoque(1.7,3.2,false,"#e0662f")+'<circle r=".55" fill="#ffd23f" stroke="#0c2333" stroke-width=".2"/><text y="-2.6" font-size="2.4" font-weight="800" text-anchor="middle" fill="#0c2333" stroke="#fff" stroke-width=".6" paint-order="stroke">Ici !</text></g>';
-  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+'</g><g class="mnsur"></g>';
+  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+(B.safran?mnSafran(B.long):'')+'</g><g class="mnsur"></g>';
   h+='<circle class="mntenu" r="1.6" fill="none" stroke="#1f7a52" stroke-width=".7"/><g class="mnrose" font-size="1.7" font-weight="800" fill="#0c2333" stroke="#bfe3f2" stroke-width=".5" paint-order="stroke"></g>';
   mnq(".mnmer").innerHTML=h}
 
@@ -163,8 +167,10 @@ function mnLevier(c,p){p=Math.max(-1,Math.min(1,p));if(Math.abs(p)<MV_CRAN*.6)p=
   e.setAttribute("aria-valuenow",Math.round(p*100));e.setAttribute("aria-valuetext",mnDit(p))}
 /* la barre reste où on la laisse, avec un cran au milieu */
 function mnBarre(p){p=Math.max(-1,Math.min(1,p));if(Math.abs(p)<.1)p=0;MN.cmd.barre=p;const e=mnq(".barre"),t=!p?"Barre droite":(p<0?"À gauche ":"À droite ")+Math.round(Math.abs(p)*100)+" %";
-  e.querySelector(".knob").style.left="calc(50% + "+p+" * (50% - 30px))";e.nextElementSibling.textContent=t;e.setAttribute("aria-valuenow",Math.round(p*100));e.setAttribute("aria-valuetext",t)}
-function mnEtrave(v){MN.cmd.etr=v;$("manP").querySelectorAll("[data-e]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.e===v))}
+  e.querySelector(".knob").style.left="calc(50% + "+p+" * (50% - 30px))";e.nextElementSibling.textContent=t;e.setAttribute("aria-valuenow",Math.round(p*100));e.setAttribute("aria-valuetext",t);
+  const g=mnq(".mnsafran");if(g)g.setAttribute("transform",mnAngle(MN.B.long,p))}
+function mnEtrave(v){MN.cmd.etr=v;$("manP").querySelectorAll("[data-e]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.e===v));
+  mnq(".prop").textContent="Propulseur : "+(v?"étrave à "+(v<0?"bâbord":"tribord"):"arrêté")}
 function mnPM(){mnLevier("l",0);mnLevier("r",0);mnEtrave(0)}
 /* un appui monte ou descend les deux leviers d'un cran, en les remettant à égalité */
 const mnCranDe=v=>MN_PAS.reduce((m,p,j)=>Math.abs(p-v)<Math.abs(MN_PAS[m]-v)?j:m,0);
@@ -201,7 +207,7 @@ function mnEcran(){if($("manP"))return;const P=document.createElement("div");P.i
     '<p class="mnmsg" role="status"></p>'+
     '<div class="mnz"><svg class="mnmer" role="img" aria-label="Le port vu du dessus"></svg>'+
       manche("l","Bâbord","Moteur bâbord (gauche)")+manche("r","Tribord","Moteur tribord (droit)")+
-      '<div class="mncol mnb"><b>Barre</b><div class="barre" role="slider" tabindex="0" aria-label="Barre" aria-valuemin="-100" aria-valuemax="100"><div class="knob">≡</div></div><div class="etat"></div><div class="etr">'+bt('data-e="-1" aria-label="Propulseur, étrave à gauche"',"◀")+bt('data-e="1" aria-label="Propulseur, étrave à droite"',"▶")+'</div></div>'+
+      '<div class="mncol mnb"><b>Barre</b><div class="barre" role="slider" tabindex="0" aria-label="Barre" aria-valuemin="-100" aria-valuemax="100"><div class="knob">≡</div></div><div class="etat"></div><div class="prop"></div><div class="etr">'+bt('data-e="-1" aria-label="Propulseur, étrave à bâbord"',"<i>◀</i>Étrave à bâbord")+bt('data-e="1" aria-label="Propulseur, étrave à tribord"',"<i>▶</i>Étrave à tribord")+'</div></div>'+
       '<b class="mnscore"></b><div class="mndanger" role="alert" hidden></div><div class="mnfin" hidden></div>'+
       '<div class="mnreg" hidden><p class="mnastuce"></p>'+[["erre","Erre",.5,2],["pousse","Moteurs",.5,3],["meteo","Vent, courant",0,2]].map(([k,n,a,b])=>'<label>'+n+' <input type="range" data-reg="'+k+'" min="'+a+'" max="'+b+'" step="0.1"><output></output></label>').join("")+
         '<p class="hint2">Un réglage changé : la partie devient un entraînement, sans points.</p><p class="hint2">Clavier : Z et S, flèches haut et bas pour les moteurs ; en monocoque, flèches gauche et droite pour la barre, Q et D maintenus pour le propulseur. Espace : point mort. R : recommencer.</p></div>'+
@@ -256,7 +262,7 @@ function mnEntete(){const{niv,B,essai}=MN,i=MV_NIVEAUX.indexOf(niv);mnq(".mntitr
 function mnDepart(){const niv=MN.niv,P=MN.partie=mvPartie(niv),mono=!!MN.B.safran;MN.s=mvDepart(P,MN.B);MN.sillage=[];MN.annonce=false;MN.fautes=0;MN.avant=0;MN.der=0;
   MN.essai=!mvClasse(MN.reg,MN.meteo);
   const E=$("manP");E.classList.toggle("mono",mono);mnq(".mnl b").textContent=mono?"Moteur":"Bâbord";mnq('[data-mnl="l"]').setAttribute("aria-label",mono?"Moteur":"Moteur bâbord (gauche)");
-  mnq(".mnr").hidden=mono;mnq(".mnb").hidden=!mono;mnq(".etr").hidden=!MN.B.etrave;mnq('[data-mn="avt"]').textContent=mono?"Moteur ▲":"Les deux ▲";mnq('[data-mn="arr"]').textContent=mono?"Moteur ▼":"Les deux ▼";
+  mnq(".mnr").hidden=mono;mnq(".mnb").hidden=!mono;mnq(".etr").hidden=mnq(".prop").hidden=!MN.B.etrave;mnq('[data-mn="avt"]').textContent=mono?"Moteur ▲":"Les deux ▲";mnq('[data-mn="arr"]').textContent=mono?"Moteur ▼":"Les deux ▼";
   clearTimeout(MNAL);mnq(".mnfin").hidden=mnq(".mndanger").hidden=true;mnPM();mnBarre(0);mnMeteo();mnEntete();mnMsg(niv.consigne);mnq(".mnastuce").textContent=niv.astuce;mnDecor();mnPose();mnFlux()}
 /* Comme au quiz : tant que le classement est ouvert, il faut un prénom et ses résultats déjà reçus. */
 function mnGate(go){if(!TK||VIS||UNDECL||!quizOpen()||mnKnown())return go();

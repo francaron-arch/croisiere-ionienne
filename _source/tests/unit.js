@@ -3535,6 +3535,17 @@ test('U4832 manœuvres : poussée au cran, ralenti, pleine ; deux moteurs oppos�
   assert.ok(mvJoue(calme, cata, { l: 1, r: -1 }, 2).s.r > .05);
   assert.equal(mvJoue(calme, mono, { barre: 1 }, 2).s.r, 0);
 });
+test('U6630 monocoque (#663) : demi-tour large (13,5 m environ) quelle que soit la vitesse, coup de gaz barre toute avant l’erre, rien sans moteur', () => {
+  const mono = C.MV_BATEAUX[2];
+  for (const l of [.18, 1]) {
+    let s = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] }, x = null;
+    for (let i = 0; i < 2000 && x === null; i++) { s = C.mvPas(s, { l, barre: 1 }, {}, .02, C.MV_REG, mono); if (s.h >= 180) x = Math.hypot(s.x - 100, s.y - 100); }
+    assert.ok(x > 11 && x < 17, 'diamètre ' + x);
+  }
+  const arret = { x: 100, y: 100, h: 0, u: 0, v: 0, r: 0, liens: [] };
+  assert.ok(C.mvPas(arret, { l: 1, barre: 1 }, {}, .02, C.MV_REG, mono).r > 0, 'le jet sur le safran');
+  assert.equal(C.mvPas(arret, { barre: 1 }, {}, .02, C.MV_REG, mono).r, 0);
+});
 test('U4833 manœuvres : un contact doux ne coûte rien, même s’il dure ; trop vite, une seule faute par contact, bateau repoussé et arrêté, la partie continue (barème du 31/12)', () => {
   const niv = C.MV_NIVEAUX.find(n => n.id === 'voisins'), [cata] = C.MV_BATEAUX, P = C.mvPartie(niv);
   const v = P.voisins[2], contre = { x: v.x - v.large / 2 - cata.large / 2 + .05, y: v.y, h: 0, u: 0, v: .05 };
@@ -3669,6 +3680,8 @@ const mvSuit = (id, B, vise, depuis) => { const P = C.mvPartie(mvNiv(id), () => 
       else if (/Point mort »\.$|au point mort avant/.test(e) && !/puis « Point/.test(e) || /laisse le bateau/.test(e)) m = 0;
       else if (/^Recule|^Reviens|Encore/.test(e)) m = C.mvAuQuai(s, P, B) > 5 ? -.4 : -.18;
       else if (/Coup de marche avant/.test(e)) m = .18;
+      /* monocoque : sans erre la barre ne fait rien, le nez se redresse par un coup de moteur en avant (#663) */
+      else if (B.safran && /la barre et un coup de moteur/.test(e)) m = .4;
       else if (N.tenir && /^Pousse le moteur tribord|^Touche « Les deux ▲/.test(e)) m = .25;
       else if (/Pousser à la jambe/.test(e)) s = C.mvPousser(s, P, B, P.env).s;
       else if (/« Passer »|« Prendre »/.test(e)) g('passer'); else if (/Défaire/.test(e)) { g('defaire'); g('moins'); }

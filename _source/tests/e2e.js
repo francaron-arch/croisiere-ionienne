@@ -5985,6 +5985,24 @@ async function mnGagne(p, chocs = 0) {
   await p.$eval('#manB', (e, chocs) => { Object.assign(e.man, { x: 20, y: 52 - 11.74 / 2 - .4, h: 0, u: 0, v: 0, r: 0, chocs }); }, chocs);
   await sleep(2800);
 }
+T('E6630', 'Manœuvres (#663) : en monocoque le safran suit la barre ; propulseur lisible en affichage sombre, « bâbord » et « tribord », arrêté quand on lâche', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+  await open(p, { me: 'paul', db: { crew: CREW, manoeuvres: { paul: { m: { 'manettes:cata:0:30': 1, 'manettes:etrave:0:30': 1 } } } } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="manettes:etrave"]', e => e.click()); await sleep(600);
+  const angle = () => p.$eval('#manB .mnsafran', e => +e.getAttribute('transform').match(/rotate\((-?\d+)/)[1]);
+  ok(await angle() === 0, 'safran droit au départ'); await p.focus('#manP .barre'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); ok(await angle() < 0, 'barre à droite : ' + await angle());
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', await txt(p, '#manP .prop'));
+  const B = await p.$$eval('#manP .etr button', L => L.map(b => { const lum = c => { const [r, g, v] = c.match(/[\d.]+/g).map(Number); return (.2126 * r + .7152 * g + .0722 * v) / 255; }, cs = getComputedStyle(b), r = b.getBoundingClientRect(); return { t: b.textContent, ecart: Math.abs(lum(cs.color) - lum(cs.backgroundColor)), tient: b.scrollWidth <= b.clientWidth && r.bottom <= innerHeight }; }));
+  ok(B[0].t === '◀Étrave à bâbord' && B[1].t === '▶Étrave à tribord', B.map(b => b.t).join(' / ')); ok(B.every(b => b.ecart > .5 && b.tient), 'illisible ou coupé : ' + JSON.stringify(B));
+  await shot(p, 'E6630');
+  await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  ok(await txt(p, '#manP .prop') === 'Propulseur : étrave à bâbord', await txt(p, '#manP .prop'));
+  await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche');
+  await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(600); await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
+  ok(!(await has(p, '#manB .mnsafran')) && !(await vis(p, '#manP .prop')), 'le catamaran n’a ni safran ni propulseur');
+  return p;
+});
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
   ok((await p.$$('#crB .mnfam li')).length === 35, '35 niveaux attendus');

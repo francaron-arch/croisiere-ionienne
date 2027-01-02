@@ -1329,8 +1329,12 @@ function mvLocal(s,env,abris,B){const c=mvCourant(env),w=mvVent(env),av=mvAbri(m
 /* un pas de dt secondes. cmd : {l,r} leviers ; {barre,etr} pour le monocoque. reg.erre > 1 : bateau plus lourd */
 function mvPas(s,cmd,env,dt,reg,B,abris){B=B||MV_CATA;reg=reg||{};const loc=mvLocal(s,env,abris,B);env=loc.env;const erre=reg.erre||1,force=reg.pousse||MV_REG.pousse,{f,d}=mvAxes(s.h);
   let X=0,Y=0,N=0,T0=0;for(const m of B.moteurs){let T=mvPousse(cmd[m.c])*B.F*force;if(T<0)T*=B.arriere;X+=T;T0+=T;N-=T*m.y/B.rg2}
-  if(B.safran){ /* la barre n'agit que si le bateau avance ou recule : sans vitesse, on ne tourne pas */
-    N+=(cmd.barre||0)*.2*s.u;
+  if(B.safran){ /* la barre n'agit que si le bateau avance ou recule : sans vitesse, on ne tourne pas. Demi-tour en 13,5 m
+       environ barre toute (#663) : à .2 il se faisait en 6 à 8 m, moins que la longueur du bateau */
+    /* en arrière il mord deux fois plus : à .05, le nez abattu par 12 nœuds de travers ne se rattrapait plus (U4845, U4849) */
+    N+=(cmd.barre||0)*(s.u<0?.1:.05)*s.u;
+    /* en marche avant, le jet de l'hélice frappe le safran : un coup de gaz barre toute déplace l'arrière avant l'erre */
+    if(T0>0)N+=(cmd.barre||0)*T0*.1;
     /* pas d'hélice : en marche arrière, l'arrière part un peu à bâbord */
     if(T0<0)N-=T0*.06}
   if(B.etrave&&cmd.etr){const k=Math.max(0,1-Math.abs(s.u)/1.2);N+=cmd.etr*.1*k;Y+=cmd.etr*.08*k}
