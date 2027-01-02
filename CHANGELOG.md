@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.14 · 02/01
+- « Une remarque » envoyée sans réseau : l'appli la renvoie toute seule à la réouverture, sans doublon, au lieu de te la reproposer.
+
 ## 4.4.13 · 02/01
 - Carte : la légende dit le nouveau nom de la base dès que le skipper la renomme. Dans la démo de Naples, le filtre « Base » montre Procida.
 

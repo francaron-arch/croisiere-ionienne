@@ -5,9 +5,14 @@
 const retPage=()=>$("crewP").classList.contains("on")?"équipage "+CT:$("infoP").classList.contains("on")?"infos":$("sheet").classList.contains("on")?"fiche":$("splash").classList.contains("off")?"carte":"accueil";
 /* La clé du voyage, celle du lien visiteur et le code skipper sont aussi retirés quand ils sont recopiés seuls. */
 const sansCles=t=>[TK,SKC,(pubConf()||{}).vk,...coCles()].reduce((s,k)=>k&&k.length>5?s.split(k).join("•••"):s,String(t));
-/* Rend la réponse de la base, ou null si rien ne peut partir (pas encore connecté, visiteur, texte vide). */
-function retSend(kind,t,j){const d=retourDoc(kind,sansCles(t),retPage(),window.APPV,ME,now(),sansCles(j||""));/* « !ST.confirme » : sans réseau après une mise à jour, l'ancien fb.js peut servir encore un temps (dropStale). */
-  return!d||!ST||!ST.confirme||VIS?null:ST.confirme("retours",d)}
+/* La fiche qui part dans la base (null : texte vide). */
+const retFiche=(kind,t,j)=>retourDoc(kind,sansCles(t),retPage(),window.APPV,ME,now(),sansCles(j||""));
+/* Rend la réponse de la base, ou null si rien ne peut partir (pas encore connecté, visiteur, texte vide).
+   « id » : le numéro choisi par le téléphone, pour pouvoir renvoyer sans doubler (#433). La réponse porte
+   « fixe » si ce numéro a bien été pris : l'ancien fb.js, qui peut servir encore un temps après une mise à
+   jour (dropStale), l'ignore et en tire un au sort. */
+function retSend(d,id){/* « !ST.confirme » : fb.js encore plus ancien */
+  return!d||!ST||!ST.confirme||VIS?null:ST.confirme("retours",d,id)}
 /* Le journal joint à un souci (#507), pris une fois : ce qui est montré est ce qui part. */
 const retJournal=()=>window.DBG&&DBG.lignes?sansCles(journalRecent(DBG.lignes(),Date.now(),tagVoyage(TK||""))):"";
 function retApercu(){const f=$("retF"),z=$("retJ");z.hidden=f.elements.k.value==="idee"||!f.dataset.j;z.querySelector("pre").textContent=f.dataset.j||""}
@@ -21,6 +26,14 @@ function retLire(){const vieux=LS.get(retCleAncienne()),f=retFile(LS.get(retCle(
   if(vieux){retRanger(f);if(!f.length||LS.get(retCle())===JSON.stringify(f))LS.set(retCleAncienne(),null)}
   return f}
 function retRanger(f){LS.set(retCle(),f.length?JSON.stringify(f):null);if(!f.length)LS.set(retCleAncienne(),null)}
+/* La réponse d'un message gardé : accepté, le téléphone l'oublie ; refusé, il reste et sera reproposé. */
+function retSuivre(id,envoi,refus){retEnVol.add(id);
+  envoi.then(()=>retRanger(retSans(retLire(),id)),()=>{const e=retLire().find(x=>x.id===id);
+    if(e)retRanger(retAvec(retLire(),{...e,a:1}));refus()})}
+const retRefus=()=>toast("Message refusé : il est gardé, rouvre « Une remarque »",6000);
+/* À l'ouverture (initStore), ce qui était parti sans réponse repart tout seul, à l'identique (#433). */
+function retRejouer(){if(VIS||!ST||!ST.confirme)return;
+  retRejeu(retLire()).forEach(e=>{if(!retEnVol.has(e.id))retSuivre(e.id,ST.confirme("retours",e.d,e.id),retRefus)})}
 /* La fenêtre ne porte plus aucun message gardé. */
 function retVider(f){f.reset();f.dataset.rid=f.dataset.lu=f.dataset.neuf=f.dataset.j=""}
 /* Les messages gardés autres que celui affiché ; la fenêtre dit combien attendent derrière. */
@@ -43,12 +56,14 @@ function openRetour(){
       const d=e.target.dataset;
       /* la fenêtre était déjà ouverte dans un autre onglet, qui a envoyé ou annulé ce message : rien à doubler */
       if(!d.neuf&&d.rid&&e.target.t.value===d.lu&&!retLire().some(x=>x.id===d.rid)){retVider(e.target);retCompte();toast("Ce message n'est plus à envoyer : il est déjà parti ou annulé",6000);return}
-      /* un message repris de la liste garde son identifiant : le renvoyer le remplace, sans doubler */
-      const k=f.get("k"),t=String(f.get("t")),id=(!e.target.dataset.neuf&&e.target.dataset.rid)||now().toString(36)+Math.random().toString(36).slice(2,6),j=k==="idee"?"":d.j||"",envoi=retSend(k,t,j),
-        fermer=()=>{retVider(e.target);m.classList.remove("on")},garder=a=>retRanger(retAvec(retLire(),{id,k,t,a,j}));
+      /* un message repris de la liste est remplacé par celui qui part, sous un numéro neuf (retRemplace) */
+      const k=f.get("k"),t=String(f.get("t")),repris=d.neuf?"":d.rid,id=now().toString(36)+Math.random().toString(36).slice(2,6),
+        j=k==="idee"?"":d.j||"",fiche=retFiche(k,t,j),envoi=retSend(fiche,id),
+        fermer=()=>{retVider(e.target);m.classList.remove("on")},
+        garder=(a,doc)=>retRanger(retRemplace(retLire(),repris,{id,k,t,a,j,...(doc?{d:doc}:{})}));
       if(!envoi){if(VIS)return;garder(1);fermer();toast("Pas encore connecté : message gardé, rouvre « Une remarque » pour l'envoyer",6000);return}
-      garder(0);retEnVol.add(id);
-      envoi.then(()=>retRanger(retSans(retLire(),id)),()=>{garder(1);retCompte();toast("Message refusé : il est gardé, rouvre « Une remarque »",6000)});
+      garder(0,envoi.fixe?fiche:null);
+      retSuivre(id,envoi,()=>{retCompte();retRefus()});
       fermer();const n=retAutres();
       toast((navigator.onLine?"Merci, message envoyé":"Gardé : il partira avec le réseau")+(n?". Il en reste "+n+" : rouvre « Une remarque »":""),n?6000:4000)});
     /* toucher à côté ferme ; le texte commencé reste pour la prochaine ouverture */
@@ -60,7 +75,8 @@ function openRetour(){
   if(f.dataset.rid&&!retLire().some(e=>e.id===f.dataset.rid)){if(f.elements.t.value===f.dataset.lu)retVider(f);else f.dataset.rid=""}
   /* un texte déjà dans la fenêtre passe devant ; sinon le plus ancien message gardé */
   if(!f.elements.t.value){const b=retAProposer(retLire(),retEnVol)[0];retVider(f);if(b){f.dataset.rid=b.id;f.dataset.lu=b.t;
-    /* a = 0 venu d'une ouverture précédente : l'appli a été fermée avant la réponse, on ne sait pas s'il est parti */
+    /* a = 0 sans fiche, gardé par une version d'avant : l'appli a été fermée avant la réponse, on ne sait pas
+       s'il est parti (les autres repartent seuls, retRejouer) */
     f.elements.t.value=b.t;f.elements.k.value=b.k;if(!b.a)toast("Envoi non confirmé : renvoie-le s'il n'est pas parti",6000)}}
   /* un message gardé, ou un texte commencé, garde son journal d'origine ; un message neuf prend celui de maintenant */
   const gardee=!f.dataset.neuf&&retLire().find(e=>e.id===f.dataset.rid);
@@ -93,7 +109,7 @@ function signaleErreur(err,j){
   const n=errGate(errEt,m,jourLocal(new Date()));if(!n)return;
   errEt=n;LS.set("ion27:err",JSON.stringify(n));
   const pile=err&&err.stack?String(err.stack).split("\n").slice(0,4).join("\n"):"";
-  const envoi=retSend("erreur",m+(pile?"\n"+pile:""),j);if(envoi)envoi.catch(()=>{})} /* envoi automatique : un refus reste muet (#129) */
+  const envoi=retSend(retFiche("erreur",m+(pile?"\n"+pile:""),j));if(envoi)envoi.catch(()=>{})} /* envoi automatique : un refus reste muet (#129) */
 addEventListener("error",e=>signaleErreur(e.error||e.message));
 addEventListener("unhandledrejection",e=>signaleErreur(e.reason));
 {const v=$("spRet");if(v)v.hidden=VIS||!TK}
