@@ -113,7 +113,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le sommaire : avant le départ, Vols, Le bateau, Qui vient, Idées, Mon sac, Sécurité, Jeux ; à bord, Météo, Sécurité, Carnet, Qui vient, Le bateau, Vols, Idées, Jeux (sans le sac, nouveautés en pastille). Le visiteur voit Vols, Le bateau, Mon sac, Sécurité. « Une remarque » et « Installer l'appli » restent sous le sommaire.
 - En bas, partout : « À venir », « Mes voyages », « Mon profil » (prénom, compte Google, menu skipper, affichage, installation, remarque, journal).
 - Les onglets du haut de la 3.5.0 (« Programme », « Équipage », « Infos ») n'existent plus : voir « Navigation dans le voyage ».
-- À bord, sur un écran de 660 points de haut ou moins, la ligne des milles s’efface. « Mes voyages » (« Passés » avant la 4.4.1) ouvre la liste des voyages ; dans la démo, il dit qu'il n'y en a pas. Sous une annonce non lue en téléphone couché, le sommaire et les deux liens s'effacent jusqu'à « OK, vu ».
+- À bord, sur un écran de 660 points de haut ou moins, la ligne des milles s’efface. « Mes voyages » (« Passés » avant la 4.4.2) ouvre la liste des voyages ; dans la démo, il dit qu'il n'y en a pas. Sous une annonce non lue en téléphone couché, le sommaire et les deux liens s'effacent jusqu'à « OK, vu ».
 
 **Règles**
 - Les photos défilent en continu, même avec l'option « réduire les animations » du téléphone (fondu sans zoom).
