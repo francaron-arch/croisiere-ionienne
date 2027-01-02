@@ -76,7 +76,7 @@ const sansDebord = async (p, ou) => { const o = await p.evaluate(() => { const b
 const retour = async p => { await p.evaluate(() => history.back()); await sleep(600); };
 /* d'une page d'un voyage jusqu'à « Mes voyages » : la page, puis le sommaire (#582) */
 const aLaListe = async p => { for (let i = 0; i < 4 && await vue(p) !== 'liste'; i++) await retour(p); };
-/* l'entrée des voyages : « Passés » dans la barre (#538) ; à défaut, le bouton de l'accueil */
+/* l'entrée des voyages : « Mes voyages » dans la barre (#538) ; à défaut, le bouton de l'accueil */
 const mesVoyages = async p => { await clic(p, (await vis(p, '#goVoyB')) ? '#goVoyB' : '#goVoy', 700); };
 const etat = p => p.evaluate(() => JSON.parse(JSON.stringify(VYT.base()._etat())));
 const vue = p => p.evaluate(() => (VYT.haut() || {}).vue || '');
