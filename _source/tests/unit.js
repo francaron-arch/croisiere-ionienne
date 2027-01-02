@@ -3649,7 +3649,7 @@ test('U4837 manœuvres : ce qui est écrit est relu ; un document gonflé est r�
   assert.deepEqual(plain(C.cleanMan([{ id: 'a', m }, { id: 'b', m: [1] }, { id: 'c', m: 'x' }, { id: 'd' }])).map(d => d.m), [{ 'erre:cata:0:1': 1 }, {}, {}, {}]);
 });
 test('U4838 manœuvres : identifiants des niveaux figés, familles et badges, bateaux débloqués dans l’ordre, même après le départ', () => {
-  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'erre-nez erre amarre-une amarre-regler courant manettes vent pareb-entrer pareb-cote voisins amarre-vent pareb-volant mouil-sable mouil-vent mouil-repartir mouil-herbier tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port-entree port port-epi port-passe port-chicane port-mole marinero-passe marinero-chicane marinero-mole trafic-epi trafic-passe trafic-chicane');
+  assert.equal(C.MV_NIVEAUX.map(n => n.id).join(' '), 'erre-nez erre amarre-une amarre-regler courant manettes vent pareb-entrer amarre-vent pareb-cote voisins pareb-volant mouil-sable mouil-vent mouil-repartir mouil-herbier tenir-une bouee tenir-deux pendille-une pendille-deux pendille-entrer pendille-courant chaines ancre-quai port-entree port port-epi port-passe port-chicane port-mole marinero-passe marinero-chicane marinero-mole trafic-epi trafic-passe trafic-chicane');
   assert.deepEqual(plain(C.mvFamilles({})).map(f => [f.nom, f.total]), [['Prise en main', 12], ['Mouillage', 4], ['Tenir et pivoter', 3], ['Pendilles', 4], ['Ancre et chaînes', 2], ["Ports à l'aveugle", 6], ['Le marinero', 3], ['Ça circule', 3]]);
   assert.ok(C.mvFamilles({ m: { 'amarrage:cata:3:80:h': 1 } })[4].fini);
   const d = { m: { 'erre:cata:0:9:h': 1 } };
@@ -3716,14 +3716,14 @@ test('U4843 manœuvres : une amarre se passe à quai, arrêté ; on raccourcit, 
 test('U4844 manœuvres : pare-battages en nombre limité, volant en 2 secondes ; ancre à 25 m au moins du quai (#608)', () => {
   const [cata] = C.MV_BATEAUX; let { P, s } = mvPose('pareb-cote', cata);
   for (const k of ['tri', 'ar', 'bab']) s = C.mvPareb(s, k, P); assert.deepEqual(plain(s.pb), { bab: false, tri: true, ar: true }); assert.match(s.alerte.texte, /2 seulement/);
-  ({ P, s } = mvPose('pareb-volant', cata)); s = C.mvPareb(s, 'tri', P); assert.equal(s.pb.tri, false); assert.equal(s.pb.ar, true);
+  ({ P, s } = mvPose('pareb-volant', cata)); assert.equal(s.pb.ar, false, 'celui de l’arrière est à sortir'); s = C.mvPareb(C.mvPareb(s, 'ar', P), 'tri', P); assert.equal(s.pb.tri, false); assert.equal(s.pb.ar, true);
   for (let i = 0; i < 55; i++) s = C.mvTour(s, {}, P, .04, C.MV_REG, cata, {}); assert.equal(s.pb.tri, true); s = C.mvPareb(s, 'bab', P); assert.equal(s.pb.tri, false);
   ({ P, s } = mvPose('ancre-quai', cata, { y: 40 })); s = C.mvAncre(s, 'mouiller', P, cata); assert.equal(s.ancre, null); assert.match(s.alerte.texte, /Trop près/);
   s = C.mvAncre({ ...s, y: 20 }, 'mouiller', P, cata); assert.ok(s.ancre); s = C.mvAncre(s, 'reprendre', P, cata); assert.equal(s.liens.length, 1);
 });
 /* un équipier qui fait exactement ce que dit la consigne et tient son cap comme un barreur moyen */
 const mvSuit = (id, B, vise, depuis) => { const P = C.mvPartie(mvNiv(id), () => .1); let s = { ...C.mvDepart(P, B), ...depuis && depuis(P) }, m = 0, att = 0, der = '', duo = null; const N = P.niv, vu = [];
-  if (N.volant) s = C.mvPareb(s, 'tri', P);
+  if (N.volant) { if (N.pose && !s.pb.ar) s = C.mvPareb(s, 'ar', P); if (N.pose > 1 && !s.fixe) s = C.mvPareb(s, 'bab', P); s = C.mvPareb(s, 'tri', P); }
   while (s.t < 200 && !s.fin) { let but = 0, loin = 0; if (vise && !s.ancre) { const dx = N.but.x - s.x, dy = N.but.y + B.long / 2 + .5 - s.y; loin = Math.hypot(dx, dy); if (loin > 1 && dy < 0) but = Math.atan2(dx, -dy) * 180 / Math.PI; }
     /* en amont : en reculant avec du courant, il vise un peu au-dessus de sa place, comme le dit le niveau */
     else if (N.env.courant && !s.liens.length && C.mvAuQuai(s, P, B) > 4) but = Math.max(-25, Math.min(25, (s.x - P.place + 1) * 10));
@@ -3813,7 +3813,9 @@ test('U4849 manœuvres : « Tenir », la consigne suivie mène à la réussite a
 /* obéit au pas à pas affiché, geste après geste, avec un temps de réaction */
 const mvObeit = (id, delai, levier = .18, lire = 0, B = C.MV_BATEAUX[0]) => { const P = C.mvPartie(mvNiv(id), () => .1), vu = new Set(), mono = !!B.safran; let s = C.mvDepart(P, B), cmd = { l: 0, r: 0, barre: 0, etr: 0 }, agir = 0;
   while (s.t < 160 && !s.fin) { if (s.t >= agir && s.t >= lire) { const e = C.mvEtape(s, cmd, P, B), cran = /deux crans/.test(e) ? .4 : levier, barre = /barre à (droite|gauche)/.exec(e), etr = /Étrave à (tribord|bâbord)/.exec(e); agir = s.t + delai; vu.add(e); cmd = { ...cmd, etr: etr ? etr[1] === 'tribord' ? 1 : -1 : 0 };
-      if (barre) cmd.barre = barre[1] === 'droite' ? 1 : -1; else if (/barre droite/.test(e)) cmd.barre = 0;
+      const pb = /Sors le pare-battage (bâbord|tribord|arrière)/.exec(e);
+      if (pb) s = C.mvPareb(s, { 'bâbord': 'bab', tribord: 'tri', 'arrière': 'ar' }[pb[1]], P);
+      else if (barre) cmd.barre = barre[1] === 'droite' ? 1 : -1; else if (/barre droite/.test(e)) cmd.barre = 0;
       else if (/bâbord vers AVANT, tribord/.test(e)) cmd = { ...cmd, l: levier, r: -levier }; else if (/tribord vers AVANT, bâbord/.test(e)) cmd = { ...cmd, l: -levier, r: levier };
       else if (/Point mort/.test(e)) cmd = { ...cmd, l: 0, r: 0 }; else if (/(Les deux|Moteur) ▲/.test(e)) { if (!(cmd.l > 0 && (mono || cmd.r > 0))) cmd = { ...cmd, l: cran, r: cran }; }
       else if (/(Les deux|Moteur) ▼/.test(e)) { if (!(cmd.l < 0 && (mono || cmd.r < 0))) cmd = { ...cmd, l: -cran, r: -cran }; } }
@@ -3842,7 +3844,7 @@ test('U6551 manœuvres, débuts : une erre le nez vers le haut d’abord, arriv�
   assert.ok(!dedans('voisins', 1.5, 0), 'entre deux voisins, l\'arrivée reste serrée');
 });
 test('U6552 manœuvres : « Au vent d\'abord » vient après les bases, reste de sa famille, et se gagne en suivant la consigne, même en tardant (#655)', () => {
-  const i = C.MV_NIVEAUX.findIndex(n => n.id === 'amarre-vent'); assert.equal(i, 10); assert.equal(C.MV_NIVEAUX[i].groupe, 'Prise en main');
+  const i = C.MV_NIVEAUX.findIndex(n => n.id === 'amarre-vent'); assert.equal(i, 8); assert.equal(C.MV_NIVEAUX[i].groupe, 'Prise en main');
   assert.equal(mvNiv('amarre-vent').env.vent.nd, 4);
   /* un cran de moteur à chaque « ▼ », comme le dit le bouton, avec un temps de réaction jusqu'à 1,5 s : aucune faute */
   for (const delai of [.3, .8, 1.5]) { const B = C.MV_BATEAUX[0], P = C.mvPartie(mvNiv('amarre-vent'), () => .1), crans = [-1, -.8, -.6, -.4, -.18, 0, .18, .4, .6, .8, 1], vu = []; let s = C.mvDepart(P), cmd = { l: 0, r: 0 }, agir = 0;
@@ -3861,7 +3863,14 @@ test('U6553 manœuvres : chapitres entiers, mouillage après « Prise en main »
   assert.deepEqual(plain(chap), ['Prise en main', 'Mouillage', 'Tenir et pivoter', 'Pendilles', 'Ancre et chaînes', "Ports à l'aveugle", 'Le marinero', 'Ça circule']);
   const [cata] = C.MV_BATEAUX, loin = id => { const P = C.mvPartie(mvNiv(id), () => .1), s = C.mvDepart(P); return Math.hypot(P.place - s.x, P.q - cata.long / 2 - .6 - s.y); };
   for (const id of ['pareb-entrer', 'pareb-cote', 'amarre-vent', 'tenir-une', 'tenir-deux', 'pendille-une', 'pendille-deux']) assert.ok(Math.abs(loin(id) - 13) < .4, id + ' ' + loin(id));
-  assert.deepEqual(plain(N.filter(n => n.volant).map(n => n.id)), ['pareb-volant', 'pendille-entrer', 'pendille-courant', 'ancre-quai', 'port-epi', 'port-mole', 'marinero-chicane', 'trafic-epi']);
+  /* tableau du skipper : volant au 12 puis à partir du 22 ; fixes à sortir : 3, 1, 3, puis 2 jusqu'au 28, 1 ensuite */
+  const rangs = f => N.map((n, i) => f(n) ? i + 1 : 0).filter(Boolean), de = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => i + a);
+  assert.deepEqual(plain(rangs(n => n.volant)), [12, ...de(22, 37)]);
+  assert.deepEqual(plain(rangs(n => n.parebat)), [8, 10, 11, 12, ...de(21, 37)]);
+  assert.deepEqual(plain(rangs(n => n.pose === 2)), de(22, 28)); assert.deepEqual(plain(rangs(n => n.pose === 1)), [12, ...de(29, 37)]);
+  assert.deepEqual(plain(N[10].besoin), ['bab', 'tri', 'ar']); assert.deepEqual(plain(N[20].besoin), ['bab', 'tri', 'ar']);
+  { const P = C.mvPartie(mvNiv('port-entree'), () => .1), dep = C.mvDepart(P); assert.deepEqual(plain(dep.pb), { bab: false, tri: false, ar: false });
+    const a = C.mvPareb(C.mvPareb(dep, 'ar', P), 'bab', P), b = C.mvPareb(a, 'tri', P); assert.equal(a.fixe, 'bab'); assert.equal(b.vol.cote, 'tri'); assert.deepEqual(plain(b.pb), { bab: true, tri: false, ar: true }, 'le fixe reste quand le volant part de l’autre côté'); }
   assert.ok(N.filter(n => n.volant).every(n => n.parebat), 'le volant ne sert que là où on gère les pare-battages');
   for (const h of [0, .5, .99]) { const P = C.mvPartie(mvNiv('port-entree'), () => h); assert.equal(P.env.vent.nd, 4); assert.equal(P.env.courant, undefined); const d = P.q - cata.long / 2 - .6 - P.depart.y; assert.ok(d > 35 && d < 45, 'distance ' + d); assert.equal(P.depart.h, 180); }
   /* un badge de chapitre est gardé à qui avait tout réussi avant les niveaux ajoutés ; il en manque un : pas de badge */

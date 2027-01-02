@@ -114,12 +114,13 @@ function mnRose(){const{env,partie,s,B,cam}=MN,loc=mvLocal(s,env,partie.abris,B)
   const g=mnq(".mnrose");g.setAttribute("transform","translate("+cam[0]+" "+cam[1]+")");g.innerHTML=r}
 /* un pare-battage : un boudin dessiné par-dessus le bateau, sinon la coque le cache. Jaune : le volant */
 const mnBoudin=([x,y],cap,coul)=>'<rect class="mnpb" x="-.7" y="-1.35" width="1.4" height="2.7" rx=".7" fill="'+coul+'" stroke="#fff" stroke-width=".28" transform="translate('+x+' '+y+') rotate('+cap+')"/>';
-function mnParebats(){const{niv,B,s}=MN;if(!niv.parebat)return"";const x=B.large/2+.5,y=B.long/2;let h="";
+function mnParebats(){const{niv,B,s}=MN;if(niv.mouil||niv.but.type==="zone")return""; /* en pleine eau et au mouillage, ils n'ont rien à y faire */
+  const x=B.large/2+.5,y=B.long/2,coul=niv.parebat?"#1b3a78":"#7d8b95";let h=""; /* gris : déjà sortis par l'appli, rien à toucher */
   for(const[k,c]of[["bab",-1],["tri",1]]){
     /* le volant : en route vers son bord pendant 2 secondes, puis à poste */
     if(s.vol&&s.vol.cote===k){const la=s.t-s.vol.t>=2;h+=mnBoudin(mvPoint(s,la?-y*.25:0,c*(la?x:x/2)),s.h,"#ffc400")}
-    else if(s.pb[k])for(const a of[.45,-.05,-.6])h+=mnBoudin(mvPoint(s,a*y,c*x),s.h,"#1b3a78")}
-  if(s.pb.ar)for(const c of[-.5,.5])h+=mnBoudin(mvPoint(s,-y-.55,c*B.large*.55),s.h+90,"#1b3a78");return h}
+    else if(s.pb[k])for(const a of[.45,-.05,-.6])h+=mnBoudin(mvPoint(s,a*y,c*x),s.h,coul)}
+  if(s.pb.ar)for(const c of[-.5,.5])h+=mnBoudin(mvPoint(s,-y-.55,c*B.large*.55),s.h+90,coul);return h}
 /* les lignes : orange passée, verte fixée, en pointillé tant qu'elle est molle. Rend ce qui va sous et sur le bateau */
 function mnLignes(){const{partie,niv,B,s}=MN,trait=(p,coul,w,tirets)=>'<path d="M'+p.join("L")+'" stroke="'+coul+'" stroke-width="'+w+'"'+(tirets?' stroke-dasharray=".9 .5"':'')+'/>';let sous="",sur="";
   const devant=mvPoint(s,B.long/2,0),pied=k=>[partie.place+MV_LIGNES[k].c*B.large*.4,partie.q];
@@ -189,9 +190,12 @@ function mnDeux(d){const mono=!!MN.B.safran,v=mnVoisin(mono?MN.cmd.l:(MN.cmd.l+M
    qu'à ce qui change */
 function mnGestes(){const{niv,s,partie,B}=MN,pose=(e,k,v)=>{if(e[k]!==v)e[k]=v},att=(e,k,v)=>{if(e.getAttribute(k)!==String(v))e.setAttribute(k,v)},
     ancre=niv.but.type==="amarre",mouil=!!niv.mouil,V=niv.lignes&&(niv.but.type!=="port"||s.annonce)?mvVoulues(partie,B):[];
-  for(const k of["bab","ar","tri"]){const b=mnq('[data-pb="'+k+'"]'),fixe=niv.volant&&k==="ar",nom={bab:"bâbord",ar:"arrière",tri:"tribord"}[k];
-    pose(b,"disabled",!!s.fin||!niv.parebat||!!fixe);att(b,"aria-pressed",!!(niv.parebat&&(s.pb[k]||s.vol&&s.vol.cote===k)));
-    pose(b,"textContent",niv.volant?fixe?"Arrière fixe":"Volant "+nom:"Pare-bat. "+nom)}
+  for(const k of["bab","ar","tri"]){const b=mnq('[data-pb="'+k+'"]'),nom={bab:"bâbord",ar:"arrière",tri:"tribord"}[k],
+      fixe=niv.volant&&k==="ar"&&!niv.pose,office=!niv.parebat&&!niv.mouil&&niv.but.type!=="zone",
+      /* avec le volant : un côté est volant, sauf celui qui porte le pare-battage fixe, ou tant qu'il n'est pas sorti */
+      volant=niv.volant&&k!=="ar"&&(!(niv.pose>1)||!!s.fixe&&s.fixe!==k);
+    pose(b,"disabled",!!s.fin||!niv.parebat||!!fixe);att(b,"aria-pressed",office||!!(niv.parebat&&(s.pb[k]||s.vol&&s.vol.cote===k)));
+    pose(b,"textContent",fixe?"Arrière fixe":volant?"Volant "+nom:"Pare-bat. "+nom)}
   for(const c of $("manP").querySelectorAll("[data-lg]")){const k=c.dataset.lg,L=MV_LIGNES[k],l=mvLgLien(k,s),sert=V.includes(k),porte=s.porte[k]!==undefined;
     pose(c,"hidden",L.av?ancre||mouil:mouil);pose(c,"className","mncase"+(!sert?" vide":l?l.fixe?" fixee":" passee":""));
     pose(c.firstChild,"textContent",(l&&l.fixe?"✓ ":"")+L.nom+(l?" : "+mnNb(l.long,1)+" m":""));
