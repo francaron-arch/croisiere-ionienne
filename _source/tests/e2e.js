@@ -3669,7 +3669,7 @@ T('E73', 'Nouveau spot depuis une journée modifiée : la journée garde ses cha
   await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
   const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null);
   await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); });
-  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
+  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(900); await p.$eval('#shB [data-xmap]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
   let demandes = 0; p.on('dialog', () => demandes++);
   await poser(); await p.$eval('#shB [data-a="cancel"]', e => e.click()); await sleep(500);
   ok(!demandes, '« Annuler » sans saisie demande confirmation');
@@ -4912,7 +4912,7 @@ T('E248', '« Nouveau spot » depuis une journée : la croix, le retour du tél�
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p); let demandes = 0, reponse = true; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
   await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
   await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); }); const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null);
-  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
+  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(900); await p.$eval('#shB [data-xmap]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
   for (const [quoi, geste] of [['croix', () => p.$eval('#shX', e => e.click())], ['retour', () => p.goBack().catch(() => {})], ['Échap', () => p.keyboard.press('Escape')]]) { await poser(); await geste(); await sleep(700); ok(await titre() === 'Lundi changé' && await cls(p, '#sheet', 'on'), quoi + ' : journée perdue (' + await titre() + ')'); }
   ok(!demandes, 'question posée sans rien de saisi dans le spot'); /* un nom tapé : on demande, et refuser garde la fiche du spot */
   await poser(); await p.type('#edF [name="name"]', 'Crique'); reponse = false; await p.$eval('#shX', e => e.click()); await sleep(500); ok(demandes === 1 && await p.$eval('#edF [name="name"]', e => e.value).catch(() => '') === 'Crique', 'nom du spot perdu (' + demandes + ')');
@@ -7726,6 +7726,52 @@ T('E6470', 'Proposer un lieu : aucune saisie perdue (idée sans jour qui attend,
     ok(await has(p2, '#xpR [data-xn]'), 'hors ligne : pas de « Proposer quand même »'); await p2.setOfflineMode(false);
     return p;
   } finally { MOCK.splice(MOCK.indexOf(lente), 1); MOCK.splice(MOCK.indexOf(vide), 1); }
+});
+
+T('E666', 'Lieu trouvé : « Google Maps » porte sur le nom et l\'adresse, sinon le point ; un ancien lien enregistré mène au point ; les distances ne cachent aucun numéro (#666)', async () => {
+  const B = 'https://www.google.com/maps/search/?api=1&query=';
+  const nomi = [/nominatim/, u => { const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number), la = (y0 + y1) / 2, lo = (x0 + x1) / 2;
+    return Array.from({ length: 10 }, (_, i) => ({ lat: String(la + .003 * (i % 4) - .004), lon: String(lo + .004 * (i % 5) - .006), name: 'Taverne ' + i, display_name: 'Taverne ' + i + ', Essai', category: 'amenity', type: 'restaurant', address: i ? {} : { road: 'Rue du Port', village: 'Kioni', postcode: '28301', country: 'Grèce' } })); }];
+  MOCK.unshift(nomi);
+  try {
+    const db = DBE(); db.ideas = { vieux: { t: 'Vieux lien', cat: 'resto', note: '', url: B + encodeURIComponent('Vieux lien @38.44740,20.69450'), img: '', near: 'kioni', la: 38.4474, lo: 20.6945, by: 'paul', at: 1, likes: {} } };
+    const p = await page(); await open(p, { me: 'paul', db }); await enter(p);
+    await p.$eval('#ideaB', e => e.click()); await sleep(600); await p.$eval('#xpNear', e => { e.value = 'kioni'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(6000);
+    const liens = await p.$$eval('#shB .xpi', l => l.map(e => [e.querySelector('b').textContent.replace(/^\d+\. /, ''), e.querySelector('.xpdet a').href]));
+    const lien = n => liens.find(x => x[0] === n)[1];
+    ok(lien('Taverne 0') === B + encodeURIComponent('Taverne 0, Rue du Port, 28301 Kioni, Grèce'), 'avec adresse : ' + lien('Taverne 0'));
+    ok(/query=\d+\.\d{5},\d+\.\d{5}$/.test(lien('Taverne 1')), 'sans adresse : ' + lien('Taverne 1'));
+    const heurts = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), t = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const ronds = [...document.querySelectorAll('#ov g.mk[data-id^="xp:"] circle:nth-child(2)')].map(r), et = [...document.querySelectorAll('#ov g.xpkm')].map(r);
+      return { n: ronds.length, e: et.length, h: et.filter((a, i) => ronds.some(b => t(a, b)) || et.some((b, j) => j !== i && t(a, b))).length }; });
+    ok(heurts.n >= 10 && heurts.e > 2 && heurts.h === 0, 'étiquettes : ' + JSON.stringify(heurts));
+    await p.$eval('#shX', e => e.click()); await sleep(500); await ctab(p, 'ideas'); await sleep(500); await p.$eval('#crB [data-a="showIdea"][data-id="vieux"]', e => e.click()); await sleep(600);
+    ok(await p.$eval('#shB a[href*="google.com/maps"]:not(.gml)', e => e.href) === B + '38.44740,20.69450', 'ancien lien : ' + await p.$eval('#shB', e => e.innerHTML.slice(0, 400)));
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
+});
+
+T('E667', 'Nouveau spot depuis une journée : le même écran de recherche, ports et baies en plus ; le lieu choisi remplit la fiche ; fermer ramène à la journée telle que tapée (#667)', async () => {
+  const vus = []; const nomi = [/nominatim/, u => { const q = decodeURIComponent((u.match(/[?&]q=([^&]+)/) || [])[1] || ''); vus.push(q);
+    const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number), la = (y0 + y1) / 2, lo = (x0 + x1) / 2;
+    return q === 'marina' ? [{ lat: String(la + .004), lon: String(lo), name: 'Marina Essai', display_name: 'Marina Essai, Essai', category: 'leisure', type: 'marina' }] : []; }];
+  MOCK.unshift(nomi);
+  try {
+    const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+    await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+    await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null), chercher = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(9000); };
+    await chercher(); ok(/Nouveau spot/.test(await txt(p, '#shB h2')), 'pas l’écran de recherche : ' + await txt(p, '#shB h2'));
+    ok(await has(p, '#xpQ') && await has(p, '#shB [data-xc="port"]') && await has(p, '#shB [data-xc="baie"]') && !(await has(p, '#shB [data-xn]')), 'recherche, genres ou boutons');
+    ok(vus.includes('marina') && vus.includes('bay'), 'marinas et baies non demandées : ' + vus);
+    await p.click('#shX'); await sleep(600); ok(await titre() === 'Lundi changé', 'fermer ne ramène pas à la journée : ' + await titre());
+    await chercher(); await p.$eval('#shB [data-xi]', e => e.click()); await sleep(900);
+    const v = n => p.$eval('#edF [name="' + n + '"]', e => e.value);
+    ok(await v('name') === 'Marina Essai' && await v('type') === 'port', 'fiche : ' + await v('name') + ' / ' + await v('type'));
+    await p.$eval('#edF', f => f.requestSubmit()); await sleep(900);
+    ok(await titre() === 'Lundi changé' && /Marina Essai/.test(await txt(p, '#dayF .seqL')), 'spot absent de la journée');
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
 
 T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un résumé fait défiler la liste, et passe à la carte suivante', async () => {
