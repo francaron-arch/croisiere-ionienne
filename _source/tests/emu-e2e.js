@@ -224,7 +224,7 @@ const TESTS = [
   }],
   ['F29', 'Lien visiteur touché avant la fin de la lecture : l’appli patiente puis partage ; base muette, « Pas encore synchronisé » et rien de publié (#566)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' });
-    /* partage du téléphone simulé ; le second refuse un toucher trop ancien : le lien est alors copié */
+    /* partage du téléphone simulé ; à la fin il refuse un toucher trop ancien : l'appli le dit */
     await p.evaluateOnNewDocument(() => { navigator.share = async d => { if (sessionStorage.getItem('essai-refus')) throw new DOMException('trop tard', 'NotAllowedError'); window.PARTAGE = d.url; }; });
     const onglet = async () => { await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]'); };
     const muette = async () => { p.retenu = []; await p.reload({ waitUntil: 'load' }); await onglet(); await until(() => p.$('#crB [data-a2="vis"]'), 'bouton du lien'); await sleep(1500); };
@@ -240,7 +240,10 @@ const TESTS = [
     await until(async () => /Pas encore synchronisé/.test(await dit()), 'refus après 8 s', 12000);
     ok(!(await partage()) && (await db.doc('pub/' + vk).get()).data().at === at, 'publié sans avoir relu');
     lache(); await p.evaluate(() => sessionStorage.setItem('essai-refus', '1')); await sleep(3000);
-    await click(p, '#crB [data-a2="vis"]'); await until(async () => /Lien copié/.test(await dit()), 'partage refusé : lien copié', 20000);
+    await click(p, '#crB [data-a2="vis"]'); await until(async () => /touche à nouveau/.test(await dit()), 'partage refusé : dit', 20000);
+    /* menu quitté pendant l'attente : rien n'est partagé */
+    await p.evaluate(() => sessionStorage.removeItem('essai-refus')); await muette(); await click(p, '#crB [data-a2="vis"]'); await p.evaluate(() => history.back()); await until(() => p.evaluate(() => !document.querySelector('#crewP.on [data-a2="vis"]')), 'menu quitté'); lache(); await sleep(6000);
+    ok(!(await partage()), 'partagé après avoir quitté le menu');
     return [p];
   }],
   ['F30', '« Embarquer » sur la vraie connexion : téléphone vierge, déjà à bord, autre compte, second voyage (#551, #566)', async k => {
@@ -285,12 +288,13 @@ const TESTS = [
       await sleep(3000); ok(await ici(p, 'ion27:k') === k2, 'second voyage : croisière principale changée');
       ok(await p.evaluate(w => Object.keys(localStorage).some(x => (x + localStorage.getItem(x)).includes(w)), w), 'second voyage pas gardé');
       /* 4. autre compte : le téléphone est à bord avec « bord », la désignation vise « ami » : refusé, rien ne change */
+      await attendre(k3, 'ami');
       const q = await phone(k);
       await q.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; try { localStorage.setItem('appli-voyages:sorti', '1'); } catch (_) { /* page vide */ } }, cred('bord'));
-      await q.reload({ waitUntil: 'load' });
+      /* le premier rechargement peut croiser celui que l'appli fait d'elle-même */
+      await sleep(2000); await q.reload({ waitUntil: 'load' }).catch(async () => { await sleep(2000); await q.reload({ waitUntil: 'load' }); });
       await until(async () => await inscrit(k, 'bord'), 'autre compte : à bord', 40000);
-      /* laisser finir l'entrée à bord : l'appli peut encore se recharger */
-      await sleep(4000); await attendre(k3, 'ami'); await q.reload({ waitUntil: 'load' }).catch(async () => { await sleep(2000); await q.reload({ waitUntil: 'load' }); });
+      await sleep(3000);
       await embarque(q, k3, 'ami');
       await until(async () => (await txt(q, '#toast')).includes('déjà à bord avec ' + mel('bord')), 'autre compte pas dit', 20000);
       ok(await ici(q, 'ion27:k') === k && !(await inscrit(k3, 'ami')), 'autre compte : quelque chose a changé');

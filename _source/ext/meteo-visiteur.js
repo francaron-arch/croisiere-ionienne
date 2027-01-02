@@ -146,12 +146,14 @@ async function creeVis(){pubCut(null);
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
   toast("Publication de la vitrine…",40000);return{vk,err:await publishPub()}}
+/* toujours sur le menu du skipper, d'où partent ces boutons (un autre onglet du même panneau compte comme parti) */
+const surSkipper=()=>on("crewP")&&CT==="skipper";
 let VISBUSY=false; /* un second toucher pendant l'attente n'ouvre pas un second partage */
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
-  if(VISBUSY)return;VISBUSY=true;
+  if(VISBUSY||APBUSY)return;VISBUSY=true;
   try{
     if(pubEnLecture()&&!await pubPatiente()){toast(PUB_ATTENTE,4000);return}
-    if(!on("crewP"))return; /* parti pendant l'attente : pas de partage qui surgit ailleurs */
+    if(!surSkipper())return; /* parti pendant l'attente : pas de partage qui surgit ailleurs */
     const{vk,err}=await creeVis();if(err){toast(err,8000);return}
     shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
   finally{VISBUSY=false}}
@@ -160,7 +162,7 @@ async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté 
    L'aperçu est la vraie vue visiteur, ouverte dans la même appli avec « ap=1 ». L'adresse remplace
    l'entrée en cours de l'historique : « retour » retrouve donc l'entrée du skipper (voir fermer.js). */
 let APBUSY=false;
-async function voirCommeProches(){if(APBUSY||navigator.onLine===false)return;
+async function voirCommeProches(){if(APBUSY||VISBUSY||navigator.onLine===false)return;
   if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
   APBUSY=true;apBouton();
   try{

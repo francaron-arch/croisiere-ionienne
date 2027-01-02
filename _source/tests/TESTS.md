@@ -352,7 +352,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
 | F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31), ouvert d'un seul toucher après « Revenir » (#566) | auto (émulateur) |
-| F29 | Lien visiteur touché avant la fin de la lecture : attente puis partage ; base muette, « Pas encore synchronisé » et rien de publié ; partage refusé, lien copié (#566) | auto (émulateur) |
+| F29 | Lien visiteur touché avant la fin de la lecture : attente puis partage ; base muette, « Pas encore synchronisé » et rien de publié ; partage refusé, dit à l'écran ; menu quitté, rien de partagé (#566) | auto (émulateur) |
 | F30 | « Embarquer » sur la vraie connexion : téléphone vierge, déjà à bord, second voyage, autre compte (#551, #566) | auto (émulateur) |
 | F12 | Mode équipier avec la vraie base : droits non rendus, vote à son nom, rien compté, retour (#297) | auto (émulateur) |
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
