@@ -4091,6 +4091,7 @@ test('U6961 rester une nuit de plus : refus, retour bloqué, option longue, ment
   const pub = JSON.parse(JSON.stringify(C.joursVitrine({ mer: vu, lun: { t: 'Libre' } })));
   assert.equal(pub.mer.sp, 1); assert.ok(!pub.mer.reste && !pub.lun.sp); assert.equal(C.resteDepuis(C.cleanDays(pub).mer), 1); assert.ok(!C.resteCoupeLongue({ lun: doc }, ['mer', 'jeu', 'ven']));
   assert.equal(C.mentionSansMilles('nuit'), "à l'ancre"); assert.equal(C.mentionSansMilles('base'), 'à quai');
+});
 
 test('U689 : fiche d\'un nouveau spot complétée : l\'article du lieu, le « sur place » et le crédit de la photo (#689)', () => {
   const L = [{ t: 'Port', note: 'x' }, { t: 'Saint-Essai', note: 'Commune.' }, { t: 'Église Saint-Essai', note: 'Église.' }, { t: 'Saint-Essai (canton)', note: '' }];
