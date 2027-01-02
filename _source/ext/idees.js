@@ -59,7 +59,8 @@ function proposerIci(){if(spotEnCours())return;const id=BY[S.sel]&&!isAct(BY[S.s
 function spotEnCours(){if(!(xpOpen()&&XP.spot))return false;toast("Choisis le spot, ou ferme la recherche pour revenir à la journée");return true}
 function openSpot(dd){if(progLock())return;const ici=escalesDuJour(dd.id).choix||VOYAGE.roles.base;openExplore(BY[ici]?ici:"","",dd)}
 function spotJournee(){const dd=XP.spot;XP.spot=null;if(XP.pin)pinEnd();backToDay(dd,!!dd.touchee)}
-function spotFiche(dd,o){XP.spot=null;if(XP.pin)pinEnd();EDR=null;openEditor(null,{type:"nuit",name:"",short:"",day:dd.id,when:"",...o});EDR.isNew=true;EDR.afterDay=dd;SALE=dd.touchee&&"jour"} /* « jour » : seule la journée a changé, Annuler y ramène sans question */
+function spotFiche(dd,o){XP.spot=null;if(XP.pin)pinEnd();EDR=null;openEditor(null,{type:"nuit",name:"",short:"",day:dd.id,when:"",...o});EDR.isNew=true;EDR.afterDay=dd;SALE=dd.touchee&&"jour"; /* « jour » : seule la journée a changé, Annuler y ramène sans question */
+  edPhotos()}
 /* placer soi-même, avec le nom déjà tapé s'il y en a un ; « Annuler » revient à la recherche */
 function spotPlacer(dd,nom){const near=BY[XP.near]?XP.near:"";XP.spot=null;if(XP.pin)pinEnd();
   startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>spotFiche(dd,{la,lo,name:nom,short:nom.slice(0,22)}),()=>openExplore(near,"",dd))}
@@ -69,7 +70,35 @@ async function spotPris(r){const dd=XP.spot,n=++pickN;
   const t=r.t.slice(0,70),type=typeSpot(r);
   /* une photo « du coin » n'est pas ce lieu : pas reprise ; le crédit suit la photo reprise */
   const photo=okU(r.img)&&!r.autour&&!r.loin?r.img:"";
-  spotFiche(dd,{type,name:t,short:t.length>22?t.slice(0,21)+"…":t,la:+r.la.toFixed(5),lo:+r.lo.toFixed(5),pitch:r.note?r.note.split(/[.!?]/)[0].slice(0,160):"",desc:r.note||"",ph:photo,tip:photo?"Photo : "+(r.imgc||"Wikipédia / Wikimedia Commons"):""})}
+  spotFiche(dd,{type,name:t,short:t.length>22?t.slice(0,21)+"…":t,la:+r.la.toFixed(5),lo:+r.lo.toFixed(5),pitch:r.note?r.note.split(/[.!?]/)[0].slice(0,160):"",desc:r.note||"",ph:photo,tip:photo?"Photo : "+(r.imgc||"Wikipédia / Wikimedia Commons"):""});
+  spotRemplit(t,+r.la.toFixed(5),+r.lo.toFixed(5))}
+/* ---------- compléter la fiche avec le web (#689) ----------
+   Seules les cases vides sont remplies, une fois la fiche à l'écran : l'article Wikipédia dont le titre est dans le nom du
+   lieu (la commune d'une plage, par exemple), et ce qu'OpenStreetMap montre à moins d'un kilomètre. Tout est marqué
+   « à vérifier » ; « Mouillage & fonds » n'est jamais rempli : rien de fiable en ligne. */
+async function spotRemplit(nom,la,lo){const f=$("edF");if(!f||navigator.onLine===false)return;
+  const vide=n=>f.isConnected&&f.elements[n]&&!f.elements[n].value.trim(),met=(n,v)=>{if(v&&vide(n)){f.elements[n].value=v;return true}return false};
+  const note=()=>{const w=f.elements.warn;if(w&&!w.value.includes(SPOT_WEB))w.value=(w.value.trim()?w.value.trim()+" ":"")+SPOT_WEB};
+  try{if(vide("desc")){const a=articleDuLieu(nom,await wikiNear(la,lo,"fr"));
+    if(a){const d=met("desc",a.t+" : "+a.note+" (Wikipédia)");met("pitch",a.note.split(/[.!?]/)[0].slice(0,160));if(d)note()}}}catch(e){console.warn("fiche",e)}
+  try{if(vide("serv")){const box=boiteAutour(la,lo,.55),vu=[];
+    for(const q of["restaurant","supermarket","bakery"]){await new Promise(r=>setTimeout(r,Math.max(0,1100-(Date.now()-xpLast))));if(!f.isConnected)return;xpLast=Date.now();vu.push((await nomi(q,box)).length)}
+    if(met("serv",surPlaceTexte(vu)))note()}}catch(e){console.warn("fiche",e)}}
+const SPOT_WEB="Infos reprises du web, à vérifier.";
+/* ---------- photos autour du lieu, au choix (#689) ---------- */
+let EDPH=[],edPhN=0;
+async function edPhotos(){const box=$("edPh");if(!box||!EDR)return;const la=EDR.o.la,lo=EDR.o.lo,n=++edPhN,ici=()=>n===edPhN&&box.isConnected;
+  box.innerHTML='<p class="hint2">Recherche de photos autour…</p>';
+  try{let L=await commonsNear(la,lo,800);if(L.length<6)L=L.concat((await commonsNear(la,lo,4000)).filter(x=>!L.some(y=>y.img===x.img)));if(!ici())return;EDPH=L.slice(0,6);
+    box.innerHTML=EDPH.length?'<p class="hint2">Photos libres prises près du lieu, pas forcément le lieu lui-même. Touche celle qui convient.</p><div class="phg">'+EDPH.map((x,i)=>'<button type="button" data-edphi="'+i+'" aria-label="Photo '+(i+1)+'"><img src="'+esc(x.img)+'" alt="" loading="lazy"></button>').join("")+'</div>':'<p class="hint2">Aucune photo libre près d’ici.</p>'}
+  catch(e){console.warn("photos",e);if(ici())box.innerHTML='<p class="hint2">Recherche de photos impossible. Il faut du réseau.</p>'}}
+function edPhotoPrise(x){const f=$("edF");if(!f||!x)return;const e=f.elements;e.ph.value="url";e.phu.value=x.img;e.ph.dispatchEvent(new Event("change",{bubbles:true}));
+  if(e.tip)e.tip.value=creditPhoto(e.tip.value,x.c);SALE=true;$("edPh").querySelectorAll("[data-edphi]").forEach(b=>b.setAttribute("aria-pressed",EDPH[+b.dataset.edphi]===x))}
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-edph],[data-edphi],[data-navily]");if(!t||!$("edF"))return;e.preventDefault();e.stopImmediatePropagation();
+  if(t.dataset.edph!=null)edPhotos();else if(t.dataset.edphi!=null)edPhotoPrise(EDPH[+t.dataset.edphi]);
+  else{const nom=$("edF").elements.name.value.trim();if(!nom){toast("Mets d'abord le nom du lieu");return}
+    /* Navily n'offre pas de recherche par lien : on passe par une recherche web, seul le nom part */
+    window.open("https://www.google.com/search?q="+encodeURIComponent("navily "+nom),"_blank","noopener")}},true);
 /* le nom du point de départ, tel qu'il s'écrit à l'écran */
 const xpDepart=()=>BY[XP.near]?BY[XP.near].short:"ton point";
 /* la fenêtre se ferme : une recherche ouverte depuis une escale (pas un point posé à la main) ne laisse pas d'épingle */

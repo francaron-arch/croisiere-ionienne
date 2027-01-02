@@ -567,6 +567,15 @@ function gmapsRepare(u){if(u.indexOf(GM_Q)!==0)return u;let q;try{q=decodeURICom
 function motRemplaceNom(titre,nom,x,quandMeme){if(!nom)return false;if(quandMeme||!titre)return true;
   return!((x.busy||x.err||x.part)&&nom.trim()===String(x.q||"").slice(0,70).trim())}
 function typeSpot(r){if(r.port)return"port";const t={mouillage:"nuit",plage:"bain",resto:"resto",bar:"resto",rando:"rando",visite:"visite"}[r.cat];return t||(r.commerce?"visite":"nuit")}
+/* ---------- compléter la fiche d'un nouveau spot (#689) ---------- */
+/* l'article dont le titre est dans le nom du lieu, le plus long : « Gravelines » pour « Plage de Gravelines » ; sinon rien */
+function articleDuLieu(nom,L){const n=" "+latin(nom).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()+" ";
+  return(L||[]).filter(a=>{const t=latin(a.t).toLowerCase().replace(/\(.*\)/,"").replace(/[^a-z0-9]+/g," ").trim();return t.length>3&&a.note&&n.includes(" "+t+" ")}).sort((a,b)=>b.t.length-a.t.length)[0]||null}
+/* [restos, supermarchés, boulangeries] comptés à moins d'un kilomètre ; rien trouvé : on n'écrit pas « aucun » */
+function surPlaceTexte(n){const L=["resto","supermarché","boulangerie"].map((m,i)=>n[i]?n[i]+" "+m+(n[i]>1?"s":""):"").filter(Boolean);
+  return L.length?"À moins de 1 km, d'après OpenStreetMap : "+L.join(", ")+".":""}
+/* le crédit de la photo choisie remplace le précédent, sans toucher au reste du « bon plan » */
+function creditPhoto(tip,credit){return[String(tip||"").replace(/(^|\n)Photo : .*(?=\n|$)/g,"").trim(),"Photo : "+credit].filter(Boolean).join("\n")}
 /* ---------- étiquettes de distance sur la carte (#666) ----------
    Chaque point veut son étiquette dessous, sinon dessus, à droite ou à gauche ; une étiquette qui recouvrirait un numéro, l'épingle ou une autre
    étiquette n'est pas dessinée (la distance reste écrite dans la liste). Rectangles : centre x, y, largeur, hauteur.

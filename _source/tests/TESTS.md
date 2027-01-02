@@ -645,6 +645,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U454 | Ligne « base » de la légende ; le filtre « base » prend aussi l'escale désignée comme base du voyage (#454) | unit |
 | U668 | Type d'un nouveau spot d'après le lieu choisi : un commerce n'est jamais une nuit (#668) | unit |
 | E668 | Nouveau spot depuis une journée : même écran de recherche (ports, baies), le lieu choisi remplit la fiche, fermer ramène à la journée (#668) | auto |
+| U689 | Fiche d'un nouveau spot complétée : l'article du lieu, le « sur place » et le crédit de la photo (#689) | unit |
+| E689 | Nouveau spot : bouton Navily, cases vides complétées et marquées « à vérifier », photos libres au choix avec crédit, photo du téléphone dès la création (#689) | auto |
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, « Proposer » à gauche, toujours là (#253, #647) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E282 | Lien coupé collé : l'appli dit qu'il ne mène à aucun voyage et laisse recoller ; bon lien ; lien visiteur (#282) | auto |
@@ -1350,6 +1352,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.5 | Lien Google Maps et étiquettes de distance (#666), recherche pour un nouveau spot (#668) : U666, U668, E666 et E668 nouveaux ; E73 et E549 suivent le nouvel écran ; essais ciblés ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.15 | Nouveau spot complété, photos au choix, Navily (#689) : U689 et E689 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.3 | Monocoque moins agile, safran, propulseur (#663) : U6630 et E6630 nouveaux ; essais ciblés ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.15 · 02/01
+- Nouveau spot : la fiche se remplit avec ce que le web a (marqué « à vérifier »), propose des photos à choisir et un bouton « Chercher sur Navily », et tu peux prendre une photo avec ton téléphone dès la création.
+
 ## 4.4.14 · 02/01
 - « Une remarque » envoyée sans réseau : l'appli la renvoie toute seule à la réouverture, sans doublon, au lieu de te la reproposer.
 

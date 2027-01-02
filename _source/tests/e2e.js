@@ -8004,6 +8004,33 @@ T('E668', 'Nouveau spot depuis une journée : le même écran de recherche, port
   } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
 
+T('E689', 'Nouveau spot : bouton Navily, cases vides complétées et marquées « à vérifier », photos libres au choix avec crédit, photo du téléphone dès la création (#689)', async () => {
+  const nomi = [/nominatim/, u => { const q = decodeURIComponent((u.match(/[?&]q=([^&]+)/) || [])[1] || ''), [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number), la = (y0 + y1) / 2, lo = (x0 + x1) / 2;
+    return q === 'beach' ? [{ lat: String(la), lon: String(lo), name: 'Plage de Saint-Essai', display_name: 'Plage de Saint-Essai, Essai', category: 'natural', type: 'beach' }] : q === 'restaurant' ? [{ lat: String(la), lon: String(lo), name: 'Chez Un', display_name: 'Chez Un', category: 'amenity', type: 'restaurant' }] : []; }];
+  const wiki = [/fr\.wikipedia\.org\/w\/api/, () => ({ query: { pages: { 1: { title: 'Saint-Essai', extract: 'Saint-Essai est une commune. Elle a un port.', fullurl: 'https://fr.wikipedia.org/wiki/Essai', coordinates: [{ lat: 38.6, lon: 20.9 }] } } } })];
+  const com = [/commons\.wikimedia\.org/, () => ({ query: { pages: Object.fromEntries([1, 2, 3].map(i => [i, { imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://upload.wikimedia.org/essai' + i + '.jpg', extmetadata: { Artist: { value: 'Auteur ' + i } } }] }])) } })];
+  MOCK.unshift(nomi, wiki, com);
+  try {
+    const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+    await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+    await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(9000); await p.$eval('#shB [data-xc="plage"]', e => e.click()); await sleep(500);
+    await p.evaluate(() => [...document.querySelectorAll('#shB .xpi')].find(x => /Plage de Saint-Essai/.test(x.textContent)).querySelector('[data-xi]').click()); await sleep(6000);
+    const v = n => p.$eval('#edF [name="' + n + '"]', e => e.value);
+    ok(/^Saint-Essai : Saint-Essai est une commune/.test(await v('desc')) && /1 resto/.test(await v('serv')) && /à vérifier/.test(await v('warn')) && await v('moor') === '', 'cases : ' + [await v('desc'), await v('serv'), await v('warn')].join(' | '));
+    ok(await has(p, '#edF [data-navily]'), 'pas de bouton Navily');
+    ok(await p.$$eval('#edPh [data-edphi]', l => l.length) === 3, 'pas trois photos au choix');
+    await p.$eval('#edPh [data-edphi="1"]', e => e.click()); await sleep(300);
+    ok(await v('ph') === 'url' && await v('phu') === 'https://upload.wikimedia.org/essai2.jpg' && /^Photo : Auteur 2/m.test(await v('tip')), 'photo : ' + await v('phu') + ' / ' + await v('tip'));
+    await p.$eval('#edPh [data-edphi="2"]', e => e.click()); await sleep(300); ok((await v('tip')).match(/Photo : /g).length === 1 && /Auteur 3/.test(await v('tip')), 'crédit doublé : ' + await v('tip'));
+    ok(await has(p, '#edF #cvPhB'), 'pas de photo du téléphone à la création');
+    await (await p.$('#cvPhF')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f))); await sleep(2500);
+    await p.$eval('#edF button:not([type])', e => e.click()); await sleep(1500);
+    const db = await DB(p), [id, spot] = Object.entries(db.prog || {}).find(([, x]) => x.name === 'Plage de Saint-Essai') || [], ph = (db.voyage || {})['ph-' + id];
+    ok(spot && ph && ph.o === (spot.ph || '') && /^data:image/.test((db.voyage[ph.im] || {}).img || ''), 'photo du téléphone perdue à l\'enregistrement : ' + JSON.stringify([id, spot && spot.ph, ph]));
+    return p;
+  } finally { for (const m of [nomi, wiki, com]) MOCK.splice(MOCK.indexOf(m), 1); }
+});
+
 T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un résumé fait défiler la liste, et passe à la carte suivante', async () => {
   const p = await page(); await p.setViewport({ width: 412, height: 860, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: { lea: { name: 'Léa' } } }, essai: true }); await entre(p);
   await onglet(p, '#goProg'); await sleep(800);
