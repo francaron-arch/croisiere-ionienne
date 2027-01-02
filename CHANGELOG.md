@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.13 · 02/01
+- « Une remarque » envoyée sans réseau : l'appli la renvoie toute seule à la réouverture, sans doublon, au lieu de te la reproposer.
+
 ## 4.4.12 · 02/01
 - Voyage gardé pour la mer : l'écran dit, avant et après, que les photos et notes de la rubrique « Ajouts » des journées ne sont pas dans la copie.
 

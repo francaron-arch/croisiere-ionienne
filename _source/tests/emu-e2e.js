@@ -790,6 +790,26 @@ const TESTS = [
     await until(async () => !(await attend()), 'plus d’attente');
     return [p];
   }],
+  ['F433', 'Remarques sans réseau puis appli fermée, vraies règles : renvoyées seules, une fiche chacune, rien à valider (#433)', async k => {
+    const p = await phone(k, { me: 'paul' }), garde = () => p.evaluate(k => JSON.parse(localStorage.getItem('ion27:retl:' + k) || '[]'), k);
+    const recus = async () => (await db.collection('trips/' + k + '/retours').get()).docs;
+    const ouvrir = async () => { await until(() => p.evaluate(() => { const b = document.querySelector('#spRet'); if (b && !b.hidden) b.click(); return !!document.querySelector('#retM.on'); }), 'fenêtre'); };
+    const envoyer = async t => { await ouvrir(); await p.evaluate(t => { document.querySelector('#retF textarea').value = t; document.querySelector('#retF .btn:not(.s)').click(); }, t); await sleep(400); };
+    await envoyer('En ligne'); await until(async () => (await recus()).length === 1 && !(await garde()).length, 'premier message');
+    await p.setOfflineMode(true); for (const t of ['Un', 'Deux', 'Trois']) await envoyer(t);
+    const g = await garde(); ok(g.length === 3 && g.every(e => e.d && e.d.t === e.t), 'gardés : ' + JSON.stringify(g));
+    await until(() => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result >= 3); }; }; })), 'envois rangés sur le téléphone');
+    await p.goto('about:blank').catch(() => {}); await p.setOfflineMode(false);
+    await p.goto(BASE + '/#k=' + k, { waitUntil: 'load' });
+    await until(async () => (await recus()).length === 4 && !(await garde()).length, 'renvoi accepté et oublié', 45000);
+    ok((await recus()).map(d => d.data().t).sort().join() === 'Deux,En ligne,Trois,Un', 'doublon ou perte : ' + (await recus()).map(d => d.data().t).join());
+    /* le même renvoyé alors qu'il est déjà dans la base : accepté par les règles, rien de doublé */
+    await p.evaluate((k, e) => localStorage.setItem('ion27:retl:' + k, JSON.stringify([e])), k, g[0]);
+    await p.reload({ waitUntil: 'load' });
+    await until(async () => !(await garde()).length, 'rejeu d\'un message arrivé refusé', 45000);
+    ok((await recus()).length === 4, 'doublé');
+    return [p];
+  }],
   ['F25', 'Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l’échec est dit ; accepté : rien (#423)', async k => {
     const { declarer } = await import('./regles-emu.mjs'), p = await phone(k, { me: 'paul' });
     const enFile = () => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result > 0); }; }; }));

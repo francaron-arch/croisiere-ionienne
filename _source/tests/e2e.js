@@ -5815,6 +5815,40 @@ T('E348', 'Remarques : deux messages refusés reviennent tous les deux, l\'un ap
   return p;
 });
 
+T('E433', 'Remarques parties sans réponse, appli fermée : renvoyées seules à la réouverture, une fois chacune ; refusées : le texte revient (#433)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const ouvrir = async () => { await p.$eval('#spRet', e => e.click()); await sleep(400); };
+  const texte = () => p.$eval('#retF textarea', e => e.value);
+  const envoyer = async t => { await ouvrir(); await p.$eval('#retF textarea', (e, t) => { e.value = t; }, t); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(600); };
+  const garde = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27:retl:demo') || '[]'));
+  const base = async () => Object.entries((await DB(p)).retours || {});
+  const rouvrir = async () => { await p.reload({ waitUntil: 'load' }); await sleep(1500); };
+  /* trois envois sans réponse, comme hors ligne */
+  await p.evaluate(() => localStorage.setItem('ion27:muet', '1'));
+  for (const t of ['Un', 'Deux', 'Trois']) await envoyer(t);
+  ok((await garde()).length === 3 && (await base()).length === 3, 'départ : ' + JSON.stringify(await garde()));
+  await ouvrir(); ok(await texte() === '', 'reproposé dans la même ouverture'); await p.mouse.click(5, 5); await sleep(300);
+  /* toujours sans réseau à la réouverture : rien n'est perdu, rien n'est à valider */
+  await rouvrir(); ok((await garde()).length === 3, 'perdu sans réseau');
+  await ouvrir(); ok(await texte() === '', 'à valider à la main : ' + await texte()); await p.mouse.click(5, 5); await sleep(300);
+  /* l'un d'eux n'était jamais arrivé ; le réseau revient : les trois sont dans la base, une fois chacun, le téléphone oublie */
+  const avant = await base();
+  await p.evaluate(() => { localStorage.removeItem('ion27:muet'); const db = JSON.parse(localStorage.getItem('ion27db:demo')); delete db.retours[Object.keys(db.retours)[1]]; localStorage.setItem('ion27db:demo', JSON.stringify(db)); });
+  await rouvrir();
+  const apres = await base();
+  ok(apres.length === 3 && JSON.stringify(apres.map(x => JSON.stringify(x)).sort()) === JSON.stringify(avant.map(x => JSON.stringify(x)).sort()), 'renvoi différent ou doublé : ' + JSON.stringify(apres));
+  ok((await garde()).length === 0, 'encore gardés : ' + JSON.stringify(await garde()));
+  await ouvrir(); ok(await texte() === '', 'message parti reproposé'); await p.mouse.click(5, 5); await sleep(300);
+  /* le renvoi refusé : le texte revient dans la fenêtre, et se renvoie */
+  await p.evaluate(() => localStorage.setItem('ion27:muet', '1')); await envoyer('Quatre');
+  await p.evaluate(() => { localStorage.removeItem('ion27:muet'); const db = JSON.parse(localStorage.getItem('ion27db:demo')); db.retours = {}; localStorage.setItem('ion27db:demo', JSON.stringify(db)); localStorage.setItem('ion27:deny', '1'); });
+  await rouvrir(); ok(/refusé/.test(await txt(p, '#toast')), 'refus muet : ' + await txt(p, '#toast'));
+  await ouvrir(); ok(await texte() === 'Quatre', 'texte perdu après refus : ' + await texte());
+  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(600);
+  ok((await base()).map(x => x[1].t).join() === 'Quatre' && (await garde()).length === 0, 'renvoi à la main : ' + JSON.stringify(await base()));
+  return p;
+});
+
 /* ---------- deux skippers (#159) ---------- */
 T('E159', 'Deux skippers : la journée changée ailleurs n\'est pas écrasée sans le dire ; une résa supprimée ailleurs ne revient pas (#159)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, docs: { d1: { cat: 'taxi', t: 'Taxi', by: 'paul', at: 1 } } } }); await enter(p);

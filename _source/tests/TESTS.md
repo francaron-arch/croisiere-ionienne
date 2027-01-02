@@ -138,6 +138,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
 | U348 | Remarques en attente : liste, reprise du message unique, envois en vol écartés (#348) | unit |
+| U433 | Remarques sans réponse : lesquelles repartent seules, lesquelles sont reproposées, numéro gardé (#433) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U378 | « Le bon plan » : apostrophe au milieu d'une adresse gardée, autour elle reste du texte ; des milliers de signes collés ne figent rien (#378) | unit |
@@ -376,6 +377,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F26 | Recette sur sa propre clé, fiche du skipper restée sur la recette : « Importer » y remet la croisière de la vraie appli du téléphone et l'import passe ; pas chef de cette croisière, la fiche ne bouge pas (#469) | auto (émulateur) |
 | F15 | Recette, 3.0, page branchée à l'émulateur avec les vraies règles et le vrai accès à la base : le skipper se connecte à part, importe un voyage inventé depuis « Mes voyages » (images sans donnée cachée, toutes fermées), le lit, voit sa carte ; une personne désignée le lit avec la seule photo ouverte, sans commande ; un compte non désigné ne voit rien ; rien n'est rangé dans les téléphones (#396, #397, #398, #400) | auto CI |
 | F14 | Suppression seule sans réseau, vraie base : annoncée, encore après réouverture, puis envoyée (#186) | auto (émulateur) |
+| F433 | Remarques sans réseau puis appli fermée, vraie base : renvoyées seules, une fiche chacune ; rejeu accepté (#433) | auto (émulateur) |
 | F25 | Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l'échec est dit ; accepté : rien (#423) | auto (émulateur) |
 | F24 | Lien coupé, vraie base : téléphone relié gardé, téléphone neuf invité à recoller ; base muette : jamais déclaré faux (#282) | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
@@ -704,6 +706,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E384 | Skipper : les cases suivent le « Type » choisi sans perdre la saisie, « Annuler » demande confirmation, un resto né d'une rando n'affiche rien d'elle et la retrouve en redevenant rando (#384) | auto |
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
 | E348 | Remarques : deux messages refusés reviennent tous les deux ; « Annuler » n'abandonne que celui affiché (#348) | auto |
+| E433 | Remarques parties sans réponse : renvoyées à la réouverture, une fois chacune ; refusées, le texte revient (#433) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
@@ -1355,3 +1358,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.10 | Le nom déjà tapé d'une idée reste quand la recherche échoue, réseau muet (#528) : E528 nouveau (échoue sans la correction) ; lui et ses voisins ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.11 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |
 | 02/01/2027 | v4.4.12 | Voyage gardé, ajouts annoncés comme absents (#445) : E4450 nouveau, E4031, E4032 et F17 suivent le nouveau texte ; essais « garder » et ajouts ici, toute la suite par GitHub. U445 nouveau (encodage de la démo, cause du rouge de E345). |
+| 02/01/2027 | v4.4.13 | Une remarque envoyée sans réseau repart seule à la réouverture (#433) : U433, E433, F433, E60, E129, E348, E507 en local ; toute la suite par GitHub. |

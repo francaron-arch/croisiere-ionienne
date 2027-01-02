@@ -981,8 +981,15 @@ function retFile(brut,ancien){
   return f}
 const retAvec=(f,e)=>f.some(x=>x.id===e.id)?f.map(x=>x.id===e.id?e:x):[...f,e];
 const retSans=(f,id)=>f.filter(x=>x.id!==id);
-/* À reproposer : tout sauf ce qui est parti depuis cette ouverture et attend sa réponse. */
-const retAProposer=(f,enVol)=>f.filter(e=>e.a||!enVol.has(e.id));
+/* À renvoyer tout seuls à l'ouverture suivante (#433) : les messages partis sans réponse dont le téléphone a
+   gardé la fiche complète « d », telle qu'envoyée. Même numéro et même contenu : la base ne les double pas. */
+const retRejeu=f=>f.filter(e=>!e.a&&!!e.d&&typeof e.d.t==="string");
+/* À reproposer : les refusés, et les envois sans réponse qu'on ne sait pas renvoyer seuls (gardés par une
+   version d'avant, sans fiche), sauf ceux partis depuis cette ouverture. */
+const retAProposer=(f,enVol)=>f.filter(e=>e.a||!e.d&&!enVol.has(e.id));
+/* Le numéro d'un message dans la base. Celui de la liste est repris, sauf « a0 », « a1 »… (message d'une
+   version d'avant) : deux téléphones auraient le même. */
+const retNumero=(id,neuf)=>id&&!/^a\d+$/.test(id)?id:neuf;
 /* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
 const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */

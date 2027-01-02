@@ -172,10 +172,14 @@ function makeLocal(K){
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
     set(c,id,v,merge){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
-    confirme(c,v){if(!cleSure(c)||fsProblem(v)||LS.get("ion27:deny")==="1")return Promise.reject({code:"permission-denied"});
-      const id=rid(12);db[c]=db[c]||{};db[c][id]=v;emit(c,false,true);
-      if(LS.get("ion27:deny")==="apres")return new Promise((_,non)=>setTimeout(()=>{delete db[c][id];emit(c);non({code:"permission-denied"})},300));
-      save();emit(c);return Promise.resolve()},
+    confirme(c,v,fixe){const non={code:"permission-denied"},id=fixe||rid(12),pris=p=>(p.fixe=!!fixe,p),avant=db[c]&&db[c][id];
+      /* comme les règles des retours : une fiche en place ne se réécrit qu'à l'identique (#433) */
+      if(!cleSure(c)||!cleSure(id)||fsProblem(v)||LS.get("ion27:deny")==="1"||avant&&JSON.stringify(avant)!==JSON.stringify(v))return pris(Promise.reject(non));
+      db[c]=db[c]||{};db[c][id]=v;emit(c,false,true);
+      if(LS.get("ion27:deny")==="apres")return pris(new Promise((_,ko)=>setTimeout(()=>{if(avant)db[c][id]=avant;else delete db[c][id];emit(c);ko(non)},300)));
+      save();emit(c);
+      /* tests : la réponse n'arrive jamais, comme une appli fermée hors ligne */
+      return pris(LS.get("ion27:muet")==="1"?new Promise(()=>{}):Promise.resolve())},
     /* comme updateDoc : une fiche absente n'est pas créée, l'échec est annoncé (#324) */
     upd(c,id,p){
       /* tests : écriture montrée plus tard, comme Firebase ; entre-temps la fiche a pu être retirée (#367) */
@@ -349,6 +353,7 @@ async function initStore(){if(window.DBG)DBG.ev("démarrage, version "+window.AP
   DOSSIERS.forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
     if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="manoeuvres"?cleanMan(l):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!lienAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
   SYNC.ready=true;
+  retRejouer();
   skInit();
   renderCrew();updDot();apRetour()}
 /* Dans le menu du skipper : son compte et le mode équipier (#363). */
