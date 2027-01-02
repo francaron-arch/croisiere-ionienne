@@ -29,7 +29,8 @@ async function emportDemande(url){const a=new AbortController(),t=setTimeout(()=
   try{const r=await fetch(url,{signal:a.signal});if(!r.ok)throw new Error("météo "+r.status);return await r.json()}finally{clearTimeout(t)}}
 const EMP_VENT="temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn",EMP_VAGUES="wave_height,wave_direction,wave_period,sea_surface_temperature",EMP_COURANT=",ocean_current_velocity,ocean_current_direction";
 /* La mer et le courant. Un service qui refuserait le courant ne fait pas perdre la mer : elle est redemandée seule. */
-const emportMer=(q,demande)=>{const u="https://marine-api.open-meteo.com/v1/marine?"+q+"&cell_selection=sea&hourly="+EMP_VAGUES;return demande(u+EMP_COURANT).catch(()=>demande(u))};
+const emportMer=(q,demande)=>{const u="https://marine-api.open-meteo.com/v1/marine?"+q+"&cell_selection=sea&hourly="+EMP_VAGUES;/* redemandée sur un refus seulement : un service muet ne fait pas attendre deux fois */
+  return demande(u+EMP_COURANT).catch(e=>{if(/^météo 400/.test(e&&e.message))return demande(u);throw e})};
 /* les sources, dites à l'écran (#692). Le courant vient d'un modèle à 8 km : à ne pas suivre près des côtes. */
 const EMP_SOURCE="Vent : Open-Meteo (modèle choisi selon la zone). Mer : Open-Meteo Marine.",EMP_SOURCE_COURANT="Courants : modèle SMOC de Météo-France (Copernicus Marine), maille de 8 km, marées comprises : peu fiable près des côtes et dans les forts courants de marée. Il ne remplace pas l'atlas des courants.";
 const emportKn=c=>String(c.kn).replace(".",",")+" nd"+(c.dir===null?"":" vers "+dirTxt(c.dir));
@@ -74,7 +75,7 @@ function emportSource(o){const g=EMP.L[EMP.vu];
   const l=emportLieuDe(g,o),c=metStored(o);
   /* la copie de la page, plus récente mais sans mer, ne masque pas la mer gardée */
   const j=c&&mtTranches(c.a,c.m);
-  if(c&&(!l||(c.t>g.t&&(seaOk(c.m)||!Object.values(l.j).some(j=>j.some(x=>x&&x[3]!==null)))&&(mtACourant({j})||!mtACourant(l)))))return{t:c.t,l:{id:o.id,j}};
+  if(c&&(!l||(c.t>g.t&&(seaOk(c.m)||!Object.values(l.j).some(j=>j.some(x=>x&&x[3]!==null))))))return{t:c.t,l:{id:o.id,j}};
   return l?{t:g.t,l}:null}
 /* la prévision d'avant : la plus récente gardée d'une demi-journée antérieure à celle qu'on lit */
 function emportAvant(L,t,fuseau){const d=mtDemi({t,fuseau});return L.find(p=>p.t<t&&mtDemi(p)!==d)||null}
@@ -134,7 +135,7 @@ function emportDessine(){const P=$("meteoP"),sel=$("metSel");if(!P||!sel||!empor
   const g=EMP.L[EMP.vu];
   z.innerHTML=(EMP.vu>0&&g?'<div class="note mtancien">Tu lis une prévision ancienne, '+esc(emportQuand(g.t))+'. <button class="btn s sm" data-mt="voir" data-i="0">Revenir à la dernière</button></div>':"")+
     (metAvant()?'<p class="hint2">C\'est la météo d\'aujourd\'hui, pas celle de ta semaine.</p>':"")+
-    emportReponses(o,emportSource(o),EMP.L,EMP.vu,VOYAGE.fuseau)+'<p class="hint2">'+EMP_SOURCE+' Ne remplace pas le bulletin officiel.</p>'+emportEtat(emportChoix(),EMP.L,EMP.vu,EMP.msg,"data-mt",DAYS.map(d=>dateNuit(d.id)),emportAuj(),EMP.L[0]?emportSansAlerte(EMP.L[0]):[])+EMP_BLOCS.map(f=>f(TK,EMP.vu,EMP.L)).join("")+emportJours()}
+    emportReponses(o,emportSource(o),EMP.L,EMP.vu,VOYAGE.fuseau)+'<p class="hint2">'+EMP_SOURCE+' Ne remplace pas le bulletin officiel.</p><p class="hint2">Télécharger envoie les positions des escales à Open-Meteo, et leur région à OpenFreeMap pour l\'image de la carte.</p>'+emportEtat(emportChoix(),EMP.L,EMP.vu,EMP.msg,"data-mt",DAYS.map(d=>dateNuit(d.id)),emportAuj(),EMP.L[0]?emportSansAlerte(EMP.L[0]):[])+EMP_BLOCS.map(f=>f(TK,EMP.vu,EMP.L)).join("")+emportJours()}
 async function emportOuvre(){if(!emportActif())return;const cle=TK;if(EMP.cle!==cle){EMP.cle=cle;EMP.L=[];EMP.vu=0;EMP.msg=""}
   emportDessine();const L=await emportLire(cle);for(const f of EMP_LUS)await f(cle);if(EMP.cle!==cle)return;EMP.L=L;if(EMP.vu>=L.length)EMP.vu=0;emportDessine()}
 /* la page Météo se redessine (choix d'un lieu, réception) : nos blocs la suivent */

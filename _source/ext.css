@@ -1107,7 +1107,8 @@ body:has(.panel.on,#vyP.on)::after{content:"";position:fixed;left:0;right:0;bott
 .mtgardees summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 .mtgardees .btn{display:block;width:100%;margin:6px 0}
 .mtgardees .btn[aria-current]{border:2px solid var(--navy)}
-.mtcarte svg.mtplan{display:block;width:100%;height:auto;background:var(--sea);border-radius:12px;margin:8px 0 2px;color-scheme:inherit}
+.mtcarte svg.mtplan{display:block;width:100%;height:auto;background:var(--sea);border-radius:12px;margin:8px 0 2px}
+.mtcarte svg.mtplan[data-th=dark]{color-scheme:dark}.mtcarte svg.mtplan[data-th=light]{color-scheme:light}
 .mtcarte path.terre{fill:var(--land);stroke:var(--coast);stroke-width:1;vector-effect:non-scaling-stroke}
 .mtplan text.val{font:800 12px system-ui,sans-serif;fill:#08212f}
 .mtplan text.nom{font:800 12px system-ui,sans-serif;fill:var(--ink);stroke:var(--bg);stroke-width:3.5;paint-order:stroke;cursor:pointer}

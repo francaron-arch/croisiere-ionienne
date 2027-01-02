@@ -1364,8 +1364,11 @@ function mtCarteValide(c){if(!c||c.f!==MT_FORMAT||!(c.t>0)||typeof c.fuseau!=="s
     const u=mtNombre(s[2],0,20);return[v,mtNombre(s[1],0,360)].concat(u===null?[]:[u,mtNombre(s[3],0,360)])}));
   return{f:MT_FORMAT,t:c.t,fuseau:c.fuseau.slice(0,40),pts,j}}
 /* une carte par prévision gardée (une version d'avant datait la carte quelques secondes après) ; les autres partent */
-function mtCarteDe(cartes,p){return(p&&(cartes||[]).find(c=>Math.abs(c.t-p.t)<12e4))||null}
+function mtCarteDe(cartes,p){return(p&&(cartes||[]).filter(c=>Math.abs(c.t-p.t)<12e4).sort((a,b)=>Math.abs(a.t-p.t)-Math.abs(b.t-p.t))[0])||null}
 function mtCartesGarde(cartes,c,L){return L.map(p=>mtCarteDe([c].concat(cartes||[]),p)).filter(Boolean)}
+/* l'angle de la flèche, 0 vers le haut : le vent est donné « d'où il vient », la pointe montre où il va ; le courant est
+   déjà donné « vers où » */
+function mtCap(dir,courant){return courant?dir%360:(dir+180)%360}
 /* les mots de la carte : « d'ouest-sud-ouest », la direction moyenne, et les quatre bandes de la légende */
 const MT_NOMS=["nord","nord-nord-est","nord-est","est-nord-est","est","est-sud-est","sud-est","sud-sud-est","sud","sud-sud-ouest","sud-ouest","ouest-sud-ouest","ouest","ouest-nord-ouest","nord-ouest","nord-nord-ouest"];
 function mtDirMots(d){if(d===null||d===undefined)return"";const n=MT_NOMS[Math.round(d/22.5)%16];return(/^[eo]/.test(n)?"d'":"de ")+n}

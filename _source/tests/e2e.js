@@ -7925,7 +7925,9 @@ T('E692', 'Carte du vent : escales nommées, jours, heures, escale touchée, cou
   const clic = async s => { await p.$eval(s, e => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))); await sleep(500); };
   const carte = () => txt(p, '#mtZ .mtcarte'), telecharge = async () => { await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(2500); };
   await telecharge(); let t = await carte();
-  ok(/Abelike/.test(t) && /13 nds, de nord-ouest|13 nds, d/.test(t) && /Open-Meteo/.test(t) && !/Courant|courant/.test(await txt(p, '#mtZ')), 'sans courant : ' + t.slice(0, 300));
+  /* chaque escale a son repère nommé ; la place manquant, la plupart des noms sont écrits, ceux des ports toujours */
+  const nommees = async () => await has(p, '#mtZ .mtplan .carl[aria-label="Abelike"]') && (await p.$$eval('#mtZ .mtplan text.nom', l => l.length)) >= 12 && /Ligia/.test(await carte());
+  ok(await nommees() && /13 nds, de nord-ouest|13 nds, d/.test(t) && /Open-Meteo/.test(t) && !/Courant|courant/.test(await txt(p, '#mtZ')), 'sans courant : ' + t.slice(0, 300));
   /* une demi-journée plus tard, avec des courants : deux prévisions, deux cartes */
   await p.evaluate(() => { window.MT_COURANT = true; const N = Date.now; Date.now = () => N() + 13 * 36e5; }); await telecharge();
   t = await carte(); ok(/la dernière/.test(t) && await has(p, '#mtZ [data-carm="cur"]'), 'courant absent : ' + t.slice(0, 300));
@@ -7939,8 +7941,25 @@ T('E692', 'Carte du vent : escales nommées, jours, heures, escale touchée, cou
   ok(await p.$eval('#meteoP', e => e.scrollWidth - e.clientWidth <= 1), 'déborde');
   await clic('#mtZ [data-carp="1"]'); t = await carte(); ok(/1 sur 2 gardées/.test(t) && !(await has(p, '#mtZ [data-carm]')) && await has(p, '#mtZ .mtplan'), 'ancienne : ' + t.slice(0, 300));
   await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
-  ok(await has(p, '#mtZ .mtplan') && /Abelike/.test(await carte()), 'hors ligne : ' + await carte()); await p.setOfflineMode(false);
+  ok(await has(p, '#mtZ .mtplan') && await nommees(), 'hors ligne : ' + await carte()); await p.setOfflineMode(false);
   p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|météo|image de la carte|carte/.test(e));
+});
+
+/* le service de carte joué dans la page : l'image se fait avec un fond vide, ou rate */
+const imageJouee = (p, rate) => p.evaluate(rate => { window.maplibregl = { Map: class { constructor(o) { this.c = document.createElement('canvas'); this.c.width = 680; this.c.height = 760; o.container.appendChild(this.c); }
+  on(e, f) { if (rate && e === 'error') setTimeout(() => f({ error: { message: 'carreau' } }), 50); } once(e, f) { if (!rate) setTimeout(f, 50); } areTilesLoaded() { return true; } getCanvas() { return this.c; } remove() {} } }; }, rate);
+T('E6920', 'Carte du vent : image gardée et relue hors ligne ; ratée, le dessin des côtes le dit ; la pointe montre où va le vent (#692)', async () => {
+  for (const rate of [false, true]) {
+    const p = await page(); await open(p, { sk: true, me: 'fran' }); await meteoJouee(p); await imageJouee(p, rate); await pageMeteo(p);
+    await p.$eval('[data-mt="telecharger"]', e => e.click()); await sleep(2500);
+    if (rate) ok(!(await has(p, '#mtZ .mtplan image')) && /Dessin simplifié/.test(await txt(p, '#mtZ .mtcarte')), 'ratée : ' + (await txt(p, '#mtZ .mtcarte')).slice(0, 200));
+    else { ok(await has(p, '#mtZ .mtplan image'), 'pas d\'image');
+      /* le service joué donne un vent de nord-ouest (315) : la pointe va au sud-est (135) */
+      ok(await p.$eval('#mtZ .mtplan path.past', e => e.getAttribute('transform')) === 'rotate(135)', 'sens de la flèche');
+      await p.reload({ waitUntil: 'load' }); await sleep(1500); await p.setOfflineMode(true); await pageMeteo(p);
+      ok(await has(p, '#mtZ .mtplan image'), 'image perdue hors ligne'); await p.setOfflineMode(false); }
+    p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|météo|carte/.test(e)); await p.close();
+  }
 });
 
 T('E691', 'Météo : chaque lieu téléchargé se choisit dans « Où » ; « pas celle de ta semaine » la veille, plus le premier jour (#691)', async () => {

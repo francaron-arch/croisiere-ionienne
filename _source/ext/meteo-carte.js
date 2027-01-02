@@ -9,15 +9,20 @@ const CARV={m:new Map(),fond:new Map(),vue:new Map()}; /* cartes et image par vo
    seule, au format d'avant, pour qu'un retour à la version précédente la lise. */
 const carvAdresse=(cle,nom)=>emportAdresse(cle)+"%2F"+(nom||"carte");
 function carvOublie(cle){for(const k of [...CARV.m.keys()])if(k===cle||k.startsWith(cle+"/")){CARV.m.delete(k);const f=CARV.fond.get(k);if(f)URL.revokeObjectURL(f.url);CARV.fond.delete(k);CARV.vue.delete(k)}}
-async function carvLire(cle){const c=await caches.open(EMP_CACHE),json=async n=>{try{const r=await c.match(carvAdresse(cle,n));return r?await r.json():null}catch(_){return null}};
+async function carvCartes(cle){const c=await caches.open(EMP_CACHE),json=async n=>{try{const r=await c.match(carvAdresse(cle,n));return r?await r.json():null}catch(_){return null}};
   const L=await json("cartes"),une=mtCarteValide(await json("carte"));
   const cartes=(Array.isArray(L)?L.map(mtCarteValide).filter(Boolean):[]);if(une&&!mtCarteDe(cartes,une))cartes.unshift(une);
-  let fond=null;try{const r=await c.match(carvAdresse(cle,"fond"));const cadre=r&&mtCadreValide(JSON.parse(r.headers.get("x-cadre")));if(cadre)fond={cadre,url:URL.createObjectURL(await r.blob())}}catch(_){/* pas d'image */}
+  return cartes}
+async function carvLire(cle){const cartes=await carvCartes(cle);
+  let fond=null;try{const r=await(await caches.open(EMP_CACHE)).match(carvAdresse(cle,"fond")),cadre=r&&mtCadreValide(JSON.parse(r.headers.get("x-cadre")));
+    if(cadre)fond={cadre,theme:r.headers.get("x-theme")==="dark"?"dark":"light",url:URL.createObjectURL(await r.blob())}}catch(_){/* pas d'image */}
   return{cartes,fond}}
 function carvPose(cle,{cartes,fond}){const f=CARV.fond.get(cle);if(f)URL.revokeObjectURL(f.url);CARV.m.set(cle,cartes);CARV.fond.set(cle,fond)}
 EMP_LUS.push(async cle=>{try{carvPose(cle,await carvLire(cle))}catch(_){/* pas de cache */}});
 
 /* ---------- télécharger ---------- */
+/* clair ou sombre à l'écran : les repères posés sur l'image gardent les couleurs du thème où elle a été dessinée */
+const carvTheme=()=>{const t=document.documentElement.dataset.theme;return t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"};
 /* L'image du fond, dessinée une fois avec OpenStreetMap (OpenFreeMap) et gardée : des côtes précises sans réseau, pour
    toute région. Un carreau manqué ou muet, pas d'affichage 3D : pas d'image, l'ancien dessin des côtes sert. */
 async function carvImage(cadre){if(typeof FOND_3D==="undefined"||!FOND_3D||!(await vyMapLibre()))return null;
@@ -38,9 +43,11 @@ EMP_APRES.push(async(run,lieux,fuseau)=>{try{const cadre=mtCadre(lieux),g=cadre&
   const[a,m]=await Promise.all([emportDemande("https://api.open-meteo.com/v1/forecast?"+q+"&cell_selection=sea&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn"),
     emportDemande("https://marine-api.open-meteo.com/v1/marine?"+q+"&cell_selection=sea&hourly="+EMP_COURANT.slice(1)).catch(()=>null)]);
   const c=mtCarte(g.pts,a,run.t,fuseau,m);if(!c||run.stop)return;
-  const cache=await caches.open(EMP_CACHE),cartes=mtCartesGarde((await carvLire(run.cle)).cartes,c,await emportLire(run.cle));
+  const cache=await caches.open(EMP_CACHE),cartes=mtCartesGarde(await carvCartes(run.cle),c,await emportLire(run.cle));
   await cache.put(carvAdresse(run.cle,"cartes"),new Response(JSON.stringify(cartes)));await cache.put(carvAdresse(run.cle),new Response(JSON.stringify(c)));
-  try{const img=await carvImage(cadre);if(img&&!run.stop)await cache.put(carvAdresse(run.cle,"fond"),new Response(img,{headers:{"content-type":"image/png","x-cadre":JSON.stringify(cadre)}}))}
+  /* vingt-cinq secondes en tout, bibliothèque comprise : un réseau figé ne laisse pas « Téléchargement… » à l'écran */
+  try{const theme=carvTheme(),img=await Promise.race([carvImage(cadre),new Promise((_,non)=>setTimeout(()=>non(new Error("image trop lente")),25000))]);
+    if(img&&!run.stop)await cache.put(carvAdresse(run.cle,"fond"),new Response(img,{headers:{"content-type":"image/png","x-cadre":JSON.stringify(cadre),"x-theme":theme}}))}
   catch(e){console.warn("image de la carte",e)}
   if(run.stop){await emportOte(run.cle);return}
   carvPose(run.cle,await carvLire(run.cle));CARV.vue.delete(run.cle)}
@@ -55,7 +62,7 @@ function carvVue(cle,c){const T=carvTemps(c);if(!T.length)return null;let v=CARV
 /* les lieux de la prévision, avec leur position et leur type (inconnu pour un voyage rangé) */
 const carvLieux=g=>g.l.map(l=>{const[la,lo]=String(l.p).split(",").map(Number),o=BY[l.id];return{id:l.id,nom:(o&&o.short)||l.nom,type:o&&o.type,la,lo,j:l.j}}).filter(l=>isFinite(l.la)&&isFinite(l.lo));
 /* la pastille : la pointe montre où part le vent (ou le courant) ; le chiffre reste droit */
-function carvPastille(x,y,val,dir,coul,r){return'<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+(dir===null||dir===undefined?'<circle r="'+r+'"':'<path transform="rotate('+Math.round(dir)+')" d="M0 '+(-r*1.75).toFixed(1)+'L'+(r*.86).toFixed(1)+' '+(-r*.5).toFixed(1)+'A'+r+' '+r+' 0 1 1 '+(-r*.86).toFixed(1)+' '+(-r*.5).toFixed(1)+'Z"')+
+function carvPastille(x,y,val,dir,coul,r,courant){return'<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+(dir===null||dir===undefined?'<circle r="'+r+'"':'<path transform="rotate('+Math.round(mtCap(dir,courant))+')" d="M0 '+(-r*1.75).toFixed(1)+'L'+(r*.86).toFixed(1)+' '+(-r*.5).toFixed(1)+'A'+r+' '+r+' 0 1 1 '+(-r*.86).toFixed(1)+' '+(-r*.5).toFixed(1)+'Z"')+
   ' fill="'+coul+'" class="past"/><text class="val" text-anchor="middle" y="4">'+esc(val)+'</text></g>'}
 const CARV_COUR="#8fd0ff";
 /* les côtes sans image : le dessin détaillé de l'appli si le cadre est dans sa zone, sinon celui d'Europe, grossier */
@@ -72,23 +79,24 @@ function carvPlan(c,v,lieux,fond,passe){
   let reperes="",noms="";const boites=[],P=lieux.map(l=>{const[x,y]=mtXY(cadre,l.la,l.lo);return{l,x,y}});
   for(const p of P){const{l,x,y}=p,s=l.j[v.d]&&l.j[v.d][v.i],val=s&&(cur?(typeof s[6]==="number"?[s[6],s[7]]:null):s[0]===null?null:[s[0],s[2]]),seul=!pris.some(q=>Math.hypot(q[0]-x,q[1]-y)<24);
     if(val&&seul)pris.push([x,y]);boites.push(val&&seul?[x-13,y-13,x+13,y+13]:[x-4,y-4,x+4,y+4]);
-    reperes+='<g class="carl'+(l.id===v.lieu?" on":"")+'" data-carl="'+esc(l.id)+'" tabindex="0" role="button" aria-label="'+esc(l.nom)+'"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(val&&seul?22:10)+'" class="cible"/>'+
-      (val&&seul?carvPastille(x,y,chiffre(val[0]),val[1],coul(val[0]),13):'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" class="pt"/>')+'</g>'}
+    reperes+='<g class="carl'+(l.id===v.lieu?" on":"")+'" data-carl="'+esc(l.id)+'" tabindex="0" role="button" aria-label="'+esc(l.nom)+'"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(val&&seul?22:14)+'" class="cible"/>'+
+      (val&&seul?carvPastille(x,y,chiffre(val[0]),val[1],coul(val[0]),13,cur):'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" class="pt"/>')+'</g>'}
   /* 2. les noms, là où ils ne recouvrent rien : dessous, dessus, à droite, à gauche ; sinon pas de nom. L'escale touchée
      d'abord, puis les ports et la base : ce sont eux qui restent quand la place manque. */
   const rang=p=>p.l.id===v.lieu?0:p.l.type==="port"||p.l.type==="base"?1:2;
-  for(const{l,x,y}of[...P].sort((a,b)=>rang(a)-rang(b))){const texte=(l.type==="port"||l.type==="base"?"⚓ ":l.type?"☾ ":"")+l.nom,w=texte.length*6.6+4;
-    const essais=[[x,y+27,"middle",x-w/2],[x,y-18,"middle",x-w/2],[x+16,y+4,"start",x+16],[x-16,y+4,"end",x-16-w]];
+  for(const{l,x,y}of[...P].sort((a,b)=>rang(a)-rang(b))){const texte=(l.type==="port"||l.type==="base"?"⚓ ":l.type?"☾ ":"")+l.nom,w=texte.length*6.2+4;
+    const essais=[[x,y+27,"middle",x-w/2],[x,y-18,"middle",x-w/2],[x+16,y+4,"start",x+16],[x-16,y+4,"end",x-16-w],
+      [x+9,y-11,"start",x+9],[x-9,y-11,"end",x-9-w],[x+9,y+17,"start",x+9],[x-9,y+17,"end",x-9-w],[x,y+41,"middle",x-w/2],[x,y-31,"middle",x-w/2]];
     const e=essais.find(([,ty,,g])=>g>=2&&g+w<=MT_W-2&&ty>12&&ty<MT_H-4&&!boites.some(b=>g<b[2]&&g+w>b[0]&&ty-10<b[3]&&ty+3>b[1]));
     if(!e&&l.id!==v.lieu)continue;const[tx,ty,ancre,g]=e||essais[0];boites.push([g,ty-10,g+w,ty+3]);
     noms+='<text class="nom" data-carl="'+esc(l.id)+'" x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" text-anchor="'+ancre+'">'+esc(texte)+'</text>'}
   /* 3. la mer, là où il reste de la place */
   let mer="";c.pts.forEach((p,j)=>{const val=valeur(c.j[v.d][v.i][j]);if(!val)return;const[x,y]=mtXY(cadre,p[0],p[1]);
     if(!libre(x,y,36)||boites.some(b=>x+13>b[0]&&x-13<b[2]&&y+13>b[1]&&y-13<b[3]))return;pris.push([x,y]);
-    mer+=carvPastille(x,y,chiffre(val[0]),val[1],coul(val[0]),11)});
+    mer+=carvPastille(x,y,chiffre(val[0]),val[1],coul(val[0]),11,cur)});
   const fondSvg=f?'<image href="'+esc(f.url)+'" width="'+MT_W+'" height="'+MT_H+'" preserveAspectRatio="none"/>':cotes.map(P=>'<path class="terre" d="M'+P.map(q=>mtXY(cadre,q[0],q[1]).map(n=>n.toFixed(1)).join(" ")).join("L")+'Z"/>').join("");
-  return'<svg class="mtplan" viewBox="0 0 '+MT_W+' '+MT_H+'" role="img" aria-label="'+(cur?"Carte des courants":"Carte du vent")+'">'+fondSvg+mer+reperes+noms+'</svg>'+
-    (f?'<p class="mtcred">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · OpenFreeMap © OpenMapTiles</p>':'<p class="hint2">'+(cotes.length?"Dessin simplifié des côtes : la carte précise n\'a pas pu être préparée.":"Pas de dessin des côtes pour cette région.")+'</p>')}
+  return'<svg class="mtplan"'+(f?' data-th="'+f.theme+'"':"")+' viewBox="0 0 '+MT_W+' '+MT_H+'" role="img" aria-label="'+(cur?"Carte des courants":"Carte du vent")+'">'+fondSvg+mer+reperes+noms+'</svg>'+
+    (f?'<p class="mtcred">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · OpenFreeMap © OpenMapTiles</p>':'<p class="hint2">'+(cotes.length?"Dessin simplifié des côtes : pas d\'image de la carte sur ce téléphone.":"Pas de dessin des côtes pour cette région.")+'</p>')}
 
 /* ---------- page ---------- */
 const carvJourNom=(d,court)=>new Date(d+"T12:00").toLocaleDateString("fr-FR",court?{weekday:"short",day:"numeric"}:{weekday:"long",day:"numeric"});
@@ -125,6 +133,8 @@ function carvBloc(cle,vu,L){const cartes=CARV.m.get(cle)||[],g=L&&L[vu];if(!g||!
 EMP_BLOCS.push(carvBloc);
 
 /* ---------- gestes ---------- la page se redessine sans bouger de place */
+/* au clavier, une escale de la carte se choisit comme un bouton */
+document.addEventListener("keydown",e=>{const g=(e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest(".mtplan [data-carl]");if(!g)return;e.preventDefault();g.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-carh],[data-carj],[data-carm],[data-carl],[data-carp]");if(!b)return;const bloc=b.closest(".mtcarte");if(!bloc)return;
   const cle=bloc.dataset.cle,passe=!!bloc.closest("#vyMt"),P=$(passe?"vyP":"infoP"),y=P.scrollTop,v=CARV.vue.get(cle),d=b.dataset;
   if(d.carp!==undefined){if(passe)VYMT.vu=+d.carp;else EMP.vu=+d.carp}

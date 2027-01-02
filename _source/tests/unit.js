@@ -4127,3 +4127,9 @@ test('U6920 carte du vent : cadre autour des escales, points en mer, une carte p
   assert.equal(C.mtResume([[8, 0], [8, 180]]), '8 nds, de directions variables');
   assert.equal(C.mtDirMots(45), 'de nord-est');
 });
+
+test('U6921 carte du vent : la pointe montre où va le vent ; le courant, donné « vers où », n\'est pas retourné (#692)', () => {
+  assert.equal(C.mtCap(0), 180, 'vent du nord : la pointe au sud');
+  assert.equal(C.mtCap(270), 90, 'vent d\'ouest : la pointe à l\'est');
+  assert.equal(C.mtCap(90, true), 90);
+});
