@@ -1679,7 +1679,8 @@ function mvLigne(s,k,g,cmd,P,B){const L=MV_LIGNES[k],non=t=>mvAlerte(s,t);
 function mvPareb(s,k,P){const N=P.niv;if(s.fin||!N.parebat)return s;
   if(N.volant){if(k==="ar")return N.pose?{...s,pb:{...s.pb,ar:!s.pb.ar}}:s;
     if(N.pose>1){if(!s.fixe)return{...s,fixe:k,pb:{...s.pb,[k]:true},vol:s.vol&&s.vol.cote===k?null:s.vol};
-      if(s.fixe===k)return{...s,fixe:"",pb:{...s.pb,[k]:false}}}
+      /* le fixe rentré, le volant aussi : il n'y a plus de côté à compléter */
+      if(s.fixe===k)return{...s,fixe:"",vol:null,pb:{...s.pb,bab:false,tri:false}}}
     return{...s,pb:{...s.pb,bab:s.fixe==="bab",tri:s.fixe==="tri"},vol:s.vol&&s.vol.cote===k?null:{cote:k,t:s.t}}}
   if(!s.pb[k]&&N.pbMax&&Object.values(s.pb).filter(Boolean).length>=N.pbMax)return mvAlerte(s,"Plus de pare-battage libre : "+N.pbMax+" seulement. Rentres-en un.");
   return{...s,pb:{...s.pb,[k]:!s.pb[k]}}}
@@ -1724,7 +1725,8 @@ const mvM=x=>Math.max(1,Math.round(x))+" m";
 function mvEtape(s,cmd,P,B,env){const N=P.niv;
   if(s.alerte&&s.t-s.alerte.t<4)return s.alerte.texte;
   if(N.mouil)return mvEtapeMouil(s,cmd,P,B);
-  if(!N.lignes)return N.guide?mvGuide(s,cmd,P,B,env):"";
+  /* sans pas à pas, on dit au moins ce qui manque pour gagner (« Les chaînes ») */
+  if(!N.lignes)return N.guide?mvGuide(s,cmd,P,B,env):s.t>4&&!mvPret(N,s)?N.pose&&!s.pb.ar?"Sors le pare-battage arrière (le quai).":"Sors un pare-battage fixe d'un côté : le volant couvrira l'autre.":"";
   const port=N.but.type==="port",cap=((s.h+540)%360)-180,quai=mvAuQuai(s,P,B),nom=k=>MV_LIGNES[k].nom,petit=k=>nom(k).toLowerCase(),
     g=B.safran?[cmd.l]:[cmd.l,cmd.r],enAr=g.some(v=>mvPousse(v)<0),enAv=g.some(v=>mvPousse(v)>0),
     ar=B.safran?"« Moteur ▼ »":"« Les deux ▼ »",av=B.safran?"« Moteur ▲ »":"« Les deux ▲ »",PM="Touche « Point mort ».",
@@ -1738,7 +1740,7 @@ function mvEtape(s,cmd,P,B,env){const N=P.niv;
   const oubli=(N.besoin||[]).find(k=>!s.pb[k]);
   if(oubli)return N.pbMax&&oubli==="tri"&&s.pb.bab?"Mauvais côté : le vent te pousse à tribord. Rentre bâbord, sors tribord.":"Sors le pare-battage "+{bab:"bâbord",tri:"tribord",ar:"arrière (le quai)"}[oubli]+".";
   if(N.pose&&!s.pb.ar)return"Sors le pare-battage arrière (le quai).";
-  if(N.pose>1&&!s.fixe)return"Sors un pare-battage fixe à bâbord : le volant couvrira tribord.";
+  if(N.pose>1&&!s.fixe)return"Sors un pare-battage fixe d'un côté : le volant couvrira l'autre.";
   if(N.volant&&!s.vol&&s.t<6)return"Envoie le volant du côté où tu vas toucher (« Volant bâbord » ou « Volant tribord »).";
   if(N.parebat&&!N.besoin&&!N.volant&&!Object.values(s.pb).some(Boolean))return"Sors les pare-battages avant d'approcher.";
   if(port&&!s.annonce)return N.consigne;
@@ -2106,7 +2108,7 @@ function mvNouveau(d,niv,bateau,chocs,secondes,horsClassement){const c=Math.min(
 function mvOuvert(d,niv,bateau){const i=MV_BATEAUX.findIndex(b=>b.id===bateau);return i===0||i>0&&mvBest(d,niv,MV_BATEAUX[i-1].id,true).joue}
 /* les familles de niveaux et leur badge : tous les niveaux réussis en catamaran. Calculé, rien d'enregistré :
    des réussites venues de deux téléphones le donnent aussi. Un badge de la 3.10 ne se perd pas : « Sur ancre » ne
-   demandait que son amarrage, « La pendille » et « Les bases » se retrouvent par leurs niveaux */
+   demandait que son amarrage, « La pendille » se retrouve par ses niveaux */
 /* un niveau ajouté dans un chapitre déjà terminé : celui qu'il double vaut pour le badge, qui reste gagné */
 const MV_ACQUIS={"erre-nez":"erre","port-entree":"port"};
 function mvFamilles(d){const F=[],fait=id=>mvBest(d,id,"cata",true).joue;for(const n of MV_NIVEAUX){let f=F.find(x=>x.nom===n.groupe);if(!f)F.push(f={nom:n.groupe,n:0,total:0});

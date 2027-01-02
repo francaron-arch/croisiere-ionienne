@@ -191,11 +191,11 @@ function mnDeux(d){const mono=!!MN.B.safran,v=mnVoisin(mono?MN.cmd.l:(MN.cmd.l+M
 function mnGestes(){const{niv,s,partie,B}=MN,pose=(e,k,v)=>{if(e[k]!==v)e[k]=v},att=(e,k,v)=>{if(e.getAttribute(k)!==String(v))e.setAttribute(k,v)},
     ancre=niv.but.type==="amarre",mouil=!!niv.mouil,V=niv.lignes&&(niv.but.type!=="port"||s.annonce)?mvVoulues(partie,B):[];
   for(const k of["bab","ar","tri"]){const b=mnq('[data-pb="'+k+'"]'),nom={bab:"bâbord",ar:"arrière",tri:"tribord"}[k],
-      fixe=niv.volant&&k==="ar"&&!niv.pose,office=!niv.parebat&&!niv.mouil&&niv.but.type!=="zone",
+      office=!niv.parebat&&!niv.mouil&&niv.but.type!=="zone",
       /* avec le volant : un côté est volant, sauf celui qui porte le pare-battage fixe, ou tant qu'il n'est pas sorti */
       volant=niv.volant&&k!=="ar"&&(!(niv.pose>1)||!!s.fixe&&s.fixe!==k);
-    pose(b,"disabled",!!s.fin||!niv.parebat||!!fixe);att(b,"aria-pressed",office||!!(niv.parebat&&(s.pb[k]||s.vol&&s.vol.cote===k)));
-    pose(b,"textContent",fixe?"Arrière fixe":volant?"Volant "+nom:"Pare-bat. "+nom)}
+    pose(b,"disabled",!!s.fin||!niv.parebat);att(b,"aria-pressed",office||!!(niv.parebat&&(s.pb[k]||s.vol&&s.vol.cote===k)));
+    pose(b,"textContent",volant?"Volant "+nom:"Pare-bat. "+nom)}
   for(const c of $("manP").querySelectorAll("[data-lg]")){const k=c.dataset.lg,L=MV_LIGNES[k],l=mvLgLien(k,s),sert=V.includes(k),porte=s.porte[k]!==undefined;
     pose(c,"hidden",L.av?ancre||mouil:mouil);pose(c,"className","mncase"+(!sert?" vide":l?l.fixe?" fixee":" passee":""));
     pose(c.firstChild,"textContent",(l&&l.fixe?"✓ ":"")+L.nom+(l?" : "+mnNb(l.long,1)+" m":""));

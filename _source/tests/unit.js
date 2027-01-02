@@ -3870,7 +3870,10 @@ test('U6553 manœuvres : chapitres entiers, mouillage après « Prise en main »
   assert.deepEqual(plain(rangs(n => n.pose === 2)), de(22, 28)); assert.deepEqual(plain(rangs(n => n.pose === 1)), [12, ...de(29, 37)]);
   assert.deepEqual(plain(N[10].besoin), ['bab', 'tri', 'ar']); assert.deepEqual(plain(N[20].besoin), ['bab', 'tri', 'ar']);
   { const P = C.mvPartie(mvNiv('port-entree'), () => .1), dep = C.mvDepart(P); assert.deepEqual(plain(dep.pb), { bab: false, tri: false, ar: false });
-    const a = C.mvPareb(C.mvPareb(dep, 'ar', P), 'bab', P), b = C.mvPareb(a, 'tri', P); assert.equal(a.fixe, 'bab'); assert.equal(b.vol.cote, 'tri'); assert.deepEqual(plain(b.pb), { bab: true, tri: false, ar: true }, 'le fixe reste quand le volant part de l’autre côté'); }
+    const a = C.mvPareb(C.mvPareb(dep, 'ar', P), 'bab', P), b = C.mvPareb(a, 'tri', P); assert.equal(a.fixe, 'bab'); assert.equal(b.vol.cote, 'tri'); assert.deepEqual(plain(b.pb), { bab: true, tri: false, ar: true }, 'le fixe reste quand le volant part de l’autre côté');
+    const c = C.mvPareb(b, 'bab', P); assert.equal(c.vol, null, 'le fixe rentré, le volant revient'); assert.deepEqual(plain(c.pb), { bab: false, tri: false, ar: true }); }
+  /* « Les chaînes » n’a pas de pas à pas : ce qui manque pour gagner est dit */
+  { const P = C.mvPartie(mvNiv('chaines')), B = C.MV_BATEAUX[0], dit = s => C.mvEtape({ ...s, t: 9 }, {}, P, B); let s = C.mvDepart(P); assert.match(dit(s), /arrière/); s = C.mvPareb(s, 'ar', P); assert.match(dit(s), /fixe/); assert.equal(dit(C.mvPareb(s, 'bab', P)), ''); }
   assert.ok(N.filter(n => n.volant).every(n => n.parebat), 'le volant ne sert que là où on gère les pare-battages');
   for (const h of [0, .5, .99]) { const P = C.mvPartie(mvNiv('port-entree'), () => h); assert.equal(P.env.vent.nd, 4); assert.equal(P.env.courant, undefined); const d = P.q - cata.long / 2 - .6 - P.depart.y; assert.ok(d > 35 && d < 45, 'distance ' + d); assert.equal(P.depart.h, 180); }
   /* un badge de chapitre est gardé à qui avait tout réussi avant les niveaux ajoutés ; il en manque un : pas de badge */

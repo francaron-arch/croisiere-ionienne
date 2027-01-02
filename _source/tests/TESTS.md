@@ -178,13 +178,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
 | U4830 | Qui a accès : prénoms et statuts sans adresse, équipier par défaut (#483) | unit |
-| U4831 | Manœuvres : 35 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
+| U4831 | Manœuvres : 37 niveaux, trois bateaux dans l'ordre voulu, chaque départ libre avec chaque bateau (#585) | unit |
 | U6630 | Manœuvres : demi-tour du monocoque de 13,5 m environ ; jet de l'hélice sur le safran ; rien sans moteur (#663) | unit |
 | U6740 | Manœuvres : poids de la chaîne et de la pendille molles ; l'ancre tirée trop fort prévient puis glisse (#674) | unit |
 | U6850 | Manœuvres : force du propulseur, du bon côté, plus rien à 3 nœuds (#663) | unit |
 | U4832 | Manœuvres : poussée des leviers ; moteurs opposés ; le monocoque sans vitesse ne tourne pas à la barre (#585) | unit |
 | U4833 | Manœuvres : un contact doux ne coûte rien ; trop vite, une seule faute par contact, bateau repoussé, la 4e perd le niveau (#585, #608) | unit |
-| U4834 | Manœuvres : barème, 490 au plus, réglages de base seuls classés (#585) | unit |
+| U4834 | Manœuvres : barème, 518 au plus, réglages de base seuls classés (#585) | unit |
 | U4835 | Manœuvres : meilleur passage gardé, après le départ hors classement, données piégées écartées (#585) | unit |
 | U4836 | Classement des Jeux : quiz et manœuvres additionnés (#585) | unit |
 | U4837 | Manœuvres : ce qui est écrit est relu ; un document gonflé est réduit (#585) | unit |
