@@ -107,7 +107,7 @@ async function vyAjCharge(d){const v=VYE.v,B=vyBase();if(!v||!B||v.copie)return;
   if((vyHaut()||{}).vue==="jour")vyDessine()}
 /* sous la journée : les ajouts, lus une fois à l'ouverture */
 function vyAjoutsHtml(d){const v=VYE.v;if(!v)return"";const bouton=vyPeutAjouter()?'<button class="btn vybc" data-vy="ajout" data-d="'+d+'">＋ Ajouter ma photo ou ma note</button>':"";
-  if(v.copie)return bouton+'<p class="hint2">Les ajouts des personnes du voyage demandent du réseau.</p>'+vyBrHtml(v.id);
+  if(v.copie)return bouton+'<p class="hint2">Les photos et notes déjà envoyées, par toi ou les autres, ne sont pas dans la copie : il faut du réseau pour les voir.</p>'+vyBrHtml(v.id);
   const A=VYE.aj;if(!A||A.v!==v.id||A.d!==d){vyAjCharge(d);return bouton+'<p class="hint2" role="status">Je lis les ajouts…</p>'}
   let h="";
   if(A.msg)h+='<p class="alr" role="status">'+esc(A.msg)+'</p>';
