@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.4.4 · 02/01
+- Manœuvres : la chaîne et la pendille, même molles, freinent et redressent le bateau ; tirée trop fort, l'ancre prévient, puis glisse, et on voit son sillon.
+
 ## 4.4.3 · 02/01
 - Manœuvres : le monocoque tourne moins court, on voit son safran bouger avec la barre, et les boutons du propulseur sont lisibles : « Étrave à bâbord » et « Étrave à tribord ».
 

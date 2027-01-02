@@ -1314,6 +1314,14 @@ function mvLien(s,env,B,L){const p=mvPoint(s,L.av,L.lat),dx=L.x-p[0],dy=L.y-p[1]
     vx=g[0]+a*(d[0]*L.av-f[0]*L.lat),vy=g[1]+a*(d[1]*L.av-f[1]*L.lat),
     A=Math.min(1.5,Math.max(0,1.2*trop-1.5*(vx*n[0]+vy*n[1]))),X=A*(n[0]*f[0]+n[1]*f[1]),Y=A*(n[0]*d[0]+n[1]*d[1]);
   return[X,Y,(L.av*Y-L.lat*X)/(B.rg2*2)]}
+/* Une ligne encore molle pèse déjà (#674) : la chaîne, lourde, freine l'avant et le ramène vers l'ancre, de plus en plus à
+   mesure qu'elle s'allonge ; la pendille à peine ; les amarres à quai, rien. plein : 0 (tout au fond) à 1 (presque tendue) */
+const MV_POIDS={chaine:{tire:.07,frein:.16},pb:{tire:.012,frein:.03},pt:{tire:.012,frein:.03}};
+function mvPoids(s,env,B,L,plein){const K=MV_POIDS[L.nom];if(!K)return[0,0,0];const p=mvPoint(s,L.av,L.lat),dx=L.x-p[0],dy=L.y-p[1],dist=Math.hypot(dx,dy);
+  if(!dist)return[0,0,0];const q=Math.max(0,Math.min(1,plein)),g=mvFond(s,env),{f,d}=mvAxes(s.h),
+    vx=g[0]+s.r*(d[0]*L.av-f[0]*L.lat),vy=g[1]+s.r*(d[1]*L.av-f[1]*L.lat),
+    x=K.tire*q*q*dx/dist-K.frein*q*vx,y=K.tire*q*q*dy/dist-K.frein*q*vy,X=x*f[0]+y*f[1],Y=x*d[0]+y*d[1];
+  return[X,Y,(L.av*Y-L.lat*X)/(B.rg2*2)]}
 /* distance au premier obstacle en remontant vers d'où vient le flux (rayon contre rectangle), Infinity sinon */
 function mvRayon(p,dir,R){let t0=0,t1=Infinity;for(let i=0;i<2;i++){const a=R[i],b=R[i+2];if(!dir[i]){if(p[i]<a||p[i]>b)return Infinity;continue}
   let x=(a-p[i])/dir[i],y=(b-p[i])/dir[i];if(x>y)[x,y]=[y,x];t0=Math.max(t0,x);t1=Math.min(t1,y);if(t0>t1)return Infinity}return t0}
@@ -1344,7 +1352,11 @@ function mvPas(s,cmd,env,dt,reg,B,abris){B=B||MV_CATA;reg=reg||{};const loc=mvLo
   X+=wu;Y+=wv;N+=wv*B.nez/B.rg2;
   /* une extrémité abritée et pas l'autre : le bateau pivote */
   if(env.vent&&loc.av+loc.ar>0)N+=wv*(loc.av-loc.ar)/(loc.av+loc.ar)*B.long*.35/B.rg2;
-  for(const L of s.liens||[]){const F=mvLien(s,env,B,L);X+=F[0];Y+=F[1];N+=F[2]}
+  const porte=L=>{const p=mvPoint(s,L.av,L.lat),d=Math.hypot(L.x-p[0],L.y-p[1]);if(d>L.long)return;const F=mvPoids(s,env,B,L,d/Math.max(1,L.long));X+=F[0];Y+=F[1];N+=F[2]};
+  for(const L of s.liens||[]){const F=mvLien(s,env,B,L);X+=F[0];Y+=F[1];N+=F[2];porte(L)}
+  /* la chaîne qui file à quai, avant « Reprendre le mou » : pas encore un lien, mais elle pèse déjà */
+  if(s.ancre&&!(s.liens||[]).some(l=>l.nom==="chaine")){const L={nom:"chaine",av:B.long/2,lat:0,x:s.ancre[0],y:s.ancre[1]},p=mvPoint(s,L.av,0),
+    F=mvPoids(s,env,B,L,Math.hypot(L.x-p[0],L.y-p[1])/25);X+=F[0];Y+=F[1];N+=F[2]}
   const u=s.u+(X-.08*s.u-.05*s.u*Math.abs(s.u))/erre*dt,
     v=s.v+(Y-B.quille*s.v)/erre*dt,
     r=s.r+(N-.4*s.r)/erre*dt,
@@ -1591,7 +1603,7 @@ function mvAncre(s,g,P,B){if(s.fin||P.niv.but.type!=="amarre")return s;const p=m
   if(g==="mouiller"){if(s.ancre)return s;
     if(P.q-p[1]<25)return mvAlerte(s,"Trop près du quai ("+Math.round(P.q-p[1])+" m) : la chaîne ne tiendrait pas. Avance encore.");
     return mvAlerte({...s,ancre:p},"Ancre posée à "+Math.round(P.q-p[1])+" m du quai. Recule doucement, la chaîne file.")}
-  if(g==="remonter")return s.ancre?mvAlerte({...s,ancre:null,liens:s.liens.filter(x=>x.nom!=="chaine")},"Ancre remontée."):mvAlerte(s,"L'ancre est à poste.");
+  if(g==="remonter")return s.ancre?mvAlerte({...s,ancre:null,glisse:null,liens:s.liens.filter(x=>x.nom!=="chaine")},"Ancre remontée."):mvAlerte(s,"L'ancre est à poste.");
   if(!s.ancre)return mvAlerte(s,"L'ancre n'est pas mouillée.");
   const vieux=s.liens.find(l=>l.nom==="chaine"),long=Math.min(vieux?vieux.long:Infinity,mvMou(s,s.ancre,B)+.9);
   if(vieux&&vieux.long-long<=.2)return mvAlerte(s,"Rien à reprendre : avance d'un mètre, reprends, puis recule.");
@@ -1604,7 +1616,7 @@ const mvHaut=P=>P.niv.fond+1.5,          /* du davier au fond */
 /* les gestes : mouiller, filer, remonter, patte */
 function mvMouille(s,g,P,B){if(s.fin||!P.niv.mouil)return s;const non=t=>mvAlerte(s,t),haut=mvHaut(P);
   if(g==="mouiller"){if(s.ancre)return s;if(Math.hypot(s.u,s.v)>.45)return non("Arrête d'abord le bateau, puis mouille.");
-    const p=mvPoint(s,B.long/2,0);return mvAlerte({...s,ancre:p,out:haut,croc:0,partie:false},mvHerbier(P,p)?"L'ancre est dans l'herbier : elle ne tiendra pas. Remonte.":"Ancre au fond.")}
+    const p=mvPoint(s,B.long/2,0);return mvAlerte({...s,ancre:p,out:haut,croc:0,partie:false,glisse:null,pose:null},mvHerbier(P,p)?"L'ancre est dans l'herbier : elle ne tiendra pas. Remonte.":"Ancre au fond.")}
   if(g==="patte"){if(s.patte)return mvAlerte({...s,patte:false},"Patte d'oie enlevée.");
     if(!s.ancre||s.croc<1)return non("Croche d'abord l'ancre en marche arrière.");
     if(s.out<mvFiler(P)-.1)return non("File d'abord "+mvFiler(P)+" m.");return mvAlerte({...s,patte:true},"Patte d'oie posée.")}
@@ -1615,7 +1627,7 @@ function mvMouille(s,g,P,B){if(s.fin||!P.niv.mouil)return s;const non=t=>mvAlert
   if(g!=="remonter")return s;
   /* le guindeau ne reprend que le mou : il ne tire pas le bateau */
   const d=mvMou(s,s.ancre,B),n=Math.max(haut,Math.hypot(d,haut),s.out-5);
-  if(d<2&&n<=haut+1)return mvAlerte({...s,ancre:null,out:0,croc:0,liens:[],partie:true},"Ancre remontée, elle est à poste.");
+  if(d<2&&n<=haut+1)return mvAlerte({...s,ancre:null,out:0,croc:0,liens:[],partie:true,glisse:null},"Ancre remontée, elle est à poste.");
   return s.out-n<.4?non("Chaîne tendue : avance un peu au moteur."):{...s,out:n,alerte:null}}
 /* ---------- la consigne en cours : toujours le geste suivant, un seul ---------- */
 /* « tenir droit » : écart de cap permis, en degrés ; plus large en monocoque, le vent y garde le nez un peu de côté */
@@ -1837,6 +1849,8 @@ function mvTourLignes(r,s,cmd,P,dt,B,env){if(r.fin)return r;const N=P.niv;
     r=arrive?mvLgPose(r,k,mvLgDist(k,r,P,B)+.15,false,P,B):mvAlerte(r,"Moteur"+mvBord(k,B)+" embrayé : pendille lâchée, risque dans l'hélice. Point mort, puis « Prendre ».")}
   /* la pendille est lourde : raide, elle tient le nez contre le vent, mais elle se laisse soulever quand on recule au
      moteur, jusqu'à la longueur qui amène l'arrière à 1 m du quai */
+  /* à quai, l'ancre est posée droit devant la place : elle aussi lâche si on tire trop, chaîne tendue */
+  if(r.ancre&&mvRaide(r,B))r=mvArrache(r,cmd,dt,B,[0,-1]);else if(r.tire)r={...r,tire:0};
   if(B.moteurs.some(m=>mvPousse(cmd[m.c])<0))r={...r,liens:r.liens.map(l=>{if(!MV_LIGNES[l.nom]||!MV_LIGNES[l.nom].av)return l;
     const long=Math.min(Math.max(l.long,mvLgDist(l.nom,r,P,B)+.15),Math.max(l.long,mvLgMin(l.nom,r,P,B)));return long===l.long?l:{...l,long}})};
   /* gagné dès que l'avant touche la bouée */
@@ -1850,15 +1864,33 @@ function mvTourLignes(r,s,cmd,P,dt,B,env){if(r.fin)return r;const N=P.niv;
   else bon=mvVoulues(P,B).every(k=>lien(k)&&lien(k).fixe&&!mvLgMolle(k,r,P,B))&&(N.but.type!=="amarre"||mvRaide(r,B))&&
       B.moteurs.every(m=>!mvPousse(cmd[m.c]))&&!cmd.etr&&vit<.3&&!(N.besoin||[]).some(k=>!r.pb[k]);
   const calme=bon?s.calme+dt:0;return{...r,calme,tenu:calme/duree*2,fin:calme>=duree?"ok":""}}
+/* l'ancre glisse de k (0 à 1) vers l'avant du bateau, décrochée ; glisse : [d'où elle est partie], pour la dessiner */
+function mvGlisse(s,k,B){const p=mvPoint(s,B.long/2,0),a=[s.ancre[0]+(p[0]-s.ancre[0])*k,s.ancre[1]+(p[1]-s.ancre[1])*k];
+  return{...s,ancre:a,croc:0,glisse:s.glisse||s.ancre,glisseT:s.t,liens:s.liens.map(l=>l.nom==="chaine"?{...l,x:a[0],y:a[1]}:l)}}
+/* Une ancre posée et tendue lâche si on tire trop (#674) : plus de 70 % de gaz contre elle, ou la moitié moins quand la
+   chaîne vient de plus de 45° de côté. Un avertissement, une seconde et demie pour réduire, puis elle glisse. pose :
+   la direction (bateau vers ancre) dans laquelle elle a été posée */
+const MV_ANCRE={fort:.7,cote:.35,angle:45,delai:1.5};
+function mvArrache(r,cmd,dt,B,pose){const p=mvPoint(r,B.long/2,0),dx=r.ancre[0]-p[0],dy=r.ancre[1]-p[1],d=Math.hypot(dx,dy)||1,{f}=mvAxes(r.h),
+    gaz=B.moteurs.reduce((t,m)=>t+mvPousse(cmd[m.c]),0)/B.moteurs.length,contre=-gaz*(f[0]*dx+f[1]*dy)/d,
+    angle=Math.acos(Math.max(-1,Math.min(1,(dx*pose[0]+dy*pose[1])/d)))*180/Math.PI,cote=angle>MV_ANCRE.angle,trop=contre>(cote?MV_ANCRE.cote:MV_ANCRE.fort);
+  if(!trop)return r.tire?{...r,tire:0}:r;
+  const tire=(r.tire||0)+dt;
+  if(tire<MV_ANCRE.delai)return r.tire?{...r,tire}:mvAlerte({...r,tire},"La chaîne tire trop"+(cote?" de côté":"")+" : réduis, l'ancre va lâcher.");
+  return mvAlerte(mvGlisse({...r,tire,arrache:r.t},Math.min(1,dt*.35),B),"L'ancre glisse ! Point mort, puis tout doucement.")}
 /* l'ancre croche, chasse ou tient ; réussi quand elle tient, patte d'oie posée, bateau posé dessus 3 secondes */
 function mvTourMouil(r,s,cmd,P,dt,B,env){if(r.fin)return r;const N=P.niv,force=-B.moteurs.reduce((t,m)=>t+Math.min(mvPousse(cmd[m.c]),0),0)/B.moteurs.length;
   /* en repartant, l'ancre reste où elle est jusqu'à ce qu'on la remonte */
   if(r.ancre&&!N.partir&&mvMou(r,r.ancre,B)>mvPortee(P,r.out)-.15){const herbe=mvHerbier(P,r.ancre),brutal=r.croc<1&&force>.7;
     if(herbe||r.out<N.fond*3.5||brutal){
       /* elle chasse : herbier, chaîne trop courte, ou coup de gaz avant d'avoir croché ; au vent seul, lentement : on a le temps de filer */
-      const p=mvPoint(r,B.long/2,0),k=Math.min(1,dt*(brutal?.5:force>0?.35:.03));r={...r,ancre:[r.ancre[0]+(p[0]-r.ancre[0])*k,r.ancre[1]+(p[1]-r.ancre[1])*k],croc:0};
-      if(force>0)r=mvAlerte(r,brutal?"Trop fort d'un coup : l'ancre laboure. Point mort, puis doucement.":herbe?"Elle chasse dans l'herbier.":"Elle chasse : file encore de la chaîne.")}
-    else if(force>0&&r.out>=mvFiler(P)-.1&&r.croc<1){r={...r,croc:Math.min(1,r.croc+dt/4)};if(r.croc===1)r=mvAlerte(r,"Crochée ! Point mort.")}}
+      r=mvGlisse(r,Math.min(1,dt*(brutal?.5:force>0?.35:.03)),B);
+      /* arrachée à l'instant : le message « elle glisse » reste */
+      if(force>0&&!(r.t-r.arrache<6))r=mvAlerte(r,brutal?"Trop fort d'un coup : l'ancre laboure. Point mort, puis doucement.":herbe?"Elle chasse dans l'herbier.":"Elle chasse : file encore de la chaîne.")}
+    else if(force>0&&r.out>=mvFiler(P)-.1&&r.croc<1){r={...r,croc:Math.min(1,r.croc+dt/4)};
+      if(r.croc===1){const p=mvPoint(r,B.long/2,0),x=r.ancre[0]-p[0],y=r.ancre[1]-p[1],d=Math.hypot(x,y)||1;r=mvAlerte({...r,pose:[x/d,y/d],glisse:null},"Crochée ! Point mort.")}}
+    else if(r.croc===1&&r.pose)r=mvArrache(r,cmd,dt,B,r.pose)}
+  else if(r.tire)r={...r,tire:0};
   if(mvCoins(r,B).some(c=>c[1]<MV_MOUIL.plage))return{...r,fin:"cote"};
   if(N.partir)return r.partie&&!r.ancre&&r.y>P.h-10?{...r,fin:"ok"}:r;
   const tenu=r.ancre&&r.croc===1&&r.patte&&B.moteurs.every(m=>!mvPousse(cmd[m.c]))&&Math.hypot(...mvFond(r,env))<.5?s.tenu+dt:0;

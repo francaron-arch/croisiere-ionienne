@@ -3551,6 +3551,17 @@ test('U6630 monocoque (#663) : demi-tour large (13,5 m environ) quelle que soit 
   assert.ok(C.mvPas(arret, { l: 1, barre: 1 }, {}, .02, C.MV_REG, mono).r > 0, 'le jet sur le safran');
   assert.equal(C.mvPas(arret, { barre: 1 }, {}, .02, C.MV_REG, mono).r, 0);
 });
+test('U6740 ancre et chaîne (#674) : molle, la chaîne freine et ramène l’avant, la pendille à peine, l’amarre pas du tout ; tirée trop fort, l’ancre prévient puis glisse', () => {
+  const [cata] = C.MV_BATEAUX, avec = nom => { let s = { x: 100, y: 100, h: 0, u: 1, v: 0, r: 0, liens: nom ? [{ nom, av: cata.long / 2, lat: 0, x: 110, y: 100 - cata.long / 2, long: 14 }] : [] };
+    for (let i = 0; i < 100; i++) s = C.mvPas(s, {}, {}, .02, C.MV_REG, cata); return s; };
+  const libre = avec(), chaine = avec('chaine'), pendille = avec('pt'), amarre = avec('at');
+  assert.ok(chaine.u < pendille.u && pendille.u < libre.u, 'frein'); assert.ok(chaine.h > pendille.h && pendille.h > libre.h, 'le nez vers l’ancre'); assert.deepEqual([amarre.u, amarre.h], [libre.u, libre.h]);
+  let { P, s } = mvPose('mouil-sable', cata, { x: 20, y: 32, u: 0, v: 0 }); s = C.mvMouille(s, 'mouiller', P, cata); for (let i = 0; i < 5; i++) s = C.mvMouille(s, 'filer', P, cata);
+  const recule = (l, sec) => { for (let i = 0; i < sec / .05 && !s.fin; i++) s = C.mvTour(s, { l, r: l }, P, .05, C.MV_REG, cata, {}); };
+  recule(-.3, 40); assert.equal(s.croc, 1); recule(0, 5); recule(-.4, 8); assert.equal(s.croc, 1, 'doux : elle tient'); assert.ok(!s.glisse);
+  const ancre = s.ancre.slice(); recule(-1, 1); assert.equal(s.croc, 1); assert.match(s.alerte.texte, /va lâcher/); recule(-1, 4);
+  assert.equal(s.croc, 0); assert.match(s.alerte.texte, /glisse/); assert.deepEqual(plain(s.glisse), plain(ancre)); assert.ok(Math.hypot(s.ancre[0] - ancre[0], s.ancre[1] - ancre[1]) > .5);
+});
 test('U4833 manœuvres : un contact doux ne coûte rien, même s’il dure ; trop vite, une seule faute par contact, bateau repoussé et arrêté, la partie continue (barème du 31/12)', () => {
   const niv = C.MV_NIVEAUX.find(n => n.id === 'voisins'), [cata] = C.MV_BATEAUX, P = C.mvPartie(niv);
   const v = P.voisins[2], contre = { x: v.x - v.large / 2 - cata.large / 2 + .05, y: v.y, h: 0, u: 0, v: .05 };
