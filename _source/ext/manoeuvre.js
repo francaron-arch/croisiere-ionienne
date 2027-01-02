@@ -48,6 +48,11 @@ function mnCoque(large,long,cata,roof){if(cata)return'<g transform="scale('+larg
 const mnSafran=(long,barre)=>'<g class="mnsafran" transform="'+mnAngle(long,barre)+'"><path d="M0 0V2" stroke="#0a3b58" stroke-width=".7" stroke-linecap="round"/><path d="M0 0V2" stroke="#ff6a3d" stroke-width=".36" stroke-linecap="round"/><circle r=".3" fill="#0a3b58"/></g>';
 /* barre à droite : le bout du safran part à droite (tribord) */
 const mnAngle=(long,barre)=>"translate(0 "+(long/2-.6)+") rotate("+Math.round(-35*barre)+")";
+/* le jet du propulseur : l'eau sort du tunnel d'étrave du côté opposé à celui où part le nez (nez à tribord, jet à bâbord) */
+const mnJet=(large,long,etr)=>{if(!etr)return"";const c=-etr,x=c*large*.34,y=-long*.32,bout=(d,e)=>(x+c*d)+" "+(y+e),
+    traits="M"+x+" "+y+"L"+bout(5.4,-2.2)+"M"+x+" "+y+"L"+bout(6.4,0)+"M"+x+" "+y+"L"+bout(5.4,2.2);
+  return'<path class="mnjet0" d="'+traits+'"/><path d="'+traits+'"/>'+
+    [[2.4,-.6,.75],[4.2,.8,1],[6.6,-1,.85],[7,1.4,.6]].map(([d,e,r])=>'<circle cx="'+(x+c*d)+'" cy="'+(y+e)+'" r="'+r+'"/>').join("")};
 const mnq=s=>$("manP").querySelector(s);
 const mnNb=(x,d)=>x.toFixed(d).replace(".",",");
 /* ce qui ne bouge pas pendant la partie : l'eau (hors du plan d'eau, on reste sur le fond grisé), murs, voisins */
@@ -68,7 +73,7 @@ function mnDecor(){const{partie,niv,B,s}=MN,but=niv.but,Q=partie.q,ancre=but.typ
   if(but.type!=="zone"&&voir)h+='<path d="M'+(partie.place-B.large/2-.6)+' '+(Q+1)+'h.8M'+(partie.place+B.large/2-.2)+' '+(Q+1)+'h.8" stroke="#2c2620" stroke-width=".8" stroke-linecap="round"/>';
   if(niv.bouee)h+='<circle class="mnbouee" cx="'+niv.bouee[0]+'" cy="'+niv.bouee[1]+'" r="1.1" fill="#e8452c" stroke="#fff" stroke-width=".35"/>';
   h+='<g class="mnmar" style="display:none">'+mnCoque(1.7,3.2,false,"#e0662f")+'<circle r=".55" fill="#ffd23f" stroke="#0c2333" stroke-width=".2"/><text y="-2.6" font-size="2.4" font-weight="800" text-anchor="middle" fill="#0c2333" stroke="#fff" stroke-width=".6" paint-order="stroke">Ici !</text></g>';
-  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+(B.safran?mnSafran(B.long,MN.cmd.barre):'')+'</g><g class="mnsur"></g>';
+  h+='<g class="mnliens" fill="none"></g><g id="manB">'+mnCoque(B.large,B.long,B.id==="cata","#14a8bd")+(B.safran?mnSafran(B.long,MN.cmd.barre):'')+(B.etrave?'<g class="mnjet">'+mnJet(B.large,B.long,MN.cmd.etr)+'</g>':'')+'</g><g class="mnsur"></g>';
   h+='<circle class="mntenu" r="1.6" fill="none" stroke="#1f7a52" stroke-width=".7"/><g class="mnrose" font-size="1.7" font-weight="800" fill="#0c2333" stroke="#bfe3f2" stroke-width=".5" paint-order="stroke"></g>';
   mnq(".mnmer").innerHTML=h}
 
@@ -172,7 +177,7 @@ function mnLevier(c,p){p=Math.max(-1,Math.min(1,p));if(Math.abs(p)<MV_CRAN*.6)p=
 function mnBarre(p){p=Math.max(-1,Math.min(1,p));if(Math.abs(p)<.1)p=0;MN.cmd.barre=p;const e=mnq(".barre"),t=!p?"Barre droite":(p<0?"À gauche ":"À droite ")+Math.round(Math.abs(p)*100)+" %";
   e.querySelector(".knob").style.left="calc(50% + "+p+" * (50% - 30px))";e.nextElementSibling.textContent=t;e.setAttribute("aria-valuenow",Math.round(p*100));e.setAttribute("aria-valuetext",t);
   const g=mnq(".mnsafran");if(g)g.setAttribute("transform",mnAngle(MN.B.long,p))}
-function mnEtrave(v){MN.cmd.etr=v;$("manP").querySelectorAll("[data-e]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.e===v));
+function mnEtrave(v){const jet=MN.cmd.etr!==v&&mnq(".mnjet");MN.cmd.etr=v;if(jet)jet.innerHTML=mnJet(MN.B.large,MN.B.long,v);$("manP").querySelectorAll("[data-e]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.e===v));
   mnq(".prop").textContent="Propulseur : "+(v?"étrave à "+(v<0?"bâbord":"tribord"):"arrêté")}
 function mnPM(){mnLevier("l",0);mnLevier("r",0);mnEtrave(0)}
 /* un appui monte ou descend les deux leviers d'un cran, en les remettant à égalité */

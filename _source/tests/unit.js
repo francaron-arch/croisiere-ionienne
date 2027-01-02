@@ -4044,3 +4044,12 @@ test('U454 : base sur la carte, légende et filtre (#454)', () => {
   assert.equal(f({ id: 'x', type: 'nuit' }, 'base'), false);
   assert.equal(f({ id: 'procida', type: 'nuit' }, 'port'), false);
 });
+
+test('U6850 Manœuvres (#663) : le propulseur tourne le nez de 90° sur place en 4,5 à 7,5 s, du côté demandé, et ne fait plus rien à 3 nœuds', () => {
+  const B = C.MV_BATEAUX[1];
+  for (const etr of [1, -1]) { let s = { x: 0, y: 0, h: 0, u: 0, v: 0, r: 0 }, t = 0;
+    while (t < 20 && Math.abs(((s.h + 180) % 360) - 180) < 90) { s = C.mvPas(s, { etr }, {}, .02, C.MV_REG, B); t += .02; }
+    assert.ok(t > 4.5 && t < 7.5, '90° en ' + t.toFixed(1)); assert.ok(etr * s.r > 0, 'mauvais côté'); }
+  const vite = { x: 0, y: 0, h: 0, u: 1.6, v: 0, r: 0 };
+  assert.equal(C.mvPas(vite, { etr: 1 }, {}, .02, C.MV_REG, B).r, C.mvPas(vite, {}, {}, .02, C.MV_REG, B).r);
+});

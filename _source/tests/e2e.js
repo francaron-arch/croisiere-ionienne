@@ -6115,8 +6115,13 @@ T('E6630', 'Manœuvres (#663) : en monocoque le safran suit la barre ; propulseu
   await shot(p, 'E6630');
   await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   ok(await txt(p, '#manP .prop') === 'Propulseur : étrave à bâbord', await txt(p, '#manP .prop')); ok(await haut() === h0, 'la barre bouge pendant l’appui : ' + h0 + ' puis ' + await haut());
+  /* le jet sort du côté opposé au nez : nez à bâbord, eau à tribord (abscisses positives dans le dessin du bateau) */
+  const jet = () => p.$$eval('#manB .mnjet circle', L => L.map(c => +c.getAttribute('cx'))); let J = await jet();
+  ok(J.length === 4 && J.every(x => x > 0), 'jet absent ou du mauvais côté : ' + J); await shot(p, 'E6850');
   await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
-  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche');
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche'); ok(!(await jet()).length, 'jet resté à l’écran');
+  await p.$eval('#manP [data-e="1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); J = await jet(); ok(J.length === 4 && J.every(x => x < 0), 'nez à tribord, jet : ' + J);
+  await p.$eval('#manP [data-e="1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
   await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(600); await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
   ok(!(await has(p, '#manB .mnsafran')) && !(await vis(p, '#manP .prop')), 'le catamaran n’a ni safran ni propulseur');
   return p;
