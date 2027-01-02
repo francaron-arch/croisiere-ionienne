@@ -4,10 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
-## 4.4.4 · 02/01
+## 4.4.5 · 02/01
 - Skipper : « Nouveau spot », dans une journée, cherche le lieu comme « Proposer un lieu » (ports et baies compris) et remplit la fiche. Placer l'épingle à la main reste possible.
 - Le bouton Google Maps d'un lieu trouvé par la recherche ouvre le bon endroit, y compris pour les idées déjà enregistrées.
 - Sur la carte, les distances ne cachent plus les numéros.
+
+## 4.4.4 · 02/01
+- « Urgences » est aussi là dans les voyages passés ouverts depuis le programme ou la carte. Une photo en grand n'est plus recouverte par le bouton.
 
 ## 4.4.3 · 02/01
 - Manœuvres : le monocoque tourne moins court, on voit son safran bouger avec la barre, et les boutons du propulseur sont lisibles : « Étrave à bâbord » et « Étrave à tribord ».
