@@ -764,6 +764,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U5351 | Entrée avec Google : on ne ferme que sur une réponse de la base ; skipper jamais dehors ; retiré, connexion, inscription | unit |
 | U5352 | Messageries qui gênent Google reconnues ; le lien porte son code | unit |
 | U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
+| U580 | « Qui a accès » suit l'état de la porte : Google quand elle est allumée ; état inconnu, le lien n'est pas dit suffisant (#580) | unit |
 | U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un petit geste | unit |
 | U5481 | Page d'ouverture : bouton grisé tant que ça charge ; hors ligne ou réseau qui traîne, on entre quand même (#548) | unit |
 | U5482 | La page d’ouverture est écrite en tête de la page, pas dans la démo ; la police ne change pas de forme (#548) | unit |
@@ -775,6 +776,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5351 | Entrée par le lien : pleine page tout de suite, quatre pages qui suivent le doigt (boutons compris), jeux sans devise ; « Passer » ; invitation reconnue et Google ; prénom prérempli (#546) | auto |
 | E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
 | E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
+| E580 | « Qui vient » : porte allumée, éteinte et état inconnu disent chacun la bonne règle (#580) | auto |
 | E5354 | Skipper : la porte s'allume seule ; « Qui a accès » retire et coupe le lien | auto |
 | E5356 | Pas encore entré : « Infos » ne montre que « Sécurité » ; à bord, tout revient (#535) | auto |
 | E5355 | Porte éteinte ou pas posée : la présentation reste, en trois pages, sans Google ni l'ancienne en quatre écrans (#535, #546) | auto |
@@ -1329,7 +1331,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
 | 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
-| 02/01/2027 | v4.4.6 | Chaîne molle, ancre qui glisse (#674) : U6740 et E6740 nouveaux ; unitaires, essais des manœuvres et simulation des niveaux d'ancre et de pendille ici. |
+| 02/01/2027 | v4.4.7 | Chaîne molle, ancre qui glisse (#674) : U6740 et E6740 nouveaux ; unitaires, essais des manœuvres et simulation des niveaux d'ancre et de pendille ici. |
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.5 | Lien Google Maps et étiquettes de distance (#666), recherche pour un nouveau spot (#668) : U666, U668, E666 et E668 nouveaux ; E73 et E549 suivent le nouvel écran ; essais ciblés ici, toute la suite par GitHub. |
@@ -1338,3 +1340,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.4 | « Urgences » dans les voyages passés ouverts depuis le programme ou la carte (#623) : E6230 nouveau (échoue sans la correction) ; lui, E5870, E5101 et E4550 ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.2 | « Passés » devient « Mes voyages » dans la barre (#665) : E479 et E105 vérifient le libellé, entier à 360, 341 et 320 points. |
+| 02/01/2027 | v4.4.6 | « Qui a accès » dit qu'il faut Google quand la porte est allumée (#580) : U580 et E580 nouveaux ; unitaires, E580 et essais de l'entrée ici, toute la suite par GitHub. |

@@ -2,10 +2,13 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.11.3
+Dans la vraie appli : 4.4.0
+
+## 4.4.7 · 02/01
+- Manœuvres : la chaîne et la pendille, même molles, freinent et redressent le bateau ; tirée trop fort, l'ancre prévient, puis glisse, et on voit son sillon.
 
 ## 4.4.6 · 02/01
-- Manœuvres : la chaîne et la pendille, même molles, freinent et redressent le bateau ; tirée trop fort, l'ancre prévient, puis glisse, et on voit son sillon.
+- Qui vient : la ligne « Qui a accès » dit qu'avec le lien d'équipage, il faut aussi se connecter avec Google.
 
 ## 4.4.5 · 02/01
 - Skipper : « Nouveau spot », dans une journée, cherche le lieu comme « Proposer un lieu » (ports et baies compris) et remplit la fiche. Placer l'épingle à la main reste possible.

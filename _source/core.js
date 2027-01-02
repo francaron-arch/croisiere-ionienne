@@ -393,6 +393,12 @@ function porteSuite({porte,google,membre,banni,proprio}){
   if(banni)return"refus";
   if(!google)return porte==="on"?"connexion":"rien";
   return membre===false?"inscrire":"rien"}
+/* « Qui a accès », sous « Qui vient » (#580) : porte allumée (« on »), le lien d'équipage ne suffit plus. État pas encore
+   connu (« » ou « inconnue », hors ligne) : la phrase ne dit pas que le lien suffit. Sinon, ou sans porte, il suffit. */
+function quiAccesDit(etat){const T="Qui a accès : les inscrits ci-dessus";
+  if(etat==="on")return T+", et toute personne qui a le lien d'équipage et se connecte avec Google.";
+  if(!etat||etat==="inconnue")return T+", et les personnes entrées dans l'appli par le lien d'équipage.";
+  return T+", et toute personne qui a le lien d'équipage, car il ouvre aussi l'appli."}
 /* Les messageries qui ouvrent les liens dans leur propre navigateur, où Google refuse souvent de se connecter.
    WhatsApp ne se reconnaît pas. */
 function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua||""))}

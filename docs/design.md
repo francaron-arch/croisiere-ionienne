@@ -1,6 +1,6 @@
 # Design
 
-État au 29/12/2026. Décrit la v3.5.5, en service.
+État au 02/01/2027. Décrit la v4.4.0, en service.
 
 ## Principes
 
@@ -15,18 +15,20 @@
 
 | Écran | Contenu |
 |---|---|
-| Page d'ouverture | à chaque lancement : « Kairos », son mot grec, une phrase d'Hippocrate (sauf téléphone couché), et « Entrer », grisé tant que l'appli charge (« Entrer hors ligne » sans réseau). Ni visiteur ni démo |
+| Page d'ouverture | à chaque lancement : « Kairos », son mot grec, deux citations sur le kairos, et « Entrer », grisé tant que l'appli charge (« Entrer hors ligne » sans réseau). Ni visiteur ni démo |
 | Première ouverture | pleine page, quatre pages qui suivent le doigt (soleil, mer, bateau) : Kairos, « Avant et à bord », « Après, les voyages restent », puis l'entrée. Avec un lien : « S'inscrire avec Google » ou « Voir la démo », ensuite le prénom. Sans lien ni voyage : « Rejoindre le voyage d'un ami », « Revoir un ancien voyage », « Voir la démo », « Plus tard ». Sur tablette couchée et ordinateur, une scène « depuis la mer » qui passe de l'aube au soir |
-| Accueil | photos qui défilent ; en haut « kairos », le compte à rebours, « Urgences », le bonjour et les annonces ; puis un **sommaire** des rubriques du voyage (différent avant et pendant la croisière), le bouton principal (à bord, « Aujourd'hui : … »), « Une remarque » et « Installer l'appli ». En bas : « À venir · Mes voyages · Mon profil » |
+| Accueil | photos qui défilent ; en haut « kairos », le compte à rebours, « Urgences », le bonjour et les annonces ; un seul bouton « **Me préparer** » (« Tout le voyage » pendant et après) qui ouvre les rubriques ; le bouton principal (à bord, « Aujourd'hui : … »), « Une remarque » et « Installer l'appli ». Tant que l'appli n'est pas installée, un **bandeau** en haut le propose à chaque ouverture (croix pour le fermer). Sans réseau, une petite ligne dit de quand date le programme. Skipper : carte « Nouveau à bord » quand quelqu'un s'est inscrit. En bas : « À venir · Mes voyages · Jeux · Mon profil » |
 | Mon profil | prénom, compte Google, menu skipper, affichage (Auto, Clair, Sombre), installer, remarque, journal des versions |
 | Accueil sans voyage à venir | « Dernier voyage » avec « Revoir ce voyage » et « Préparer un voyage » (skipper) ; sans aucun voyage, « Où partons-nous ? » (coller son lien, retrouver ses voyages avec Google, démo). Voyage encore vide : le skipper voit par quoi commencer |
-| Mes voyages | liste et carte des voyages ; un voyage passé en quatre onglets : **Jours** (photos), **Carte**, **Météo** (graphe de la semaine, puis un trajet par ligne), **Gérer** (« Qui a accès », « Le bateau » et les actions) ; « Partager » liste les demandes reçues et propose les personnes « Déjà dans tes équipages », dont celles des croisières à venir, comme « Donner un accès » (3.11.3) ; album Google Photos et « Exporter pour une IA » ; en corrigeant une journée, plusieurs points se cochent d'un coup et les douteux sont signalés ; « Montrer plusieurs photos » coche des photos ou tout un jour et les montre en une fois, après confirmation ; le compte Google de l'appli est repris sans le redemander |
-| Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), bouton « ⬇ Carte » (vraie carte de la zone, à télécharger ; sur téléphone, à côté de « Réduire »), cartes d'escale en bas, légende qui filtre ; pendant la croisière, un point et « Aujourd'hui » marquent le jour réel, « ↩ Aujourd'hui » y ramène ; les milles portent « MN » ; « Nuit : … » ouvre la fiche du mouillage ; une journée changée le dit, avec « OK, vu » ; en liste, chaque journée se termine par ses idées « pas encore au programme » et « ＋ Ajouter à … » (le skipper les range avec deux flèches) |
+| Mes voyages | trois façons de voir : **Liste**, **Carte** (vraie carte avec du réseau) et **Bilan** (par année : bateau, photo, vent de chaque jour). Un voyage passé s'ouvre sur son sommaire, comme la croisière à venir, sans onglets (jours et photos, météo, « Le bateau », « Qui a accès » ou « Accès et partage », « Ce voyage ») ; sur grand écran, menu à gauche. « Donner un accès » et « Partager » proposent les équipages déjà connus ; album Google Photos, « Exporter pour une IA », « Montrer plusieurs photos » ; « Importer un voyage » accepte aussi un voyage à venir, avec un aperçu avant de créer |
+| Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), bouton « ⬇ Carte » (vraie carte de la zone, à télécharger ; hors de cette zone, vraie carte en ligne), un bouton « **Proposer** », cartes d'escale en bas, légende qui filtre ; pendant la croisière, « Aujourd'hui » marque le jour réel ; les milles portent « MN » ; « Nuit : … » ouvre la fiche du mouillage ; une journée changée le dit, avec « OK, vu » ; en liste, chaque journée se termine par ses idées « pas encore au programme » et « ＋ Ajouter à … » |
+| Proposer un lieu | le même écran depuis la carte, les idées, une journée ou une escale : « Autour de » dit d'où l'on cherche, la carte reste visible avec un cercle (3 MN, puis 8), chaque lieu dit sa distance ; la fiche à remplir est courte |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, bouton Google Maps (« Fiche Google Maps » pour dix lieux), notes d'équipage |
-| Rubriques du voyage | Programme ; Trajet et résas (Trajet, Résas & infos, Budget) ; Le bateau ; Qui vient ; Idées (et votes) ; Mon sac (Ma liste, Qui apporte) ; À bord (Météo, Mouillages & ports, Eau & courses, Carnet) ; Sécurité (Urgences, Réflexes, Règles, VHF, Notre bateau) ; Jeux. « À bord » passe en tête 7 jours avant le départ |
+| Rubriques du voyage | Programme ; Trajet et résas (Trajet, Résas & infos, Budget) ; Le bateau ; Qui vient ; Idées (et votes) ; Mon sac (Ma liste, Qui apporte) ; À bord (Météo, Mouillages & ports, Eau & courses, Carnet) ; Sécurité (Urgences, Réflexes, Règles, VHF, Notre bateau). « À bord » passe en tête 7 jours avant le départ. La météo peut se télécharger pour la mer, avec « cette nuit » et « demain » en tête et une carte du vent |
 | Carnet | « Notre semaine » : couverture, dates, milles « au programme », carte de la route prévue, une photo par jour ; la météo des huit jours en barres (vent le plus fort, ciel, houle, direction, rafales) ; puis la page d'un jour : programme, météo en une phrase puis matin, midi et soir, mots, photos, carte, lieux, « Lieux notés » et le livre de bord replié. « ＋ Ajouter » en bas ; la feuille d'ajout occupe l'écran et se range sans rien perdre. Une photo publiée se gère depuis son affichage en grand |
-| Pages de l'équipage | **Idées** : idées (un seul bouton « Proposer » ; à partir de dix, un menu « Voir » par famille), votes. **Qui apporte**. **Résas & infos**. **Qui vient** (cinq ronds de super badges sous chaque prénom, « À quoi sert l'appli ? » ; pour le skipper, un bouton « Menu skipper »). **Jeux** : « Arriver au quai » (piloter les deux moteurs, sans points) et grand quiz (on réessaie une question jusqu'à la trouver ; chrono qui monte ; en fin de série, les erreurs, et une étoile pour une série sans faute), avec sous le podium ta place et ce qu'il te reste à gagner ; dans la liste, rond plein coché pour un badge gagné, rond vide en pointillés pour un badge à gagner (l'état est aussi écrit) ; à la victoire, le badge en grand avec son nom (sans prénom choisi : « Épreuve réussie » ou « Série réussie », sans annoncer un badge gagné) ; « Mes badges » par catégorie, et un super badge doré pour une catégorie entière, montré aussi à côté du prénom dans « Qui vient » |
-| Menu du skipper | ouvert depuis « Mon profil » ou « Qui vient », rangé en « L'équipage », « Le voyage », « Mon compte » : annonce, « Qui a accès » (liste, « Retirer », « Remettre », « Envoyer le lien », « Couper ce lien », anciens équipiers), carnet à relire, « Ce qui sert », lien visiteur, « Voir comme mes proches » (grisé sans réseau), modifier le voyage, passer en historique (croisière finie), connexion Google, « Vérifier mon compte », « Passer en équipier » |
+| Pages de l'équipage | **Idées** : idées (bouton « Proposer » ; à partir de dix, un menu « Voir » par famille), votes. **Qui apporte**. **Résas & infos**. **Qui vient** : sous chaque prénom, trois rangées de ronds (Quiz, Manœuvres, Nœuds) ; un toucher dit ce qui est gagné et ce qui reste |
+| Jeux (onglet du bas) | cinq pages : grand quiz (on réessaie jusqu'à trouver) ; **manœuvres de port** (35 niveaux vus du dessus, moteurs, amarres, mouillage) ; **nœuds** au doigt (huit, chaise, cabestan) ; classement ; « Mes badges » (34, sur une page) |
+| Menu du skipper | ouvert depuis « Mon profil » ou « Qui vient », en six rubriques : Annonce à l'équipage ; Accès (L'équipage, Les proches, Lien visiteur) ; Carnet ; Le voyage (Textes et photos, Historique, Voyages passés) ; Ce qui sert ; Mon compte. « Voir comme mes proches » et « Passer en équipier » y restent |
 | Ce qui sert (skipper) | Résumé, Fonctions et le détail de chacune, Équipage, Jeux ; aucun prénom |
 | Démo (adresse à part) | « Mes voyages » en liste ou en carte, choix « En équipier » ou « En skipper », visite guidée, onglet « DÉMO · visite » ; la vraie carte détaillée s'y affiche seule, sans bouton, pour les Ioniennes et Naples |
 | Journal des versions | on touche le numéro de version : versions rangées en groupes (titre, versions couvertes, trois lignes), « Voir les versions » déroule le détail ; tout est replié à chaque ouverture |
@@ -36,8 +38,8 @@ Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une r
 
 ## La navigation
 
-- En bas : la barre **À venir · Mes voyages · Mon profil**, l'écran ouvert surligné. Elle se cache quand on tape au clavier ou qu'on pose un point sur la carte. Une saisie non enregistrée : l'appli demande avant de partir.
-- Dans le voyage, **ni onglets ni rangées de boutons** : on choisit une rubrique dans le sommaire, puis une page dans sa liste. Le bouton en haut à gauche dit où il mène (« ‹ Accueil », « ‹ Sécurité »). « Urgences » reste en haut à droite.
+- En bas : la barre **À venir · Mes voyages · Jeux · Mon profil** (pas d'onglet Jeux pour un visiteur), l'écran ouvert surligné. Elle se cache quand on tape au clavier ou qu'on pose un point sur la carte. Une saisie non enregistrée : l'appli demande avant de partir.
+- Dans le voyage, **ni onglets ni rangées de boutons** : « Me préparer », puis une rubrique, puis une page. Le bouton en haut à gauche dit où il mène (« ‹ Accueil », « ‹ Sécurité »). « Urgences » reste en haut à droite.
 - Sur **tablette couchée et ordinateur** (à partir de 1000 × 600, en paysage) : la barre passe à gauche, le menu du voyage à côté, la page à droite. L'appli installée pivote sur tablette ; un téléphone reste debout.
 - Pas encore entré : « Sécurité » seule.
 - Sur la carte, sur téléphone, un bouton **Liste** / **Carte** montre le programme en liste de photos.
@@ -60,7 +62,7 @@ Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une r
 |---|---|---|
 | Bleu marine (fond de marque, boutons principaux) | marine | `#0a3b58` |
 | Turquoise (mer, sélection, champ actif) | turquoise | `#14a8bd` |
-| Accent (compteurs, contour du champ visé au clavier) | orange corail | `#ff6a3d` |
+| Accent (compteurs, onglet ouvert, rond du bouton principal, champ visé au clavier) | orange corail | `#ff6a3d` |
 | Activités à terre | ocre | `#c27a1e` |
 | Options longues | violet | `#7a1faf` |
 | Idées sur la carte | rose | `#e0457b` |
@@ -78,7 +80,7 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 
 ## Composants réutilisés
 
-- **Boutons** : principal (marine plein), secondaire (gris clair), danger (contour rouge). Coins arrondis, 46 points de haut. Exception, l'accueil sur téléphone debout : dessinés à 38 points, la zone qui répond au doigt restant de 44.
+- **Boutons** : principal (bleu sombre plein, clair en thème sombre), secondaire (gris clair), danger (contour rouge). Coins arrondis, 46 points de haut. Exception, l'accueil sur téléphone debout : dessinés à 38 points, la zone qui répond au doigt restant de 44.
 - **Cartes d'escale** : grande photo, type, jour, crédit, bouton « Fiche ».
 - **Panneaux** qui couvrent l'écran (fiche, pages des rubriques) ; sur grand écran, la page reste à côté du menu.
 - **Listes** en blocs arrondis, avec une pastille à l'initiale de la personne.
@@ -96,6 +98,7 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 
 | Mot | Sens dans l'appli |
 |---|---|
+| Proche | suit la croisière par le lien des proches, avec un compte Google, en lecture seule |
 | Équipier, mousse | personne entrée avec le lien d'invitation (et son compte Google une fois la porte allumée) ; « mousse » pour qui découvre |
 | Skipper | équipier avec des droits en plus : lui seul change le programme |
 | Visiteur | un curieux à qui l'on montre l'appli, sans rapport avec le voyage : lien à part, lecture seule |
