@@ -7382,6 +7382,45 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   await demoIntacte(p);
   return p;
 });
+/* #413 : la languette ne mord sur aucun bouton de la carte, sur un petit téléphone */
+T('E413', 'Démo à 320 px : la languette ne recouvre aucun bouton de la carte (#413)', async () => {
+  for (const role of ['equipier', 'skipper']) for (const h of [420, 460, 500, 545, 568, 640]) {
+    const p = await demo(); await p.setViewport({ ...MOB, width: 320, height: h });
+    await p.$eval('#demoC [data-r="' + role + '"]', e => e.click());
+    await p.$eval('#demoC .dc[data-t="ion"]', e => e.click()); await sleep(2000);
+    await p.$eval('#demoG [data-a="ok"]', e => e.click()); await p.$eval('#goB', e => e.click()); await sleep(1200);
+    for (const jour of [0, 2]) {
+      await p.$$eval('#dayBar button', (l, i) => l[i].click(), jour); await sleep(900);
+      const mord = await p.evaluate(() => { const l = document.getElementById('demoP').getBoundingClientRect();
+        const vus = [...document.querySelectorAll('#legB, #propB, #ideaB, #gpsB, #zFit, #grip')].filter(e => e.offsetParent);
+        return { vus: vus.length, pris: vus.filter(e => { const r = e.getBoundingClientRect(); return r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top; }).map(e => e.id), large: l.height }; });
+      ok(mord.vus >= 2 && mord.large > 30, role + ' ' + h + ' px : carte ou languette absente ' + JSON.stringify(mord));
+      ok(!mord.pris.length, role + ' ' + h + ' px, jour ' + jour + ' : la languette recouvre ' + mord.pris.join(', '));
+    }
+    await p.close();
+  }
+});
+T('E4130', 'Démo sans réseau : changer de voyage laisse sur place avec un message, puis remarche (#413)', async () => {
+  const p = await demo(), dit = async () => /réseau/.test(await txt(p, '#demoH') || '');
+  await p.setOfflineMode(true);
+  await p.$eval('#demoC .dc[data-t="ion"]', e => e.click()); await sleep(900);
+  ok(await has(p, '#demoC') && await dit(), '« Mes voyages » sans réseau : pas de message');
+  await p.setOfflineMode(false); await sleep(300);
+  ok(!await has(p, '#demoH'), 'le message reste après le retour du réseau');
+  await p.$eval('#demoC .dc[data-t="ion"]', e => e.click()); await sleep(2000);
+  await p.setOfflineMode(true); await p.evaluate(() => { window.__meme = 1; });
+  for (const sel of ['#demoV', '#demoG [data-a="role"]']) {
+    await p.$eval(sel, e => e.click()); await sleep(500);
+    ok(await p.evaluate(() => window.__meme === 1) && await dit(), sel + ' sans réseau : page rechargée ou pas de message');
+    await p.$eval('#demoH', e => e.remove());
+  }
+  for (let i = 0; i < 4; i++) await demoSuite(p);
+  ok(/Terminer/.test(await txt(p, '#demoG .o')), 'pas arrivé au bout de la visite');
+  await demoSuite(p); ok(await p.evaluate(() => window.__meme === 1) && await dit(), '« Terminer » sans réseau : page rechargée ou pas de message');
+  await p.setOfflineMode(false);
+  await p.$eval('#demoV', e => e.click()); await sleep(2000);
+  ok(await has(p, '#demoC'), 'réseau revenu : « Voyages » ne marche plus');
+});
 T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)', async () => {
   const p = await demo();
   await p.click('#demoC [data-r="skipper"]'); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
