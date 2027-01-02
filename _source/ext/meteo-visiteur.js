@@ -123,6 +123,14 @@ const publishPub=()=>pubSerie(pubNow);
 /* rend "" quand la vue est publiée, sinon la raison à dire ; PUBAT : date de la dernière vue publiée */
 let PUBAT=0;
 const PUB_ATTENTE="Pas encore synchronisé : réessaie avec du réseau";
+/* Encore en train de lire (#566) : juste après l'ouverture ou le retour d'un aperçu, le programme ou le voyage en base
+   (cvPubGarde, contenu-base.js) n'est pas arrivé. Les boutons patientent 8 s au plus avant de dire « pas synchronisé » ;
+   hors ligne, rien n'arrivera. Un voyage illisible n'est pas une attente : pubNow dit sa raison. */
+const pubEnLecture=()=>!pubPret()||(typeof cvPubGarde==="function"&&cvPubGarde()===PUB_ATTENTE);
+async function pubPatiente(){
+  if(pubEnLecture()&&navigator.onLine!==false)toast("Un instant : l'appli relit le voyage…",9000);
+  for(let t=0;t<8000&&pubEnLecture()&&navigator.onLine!==false;t+=200)await new Promise(ok=>setTimeout(ok,200));
+  return!pubEnLecture()}
 async function pubNow(){const c=pubConf();
   if(!ST||!ST.pubSet)return"Il faut être connecté à Firebase";
   if(!pubPret())return PUB_ATTENTE;
@@ -138,11 +146,15 @@ async function creeVis(){pubCut(null);
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
   toast("Publication de la vitrine…",40000);return{vk,err:await publishPub()}}
+let VISBUSY=false; /* un second toucher pendant l'attente n'ouvre pas un second partage */
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
-  if(progLock())return;
-  if(!pubPret()){toast(PUB_ATTENTE,4000);return}
-  const{vk,err}=await creeVis();if(err){toast(err,8000);return}
-  shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
+  if(VISBUSY)return;VISBUSY=true;
+  try{
+    if(pubEnLecture()&&!await pubPatiente()){toast(PUB_ATTENTE,4000);return}
+    if(!on("crewP"))return; /* parti pendant l'attente : pas de partage qui surgit ailleurs */
+    const{vk,err}=await creeVis();if(err){toast(err,8000);return}
+    shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
+  finally{VISBUSY=false}}
 
 /* ---------- voir comme mes proches (#31) ----------
    L'aperçu est la vraie vue visiteur, ouverte dans la même appli avec « ap=1 ». L'adresse remplace
@@ -152,8 +164,7 @@ async function voirCommeProches(){if(APBUSY||navigator.onLine===false)return;
   if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
   APBUSY=true;apBouton();
   try{
-    for(let t=0;t<8000&&!pubPret();t+=200)await new Promise(ok=>setTimeout(ok,200));
-    if(!pubPret()){toast(PUB_ATTENTE,5000);return}
+    if(pubEnLecture()&&!await pubPatiente()){toast(PUB_ATTENTE,5000);return}
     const c=pubConf();let vk=c&&!c.off&&c.vk,err;
     /* les deux questions avant de rien faire : un refus ne crée rien et ne perd rien */
     if(!on("crewP"))return;

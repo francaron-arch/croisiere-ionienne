@@ -351,7 +351,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
-| F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31) | auto (émulateur) |
+| F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31), ouvert d'un seul toucher après « Revenir » (#566) | auto (émulateur) |
+| F29 | Lien visiteur touché avant la fin de la lecture : attente puis partage ; base muette, « Pas encore synchronisé » et rien de publié ; partage refusé, lien copié (#566) | auto (émulateur) |
+| F30 | « Embarquer » sur la vraie connexion : téléphone vierge, déjà à bord, second voyage, autre compte (#551, #566) | auto (émulateur) |
 | F12 | Mode équipier avec la vraie base : droits non rendus, vote à son nom, rien compté, retour (#297) | auto (émulateur) |
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
@@ -1323,3 +1325,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
 | 02/01/2027 | v4.4.2 | « Passés » devient « Mes voyages » dans la barre (#665) : E479 et E105 vérifient le libellé, entier à 360, 341 et 320 points. |
+| 02/01/2027 | v4.4.3 | Attente avant de publier la vue des proches (#566) : F8 sans sa retouche (10 réussites sur 10), F29 et F30 nouveaux, X290 accepte une seconde tentative réelle ; tout emu-e2e ici, toute la suite par GitHub à la recette. |

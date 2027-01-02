@@ -250,7 +250,8 @@ function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormDa
     if(k==="bring"){const t=String(fd.get("t")||"").trim();if(t)ST.add("bring",{t,who:null,by:ME,at:now()})}
     else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=choixVote(fd.get("o"));if(!q||o.length<2){toast("Il faut au moins deux choix différents");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
     const g=crbReset(k),i=g&&g.querySelector("input");if(i&&k!=="poll")i.focus({preventScroll:true})})}
-async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
+/* partage refusé parce que le toucher est trop ancien (publication longue) : on copie ; annulé : rien */
+async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(e){if(!e||e.name!=="NotAllowedError")return}copy(url);toast("Lien copié")}
 function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
 let DEFERRED=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFERRED=e;renderCrew()});
 

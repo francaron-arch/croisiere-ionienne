@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.11.3
 
+## 4.4.3 · 02/01
+- « Voir comme mes proches » et les liens à envoyer aux proches s'ouvrent du premier coup, même juste après l'ouverture de l'appli : elle patiente quelques secondes au lieu de dire « Pas encore synchronisé ».
+
 ## 4.4.2 · 02/01
 - En bas, « Passés » s'appelle maintenant « Mes voyages » : il ouvre la liste de tes voyages, à venir comme passés.
 

@@ -99,10 +99,11 @@ schedPub=function(){prSchedPub();if(window.RECETTE||VIS||!ISSK)return;
   clearTimeout(prT);prT=setTimeout(()=>{if(prochesBase()&&pubPret())prochesPublie()},5000)};
 const PR_GESTES={
   async relire(){PR.liste=null},
-  async creer(){const non=prGarde();if(non){toast(non,5000);return}toast("Création du lien…",40000);
+  /* les trois gestes qui publient attendent d'abord la fin de la lecture (#566) */
+  async creer(){if(pubEnLecture()){await pubPatiente();if(!on("crewP"))return}const non=prGarde();if(non){toast(non,5000);return}toast("Création du lien…",40000);
     await prochesBase().creer(pubData());toast("Lien créé. Envoie-le à tes proches.",5000);PR.liste=null},
-  async envoyer(){const c=prochesCourant(PR.liste),err=await prochesPublie();if(err){toast(err,8000);return}shareLink(prLien(c.v),VOYAGE.nom+" (lecture seule)")},
-  async voir(){const c=prochesCourant(PR.liste);toast("Préparation de l'aperçu…",40000);const err=await prochesPublie();if(err){toast(err,8000);return}
+  async envoyer(){if(pubEnLecture()){await pubPatiente();if(!on("crewP"))return}const c=prochesCourant(PR.liste),err=await prochesPublie();if(err){toast(err,8000);return}shareLink(prLien(c.v),VOYAGE.nom+" (lecture seule)")},
+  async voir(){if(pubEnLecture()){await pubPatiente();if(!on("crewP"))return}const c=prochesCourant(PR.liste);toast("Préparation de l'aperçu…",40000);const err=await prochesPublie();if(err){toast(err,8000);return}
     if(!on("crewP")||on("sheet")||typing()||!quitPanel($("crewP")))return;
     SS.set("ion27:apat",String(PUBAT));SS.set("ion27:apret","1");
     history.replaceState({ion:0,ap:1},"",location.pathname+location.search+"#x=vues/"+c.v+"&ap=1");location.reload()},

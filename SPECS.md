@@ -566,7 +566,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 
 ## Voir comme mes proches
 
-✅ v2.7.0 (#31)
+✅ v2.7.0 (#31) · 🧪 4.4.3 (attente pendant la lecture)
 
 **À quoi ça sert** : le skipper vérifie ce que ses proches voient, sans chercher le lien.
 
@@ -577,7 +577,8 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - Sans lien visiteur, l'appli demande avant d'en créer un ; il n'est envoyé à personne.
 - L'aperçu n'écrit rien dans la base, ne demande pas de prénom et reste en affichage Auto.
 - Panneau quitté ou texte commencé pendant la préparation : l'aperçu est annulé, rien n'est perdu.
-- Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
+- Tant que le programme, les idées, le lien et le voyage ne sont pas relus dans la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
+- 🧪 4.4.3 : touché pendant cette lecture (juste après l'ouverture ou un « Revenir »), le bouton patiente 8 secondes au plus, puis continue seul. Hors ligne, ou si rien n'arrive : « Pas encore synchronisé ». Même chose pour « Partager le lien visiteur » et, côté proches, « Créer », « Envoyer » et « Voir comme eux ». Un voyage illisible garde son message. Si le téléphone refuse d'ouvrir le partage après l'attente, le lien est copié.
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.
 
