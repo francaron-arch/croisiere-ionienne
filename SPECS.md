@@ -393,6 +393,7 @@ Depuis la 3.4.0, la première ouverture est celle de « Entrer avec son compte G
 - Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
 - ✅ v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
 - ✅ v2.27.6 (#381) : ce second toucher ne donne pas non plus la main au champ du prénom : le clavier ne monte que si on touche le champ exprès.
+- 🧪 v4.4.16 (#690) : **prénom retrouvé**. Dans un voyage où ce téléphone ne sait pas encore qui on est : la fiche d'équipage qui porte mon compte est reprise ; sinon mon prénom d'un autre voyage (gardé sur le téléphone, ou retrouvé par le compte Google, qui ne lit que ses propres fiches et désignations) m'inscrit d'office si je suis connecté avec Google ou si je crée le voyage (équipage vide). Prénom déjà pris par un autre compte, ou ni Google ni création : la case est remplie, je valide (« C'est toi ? » pour un homonyme). Rien pour un visiteur. Quelqu'un retiré sur un téléphone qui le connaissait : redemandé, comme avant. Aucune règle Firebase ni donnée nouvelle.
 - On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
 - Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).

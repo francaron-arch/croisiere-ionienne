@@ -138,8 +138,8 @@ function poCollage(e){e.preventDefault();if(e.target.id==="prNomF"){procheEntre(
 function poFini(recharger){LS.set(presKey(),"1");if(!ME)LS.set(porteCle("prenom"),"1");poFerme();if(recharger)location.reload();else poPrenom()}
 /* le prénom, après la connexion : la fenêtre habituelle, préremplie avec celui du compte Google */
 function poPrenom(){if(ME||!LS.get(porteCle("prenom")))return;
-  if(!GOT.crew){setTimeout(poPrenom,500);return}
-  LS.set(porteCle("prenom"),null);openWho("court");const i=document.querySelector("#whoF input");if(i&&ST.porte)i.value=ST.porte.prenomGoogle()}
+  if(!GOT.crew||PRN.occ){setTimeout(poPrenom,500);return}
+  LS.set(porteCle("prenom"),null);openWho("court");const i=document.querySelector("#whoF input");if(i&&ST.porte)i.value=PRN.nom||ST.porte.prenomGoogle()}
 
 /* ---------- connexion ---------- */
 function poClic(e){const b=e.target.closest("[data-po]");if(!b)return;const a=b.dataset.po;

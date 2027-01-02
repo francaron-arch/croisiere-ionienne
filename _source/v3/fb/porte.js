@@ -58,6 +58,16 @@ export function porteApi(db,auth,K){
       catch(e){if(!refus(e))throw e;throw{code:(await lu(P+"/bannis/"+await sha(m)))?"banni":"lien"}}},
     async nommer(n){try{await delai(setDoc(at(P+"/membres/"+u().uid),{n:String(n||"").slice(0,40)},{merge:true}));return true}catch(_){return false /* un nom manque à la liste ; renvoyé à la prochaine ouverture */}},
     async noter(){try{await delai(setDoc(at("comptes/"+u().uid+"/voyages/"+K),{at:serverTimestamp()}))}catch(_){}},
+    /* Mon prénom ailleurs : ma fiche d'équipage dans mes autres voyages (comptes/), sinon le nom sous lequel un skipper
+       a désigné mon adresse (attendus/). Rien que du mien ; un voyage refusé est passé. "" : inconnu. */
+    async mesPrenoms(){if(!compte())return"";
+      const moi=u().uid,rec=/^rec_/.test(K),lire=async q=>{try{return(await delai(getDocsFromServer(q),6000)).docs}catch(_){return[]}};
+      const L=(await lire(collection(db,"comptes/"+moi+"/voyages"))).filter(d=>d.id!==K&&/^rec_/.test(d.id)===rec)
+        .sort((a,b)=>(b.data().at?.seconds||0)-(a.data().at?.seconds||0)).slice(0,6);
+      for(const d of L){const f=(await lire(query(collection(db,"trips/"+d.id+"/crew"),where("uids","array-contains",moi)))).find(x=>x.data().name);
+        if(f)return String(f.data().name).trim().slice(0,24)}
+      const m=await mel().catch(()=>""),a=m?(await lire(query(collection(db,"attendus"),where("a","==",m)))).find(x=>x.data().n):null;
+      return a?String(a.data().n).trim().slice(0,24):""},
     async codeLire(){const d=await lu(P+"/prive/code");return d&&typeof d.code==="string"?d.code:null},
     async changer(){await signOut(auth)},
     /* le skipper : la porte s'ouvre toute seule à sa première visite, jamais par-dessus un « off » posé à la main.
