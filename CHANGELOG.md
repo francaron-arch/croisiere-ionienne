@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.11.3
+Dans la vraie appli : 4.4.0
 
 ## 4.4.4 · 02/01
 - « Urgences » est aussi là dans les voyages passés ouverts depuis le programme ou la carte. Une photo en grand n'est plus recouverte par le bouton.

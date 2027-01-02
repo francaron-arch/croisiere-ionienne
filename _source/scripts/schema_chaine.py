@@ -4,7 +4,7 @@ Tenu par l'agent « documentation » d'après CHAINE-AGENTIQUE.md (qui fait foi)
 chantier et flux.py. Le dessin est dans schema_dessin.py ; doc_page.py en fait un chapitre de la page.
 Sommaire : détails des cartes (D) · arrêts de chaque étape (ETP) · ordre du dessin (RANGS).
 """
-# Relu le 29/12/2026.
+# Relu le 02/01/2027.
 
 X=lambda D,i,c:{'k':'X','id':i,'c':c,'t':D[i]['t']}  # une ligne d'arrêt dans le dessin
 P=lambda s:{'phase':s}                               # un titre de phase
@@ -32,7 +32,7 @@ D={
 # --- arrêts
 'x1':dict(t='Si une question se pose : tu réponds',c='q',pq='L’atelier a trouvé un choix qui t’appartient. Le ticket reste « En affinage ».',qui='Toi',co='Réponds dans le fil, ou sur la carte de décision.'),
 'x2':dict(t='Si le ticket est gros ou sensible : ton « lance »',c='q',pq='Sans ton accord, GitHub ne lance seul que les petits tickets prêts et sans risque. Il te faut dire « lance » si le ticket dépasse 60 minutes, touche aux données, aux droits ou à la navigation, ou vient d’un retour de l’appli.',qui='Toi',co='Écris « lance » et le numéro. Un seul « lance » peut couvrir tout un sprint.'),
-'x3':dict(t='Le départ automatique attend une place',c='a',pq='GitHub ne lance rien si 5 chantiers tournent déjà (un ticket muet, qui t’attend ou qui attend la recette ne compte pas), si le ticket touche au même module qu’un autre en cours, si 20 tickets sont en recette (hors versions entièrement validées), après 3 départs en 2 heures, après 2 échecs récents, ou si tu as dit « pause ».',qui='Le temps, ou toi',co='Une place se libère quand un ticket avance. Tu peux aussi dire « lance » toi-même : ce frein ne vise que GitHub.'),
+'x3':dict(t='Le départ automatique attend une place',c='a',pq='GitHub ne lance rien si 5 chantiers tournent déjà (un ticket muet, qui t’attend ou qui attend la recette ne compte pas), si le ticket touche au même module qu’un autre en cours, si l’origine du ticket (agents, toi ou la boîte à idées) a atteint son maximum en recette (10, 7 ou 5, hors versions entièrement validées), après 3 départs en 2 heures, après 2 échecs récents, ou si tu as dit « pause ».',qui='Le temps, ou toi',co='Une place se libère quand un ticket avance. Tu peux aussi dire « lance » toi-même : ce frein ne vise que GitHub.'),
 'x4':dict(t='Si c’est un gros ticket : ton oui au plan',c='q',pq='Sur un gros ticket, rien n’est codé avant que tu aies vu le plan corrigé.',qui='Toi',co='Dis oui au plan, ou ce qu’il faut changer.'),
 'x5':dict(t='Si 2 corrections ne suffisent pas : tu choisis',c='q',pq='Claude corrige deux fois au plus. Ensuite il arrête de tourner en rond et te demande.',qui='Toi',co='Choisis : continuer, réduire ou abandonner.'),
 'x6':dict(t='Test rouge ou avis manquant : Claude corrige',c='a',pq='recette.py refuse sans avis favorables, sans tests verts, sans doc à jour, ou sans numéro de ticket.',qui='Claude',co='Il corrige et relance. Tu n’as rien à faire, sauf s’il reste un défaut après deux corrections.'),

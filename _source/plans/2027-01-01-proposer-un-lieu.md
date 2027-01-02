@@ -8,4 +8,4 @@
 
 **Tests** : unitaire du carré de recherche ; essais d'écran des entrées, des distances, du retour et du hors ligne.
 
-**Bilan** : à compléter.
+**Bilan** : en production le 02/01/2027 avec la 4.4.0. Aucun défaut connu échappé à ce jour.
