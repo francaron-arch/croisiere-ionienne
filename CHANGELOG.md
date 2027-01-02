@@ -2,10 +2,13 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.11.3
+Dans la vraie appli : 4.4.0
+
+## 4.4.7 · 02/01
+- « Voir comme mes proches » et les liens à envoyer aux proches s'ouvrent du premier coup, même juste après l'ouverture de l'appli : elle patiente quelques secondes au lieu de dire « Pas encore synchronisé ».
 
 ## 4.4.6 · 02/01
-- « Voir comme mes proches » et les liens à envoyer aux proches s'ouvrent du premier coup, même juste après l'ouverture de l'appli : elle patiente quelques secondes au lieu de dire « Pas encore synchronisé ».
+- Qui vient : la ligne « Qui a accès » dit qu'avec le lien d'équipage, il faut aussi se connecter avec Google.
 
 ## 4.4.5 · 02/01
 - Skipper : « Nouveau spot », dans une journée, cherche le lieu comme « Proposer un lieu » (ports et baies compris) et remplit la fiche. Placer l'épingle à la main reste possible.
