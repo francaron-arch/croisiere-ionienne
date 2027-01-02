@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
+## 4.4.15 · 02/01
+- Manœuvres : les premiers niveaux se jouent sans vent, puis il monte peu à peu ; « Au vent d'abord » passe du n° 3 au n° 11. Points et badges gagnés gardés.
+
 ## 4.4.14 · 02/01
 - « Une remarque » envoyée sans réseau : l'appli la renvoie toute seule à la réouverture, sans doublon, au lieu de te la reproposer.
 
