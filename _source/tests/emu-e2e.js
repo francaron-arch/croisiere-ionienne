@@ -265,8 +265,12 @@ const TESTS = [
       if (n) { await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred(n)); await until(() => p.evaluate(() => { const b = document.querySelector('#vyB [data-vy="google"]'); if (b) b.click(); return !!document.querySelector('#vyB [data-vy="embarquer"]'); }), 'connexion et carte', 30000); }
       await click(p, '#vyB [data-vy="embarquer"][data-id="' + cle + '"]');
     };
+    /* l'appli se recharge parfois d'elle-même juste après « Embarquer » : un rechargement de l'essai qui la croise se rejoue */
+    const rouvre = p => until(async () => { await p.reload({ waitUntil: 'load' }); return true; }, 'rouverte', 20000);
     await declarer(...CLES, k2, k3, w);
     try {
+      /* une croisière sans aucune fiche serait prise pour un lien mort, et l'appli reviendrait à l'ancienne */
+      for (const x of [k2, k3]) await db.doc('trips/' + x + '/crew/fran').set({ name: 'François', sk: true });
       for (const x of [k, k2, k3, w]) { await db.doc('portes/' + x).set({ etat: 'on' }); await db.doc('portes/' + x + '/prive/code').set({ code: '' }); }
       /* 1. téléphone vierge : ni lien ni compte ; il entre sans que Google soit redemandé */
       await attendre(k, 'ami');
@@ -280,12 +284,12 @@ const TESTS = [
       await until(async () => await inscrit(k, 'ami'), 'vierge : inscrit', 40000);
       await ouvert(p, k);
       /* 2. déjà à bord (même compte) : une autre croisière s'ouvre, sans redemander Google */
-      await attendre(k2, 'ami'); await p.reload({ waitUntil: 'load' });
+      await attendre(k2, 'ami'); await rouvre(p);
       await embarque(p, k2);
       await until(async () => await inscrit(k2, 'ami'), 'déjà à bord : inscrit', 40000);
       await ouvert(p, k2); ok(await inscrit(k, 'ami'), 'déjà à bord : inscription perdue');
       /* 3. second voyage à venir : il s'ajoute sur ce téléphone, la croisière principale reste */
-      await attendre(w, 'ami', 'w'); await p.reload({ waitUntil: 'load' });
+      await attendre(w, 'ami', 'w'); await rouvre(p);
       await embarque(p, w);
       await until(async () => await inscrit(w, 'ami'), 'second voyage : inscrit', 40000);
       await sleep(3000); ok(await ici(p, 'ion27:k') === k2, 'second voyage : croisière principale changée');
@@ -295,7 +299,7 @@ const TESTS = [
       const q = await phone(k);
       await q.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; try { localStorage.setItem('appli-voyages:sorti', '1'); } catch (_) { /* page vide */ } }, cred('bord'));
       /* le premier rechargement peut croiser celui que l'appli fait d'elle-même */
-      await sleep(2000); await q.reload({ waitUntil: 'load' }).catch(async () => { await sleep(2000); await q.reload({ waitUntil: 'load' }); });
+      await sleep(2000); await rouvre(q);
       await until(async () => await inscrit(k, 'bord'), 'autre compte : à bord', 40000);
       await sleep(3000);
       await embarque(q, k3, 'ami');
