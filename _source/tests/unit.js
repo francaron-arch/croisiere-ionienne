@@ -4013,6 +4013,11 @@ test('U668 : type d\'un nouveau spot d\'après le lieu choisi (#668)', () => {
   for (const [r, t] of [[{ port: true, cat: 'autre' }, 'port'], [{ cat: 'mouillage' }, 'nuit'], [{ cat: 'plage' }, 'bain'], [{ cat: 'bar' }, 'resto'], [{ cat: 'visite' }, 'visite'], [{ cat: 'autre', commerce: true }, 'visite'], [{ cat: 'autre' }, 'nuit']])
     assert.equal(C.typeSpot(r), t, JSON.stringify(r));
 });
+
+test('U445 : la page de démo dit son encodage dans les 1024 premiers octets (#445)', () => {
+  const debut = fs.readFileSync(path.join(__dirname, '..', '..', 'demo', 'index.html')).subarray(0, 1024).toString('latin1');
+  assert.match(debut, /<meta charset="UTF-8">/);
+});
 test('U454 : base sur la carte, légende et filtre (#454)', () => {
   assert.equal(C.baseLegende('Ligia', true), 'Ligia, la base (1re et dernière nuit)');
   assert.equal(C.baseLegende('Procida', false), 'Procida, la base');

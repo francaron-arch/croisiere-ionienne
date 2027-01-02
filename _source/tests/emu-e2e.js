@@ -528,7 +528,7 @@ const TESTS = [
     const q = await invite('ami'); await vu(q, /Îles Inventées/, 'le lien ouvre le voyage', 30000); const r = await invite('autre'); await vu(r, /ne peut pas s'ouvrir avec ce compte/, 'refus', 30000); ok(!/Inventées/.test(await texte(r, '#vyP')), 'titre montré à un compte non désigné');
     ok(!(await db.collection('trips/rec_' + k + '/crew').get()).docs.some(d => /ami-|autre-/.test(JSON.stringify(d.data()))), 'une personne inscrite à la croisière par le lien');
     /* garder, puis retirer une photo : elle quitte le téléphone du skipper sans recharger, et la copie */
-    await click(q, '[data-vy="garder"]'); await click(q, '[data-vy="g-oui"]'); await until(async () => /Complet/.test(await texte(q, '#vyG')), 'copie complète');
+    await click(q, '[data-vy="garder"]'); await click(q, '[data-vy="g-oui"]'); await until(async () => /sauf les photos et notes ajoutées/.test(await texte(q, '#vyG')), 'copie complète');
     const ranges = x => x.evaluate(() => new Promise(o => { const d = indexedDB.open('voyages-gardes-rec'); d.onsuccess = () => { const g = d.result.transaction('images').objectStore('images').getAllKeys(); g.onsuccess = () => { d.result.close(); o(g.result); }; g.onerror = () => o(null); }; d.onerror = () => o(null); })); ok((await ranges(q)).length === 2, 'images gardées');
     await recule(q); /* « Sur ce téléphone » est une page du sommaire : retour aux photos */
     await recule(p); await until(() => p.$('#vyB [data-vy="photo"][data-id="p1"]'), 'photo chez le skipper'); await click(q, '#vyB [data-vy="photo"][data-id="p1"]'); await click(q, '#vyZ [data-vy="ret"]'); await click(q, '#vyZ [data-vy="ret-oui"]');

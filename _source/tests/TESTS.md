@@ -874,7 +874,9 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4026 | Lien direct : il ouvre le voyage dès le premier toucher ; chez un visiteur, il ouvre sans l'inscrire, et « Mes voyages » reste sur l'accueil (#402) | auto (voyages-e2e.js) |
 | E4027 | Par personne : le rappel demandé pour une personne ne reste pas quand on passe à une autre ; l'accès ne part jamais à la mauvaise adresse (#402) | auto (voyages-e2e.js) |
 | E4028 | Adresse retouchée après « Tu voulais dire » : elle n'est pas perdue ; un échec dit après changement de personne ne se colle pas sous un autre nom (#402) | auto (voyages-e2e.js) |
-| E4031 | Garder : poids avant, avancement, « Complet » ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
+| E4031 | Garder : poids avant, avancement, copie complète ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
+| U445 | La page de démo dit son encodage dans les 1024 premiers octets : accents lisibles même sans en-tête du serveur (#445) | unit |
+| E4450 | Voyage gardé : avant, à la confirmation, une fois gardé et sur la journée lue sans réseau, l'écran dit que les photos et notes ajoutées n'y sont pas ; un ajout pas parti se voit une seule fois (#445) | auto (voyages-e2e.js) |
 | E4032 | Copie interrompue : « N photos manquent », « Reprendre » ne relit que le reste ; « Ne plus garder » rend la place et le voyage reste lisible (#403) | auto (voyages-e2e.js) |
 | E4033 | Copie et droits : accès retiré, elle s'efface à la prochaine ouverture avec réseau ; panne, réseau muet, quota ou voyage en cours de remplacement ne l'effacent pas ; une photo retirée en sort (#403) | auto (voyages-e2e.js) |
 | E4034 | Réseau muet : au bout de quatre secondes la copie s'affiche ; un refus tardif la ferme (#403) | auto (voyages-e2e.js) |
@@ -1354,4 +1356,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.8 | Attente avant de publier la vue des proches (#566) : F8 sans sa retouche (10 réussites sur 10), F29 et F30 nouveaux, X290 accepte une seconde tentative réelle ; tout emu-e2e ici, toute la suite par GitHub à la recette. |
 | 02/01/2027 | v4.4.10 | Le nom déjà tapé d'une idée reste quand la recherche échoue, réseau muet (#528) : E528 nouveau (échoue sans la correction) ; lui et ses voisins ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.11 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |
-| 02/01/2027 | v4.4.12 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.12 | Voyage gardé, ajouts annoncés comme absents (#445) : E4450 nouveau, E4031, E4032 et F17 suivent le nouveau texte ; essais « garder » et ajouts ici, toute la suite par GitHub. U445 nouveau (encodage de la démo, cause du rouge de E345). |
+| 02/01/2027 | v4.4.13 | Légende et filtre de la base (#454) : U454 et E454 nouveaux, E3450 essaie le filtre « base » de Naples (E454 et E3450 échouent sans la correction) ; eux, E450 et E4481 ici, toute la suite par GitHub. |

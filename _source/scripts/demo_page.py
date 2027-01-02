@@ -47,7 +47,8 @@ def cale(S, europe):
 def fabriquer(S, D, page, europe):
     """page : la page composée pour la démo (jamais la variante recette). Écrit D/demo/."""
     page = remplacer(page, '/*@demo*/\n', ENTETE.sub('', lire(S + '/demo-page/un-voyage.js')) + lire(S + '/donnees/demo/zones.js') + lire(S + '/donnees/demo/voyage.js'))
-    page = remplacer(page, '<head>', '<head>\n<meta name="robots" content="noindex">\n<script>' + cale(S, europe) + '</script>')
+    # l'encodage d'abord : après la cale (des centaines de Ko), le navigateur devine et peut afficher « inventÃ© »
+    page = remplacer(page, '<head>', '<head>\n<meta charset="UTF-8">\n<meta name="robots" content="noindex">\n<script>' + cale(S, europe) + '</script>')
     page = remplacer(page, '<title>', '<title>Démo · ')
     # sans configuration ni manifeste : mode local, aucune base, rien à installer
     page = remplacer(page, '<script src="config.js"></script>', '')

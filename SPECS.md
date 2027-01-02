@@ -244,7 +244,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Deux options longues, jeudi et vendredi, qu'on active avec un interrupteur. Elles ne sont pas le programme de base.
 - Toucher une carte ou un repère ouvre sa fiche.
 - La légende filtre la carte par type (mouillages de nuit, ports, bains, base, randos et visites, restos, idées). « Filtre : … ✕ » le retire.
-- ✅ v4.4.12 (#454) : la ligne « base » de la légende et la puce du filtre suivent le nom de la base dès qu'il change. Le filtre « base » montre aussi l'escale désignée comme base du voyage, même si c'est un mouillage (Procida dans la démo de Naples).
+- ✅ v4.4.13 (#454) : la ligne « base » de la légende et la puce du filtre suivent le nom de la base dès qu'il change. Le filtre « base » montre aussi l'escale désignée comme base du voyage, même si c'est un mouillage (Procida dans la démo de Naples).
 - Mouillages et ports sont toujours distingués.
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
 - ✅ v2.3.0 (#109) : sur un téléphone, le bouton « Liste » en haut montre les mêmes cartes de haut en bas, avec un titre par jour en vue semaine ; « Carte » revient à la carte, cadrée sur la fiche lue. La première ouverture se fait sur la carte, puis le dernier choix est gardé sur le téléphone. La place est gardée quand on ferme une fiche, revient de l'accueil, ou qu'un autre modifie le programme. Placer un point ou chercher autour d'un point montre la carte, puis la liste revient. Grand écran inchangé.
@@ -1082,7 +1082,8 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Un voyage gardé s'ouvre par son lien même quand le réseau est muet. Le lien n'efface jamais la copie du skipper.
 
 **Garder pour la mer (#403), toute personne du voyage**
-- « Garder sur ce téléphone », en bas de la page d'un voyage complet, dit le poids et la place libre avant de confirmer, puis « 7 photos sur 13 ». Ensuite : « Complet », ou « 12 photos manquent » et « Reprendre », qui ne relit que le reste. La copie avance tant que je reste sur ce voyage.
+- « Garder sur ce téléphone », en bas de la page d'un voyage complet, dit le poids et la place libre avant de confirmer, puis « 7 photos sur 13 ». Ensuite : « Il s'ouvre sans réseau, sauf les photos et notes ajoutées », ou « 12 photos manquent » et « Reprendre », qui ne relit que le reste. La copie avance tant que je reste sur ce voyage.
+- Les photos et notes de la rubrique « Ajouts » des journées (#406), par moi ou les autres, ne sont pas dans la copie ; les photos du voyage, affichées sous les mêmes journées, y sont. L'écran le dit avant de garder, à la confirmation, une fois gardé et sur la journée lue depuis la copie, où il faut du réseau pour les voir (🧪 4.4.12, 02/01).
 - Sans réseau, la liste, le voyage, ses jours, sa carte simple et ses photos s'ouvrent depuis la copie, y compris après un rechargement de l'appli. Avec un réseau muet, la copie s'affiche au bout de quatre secondes et la vérification continue : un refus tardif ferme tout.
 - Quand mon accès est retiré, la copie s'efface dès que « Mes voyages » s'ouvre avec du réseau, même si l'appli est restée ouverte. Le contenu des copies est relu une fois par heure au plus. Une panne, un réseau muet, la limite de la base ou un voyage en cours de remplacement ne l'effacent pas. La copie du skipper ne s'efface que s'il a effacé le voyage. Une photo retirée quitte la copie.
 - « Ne plus garder » rend la place. « Se déconnecter » efface les copies après accord ; « Changer de compte » demande s'il faut les effacer. Les voyages gardés par un autre compte ne se voient pas, même hors ligne après un lien refusé.

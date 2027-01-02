@@ -7404,7 +7404,9 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   /* #566 : touché dans la page (au doigt simulé, une image arrivée entre la visée et le toucher déplaçait le bouton) */
   /* sur une machine chargée, le toucher peut arriver avant que l'écran d'entrée l'écoute : on retouche, 10 s au plus */
   for (let i = 0; i < 20 && !/inventé/.test(await txt(p, '#demoC .dx') || ''); i++) { await p.$eval('#demoC [data-t="x"]', b => b.click()); await sleep(500); }
-  ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
+  /* revenu le 02/01 sur GitHub, cause inconnue : s'il échoue encore, il dit ce qu'il voit */
+  const dit = await txt(p, '#demoC .dx') || '';
+  ok(/inventé/.test(dit), 'voyage inventé : aucun message ' + (/inventé/.test(dit) ? '' : JSON.stringify(await p.evaluate(() => { const b = document.querySelector('#demoC [data-t="x"]'), x = document.querySelector('#demoC .dx'); return { bouton: b && b.tagName + '.' + b.getAttribute('class'), texte: x && x.textContent, page: document.visibilityState, entree: (document.getElementById('demoC') || {}).childElementCount }; }))));
   await p.click('#demoC [data-vue]'); ok(await has(p, '#demoC .dmap svg'), 'pas de carte'); await p.click('#demoC [data-vue]');
   await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
   ok(!await vis(p, '#goInst') && /21 → 23 août 2027/.test(await txt(p, '#splash')), 'installation proposée ou dates fausses');
