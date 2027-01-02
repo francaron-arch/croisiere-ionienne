@@ -4969,6 +4969,28 @@ T('E472', 'Vote : deux fois le même choix n\'en fait qu\'un, et il en faut deux
   await docNew(p); await ctab(p, 'crew'); await ctab(p, 'docs'); ok(!(await has(p, D)), 'formulaire vide resté ouvert'); return p;
 });
 
+T('E485', 'Deux refus anciens, dans deux voyages : les deux sont dits, un prénom perdu aussi ; double toucher « Ajouter » : pas d\'autre fiche ; lien collé : une nouvelle version ne recharge pas (#485)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, docs: { d1: { cat: 'vol', t: 'Vol de Léa', by: 'paul', at: 1 } } } });
+  /* ce qu'une ouverture précédente a noté sans réponse, ici et dans un autre voyage ; la base ne l'a pas */
+  await p.evaluate(() => new Promise((ok, non) => { const o = indexedDB.open('ion27-attente', 1); o.onupgradeneeded = () => o.result.createObjectStore('a'); o.onerror = non; o.onsuccess = () => { const t = o.result.transaction('a', 'readwrite'), n = (v, x) => t.objectStore('a').put({ quoi: 'À apporter', texte: x, img: '', at: 1, ou: ['bring', 'x' + v], veut: { m: 'maj', f: { t: 'z' } } }, v + '/1'); n('demo', 'Enceinte'); n('autre', 'Palmes'); t.oncomplete = () => { o.result.close(); ok(); }; }; }));
+  await p.reload({ waitUntil: 'load' }); await sleep(4000); const dit = await txt(p, '#toast');
+  ok(/Enceinte/.test(dit) && /Palmes/.test(dit) && /autre voyage/.test(dit), 'un refus manque : ' + dit);
+  /* le second toucher d'un double toucher tombe sur la liste revenue sous le doigt */
+  await crew(p, 'docs'); await docNew(p); const D = '#crB form[data-f="doc"]'; await p.type(D + ' [name="t"]', 'Taxi');
+  await p.evaluate(() => { document.querySelector('#crB form[data-f="doc"]').requestSubmit(); document.querySelector('#crB [data-a2="docE"]').click(); }); await sleep(100);
+  ok(!(await has(p, D)), 'une autre fiche s\'est ouverte'); await sleep(700); await p.$eval('#crB [data-a2="docE"]', e => e.click()); await sleep(300); ok(await has(p, D), 'la fiche ne s\'ouvre plus du tout');
+  await p.ctx.close();
+  /* le prénom, écrit sans réseau puis refusé après la fermeture : dit à la réouverture (la démo ne refuse rien : on l'ôte de sa base) */
+  const q = await page(); await open(q, { db: { crew: CREW }, wait: 3000 }); await q.setOfflineMode(true);
+  await q.evaluate(() => { const f = document.querySelector('#whoF'); f.elements.n.value = 'Zoé'; f.requestSubmit(); }); await sleep(1000); await q.goto('about:blank'); await q.setOfflineMode(false);
+  await q.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' }); await q.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); Object.keys(d.crew).forEach(k => { if (d.crew[k].name === 'Zoé') delete d.crew[k]; }); localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await q.goto('about:blank'); await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4000); ok(/Prénom · Zoé/.test(await txt(q, '#toast')), 'prénom perdu sans un mot : ' + await txt(q, '#toast')); await q.ctx.close();
+  const s = await page(); await open(s, { hash: 'x' }); await s.evaluate(() => navigator.serviceWorker.ready); await s.reload({ waitUntil: 'load' }); await sleep(2000);
+  await s.click('#lienB'); await s.type('#lienF input', 'https://exemple.test/#k=demo');
+  await s.evaluate(() => { document.activeElement.blur(); window.__la = 1; navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); }); await sleep(2000);
+  ok(await s.evaluate(() => window.__la) === 1 && await s.$eval('#lienF input', e => e.value).catch(() => '') === 'https://exemple.test/#k=demo', 'lien collé perdu'); return s;
+});
+
 T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, ronds vides ou pleins dans la liste (#181)', async () => {
   const p = await page({ width: 375, height: 667, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: CREW } });
   await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');

@@ -2763,6 +2763,27 @@ test('U423 refus après une fermeture : ce qui manque dans la base est trouvé, 
   assert.ok(!JSON.stringify(hiVeut('add', { t: 'Secret', img: 'data:image/jpeg;base64,AAAA' })).match(/Secret|base64/));
 });
 
+test('U485 refus tardifs : prénom et score suivis ; le changement d\'un autre n\'est pas pris pour un refus (#485)', () => {
+  const lire = f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8'), b = {}; vm.createContext(b);
+  vm.runInContext(lire('contenu-format.js') + lire('voyage-histoire-regles.js') + ';globalThis.R={hiVeut,hiPerdues,hiAttente,hiSuivi,hiQuoi}', b); const { hiVeut, hiPerdues, hiAttente, hiSuivi } = b.R;
+  const P = (L, lus) => plain(hiPerdues(L, lus)).map(x => x.quoi);
+  /* le prénom : seul le nom est suivi, la liste des appareils d'un autre ne compte pas */
+  const v = plain(hiSuivi('crew', { name: 'Paul', uids: ['a1'], at: 5 })); assert.deepEqual(v, { name: 'Paul' }); assert.equal(hiSuivi('crew', { sk: true }), null);
+  assert.equal(hiAttente('crew', 'set', v).texte, 'Paul'); assert.equal(hiAttente('quiz', 'set', { c: { q1: 2 } }), null); assert.equal(b.R.hiQuoi('quiz'), 'Score au quiz', 'rien à relire : noté sans texte');
+  const N = { ou: ['crew', 'paul'], veut: hiVeut('set', v, true), quoi: 'Prénom' };
+  assert.deepEqual(P([N], { 'crew/paul': null }), ['Prénom']); assert.deepEqual(P([N], { 'crew/paul': { name: 'Paul', uids: ['a1', 'b2'] } }), []);
+  /* champ retouché par un autre : ni ma valeur ni celle d'avant → silence ; resté comme avant → refus */
+  const w = (geste, x, avant) => ({ ou: ['bring', 'b1'], veut: hiVeut(geste, x, false, avant), quoi: 'À apporter' });
+  const J = w('upd', { who: 'paul' }, { t: 'Enceinte', who: null });
+  assert.deepEqual(P([J], { 'bring/b1': { t: 'Enceinte', who: 'lea' } }), []); assert.deepEqual(P([J], { 'bring/b1': { t: 'Enceinte', who: null } }), ['À apporter']); assert.deepEqual(P([J], { 'bring/b1': { t: 'Enceinte' } }), ['À apporter'], 'absent vaut vide');
+  /* ajout retouché depuis par un autre : il est bien arrivé ; jamais arrivé : dit */
+  const A = w('set', { t: 'Masque' }, null); assert.deepEqual(P([A], { 'bring/b1': { t: 'Masque et tuba' } }), []); assert.deepEqual(P([A], { 'bring/b1': null }), ['À apporter']);
+  /* deux gestes d'affilée refusés : le premier « avant » compte, pas la valeur que le téléphone montrait entre les deux */
+  const M = [w('upd', { t: 'deux' }, { t: 'un' }), w('upd', { t: 'trois' }, { t: 'deux' })]; assert.deepEqual(P(M, { 'bring/b1': { t: 'un' } }), ['À apporter']); assert.deepEqual(P(M, { 'bring/b1': { t: 'quatre' } }), []);
+  /* fiche changée sur place avant l'écriture (avant = voulu) : on retombe sur la règle simple */
+  assert.deepEqual(P([w('upd', { t: 'deux' }, { t: 'deux' })], { 'bring/b1': { t: 'un' } }), ['À apporter']);
+});
+
 /* ---------- le bateau d'un voyage passé (ticket 488) ---------- bateau inventé : ni nom, ni prix, ni annonce réels */
 const BAT = (x = {}) => ({ format: 1, nom: 'Mouette', modele: 'Essai 38', annonce: 'https://exemple.fr/bateau/1?resa=42#x', photos: [{ id: 'b1', mot: 'Le pont' }, { id: 'b2', mot: 'Le plan', plan: true }],
   blocs: [{ b: 'h2', x: 'Essai 38 « Mouette »' }, { b: 'p', x: 'Loué **au port**.' }, { b: 'galerie' }, { b: 'mesures', l: [{ a: '11 m', x: 'longueur' }] }, { b: 'etiquettes', l: [{ x: '🧭 Pilote' }] }, { b: 'puces', l: [{ x: 'Caution : 1 000 €' }] }], ...x });
@@ -2987,7 +3008,7 @@ test('U4073 historique (#407) : coupée à chaque écriture, la copie se reprend
 });
 test('U4074 historique (#407) : ce qui reste d\'un ajout refusé ; combien perdent l\'accès', () => {
   const a = (...x) => plain(VF.hiAttente(...x)); assert.deepEqual(a('carnetp', 'set', { day: 'j01', text: 'Mon mot', by: 'eq1', img: 'data:image/jpeg;base64,AA', at: 5 }), { quoi: 'Souvenir', texte: 'Mon mot', img: 'data:image/jpeg;base64,AA' });
-  assert.equal(a('crew', 'set', { name: 'x' }), null); assert.equal(a('usage', 'set', { n: 1 }), null); assert.equal(a('carnet', 'set', { day: 'j01', wx: { kn: 5 }, spot: 'baie' }), null, 'météo automatique');
+  assert.deepEqual(a('crew', 'set', { name: 'x' }), { quoi: 'Prénom', texte: 'x', img: '' }, 'le prénom est suivi (#485)'); assert.equal(a('crew', 'set', { sk: true }), null); assert.equal(a('usage', 'set', { n: 1 }), null); assert.equal(a('carnet', 'set', { day: 'j01', wx: { kn: 5 }, spot: 'baie' }), null, 'météo automatique');
   assert.equal(a('bring', 'upd', { who: 'eq1' }, { t: 'Palmes' }).texte, 'Je m\'en occupe : Palmes'); assert.match(a('bring', 'upd', { who: null }, undefined).texte, /ne m'en occupe plus/); assert.equal(a('polls', 'upd', { 'votes.eq1': 1 }, { q: 'Où ?', opts: ['Ici', 'Là'] }).texte, 'Mon vote « Là » : Où ?');
   assert.equal(a('polls', 'upd', { 'votes.eq1': null }, { q: 'Où ?', opts: 'x' }).texte, 'Mon vote retiré : Où ?'); assert.equal(a('ideas', 'upd', { 'likes.eq1': true, 'nons.eq1': false }, { t: 'Grotte' }).texte, 'Ça me tente : Grotte'); assert.equal(a('docs', 'del', undefined, { t: 'Taxi' }).texte, 'Suppression demandée : Taxi'); assert.match(a('polls', 'upd', { 'votes.eq1': 1 }).texte, /vote/); assert.match(a('envies', 'set', { s: ['x'] }).texte, /choix/); assert.match(a('docs', 'del').texte, /Suppression/); assert.equal(a('constructor', 'set', { t: 'x' }), null);
   assert.deepEqual([VF.hiPerdent(9, 6), VF.hiPerdent(9, 9), VF.hiPerdent(3, 5)], [3, 0, 0]);

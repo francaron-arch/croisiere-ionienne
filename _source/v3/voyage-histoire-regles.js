@@ -85,7 +85,7 @@ function hiPerdent(equipiers,designees){return Math.max(0,equipiers-designees)}
    (réglage, badge, compteur). geste : "set", "upd", "del" ; d : la fiche touchée telle que le téléphone la connaît, pour
    dire de quoi il s'agit quand l'écriture ne porte qu'un choix. */
 /* les dossiers suivis, et leur nom à l'écran */
-function hiQuoi(col){const N={ideas:"Idée",polls:"Vote ou sondage",bring:"À apporter",docs:"Info pratique",envies:"Envie",carnetp:"Souvenir",carnet:"Souvenir",notes:"Note",days:"Journée",prog:"Escale",news:"Annonce",boat:"Bateau"};return Object.prototype.hasOwnProperty.call(N,col)?N[col]:""}
+function hiQuoi(col){const N={ideas:"Idée",polls:"Vote ou sondage",bring:"À apporter",docs:"Info pratique",envies:"Envie",crew:"Prénom",quiz:"Score au quiz",carnetp:"Souvenir",carnet:"Souvenir",notes:"Note",days:"Journée",prog:"Escale",news:"Annonce",boat:"Bateau"};return Object.prototype.hasOwnProperty.call(N,col)?N[col]:""}
 function hiAttente(col,geste,v,d){const quoi=hiQuoi(col);if(!quoi)return null;const nom=String(d&&(d.t||d.q||d.text||d.title)||"").trim().slice(0,200),dit=x=>({quoi,texte:nom?x+" : "+nom:x,img:""});if(geste==="del")return dit("Suppression demandée");
   if(geste==="upd"&&v&&typeof v==="object")for(const k of Object.keys(v)){if(col==="bring"&&k==="who")return dit(v.who?"Je m'en occupe":"Je ne m'en occupe plus");
     if(/^votes\./.test(k)){const c=d&&Array.isArray(d.opts)&&d.opts[v[k]];return dit(v[k]===null?"Mon vote retiré":"Mon vote"+(typeof c==="string"?" « "+c.slice(0,120)+" »":""))}
@@ -99,19 +99,28 @@ function hiAttente(col,geste,v,d){const quoi=hiQuoi(col);if(!quoi)return null;co
    mot. On retient donc ce que la base devrait montrer (hiVeut), et on le compare à ce qu'elle montre une fois la file
    vidée (hiPerdues). Des empreintes, pas les textes ni les photos : la note contient déjà ce qui est lisible.
    Seuls les champs écrits comptent ; un objet vide ne dit rien, d'autres ont pu le remplir. */
-function hiVeut(geste,v,fusion){if(geste==="del")return{m:"del"};const f={},va=(o,p)=>{for(const k of Object.keys(o||{})){const x=o[k];if(x===undefined)continue;
+/* avant : la fiche telle que le téléphone la connaît avant d'écrire (null : fiche neuve ; undefined : inconnue). Elle sert à ne
+   pas prendre le changement d'un autre pour un refus (#485). */
+function hiVeut(geste,v,fusion,avant){if(geste==="del")return{m:"del"};const f={},va=(o,p)=>{for(const k of Object.keys(o||{})){const x=o[k];if(x===undefined)continue;
     if(x&&typeof x==="object"&&!Array.isArray(x))va(x,p+k+".");else f[p+k]=cvEmpreinte(cvJ(x))}};
-  va(v,"");return{m:geste==="set"&&!fusion?"set":"maj",f}}
+  va(v,"");const w={m:geste==="set"&&!fusion?"set":"maj",f};if(avant!==undefined){w.a={};for(const p in f)w.a[p]=hiVide0(hiChamp(avant,p))}return w}
+const hiChamp=(d,p)=>p.split(".").reduce((o,k)=>o&&typeof o==="object"?o[k]:undefined,d);
+/* absent, « rien » et vide se valent : la fiche lue par l'appli ajoute des champs vides que la base n'a pas */
+const hiVide0=v=>cvEmpreinte(cvJ(v===undefined||v===null||v===""||typeof v==="object"&&!Object.keys(v).length?"":v));
+/* ce qu'une écriture de « crew » doit montrer : le prénom seul. La liste des appareils grandit avec les autres (#485). */
+function hiSuivi(col,v){return col!=="crew"?v:v&&v.name?{name:v.name}:null}
 /* Une note « muet » (un jour changé, un lieu retiré : rien de lisible) compte autant que les autres ; la phrase garde le texte de
    celle d'avant. L : notes {ou: [dossier, id], veut, …}, de la plus vieille à la plus récente ; lus : "dossier/id" → fiche lue sur le serveur,
-   null si elle n'existe pas, absente si on n'a pas pu la lire. Rend la dernière note de chaque fiche où il manque quelque chose. */
+   null si elle n'existe pas, absente si on n'a pas pu la lire. Rend la dernière note de chaque fiche où il manque quelque chose.
+   Un champ qui ne vaut ni ce que j'ai écrit, ni ce qu'il valait avant : un autre l'a changé depuis, on ne dit rien (#485). */
 function hiPerdues(L,lus){const D={};
-  for(const x of L){const c=x.ou.join("/"),a=D[c],w=x.veut,dite=x.muet&&a?a.x:x;if(w.m==="del"){D[c]={x:dite,la:false,f:{}};continue}
-    const f=w.m==="maj"&&a?a.f:{};
-    for(const p of Object.keys(w.f)){for(const q of Object.keys(f))if(q.startsWith(p+".")||p.startsWith(q+"."))delete f[q];f[p]=w.f[p]}
-    D[c]={x:dite,la:true,f}}
+  for(const x of L){const c=x.ou.join("/"),a=D[c],w=x.veut,dite=x.muet&&a?a.x:x;if(w.m==="del"){D[c]={x:dite,la:false,f:{},av:{}};continue}
+    const f=w.m==="maj"&&a?a.f:{},av=a?a.av:{};
+    for(const p of Object.keys(w.f)){for(const q of Object.keys(f))if(q.startsWith(p+".")||p.startsWith(q+"."))delete f[q];f[p]=w.f[p];if(!(p in av))av[p]=w.a?w.a[p]:""} /* le premier « avant » compte : les suivants voient déjà ma valeur */
+    D[c]={x:dite,la:true,f,av}}
   return Object.keys(D).filter(c=>{const d=lus[c],w=D[c];if(d===undefined)return false;if(!d||!w.la)return!!d!==w.la;
-    return Object.keys(w.f).some(p=>{const v=p.split(".").reduce((o,k)=>o&&typeof o==="object"?o[k]:undefined,d);return v===undefined||cvEmpreinte(cvJ(v))!==w.f[p]})}).map(c=>D[c].x)}
+    return Object.keys(w.f).some(p=>{const v=hiChamp(d,p),av=w.av[p];if(v!==undefined&&cvEmpreinte(cvJ(v))===w.f[p])return false;
+      return!av||av===w.f[p]||hiVide0(v)===av})}).map(c=>D[c].x)}
 function hiDitPerdues(P){const x=P[P.length-1];return"Échec : "+(P.length>1?P.length+" changements faits plus tôt n'ont pas été enregistrés":"un changement fait plus tôt n'a pas été enregistré")+" ("+[x.quoi,String(x.texte||"").slice(0,80)].filter(Boolean).join(" · ")+(P.length>1?"…":"")+")"}
 
 /* ---------- lecture seule ----------

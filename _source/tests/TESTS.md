@@ -224,6 +224,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U472 | Vote : le même choix écrit deux fois ne compte qu'une fois, tel qu'écrit d'abord (#472) | unit |
 | U2820 | Lien d'invitation : faux seulement si la base a tout dit vide, sans propriétaire, et jamais pour un skipper ; clé d'un lien visiteur (#282) | unit |
 | U2821 | Lien pas encore vérifié : on note ce que le téléphone ouvrait, on y revient s'il est faux (#282) | unit |
+| U485 | Refus tardifs : prénom et score suivis ; le changement d'un autre n'est pas pris pour un refus (#485) | unit |
 | U423 | Refus après une fermeture : ce qui manque dans la base est trouvé, jamais une écriture arrivée ou retouchée (#423) | unit |
 | U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli ; réponse perdue : geste reconnu passé si la liste relue montre l'adresse | unit |
 | U3960 | Voyages passés, 3.0 (#396) : paquet : vide, coupé, autre forme, trop long ; table des photos qui ne tombe pas juste | unit |
@@ -649,6 +650,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E248 | « Nouveau spot » depuis une journée : croix, retour et Échap ramènent à la journée telle que tapée (#248) | auto |
 | E2480 | Fiche du bateau en cours de saisie : ce qui arrive ne l'efface pas et n'est pas écrasé ; autre rubrique : on demande (#248) | auto |
 | E2481 | Nouvelle version : pas de rechargement tant qu'un brouillon attend, même panneau fermé (#248) | auto |
+| E485 | Refus de deux voyages et prénom dits à la réouverture ; double toucher dans Résas ; lien collé gardé à l'arrivée d'une version (#485) | auto |
 | E472 | Vote : choix en double ; Résas : liste seule, formulaire à la demande et gardé (#472) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E363 | Menu du skipper : bouton à côté du bonjour (360×640 et couché, annonce, long prénom), écran sans onglets, carnet à relire, Équipage allégé, retour (✕, « retour », Échap, fond gris), annonce commencée protégée, hors ligne, rien pour un équipier ni après retrait du rôle (#363) | auto |
@@ -1346,3 +1348,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 02/01/2027 | v4.4.2 | « Passés » devient « Mes voyages » dans la barre (#665) : E479 et E105 vérifient le libellé, entier à 360, 341 et 320 points. |
 | 02/01/2027 | v4.4.6 | « Qui a accès » dit qu'il faut Google quand la porte est allumée (#580) : U580 et E580 nouveaux ; unitaires, E580 et essais de l'entrée ici, toute la suite par GitHub. |
 | 02/01/2027 | v4.4.8 | Attente avant de publier la vue des proches (#566) : F8 sans sa retouche (10 réussites sur 10), F29 et F30 nouveaux, X290 accepte une seconde tentative réelle ; tout emu-e2e ici, toute la suite par GitHub à la recette. |
+| 02/01/2027 | v4.4.10 | Petits restes des refus tardifs (#485) : U485 et E485 nouveaux (E485 échoue sans la correction). |

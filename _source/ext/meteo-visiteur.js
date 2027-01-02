@@ -261,6 +261,9 @@ const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Lo
    saisie, à ne pas perdre. En modification (#484) : base, la fiche à l'ouverture ; vu, ce que le formulaire montrait ;
    conflit, les champs changés des deux côtés, en attente d'un choix. */
 let DOCE=null;
+/* juste après « Ajouter » ou « Enregistrer », la liste reprend sa place sous le doigt : un double toucher ouvrirait une
+   autre fiche (#485) */
+let DOCFIN=0;
 function docOuvre(d){const vu=docChamps(d);if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(vu.when))vu.when=""; /* une date illisible laisse la case vide */return{...d,base:{...d},vu}}
 const DNOM={cat:"Type",who:"Pour qui",t:"Quoi",when:"Quand",ref:"N° de réservation",tel:"Téléphone",url:"Lien",note:"Note"};
 /* L'avertissement (#484) : sa version des seuls champs en cause, et les deux choix. */
@@ -287,6 +290,7 @@ function tDocs(){const ms=members(),L=triResas(DATA.docs);
 
 /* actions supplémentaires de l'espace équipage */
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
+  if((a==="docE"||a==="docD"||a==="docN")&&performance.now()<DOCFIN)return;
   if(a==="vis")makeVisLink();else if(a==="ap")voirCommeProches();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
   else if(a==="docE"){DOCE=docOuvre(DATA.docs.find(d=>d.id===id));renderCrew();$("crewP").scrollTop=0}
@@ -319,5 +323,5 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
       /* upd et non set : supprimée ailleurs sans que ce téléphone le sache, elle ne renaît pas en morceau sans titre,
          l'échec est annoncé */
       if(Object.keys(r.patch).length)ST.upd("docs",DOCE.id,r.patch)}
-    else ST.add("docs",{...d,by:ME,at:now()});const msg=DOCE&&DOCE.gardee?"Sa version est gardée":"Enregistré";DOCE=null;crbReset("doc");toast(msg);renderCrew()})},true);
+    else ST.add("docs",{...d,by:ME,at:now()});const msg=DOCE&&DOCE.gardee?"Sa version est gardée":"Enregistré";DOCE=null;DOCFIN=performance.now()+500;crbReset("doc");toast(msg);renderCrew()})},true);
 
