@@ -325,6 +325,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E5820 | voyage passé (#582) : sommaire sans onglets, « Le bateau » en un geste, retours nommés, grand écran avec menu à gauche | auto (voyages-e2e.js) |
 | U476 | menu du skipper (#476, #583) : six rubriques et leurs pages, aucun bloc perdu, rubrique à une page ouverte directement, grand écran toujours sur une page | unit |
 | E5870 | voyage passé en grand écran (#587) : la croix et « Urgences » entiers, chacun répond à son toucher (jours, bateau, carte, « Partager ») ; les numéros se voient devant le voyage, « retour » les ferme, « Que faire » mène à la sécurité | auto (voyages-e2e.js) |
+| E6230 | « Passés » ouvert depuis le programme ou la carte (390, 320, 1280) : « Urgences » entier, les numéros devant, « retour » rend le voyage ; rien sur la carte seule ni sur une photo en grand (#623) | auto (voyages-e2e.js) |
 | E5830 | page Skipper (#583) : sommaire, pages, retours nommés et « retour » un cran à la fois, saisie gardée, menu à gauche en grand écran, rotation | auto |
 | U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
@@ -1320,8 +1321,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
 | 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
-<<<<<<< HEAD
-| 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
-=======
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
->>>>>>> origin/attente
+| 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
+| 02/01/2027 | v4.4.2 | « Urgences » dans les voyages passés ouverts depuis le programme ou la carte (#623) : E6230 nouveau (échoue sans la correction) ; lui, E5870, E5101 et E4550 ici, toute la suite par GitHub. |
