@@ -4,8 +4,14 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
-## 4.4.16 · 02/01
+## 4.4.18 · 02/01
 - Ton prénom n'est plus redemandé d'un voyage à l'autre : tu es inscrit d'office sur celui que tu crées, et reconnu avec ton compte Google. Déjà pris par quelqu'un d'autre, ou sans compte : il est proposé, tu valides.
+
+## 4.4.17 · 02/01
+- Skipper, « Modifier le voyage » : chaque bouton retour dit le nom de l'écran où il mène.
+
+## 4.4.16 · 02/01
+- Manœuvres : le propulseur d'étrave pousse plus fort, et on voit son jet d'eau sortir du côté opposé à celui où part le nez.
 
 ## 4.4.15 · 02/01
 - Manœuvres : les premiers niveaux se jouent sans vent, puis il monte peu à peu ; « Au vent d'abord » passe du n° 3 au n° 11. Points et badges gagnés gardés.
