@@ -82,10 +82,10 @@ function openWho(mode){
   $("whoM").setAttribute("aria-label",court?"Qui es-tu ?":"À quoi sert l'appli");
   $("whoM").classList.add("on");if(!court)presMontre()}
 function setMe(id,name){SEC.game=null;SEC.fam=null;NO=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
-  LS.set(PRNCLE,ex&&ex.name||name);
+  prnRetient(ex&&ex.name||name);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
   /* le prénom suit dans « Qui a accès » (#535) */
-  if(ST.porte&&ST.porte.google())ST.porte.nommer(ex&&ex.name||name);
+  if(ST.porte&&ST.porte.google()){ST.porte.nommer(ex&&ex.name||name);ST.porte.noter()}
   $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
 /* ---------- prénom retrouvé ----------
@@ -94,21 +94,27 @@ function setMe(id,name){SEC.game=null;SEC.fam=null;NO=null; /* une partie appart
    (core.js). Appelé à chaque réception de l'équipage ; jamais sur la seule copie du téléphone. */
 const PRNCLE="ion27:monprenom";
 const PRN={occ:false,nom:"",compte:undefined}; /* compte : la réponse de Google, demandée une fois */
-function prnRemplit(){const i=$("whoD").querySelector("#whoF input");if(i&&!i.value&&PRN.nom)i.value=PRN.nom}
+/* le prénom gardé sur ce téléphone, avec le compte qui l'a donné : « compte|prénom » */
+function prnGarde(){const v=String(LS.get(PRNCLE)||""),k=v.indexOf("|");return k<0?{u:"",n:""}:{u:v.slice(0,k),n:v.slice(k+1)}}
+const prnRetient=n=>{if(UID&&n)LS.set(PRNCLE,UID+"|"+n)};
+/* remplit une case vide ; « pro » la distingue d'une saisie commencée */
+function prnRemplit(nom){const i=$("whoD").querySelector("#whoF input"),n=nom||PRN.nom||prnGarde().n;if(i&&!i.value&&n)i.value=i.dataset.pro=n}
 async function prenomCherche(){
-  /* déjà identifié : on retient le prénom pour les voyages suivants (un retrait par le skipper reste : on redemande) */
-  if(ME){const m=DATA.crew.find(m=>m.id===ME&&m.name);if(m&&LS.get(PRNCLE)!==m.name)LS.set(PRNCLE,m.name);return}
+  /* déjà identifié : retenu pour les voyages suivants s'il n'y a rien (un retrait par le skipper reste : on redemande) */
+  if(ME){const m=DATA.crew.find(m=>m.id===ME&&m.name);if(m&&!prnGarde().n)prnRetient(m.name);return}
   if(VIS||!TK||!ST||!SRV.crew||PRN.occ)return;
-  const p=ST.porte,google=!!(p&&p.google()),voir=nom=>prenomRetrouve({crew:DATA.crew,uid:UID,nom,google,skipper:ISSK});
-  let nom=LS.get(PRNCLE)||"";
-  if(!nom&&google&&p.mesPrenoms&&!voir("").id){
+  const p=ST.porte,google=!!(p&&p.google()),g=prnGarde();
+  let nom=g.u===UID?g.n:"",sur=!!nom;
+  const voir=()=>prenomRetrouve({crew:DATA.crew,uid:UID,nom:nom||g.n,sur,google,skipper:ISSK});
+  if(!sur&&google&&p.mesPrenoms&&!voir().id){
     if(PRN.compte===undefined){PRN.occ=true;PRN.compte=await p.mesPrenoms().catch(()=>"");PRN.occ=false}
-    nom=PRN.compte}
+    if(PRN.compte){nom=PRN.compte;sur=true}}
   if(ME)return;
-  const r=voir(nom);PRN.nom=r.propose||r.inscrire||"";
-  /* on ne ferme pas la présentation en cours de lecture, ni une case déjà commencée : le prénom y est proposé */
-  const i=$("whoD").querySelector("#whoF input"),occupee=$("whoM").classList.contains("on")&&(!!$("presF")||!!(i&&i.value));
-  if(occupee||!(r.id||r.inscrire)){if($("whoM").classList.contains("on"))prnRemplit();return}
+  const r=voir();PRN.nom=r.nom||r.propose||r.inscrire||"";
+  /* on ne ferme pas la présentation en cours de lecture, ni une saisie commencée : le prénom y est proposé */
+  const i=$("whoD").querySelector("#whoF input"),ouverte=$("whoM").classList.contains("on"),
+    occupee=ouverte&&(!!$("presF")||!!(i&&i.value&&i.value!==i.dataset.pro));
+  if(occupee||!(r.id||r.inscrire)){if(ouverte)prnRemplit();return}
   setMe(r.id||slug(r.inscrire),r.nom||r.inscrire)}
 
 /* ---------- espace équipage ----------

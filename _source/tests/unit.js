@@ -4063,6 +4063,9 @@ test('U690 : prénom retrouvé dans un nouveau voyage, sans prendre la fiche d�
   const leo = { id: 'leo', name: 'Léo', uids: ['autre'] };
   assert.deepEqual(r({ crew: [{ id: 'x', name: 'Ana B.', uids: ['moi'] }] }), { id: 'x', nom: 'Ana B.' });
   assert.deepEqual(r({ skipper: true }), { inscrire: 'Ana' });
+  assert.deepEqual(r({ skipper: true, sur: false }), { propose: 'Ana' });
+  assert.deepEqual(r({ google: true, crew: [leo], sur: false }), { propose: 'Ana' });
+  assert.deepEqual(r({ google: true }), { propose: 'Ana' }); /* équipage vide, pas créateur : rien d'écrit */
   assert.deepEqual(r({ google: true, crew: [leo] }), { inscrire: 'Ana' });
   assert.deepEqual(r({ crew: [leo] }), { propose: 'Ana' });
   assert.deepEqual(r({ skipper: true, crew: [leo] }), { propose: 'Ana' });

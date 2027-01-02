@@ -301,7 +301,7 @@ const lienTout=()=>["prog","days",...DOSSIERS];
 const lienAvant=()=>coAutre()?null:coAvant();
 const lienFaux=owner=>lienVide({sk:skReel(),code:SKC,owner,n:NSRV,dossiers:lienTout()});
 /* la note n'est levée que si une autre fenêtre n'a pas ouvert un autre lien entre-temps */
-function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien()}
+function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined){prenomCherche();schedAskMe()}}renderLien()}
 let LIENR=0;
 async function lienControle(){if(LIENV||!coRemet||coAutre()||!ST)return;
   /* sans vraie base (démo, essais), un voyage vide est normal ; les tests posent ion27:verif. Celui que la recette crée toute seule aussi */

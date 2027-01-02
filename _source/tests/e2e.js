@@ -330,7 +330,7 @@ async function nouveauVoyage(p, { nom = null, google = false, sk = false, crew =
   await p.goto('about:blank');
   await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
   await p.evaluate((nom, google, crew, connu) => { localStorage.clear(); sessionStorage.clear();
-    if (nom) localStorage.setItem('ion27:monprenom', nom); if (google) localStorage.setItem('ion27:gg', '1');
+    if (nom) { localStorage.setItem('ion27:uid', 'lana'); localStorage.setItem('ion27:monprenom', 'lana|' + nom); } if (google) localStorage.setItem('ion27:gg', '1');
     if (google) localStorage.setItem('ion27:porte-essai', '1'); localStorage.setItem('ion27:pres:demo', '1');
     localStorage.setItem('ion27db:demo', JSON.stringify({ ...(crew ? { crew } : {}), ...(google ? { porte: { etat: 'absente', code: null, membres: {}, bannis: {}, connu } } : {}) })); }, nom, google, crew, connu);
   await p.goto('about:blank');
@@ -350,8 +350,17 @@ T('E690', 'Nouveau voyage : le prénom connu n\'est pas redemandé, et un homony
   ok(!await quiJeSuis(p), 'la fiche d\'un homonyme a été prise');
   await nouveauVoyage(p, { nom: 'Ana', crew: autre });
   ok(!await quiJeSuis(p), 'inscrit sans compte ni création');
-  await p.$eval('#todoSeg [data-reg], [data-reg]', e => e.click()).catch(() => {}); await sleep(400);
-  if (await fen(p)) ok(await p.$eval('#whoF input', e => e.value) === 'Ana', 'case non remplie');
+  await p.$eval('[data-todo="qui"]', e => e.click()); await sleep(400);
+  ok(await fen(p) && await p.$eval('#whoF input', e => e.value) === 'Ana', 'case non remplie');
+  /* retiré par le skipper, sur un téléphone qui le connaissait : pas réinscrit */
+  await nouveauVoyage(p, { nom: 'Ana', google: true, crew: autre });
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.crew = { leo: d.crew.leo }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(3000);
+  ok(!await quiJeSuis(p), 'réinscrit après un retrait');
+  /* nouveau lien dont le voyage se vérifie encore (comme sur la vraie base) : reconnu dès la première ouverture */
+  await p.evaluate(() => { localStorage.removeItem('ion27:me:demo'); localStorage.setItem('ion27:verif', '1'); localStorage.setItem('ion27:avant', JSON.stringify({ k: null })); });
+  await p.reload({ waitUntil: 'load' }); await sleep(3500);
+  ok(await quiJeSuis(p) === 'Ana', 'nouveau lien : ' + await quiJeSuis(p));
 });
 const poOuverte = p => cls(p, '#porte', 'on');
 const poIci = p => txt(p, '#porte .popage.ici'), poBas = p => txt(p, '#porte > .pob');
