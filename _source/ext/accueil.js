@@ -47,10 +47,10 @@ $("goAcc").onclick=()=>goHome();
 /* « Jeux » (#586) : la liste des jeux, ou en large la première page. Ni pour un visiteur ni avant d'être entré : la même
    règle que la porte des pages (arbre). */
 $("goJeux").onclick=()=>navOuvre("quiz");
-/* « Passés » : ouvert par v3/voyages-mon-accueil.js, absent de la démo */
-$("goVoyB").onclick=()=>toast("La démonstration n'a pas de voyages passés");
+/* « Mes voyages » : ouvert par v3/voyages-mon-accueil.js, absent de la démo */
+$("goVoyB").onclick=()=>toast("La démonstration n'a pas d'autres voyages");
 $("goVoyB").hidden=!window.DEMO;
-/* la barre dit où l'on est (voyage, passés, profil), les onglets du haut la rubrique du voyage */
+/* la barre dit où l'on est (voyage, mes voyages, profil), les onglets du haut la rubrique du voyage */
 function barreEtat(){
   const on=id=>!!$(id)&&$(id).classList.contains("on"),accueil=!$("splash").classList.contains("off"),
     enJeux=on("crewP")&&CT==="jeu"||on("rubP")&&NAVK==="quiz"&&!navLarge(),k=on("plusM")?"goPlus":on("vyP")?"goVoyB":enJeux?"goJeux":"goAcc",

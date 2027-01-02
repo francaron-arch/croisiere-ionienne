@@ -84,6 +84,9 @@ async function poCode(){const c=await ST.porte.codeLire();if(typeof c==="string"
 async function porteDemarre(){if(VIS||!TK||!ST||!ST.porte||PO.sansLien)return;
   if(PO.tourne){await PO.tourne.catch(()=>{});return porteDemarre()}
   PO.tourne=porteVoit().finally(()=>{PO.tourne=false});return PO.tourne}
+/* « Qui vient » dit la règle d'entrée du moment (#580). La phrase seule est refaite : redessiner toute la page ferait
+   perdre ce qu'on est en train d'y écrire. */
+function porteDitQui(){QA_ETAT=PO.etat;const q=$("quiAcces");if(q)q.textContent=quiAccesTexte()}
 /* les trois premières lectures partent ensemble : l'une après l'autre, l'attente s'additionnait en 4G (#535) */
 /* retiré par le skipper, dit par le serveur : ce téléphone ne garde plus ni contenu, ni programme, ni photos du voyage (4.0) */
 function poRefuse(){LS.set(porteCle("refus"),"1");copiesOte();
@@ -91,6 +94,7 @@ function poRefuse(){LS.set(porteCle("refus"),"1");copiesOte();
 async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.etat(),
     Promise.resolve(ST.histoire&&ST.histoire.etat()).catch(()=>false),ST.porte.proprio()]);
   if(etat!=="inconnue"||!PO.etat)PO.etat=etat; /* le réseau coupé ne fait pas oublier une porte connue */
+  porteDitQui();
   poMaj(); /* le bouton Google n'attend pas la suite (dix secondes au plus), ni une réponse qui ne vient pas */
   /* page d'ouverture : déjà connecté, ou rien à demander à Google, inutile d'attendre la suite */
   if(etat==="inconnue"||rangee||poLibre()||ST.porte.google())PO.su=true;
@@ -101,7 +105,7 @@ async function porteVoit(){const[etat,rangee,pr]=await Promise.all([ST.porte.eta
   /* premier passage du skipper : son rôle se prend après la connexion, attendu dix secondes au plus */
   for(let n=0;n<50&&!proprio&&!SKSUR;n++)await new Promise(r=>setTimeout(r,200));
   proprio=!!proprio||OWNER===UID;
-  if(proprio&&etat==="absente"){try{if(await ST.porte.ouvrir())PO.etat="on"}catch(e){console.warn("porte",e)}}
+  if(proprio&&etat==="absente"){try{if(await ST.porte.ouvrir()){PO.etat="on";porteDitQui()}}catch(e){console.warn("porte",e)}}
   const google=ST.porte.google(),moi=google?await ST.porte.moi():{membre:false,banni:false};
   const s=porteSuite({porte:PO.etat,google,membre:moi.membre,banni:moi.banni,proprio});
   PO.su=true; /* l'écran qui suit se dessine dans la foulée */
@@ -188,7 +192,7 @@ function poSansLienBloc(){if(PO.etat!=="on")return""; /* porte ouverte à tous :
     (L.length?'<ul class="lst">'+L.map(x=>'<li><div class="tx"><b>'+esc(x.n||x.a)+'</b><span>'+(x.n?esc(x.a)+" · ":"")+'Attendu, pas encore entré</span></div><a class="btn s sm" href="'+esc(poPrevenir(x.a))+'">Prévenir</a><button type="button" class="btn s sm" data-po="oublier" data-a-mel="'+esc(x.a)+'">Retirer</button></li>').join("")+'</ul>':"")+
     '<form class="addf" id="attF"><input name="m" type="email" autocomplete="off" placeholder="adresse@gmail.com" aria-label="Adresse Google" required><input name="n" maxlength="40" placeholder="Prénom (facultatif)" aria-label="Prénom"><button class="btn">Désigner</button></form>'}
 /* le message à envoyer : l'adresse de l'appli et le compte attendu, sans nom de croisière */
-const poPrevenir=a=>voyMailto([a],"Tu es attendu à bord","Ouvre "+location.origin+location.pathname+" et va dans « Passés » (à la toute première ouverture : « Déjà inscrit ? Se connecter », puis « Revoir un ancien voyage » ; sinon, sans voyage sur ton téléphone, « Retrouver mes voyages avec Google »). Connecte-toi avec Google, avec "+a+" : la croisière t'attend en tête, avec « Embarquer ».");
+const poPrevenir=a=>voyMailto([a],"Tu es attendu à bord","Ouvre "+location.origin+location.pathname+" et va dans « Mes voyages » (à la toute première ouverture : « Déjà inscrit ? Se connecter », puis « Revoir un ancien voyage » ; sinon, sans voyage sur ton téléphone, « Retrouver mes voyages avec Google »). Connecte-toi avec Google, avec "+a+" : la croisière t'attend en tête, avec « Embarquer ».");
 let poEnvoi=false;
 async function poDesigner(a,n){const m=voyAdresse(a).a;if(!m){toast("Cette adresse n'a pas la bonne forme : rien n'est enregistré",5000);return false}
   if(!navigator.onLine){toast("Il faut du réseau : rien n'est enregistré",5000);return false}

@@ -4,7 +4,32 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 4.4.0
 
-## 4.4.0 · 01/01
+## 4.4.9 · 02/01
+- Proposer un lieu : si la recherche échoue (réseau faible), le nom déjà écrit dans ton idée reste quand tu l'écris toi-même ou que tu montres l'endroit sur la carte.
+
+## 4.4.8 · 02/01
+- « Voir comme mes proches » et les liens à envoyer aux proches s'ouvrent du premier coup, même juste après l'ouverture de l'appli : elle patiente quelques secondes au lieu de dire « Pas encore synchronisé ».
+
+## 4.4.7 · 02/01
+- Manœuvres : la chaîne et la pendille, même molles, freinent et redressent le bateau ; tirée trop fort, l'ancre prévient, puis glisse, et on voit son sillon.
+
+## 4.4.6 · 02/01
+- Qui vient : la ligne « Qui a accès » dit qu'avec le lien d'équipage, il faut aussi se connecter avec Google.
+
+## 4.4.5 · 02/01
+- Skipper : « Nouveau spot », dans une journée, cherche le lieu comme « Proposer un lieu » (ports et baies compris) et remplit la fiche. Placer l'épingle à la main reste possible.
+- Le bouton Google Maps d'un lieu trouvé par la recherche ouvre le bon endroit, y compris pour les idées déjà enregistrées.
+- Sur la carte, les distances ne cachent plus les numéros.
+
+## 4.4.4 · 02/01
+- « Urgences » est aussi là dans les voyages passés ouverts depuis le programme ou la carte. Une photo en grand n'est plus recouverte par le bouton.
+
+## 4.4.3 · 02/01
+- Manœuvres : le monocoque tourne moins court, on voit son safran bouger avec la barre, et les boutons du propulseur sont lisibles : « Étrave à bâbord » et « Étrave à tribord ».
+- En bas, « Passés » s'appelle maintenant « Mes voyages » : il ouvre la liste de tes voyages, à venir comme passés.
+
+## 4.4.1 · 01/01
+- Manœuvres, débuts plus faciles : « Amarres à quai » passe en premier ; aux niveaux « manettes », « vent » et « courant », départ plus près, arrivée plus large, vent et courant plus doux ; « Les voisins » part aussi plus près ; en catamaran, les niveaux de début et « Les voisins » disent le geste à faire, un à la fois. Points et badges gagnés gardés.
 - Proposer un lieu : un seul écran, depuis la carte, les idées, une journée ou une escale. La carte reste visible, chaque lieu dit sa distance, et la recherche va à 3 MN, puis 8.
 - Sur la carte, un seul bouton « Proposer » remplace « Chercher » et « Idée ».
 - Équipage : les petits pictogrammes laissent la place à trois rangées de ronds sous chaque prénom (Quiz, Manœuvres, Nœuds). Un toucher dit ce qui est gagné et ce qui reste.

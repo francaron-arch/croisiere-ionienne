@@ -80,7 +80,7 @@ Depuis les versions 3.4.0 à 3.5.5 :
 - le nom **Kairos**, une nouvelle icône et une page d'ouverture à chaque lancement ;
 - on **entre avec le lien puis un compte Google** ; le skipper voit « Qui a accès » et peut retirer une personne ;
 - un voyage passé se **demande au skipper**, et le partage propose les anciens équipiers ;
-- un **accueil en sommaire**, la barre « À venir · Passés · Mon profil », plus d'onglets, et un menu à gauche sur tablette couchée et ordinateur.
+- un **accueil en sommaire**, la barre « À venir · Mes voyages · Mon profil », plus d'onglets, et un menu à gauche sur tablette couchée et ordinateur.
 
 Depuis la version 3.11.0 : dans l'onglet Jeux, **35 niveaux de manœuvres** (pare-battages, amarres et pendilles une par une, ports, mouillage), avec le geste suivant toujours écrit, et un **jeu des nœuds** au doigt (huit, chaise, cabestan).
 

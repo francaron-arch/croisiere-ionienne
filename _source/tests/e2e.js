@@ -739,6 +739,15 @@ T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retir
   ok(/La base refuse la lecture/.test(await txt(p, '#crB')) && !/illisible sans réseau/.test(await txt(p, '#crB')), 'refus mal dit : ' + await txt(p, '#crB'));
   return p;
 });
+T('E580', '« Qui vient » (#580) : porte allumée, le lien et Google ; éteinte, le lien ; état inconnu, le lien n\'est pas dit suffisant', async () => {
+  const dit = async (porte, gg) => { const p = await page(); await porteOuvre(p, { porte, me: 'paul' });
+    if (gg) { await p.evaluate(() => localStorage.setItem('ion27:gg', '1')); await p.reload({ waitUntil: 'load' }); await sleep(3000); }
+    await crew(p, 'crew'); return [p, await txt(p, '#quiAcces')]; };
+  let [p, t] = await dit('on', true); ok(/lien d'équipage et se connecte avec Google/.test(t), 'allumée : ' + t); await shot(p, 'E580-allumee'); await p.ctx.close();
+  [p, t] = await dit('off'); ok(/car il ouvre aussi l'appli/.test(t), 'éteinte : ' + t); await p.ctx.close();
+  [p, t] = await dit('inconnue'); ok(/personnes entrées/.test(t) && !/toute personne|ouvre aussi/.test(t), 'inconnue : ' + t);
+  return p;
+});
 T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans liste, une seule fois ; ensuite « Qui es-tu ? »', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   ok(await fen(p), 'pas de présentation');
@@ -1579,27 +1588,35 @@ T('X290', 'Journal technique : une mise à jour automatique ratée est écrite a
     const p = await s.ouvre(), page1 = s.lit('index.html').toString();
     const lignes = () => s.dans(p, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour ratée|copie hors ligne non installée|recherche de mise à jour/.test(t)));
     const attend = async n => { for (let i = 0; i < 40 && (await lignes()).length < n; i++) await sleep(250); return lignes(); };
+    /* Le navigateur peut retenter seul une mise à jour ratée : chaque tentative réelle a sa ligne (#566). Une tentative
+       se voit au serveur (le fichier en panne redemandé) : jamais plus de lignes neuves que de tentatives, au moins une. */
+    let vues = 0, deja = 0;
+    const essais = () => s.recu.slice(deja).filter(x => x.install && x.f === PH1 && !x.url.includes('?')).length;
+    const repere = async () => { vues = (await lignes()).length; deja = s.recu.length; };
+    const neuves = async () => { await attend(vues + 1); await sleep(700); const n = (await lignes()).slice(vues), e = essais(); await repere(); return Object.assign(n, { e }); };
+    const toutes = (L, f) => L.length >= 1 && L.length <= L.e && L.every(f);
     ok(!(await lignes()).length, 'ligne d\'échec dès le départ : ' + (await lignes()).join(' / '));
     /* 1. une photo nouvelle est remplacée par la page d'un portail wifi */
-    s.publie({ 'index.html': page1 + '<!-- v2 -->', [PH1]: s.lit('photos/dimosari.jpg') }, 'v2'); s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
-    await s.maj(p); let l = await attend(1);
-    ok(l.length === 1 && /mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée · version à l'écran : v\d/.test(l[0]) && l[0].includes(PH1 + ' : contenu inattendu'), 'échec mal écrit : ' + l.join(' / '));
+    s.publie({ 'index.html': page1 + '<!-- v2 -->', [PH1]: s.lit('photos/dimosari.jpg') }, 'v2'); deja = 0; s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
+    await s.maj(p); let l = await neuves();
+    ok(toutes(l, t => /mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée · version à l'écran : v\d/.test(t) && t.includes(PH1 + ' : contenu inattendu')), 'échec mal écrit : ' + l.join(' / '));
     /* 2. connexion coupée pendant le téléchargement : la raison nomme le fichier */
-    s.panne = f => f === PH1 && 'coupe'; await s.maj(p); l = await attend(2);
-    ok(l.length === 2 && l[1].includes(PH1 + ' : '), 'coupure mal écrite : ' + l.join(' / '));
+    s.panne = f => f === PH1 && 'coupe'; await s.maj(p); l = await neuves();
+    /* une seconde tentative tardive du cas 1 ne suffit pas : il faut la ligne de la coupure elle-même */
+    ok(toutes(l, t => /mise à jour ratée/.test(t) && t.includes(PH1 + ' : ')) && l.some(t => !t.includes('contenu inattendu')), 'coupure mal écrite : ' + l.join(' / '));
     /* 3. la mise à jour réussit : aucune ligne de plus */
-    s.panne = null; await s.maj(p); await s.attend(p, 'v2');
-    ok((await lignes()).length === 2, 'ligne d\'échec après une réussite : ' + (await lignes()).join(' / '));
+    s.panne = null; await sleep(1500); await repere(); await s.maj(p); await s.attend(p, 'v2');
+    ok((await lignes()).length === vues, 'ligne d\'échec après une réussite : ' + (await lignes()).join(' / '));
     /* 4. la recherche elle-même échoue, deux fois de suite : une seule ligne */
     s.coupe = true; for (let i = 0; i < 2; i++) { await s.dans(p, () => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200); }
-    l = await lignes(); ok(l.length === 3 && /recherche de mise à jour impossible · version à l'écran : v\d/.test(l[2]), 'recherche ratée mal écrite : ' + l.join(' / '));
+    l = (await lignes()).slice(vues); ok(l.length === 1 && /recherche de mise à jour impossible · version à l'écran : v\d/.test(l[0]), 'recherche ratée mal écrite : ' + l.join(' / '));
     /* 5. première visite ratée : une seule ligne, et pas de « recherche impossible » ensuite, faute de copie */
-    s.coupe = false; s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
+    s.coupe = false; deja = s.recu.length; s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
     const q = await page(); q.removeAllListeners('request'); q.on('request', r => r.url().startsWith(s.base) ? r.continue() : r.abort());
     await q.goto(s.base + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(3000);
     await s.dans(q, () => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200);
     const n = await s.dans(q, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour ratée|copie hors ligne non installée|recherche de mise à jour/.test(t)));
-    ok(n.length === 1 && /copie hors ligne non installée/.test(n[0]), 'première visite : ' + n.join(' / '));
+    ok(toutes(Object.assign(n, { e: essais() }), t => /copie hors ligne non installée/.test(t)), 'première visite : ' + n.join(' / '));
     /* 6. échec avant la fin du chargement de la page (une image qui traîne) : la ligne est écrite quand même */
     s.panne = null; await p.reload({ waitUntil: 'load' }); await sleep(1500);
     const avant = (await lignes()).length;
@@ -2782,7 +2799,7 @@ T('E635', 'Bandeau d’installation : à chaque ouverture, au-dessus de tout le 
   /* appli ouverte depuis son icône */
   const q = await page(); await q.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = m => /standalone/.test(m) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, m); });
   await open(q, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(q, '#instBan')), 'bandeau dans l’appli installée'); await q.ctx.close();
-  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Passés » ni sous une fenêtre */
+  /* recette couchée : l'étiquette « RECETTE » reste au-dessus ; « Urgences » ne descend pas sur « Mes voyages » ni sous une fenêtre */
   const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } });
   const urg = () => r.$eval('#urgTop', e => e.getBoundingClientRect().top);
   ok(await urg() > 60, '« Urgences » pas descendu sur l’accueil');
@@ -3669,7 +3686,7 @@ T('E73', 'Nouveau spot depuis une journée modifiée : la journée garde ses cha
   await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
   const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null);
   await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); });
-  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
+  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(900); await p.$eval('#shB [data-xmap]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
   let demandes = 0; p.on('dialog', () => demandes++);
   await poser(); await p.$eval('#shB [data-a="cancel"]', e => e.click()); await sleep(500);
   ok(!demandes, '« Annuler » sans saisie demande confirmation');
@@ -4307,8 +4324,8 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
     await p.$eval('#spVer', e => { e.textContent = 'v10.10.10 recette · 26/12 00:25'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent);
-      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.getElementById('todoH').offsetHeight }; });
-    ok(!m.petits.length && m.ordre === 'goB,goAcc,goVoyB,goJeux,goPlus' && !m.coupe.length && m.ver && m.pas <= 110, w + ' : accueil pas rangé ' + JSON.stringify(m));
+      return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), nom: document.querySelector('#goVoyB span').textContent, ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.getElementById('todoH').offsetHeight }; });
+    ok(!m.petits.length && m.ordre === 'goB,goAcc,goVoyB,goJeux,goPlus' && !m.coupe.length && m.nom === 'Mes voyages' && m.ver && m.pas <= 110, w + ' : accueil pas rangé ' + JSON.stringify(m));
   }
   for (const [f, l] of [['trip', 'abord,secu,crew,bateau,vols,idee,sac'], ['after', 'abord,crew,vols,bateau,idee,secu,sac']]) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === l, f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok((await L()) === 'vols,bateau,sac,abord,secu', 'visiteur : ' + await L());
@@ -4912,7 +4929,7 @@ T('E248', '« Nouveau spot » depuis une journée : la croix, le retour du tél�
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p); let demandes = 0, reponse = true; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
   await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
   await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); }); const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null);
-  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
+  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(900); await p.$eval('#shB [data-xmap]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
   for (const [quoi, geste] of [['croix', () => p.$eval('#shX', e => e.click())], ['retour', () => p.goBack().catch(() => {})], ['Échap', () => p.keyboard.press('Escape')]]) { await poser(); await geste(); await sleep(700); ok(await titre() === 'Lundi changé' && await cls(p, '#sheet', 'on'), quoi + ' : journée perdue (' + await titre() + ')'); }
   ok(!demandes, 'question posée sans rien de saisi dans le spot'); /* un nom tapé : on demande, et refuser garde la fiche du spot */
   await poser(); await p.type('#edF [name="name"]', 'Crique'); reponse = false; await p.$eval('#shX', e => e.click()); await sleep(500); ok(demandes === 1 && await p.$eval('#edF [name="name"]', e => e.value).catch(() => '') === 'Crique', 'nom du spot perdu (' + demandes + ')');
@@ -5985,6 +6002,38 @@ async function mnGagne(p, chocs = 0) {
   await p.$eval('#manB', (e, chocs) => { Object.assign(e.man, { x: 20, y: 52 - 11.74 / 2 - .4, h: 0, u: 0, v: 0, r: 0, chocs }); }, chocs);
   await sleep(2800);
 }
+T('E6630', 'Manœuvres (#663) : en monocoque le safran suit la barre ; propulseur lisible en affichage sombre, « bâbord » et « tribord », arrêté quand on lâche', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+  await open(p, { me: 'paul', db: { crew: CREW, manoeuvres: { paul: { m: { 'manettes:cata:0:30': 1, 'manettes:etrave:0:30': 1 } } } } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="manettes:etrave"]', e => e.click()); await sleep(600);
+  const angle = () => p.$eval('#manB .mnsafran', e => +e.getAttribute('transform').match(/rotate\((-?\d+)/)[1]);
+  ok(await angle() === 0, 'safran droit au départ'); await p.focus('#manP .barre'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); ok(await angle() < 0, 'barre à droite : ' + await angle());
+  /* le dessin refait en cours de partie (place annoncée au port) garde le safran où est la barre */
+  const avant = await angle(); await p.$eval('#manB', e => { e.man.annonce = true; }); await sleep(500); ok(await angle() === avant, 'safran remis droit au nouveau dessin');
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', await txt(p, '#manP .prop'));
+  const haut = () => p.$eval('#manP .barre', e => e.getBoundingClientRect().top + ' ' + e.parentNode.querySelector('.prop').getBoundingClientRect().height), h0 = await haut();
+  const B = await p.$$eval('#manP .etr button', L => L.map(b => { const lum = c => { const [r, g, v] = c.match(/[\d.]+/g).map(Number); return (.2126 * r + .7152 * g + .0722 * v) / 255; }, cs = getComputedStyle(b), r = b.getBoundingClientRect(); return { t: b.textContent, ecart: Math.abs(lum(cs.color) - lum(cs.backgroundColor)), tient: b.scrollWidth <= b.clientWidth && r.bottom <= innerHeight }; }));
+  ok(B[0].t === '◀Étrave à bâbord' && B[1].t === '▶Étrave à tribord', B.map(b => b.t).join(' / ')); ok(B.every(b => b.ecart > .5 && b.tient), 'illisible ou coupé : ' + JSON.stringify(B));
+  await shot(p, 'E6630');
+  await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  ok(await txt(p, '#manP .prop') === 'Propulseur : étrave à bâbord', await txt(p, '#manP .prop')); ok(await haut() === h0, 'la barre bouge pendant l’appui : ' + h0 + ' puis ' + await haut());
+  await p.$eval('#manP [data-e="-1"]', b => b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })));
+  ok(await txt(p, '#manP .prop') === 'Propulseur : arrêté', 'resté en marche');
+  await p.$eval('#manP [data-mn="retour"]', e => e.click()); await sleep(600); await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(600);
+  ok(!(await has(p, '#manB .mnsafran')) && !(await vis(p, '#manP .prop')), 'le catamaran n’a ni safran ni propulseur');
+  return p;
+});
+T('E6740', 'Manœuvres (#674) : l’ancre arrachée laisse son sillon à l’écran, avec un mot tant qu’elle glisse', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); const m = {};
+  for (const id of ['manettes', 'mouil-sable']) m[id + ':cata:0:30'] = 1;
+  await open(p, { me: 'paul', db: { crew: CREW, manoeuvres: { paul: { m } } } }); await jeu(p, 'manoeuvre');
+  await p.$eval('#crB [data-man="mouil-sable:cata"]', e => e.click()); await sleep(600);
+  ok(!(await has(p, '#manP .mnglisse')), 'pas de sillon au départ');
+  await p.$eval('#manB', e => { const s = e.man; Object.assign(s, { y: 40, ancre: [20, 20], out: 25, croc: 0, glisse: [20, 16], glisseT: s.t }); }); await sleep(300);
+  ok(await has(p, '#manP .mnglisse path'), 'sillon absent'); ok(/L.ancre glisse/.test(await txt(p, '#manP .mnsur')), 'mot absent : ' + await txt(p, '#manP .mnsur'));
+  await shot(p, 'E6740'); await sleep(1300); ok(await has(p, '#manP .mnglisse') && !/L.ancre glisse/.test(await txt(p, '#manP .mnsur')), 'le mot reste');
+  return p;
+});
 T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau gagné vaut 10 points et ouvre le monocoque, retour à la liste (#585)', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
   ok((await p.$$('#crB .mnfam li')).length === 35, '35 niveaux attendus');
@@ -6008,6 +6057,16 @@ T('E2400', 'Manœuvres : la liste, deux doigts sur les deux leviers, un niveau g
   ok(!(await cls(p, '#manP', 'on')) && /^10 points sur 490/.test(await txt(p, '#mnTot')), 'liste après la partie');
   ok(!(await p.$eval('#crB [data-man="manettes:etrave"]', b => b.disabled)), 'le monocoque à propulseur reste fermé');
   await jeu(p, 'classement'); ok(/10 points/.test(await txt(p, '#crB')), 'classement : ' + await txt(p, '#crB'));
+  return p;
+});
+T('E655', 'Manœuvres, débuts : « Amarres à quai » d\'abord ; aux manettes, la consigne puis le geste à faire, arrivée plus large à l\'écran (#655)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await jeu(p, 'manoeuvre');
+  ok(await p.$eval('#crB details.qfam[open]', d => d.dataset.mnfam) === 'Amarres à quai', 'la première famille ouverte'); await shot(p, 'E655_liste');
+  await p.$eval('#crB details[data-mnfam="Prise en main"] > summary', s => s.click()); await sleep(200);
+  await p.$eval('#crB [data-man="manettes:cata"]', e => e.click()); await sleep(700);
+  ok(/Entre dans la place/.test(await txt(p, '#manP .mnmsg')), 'la consigne d\'abord : ' + await txt(p, '#manP .mnmsg'));
+  ok(await p.$eval('#manP .mnmer rect[stroke-dasharray]', r => r.getAttribute('width')) === '10.4', 'rectangle d\'arrivée');
+  await sleep(4600); ok(/^👉/.test(await txt(p, '#manP .mnmsg')), 'pas de geste : ' + await txt(p, '#manP .mnmsg')); await noOverflow(p, 'pas à pas'); await shot(p, 'E655_guide');
   return p;
 });
 T('E2401', 'Manœuvres : un réglage changé fait un entraînement, rien n\'est compté ; « retour » ferme la partie ; téléphone couché sans débordement (#585)', async () => {
@@ -6422,17 +6481,21 @@ T('E528', 'Réseau muet : idée neuve sans jour, « Chercher un lieu » puis rec
   /* le téléphone se croit connecté, mais aucun service de lieux ne répond */
   await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /photon|nominatim|wikipedia|wikimedia/.test(String(u)) ? Promise.reject(new Error('muet')) : f(u, o); });
   const questions = []; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); d.accept(); });
-  const nom = () => p.$eval('#ideaF [name="t"]', e => e.value).catch(() => null);
+  const val = n => p.$eval('#ideaF [name="' + n + '"]', e => e.value).catch(() => null);
+  const saisie = async () => [await val('t'), await val('note'), await val('url')].join('|'), ENTIERE = 'Glace|au citron|https://exemple.test/';
   const chercher = async () => { await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(700); await p.type('#xpQ', 'kioni'); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(900);
     ok(/Recherche impossible/.test(await txt(p, '#xpR')), 'échec non dit : ' + await txt(p, '#xpR')); };
-  await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600); await p.type('#ideaF [name="t"]', 'Glace');
-  /* fermer la recherche ratée rend la fiche */
-  await chercher(); await shot(p, 'E528-echec'); await p.$eval('#shB [data-xx]', e => e.click()); await sleep(600);
-  ok((await nom()) === 'Glace', 'Fermer : saisie perdue, ' + await nom());
-  /* « Revenir à mon idée » aussi */
-  await chercher(); await p.$eval('#shB [data-xb]', e => e.click()); await sleep(600); ok((await nom()) === 'Glace', 'Revenir : saisie perdue, ' + await nom());
-  /* « Proposer quand même » garde le nom écrit dans la fiche */
-  await chercher(); await p.$eval('#xpR [data-xn]', e => e.click()); await sleep(600); ok((await nom()) === 'kioni', 'Proposer quand même : ' + await nom()); /* le bouton nomme ce qui sera proposé */
+  const toucher = async s => { await p.$eval(s, e => e.click()); await sleep(600); };
+  await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600);
+  await p.$eval('#ideaF', f => { for (const [n, v] of [['t', 'Glace'], ['note', 'au citron'], ['url', 'https://exemple.test/']]) { f.elements[n].value = v; f.elements[n].dispatchEvent(new Event('input', { bubbles: true })); } });
+  /* fermer la recherche ratée, ou « Revenir à mon idée », rend la fiche entière */
+  await chercher(); await shot(p, 'E528-echec'); await toucher('#shB [data-xx]'); ok((await saisie()) === ENTIERE, 'Fermer : ' + await saisie());
+  await chercher(); await toucher('#shB [data-xb]'); ok((await saisie()) === ENTIERE, 'Revenir : ' + await saisie());
+  /* écrire soi-même ou montrer l'endroit : le mot cherché ne remplace pas le nom déjà tapé */
+  await chercher(); await toucher('#shB h3.sec ~ [data-xn]'); ok((await saisie()) === ENTIERE, 'Écrire sans chercher : ' + await saisie());
+  await chercher(); await toucher('#shB [data-xmap]'); await p.mouse.click(150, 300); await sleep(500); await toucher('#placeOk'); ok((await saisie()) === ENTIERE, "Montrer l'endroit : " + await saisie());
+  /* « Proposer « kioni » quand même » nomme ce qui sera proposé */
+  await chercher(); await toucher('#xpR [data-xn]'); ok((await saisie()) === 'kioni|au citron|https://exemple.test/', 'Proposer quand même : ' + await saisie());
   ok(!questions.length, 'question posée : ' + questions.join(' | '));
   return p;
 });
@@ -7424,6 +7487,7 @@ T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la j
   ok(/Aujourd'hui : Port Leone/.test(await txt(p, '#goB')), 'bouton : ' + await txt(p, '#goB'));
   ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goJeux,goPlus', 'barre du bas');
   ok(await vis(p, '#urgTop') && await vis(p, '#spVer') && await vis(p, '#spCred'), 'urgences, version ou crédit absents');
+  ok((await txt(p, '#goVoyB')).includes('Mes voyages'), 'libellé de la liste des voyages (#665) : ' + await txt(p, '#goVoyB'));
   await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on') && await vis(p, '#spRet'), '« Mon profil » incomplet');
   await retour(p); ok(!(await cls(p, '#plusM', 'on')) && !(await cls(p, '#splash', 'off')), '« retour » ne ferme pas « Plus »');
   await rub(p, 'abord'); await sleep(600); await p.click('#rubB [data-page="carnet"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'carnet pas ouvert');
@@ -7735,6 +7799,62 @@ T('E6470', 'Proposer un lieu : aucune saisie perdue (idée sans jour qui attend,
     ok(await has(p2, '#xpR [data-xn]'), 'hors ligne : pas de « Proposer quand même »'); await p2.setOfflineMode(false);
     return p;
   } finally { MOCK.splice(MOCK.indexOf(lente), 1); MOCK.splice(MOCK.indexOf(vide), 1); }
+});
+
+T('E666', 'Lieu trouvé : « Google Maps » porte sur le nom et l\'adresse, sinon le point ; un ancien lien enregistré mène au point ; les distances ne cachent aucun numéro (#666)', async () => {
+  const B = 'https://www.google.com/maps/search/?api=1&query=';
+  const nomi = [/nominatim/, u => { const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number), la = (y0 + y1) / 2, lo = (x0 + x1) / 2;
+    return Array.from({ length: 10 }, (_, i) => ({ lat: String(la + .003 * (i % 4) - .004), lon: String(lo + .004 * (i % 5) - .006), name: 'Taverne ' + i, display_name: 'Taverne ' + i + ', Essai', category: 'amenity', type: 'restaurant', address: i ? {} : { road: 'Rue du Port', village: 'Kioni', postcode: '28301', country: 'Grèce' } })); }];
+  MOCK.unshift(nomi);
+  try {
+    const db = DBE(); db.ideas = { vieux: { t: 'Vieux lien', cat: 'resto', note: '', url: B + encodeURIComponent('Vieux lien @38.44740,20.69450'), img: '', near: 'kioni', la: 38.4474, lo: 20.6945, by: 'paul', at: 1, likes: {} } };
+    const p = await page(); await open(p, { me: 'paul', db }); await enter(p);
+    await p.$eval('#ideaB', e => e.click()); await sleep(600); await p.$eval('#xpNear', e => { e.value = 'kioni'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(6000);
+    const liens = await p.$$eval('#shB .xpi', l => l.map(e => [e.querySelector('b').textContent.replace(/^\d+\. /, ''), e.querySelector('.xpdet a').href]));
+    const lien = n => liens.find(x => x[0] === n)[1];
+    ok(lien('Taverne 0') === B + encodeURIComponent('Taverne 0, Rue du Port, 28301 Kioni, Grèce'), 'avec adresse : ' + lien('Taverne 0'));
+    ok(/query=\d+\.\d{5},\d+\.\d{5}$/.test(lien('Taverne 1')), 'sans adresse : ' + lien('Taverne 1'));
+    const heurts = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), t = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const ronds = [...document.querySelectorAll('#ov g.mk[data-id^="xp:"] circle:nth-child(2)')].map(r), et = [...document.querySelectorAll('#ov g.xpkm')].map(r);
+      return { n: ronds.length, e: et.length, h: et.filter((a, i) => ronds.some(b => t(a, b)) || et.some((b, j) => j !== i && t(a, b))).length }; });
+    ok(heurts.n >= 10 && heurts.e > 2 && heurts.h === 0, 'étiquettes : ' + JSON.stringify(heurts));
+    await p.$eval('#shX', e => e.click()); await sleep(500); await ctab(p, 'ideas'); await sleep(500); await p.$eval('#crB [data-a="showIdea"][data-id="vieux"]', e => e.click()); await sleep(600);
+    ok(await p.$eval('#shB a[href*="google.com/maps"]:not(.gml)', e => e.href) === B + '38.44740,20.69450', 'ancien lien : ' + await p.$eval('#shB', e => e.innerHTML.slice(0, 400)));
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
+});
+
+T('E668', 'Nouveau spot depuis une journée : le même écran de recherche, ports et baies en plus ; le lieu choisi remplit la fiche ; fermer ramène à la journée telle que tapée (#668)', async () => {
+  const vus = []; const nomi = [/nominatim/, u => { const q = decodeURIComponent((u.match(/[?&]q=([^&]+)/) || [])[1] || ''); vus.push(q);
+    const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1]).split(',').map(Number), la = (y0 + y1) / 2, lo = (x0 + x1) / 2;
+    return q === 'marina' ? [{ lat: String(la + .004), lon: String(lo), name: 'Marina Essai', display_name: 'Marina Essai, Essai', category: 'leisure', type: 'marina' }] : []; }];
+  MOCK.unshift(nomi);
+  try {
+    const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+    await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+    await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null), chercher = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(9000); };
+    await chercher(); ok(/Nouveau spot/.test(await txt(p, '#shB h2')), 'pas l’écran de recherche : ' + await txt(p, '#shB h2'));
+    ok(await has(p, '#xpQ') && await has(p, '#shB [data-xc="port"]') && await has(p, '#shB [data-xc="baie"]') && !(await has(p, '#shB [data-xn]')), 'recherche, genres ou boutons');
+    ok(vus.includes('marina') && vus.includes('bay'), 'marinas et baies non demandées : ' + vus);
+    ok(!(await has(p, '#shB [data-xm]')) && !(await has(p, '#xpNear option[value="__pin"]')) && !(await has(p, '#shB [data-xc="pharma"]')), 'sortie vers la carte seule ou genre de commerce');
+    /* la carte reste touchable au-dessus : ni « Proposer » ni un repère ne remplacent la recherche */
+    await p.$eval('#ideaB', e => e.click()); await sleep(400); await p.evaluate(() => { const m = document.querySelector('#ov g.mk:not([data-id^="xp:"])'); if (m) m.dispatchEvent(new MouseEvent('click', { bubbles: true })); }); await sleep(600);
+    ok(/Nouveau spot/.test(await txt(p, '#shB h2')), 'la carte a remplacé la recherche : ' + await txt(p, '#shB h2'));
+    await p.$eval('#shX', e => e.click()); await sleep(600); ok(await titre() === 'Lundi changé', 'fermer ne ramène pas à la journée : ' + await titre());
+    await chercher(); await p.$eval('#shB [data-xi]', e => e.click()); await sleep(900);
+    const v = n => p.$eval('#edF [name="' + n + '"]', e => e.value);
+    ok(await v('name') === 'Marina Essai' && await v('type') === 'port', 'fiche : ' + await v('name') + ' / ' + await v('type'));
+    await p.$eval('#edF', f => f.requestSubmit()); await sleep(900);
+    ok(await titre() === 'Lundi changé' && /Marina Essai/.test(await txt(p, '#dayF .seqL')), 'spot absent de la journée');
+    /* quitter par l'accueil pendant la recherche : la question est posée */
+    let demandes = 0; p.on('dialog', () => demandes++);
+    await p.$eval('#cards [data-eday="lun"]', e => e.click()).catch(() => {}); await sleep(900);
+    if (!(await has(p, '#dayF'))) { await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500); }
+    await p.$eval('#dayF [name="t"]', e => { e.value = 'Encore'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await chercher();
+    await p.evaluate(() => document.querySelector('[data-home]').click()); await sleep(600); ok(demandes === 1, 'quitté sans demander : ' + demandes);
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
 
 T('E6380', 'Programme au téléphone (#638) : le doigt posé sur le texte d\'un résumé fait défiler la liste, et passe à la carte suivante', async () => {
