@@ -271,6 +271,19 @@ function googleRate(code){const c=typeof code==="string"&&/^(auth\/)?[a-z][a-z-]
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
    le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */
 function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
+/* Qui je suis dans un voyage où ce téléphone ne le sait pas encore. crew : l'équipage reçu du serveur ; uid : mon compte ;
+   nom : mon prénom connu (ce téléphone, ou mon compte Google) ; google : connecté avec une adresse connue.
+   {id, nom} : ma fiche est déjà là. {inscrire} : on m'inscrit sans rien demander. {propose} : la case est remplie, à moi
+   de valider. {} : rien de connu. sur : faux si le prénom vient d'un autre compte que le mien. */
+function prenomRetrouve({crew,uid,nom,sur=true,google,skipper}){
+  const L=crew.filter(m=>m.name),moi=L.filter(m=>uid&&(m.uids||[]).includes(uid));
+  if(moi.length===1)return{id:moi[0].id,nom:moi[0].name};
+  const n=String(nom||"").trim().slice(0,24),b=n.toLowerCase();
+  if(!n)return{};
+  const pris=moi.length||L.some(m=>m.id===slug(n)||m.name.trim().toLowerCase()===b);
+    /* d'office : prénom sûr (le mien, pas celui d'un autre compte sur ce téléphone), dans un équipage avec Google, ou sur
+     un équipage vide par qui crée le voyage. Un équipage vide sinon : peut-être un lien qui ne mène nulle part. */
+  return!pris&&sur&&(L.length?google:skipper)?{inscrire:n}:{propose:n}}
 /* bandeau d'installation de l'accueil (#635) : jamais dans l'appli installée, en démonstration, en visiteur, ni après la croix */
 function bandeauInstall({installee,demo,visiteur,ferme}){return!installee&&!demo&&!visiteur&&!ferme}
 /* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
