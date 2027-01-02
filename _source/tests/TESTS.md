@@ -1320,8 +1320,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 01/01/2027 | v4.2.0 | Plus de bandeau « Programme reçu » au démarrage, mention hors ligne sur l'accueil (#648) : U6481 et E6482 nouveaux ; unitaires, E65, E68, E132 et E6482 ici, toute la suite par GitHub. |
 | 01/01/2027 | v4.3.0 | Bandeau d'installation à l'ouverture (#635) : U635, E635 ; unitaires et essais de bout en bout ici, corrections des relectures rejouées ; suite complète par GitHub. |
 | 01/01/2027 | v4.4.0 | 13 badges dans l'équipage (#654) : U654 et E654 nouveaux, I9, E236 et E2407 suivent ; unitaires et essais ciblés ici, toute la suite par GitHub. |
-<<<<<<< HEAD
 | 01/01/2027 | v4.4.1 | Débuts des manœuvres plus faciles (#655) : U6550, U6551 et E655 nouveaux, U4838 et U4841 suivent le nouvel ordre ; unitaires et essais des manœuvres ici, toute la suite par GitHub. |
-=======
 | 01/01/2027 | v4.4.0 | Un seul écran « Proposer un lieu » (#647, #641, #642) : U6470, E647 et E6470 nouveaux ; toute la suite ici (299 sur 335 au premier passage, essais adaptés au nouveau parcours puis rejoués), puis par GitHub. |
->>>>>>> origin/attente
+| 02/01/2027 | v4.4.1 | « Passés » devient « Mes voyages » dans la barre (#665) : E105 vérifie le libellé, entier à 360, 341 et 320 points. |

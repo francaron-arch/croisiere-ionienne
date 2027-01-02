@@ -17,7 +17,7 @@
 |---|---|
 | Page d'ouverture | à chaque lancement : « Kairos », son mot grec, une phrase d'Hippocrate (sauf téléphone couché), et « Entrer », grisé tant que l'appli charge (« Entrer hors ligne » sans réseau). Ni visiteur ni démo |
 | Première ouverture | pleine page, quatre pages qui suivent le doigt (soleil, mer, bateau) : Kairos, « Avant et à bord », « Après, les voyages restent », puis l'entrée. Avec un lien : « S'inscrire avec Google » ou « Voir la démo », ensuite le prénom. Sans lien ni voyage : « Rejoindre le voyage d'un ami », « Revoir un ancien voyage », « Voir la démo », « Plus tard ». Sur tablette couchée et ordinateur, une scène « depuis la mer » qui passe de l'aube au soir |
-| Accueil | photos qui défilent ; en haut « kairos », le compte à rebours, « Urgences », le bonjour et les annonces ; puis un **sommaire** des rubriques du voyage (différent avant et pendant la croisière), le bouton principal (à bord, « Aujourd'hui : … »), « Une remarque » et « Installer l'appli ». En bas : « À venir · Passés · Mon profil » |
+| Accueil | photos qui défilent ; en haut « kairos », le compte à rebours, « Urgences », le bonjour et les annonces ; puis un **sommaire** des rubriques du voyage (différent avant et pendant la croisière), le bouton principal (à bord, « Aujourd'hui : … »), « Une remarque » et « Installer l'appli ». En bas : « À venir · Mes voyages · Mon profil » |
 | Mon profil | prénom, compte Google, menu skipper, affichage (Auto, Clair, Sombre), installer, remarque, journal des versions |
 | Accueil sans voyage à venir | « Dernier voyage » avec « Revoir ce voyage » et « Préparer un voyage » (skipper) ; sans aucun voyage, « Où partons-nous ? » (coller son lien, retrouver ses voyages avec Google, démo). Voyage encore vide : le skipper voit par quoi commencer |
 | Mes voyages | liste et carte des voyages ; un voyage passé en quatre onglets : **Jours** (photos), **Carte**, **Météo** (graphe de la semaine, puis un trajet par ligne), **Gérer** (« Qui a accès », « Le bateau » et les actions) ; « Partager » liste les demandes reçues et propose les personnes « Déjà dans tes équipages », dont celles des croisières à venir, comme « Donner un accès » (3.11.3) ; album Google Photos et « Exporter pour une IA » ; en corrigeant une journée, plusieurs points se cochent d'un coup et les douteux sont signalés ; « Montrer plusieurs photos » coche des photos ou tout un jour et les montre en une fois, après confirmation ; le compte Google de l'appli est repris sans le redemander |
@@ -36,7 +36,7 @@ Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une r
 
 ## La navigation
 
-- En bas : la barre **À venir · Passés · Mon profil**, l'écran ouvert surligné. Elle se cache quand on tape au clavier ou qu'on pose un point sur la carte. Une saisie non enregistrée : l'appli demande avant de partir.
+- En bas : la barre **À venir · Mes voyages · Mon profil**, l'écran ouvert surligné. Elle se cache quand on tape au clavier ou qu'on pose un point sur la carte. Une saisie non enregistrée : l'appli demande avant de partir.
 - Dans le voyage, **ni onglets ni rangées de boutons** : on choisit une rubrique dans le sommaire, puis une page dans sa liste. Le bouton en haut à gauche dit où il mène (« ‹ Accueil », « ‹ Sécurité »). « Urgences » reste en haut à droite.
 - Sur **tablette couchée et ordinateur** (à partir de 1000 × 600, en paysage) : la barre passe à gauche, le menu du voyage à côté, la page à droite. L'appli installée pivote sur tablette ; un téléphone reste debout.
 - Pas encore entré : « Sécurité » seule.
