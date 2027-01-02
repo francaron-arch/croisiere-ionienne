@@ -1,16 +1,18 @@
 # Architecture de l'appli
 
-État au **01/01/2027**. Version de l'équipage : **v3.5.5** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **02/01/2027**. Version de l'équipage : **v4.4.0** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+Arrivé en service avec la 4.4.0 (depuis la 3.11.3) : importer un voyage à venir, le voyage converti (trajets et photos en base ; les données de l'Ionienne ne sont pas encore converties), « Bilan » et la vraie carte des voyages passés, la vraie carte en ligne d'un voyage hors zone, « Nouveau à bord », le bandeau d'installation et l'écran unique « Proposer un lieu ». La 3.11.3 avait apporté, depuis la 3.5.5 : le lien des proches, la météo à emporter, « Me préparer », les Jeux (manœuvres de port, nœuds).
 
 Arrivé avec la 3.5.5 (depuis la 3.3.10) : le nom Kairos, l'entrée par lien et compte Google avec « Qui a accès », les demandes pour les voyages passés, la page d'ouverture, l'accueil en sommaire, la barre « À venir · Passés · Mon profil », la navigation sans onglets et le menu à gauche sur grand écran, le partage avec les anciens équipiers.
 
-Arrivé avec la 4.2.0 (#636, 🧪) : le skipper voit « Nouveau à bord » sur son accueil quand quelqu’un s’inscrit avec Google ; après la mise en production, le passage « Retours » du dépôt privé le lui dira aussi par mail (fiche GitHub, prénoms seuls).
+Arrivé avec la 4.2.0 (#636) : le skipper voit « Nouveau à bord » sur son accueil quand quelqu’un s’inscrit avec Google ; le passage « Retours » du dépôt privé le lui dira aussi par mail une fois le robot installé (pas encore au 02/01/2027 ; fiche GitHub, prénoms seuls).
 
-Arrivé avec la 3.12.2 (#508, 🧪 règle à publier) : le dossier `retours` se remplit mais ne se relit plus depuis l’appli (ni lecture, ni liste, ni changement, ni effacement, skipper compris) ; le robot des retours passe par le compte de service.
+Arrivé avec la 3.12.2 (#508, règle publiée le 01/01/2027) : le dossier `retours` se remplit mais ne se relit plus depuis l’appli (ni lecture, ni liste, ni changement, ni effacement, skipper compris) ; le robot des retours passe par le compte de service.
 
 Arrivé avec la 3.11.1 (#344) : les dates du voyage se calculent à l’heure sur place (`voyageLe`, `dateVoyage` dans `core.js`, avec le fuseau et le décalage du voyage), plus à l’heure du téléphone.
 
-Arrivé avec la 3.11.0 (#608, #599, #600) : manœuvres refaites (lignes passées et fixées une par une, fautes, mouillage) dans `core.js` et `ext/manoeuvre.js`, page « Nœuds » des Jeux (`NOEUDS` et `no…` dans `core.js`, `ext/noeuds.js` ; depuis la 4.4.0, 🧪 un badge par nœud, noté avec ceux du quiz sur la fiche d'équipage, sans nouveau champ ni règle, et 13 ronds par personne dans l'équipage). Dossier `manoeuvres` et règles inchangés ; `MV_REPRIS` relit les niveaux de la 3.10 remplacés.
+Arrivé avec la 3.11.0 (#608, #599, #600) : manœuvres refaites (lignes passées et fixées une par une, fautes, mouillage) dans `core.js` et `ext/manoeuvre.js`, page « Nœuds » des Jeux (`NOEUDS` et `no…` dans `core.js`, `ext/noeuds.js` ; depuis la 4.4.0, un badge par nœud, noté avec ceux du quiz sur la fiche d'équipage, sans nouveau champ ni règle, et 13 ronds par personne dans l'équipage). Dossier `manoeuvres` et règles inchangés ; `MV_REPRIS` relit les niveaux de la 3.10 remplacés.
 
 Arrivé avec la 3.9.0 (#586) : « Me préparer » sur l'accueil (les rubriques du voyage derrière un seul bouton, `libPrep` dans `core.js`, liste dessinée par `ext/nav.js`), et l'onglet « Jeux » à quatre pages (grand quiz, manœuvres de port depuis la 3.10.0, classement, badges ; `ext/jeu.js`, `SEC.page`). Aucune donnée ni règle nouvelle.
 

@@ -1,6 +1,6 @@
 # Le kanban
 
-État au 28/12/2026.
+État au 02/01/2027.
 
 Le kanban est le **tableau de suivi** : une page privée, fabriquée à partir des tickets (une fiche par demande). On ne la modifie pas à la main. Elle n'est pas en direct : elle suit les changements quelques minutes après. Les règles exactes sont dans [tickets.md](../.claude/rules/tickets.md).
 
@@ -51,7 +51,7 @@ Le kanban est le **tableau de suivi** : une page privée, fabriquée à partir d
 |---|---|
 | 👤 🐞 🧪 🔧 | demande, bug en service, défaut en recette, technique |
 | 🙋 🤖 📱 | ton idée, proposée par les agents, envoyée depuis l'appli |
-| Valeur | l'intérêt, noté pour chaque profil, plus l'urgence et le risque (1 à 68) |
+| Valeur | l'intérêt, noté pour chaque profil, plus l'urgence et le risque (1 à 68) ; posée à la création, revue quand la situation du ticket change |
 | CFP+ | la taille du travail |
 | Score | la valeur rapportée à la taille : plus il est haut, plus ça vaut de commencer par là |
 | Tokens | ce que le travail consomme de l'abonnement ; ce ne sont pas des euros |

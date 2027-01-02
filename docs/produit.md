@@ -1,6 +1,6 @@
 # Produit
 
-État au 29/12/2026. En service chez l'équipage : v3.5.5.
+État au 02/01/2027. En service chez l'équipage : v4.4.0.
 
 ## En une phrase
 
@@ -26,7 +26,7 @@ Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles
 |---|---|
 | Rêver | photos, carte, programme jour par jour, fiches des escales et balades |
 | Préparer | idées et escales proposées, votes, qui apporte quoi, résas, sac, grand quiz |
-| À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
+| À bord | programme hors ligne, météo (à télécharger pour la mer), urgences, sécurité et radio VHF, abri de la nuit, position |
 | Se souvenir | carnet de bord : « Notre semaine » avec la carte et une photo par jour, puis une page par jour ; après le retour, les voyages passés |
 
 Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium, un bouton bien visible pour faire une remarque sur l'appli, des badges du jeu qu'on voit gagner et, pour le skipper, « Voir comme mes proches » : l'appli telle que ses proches la voient. L'appli ouverte sans invitation le dit dès l'accueil, reste lisible sur un téléphone ancien, et la copie du téléphone s'ouvre même si le site est en panne. Une mise à jour ne retélécharge plus que ce qui a changé : elle pèse moins sur un réseau faible.
@@ -84,6 +84,15 @@ Depuis les versions 3.4.0 à 3.5.5 :
 
 Depuis la version 3.11.0 : dans l'onglet Jeux, **35 niveaux de manœuvres** (pare-battages, amarres et pendilles une par une, ports, mouillage), avec le geste suivant toujours écrit, et un **jeu des nœuds** au doigt (huit, chaise, cabestan).
 
+Depuis les versions 3.5.6 à 4.4.0 :
+
+- un **lien des proches** pour suivre la croisière sans rien pouvoir changer, avec un compte Google ;
+- un accueil allégé derrière un seul bouton « **Me préparer** », et un onglet **Jeux** : quiz, manœuvres de port, nœuds, classement, badges ;
+- la **météo à emporter** sans réseau ;
+- un seul écran « **Proposer un lieu** », depuis partout, avec les distances ;
+- pour d'autres voyages : **importer un voyage à venir** depuis un fichier, une vraie carte en ligne hors de l'Ionienne, et « **Bilan** » dans les voyages passés ;
+- pour le skipper : « Nouveau à bord » quand quelqu'un s'inscrit, et « **Convertir ce voyage** », qui range l'Ionienne dans la base comme un voyage ordinaire (disponible, pas encore fait sur les vraies données).
+
 ## Ce qui est dehors
 
 - **La navigation** : la carte, les trajets et les distances sont indicatifs. Ils ne remplacent ni la carte marine ni le skipper.
@@ -91,7 +100,7 @@ Depuis la version 3.11.0 : dans l'onglet Jeux, **35 niveaux de manœuvres** (par
 - **Les notifications** sur le téléphone : il faut ouvrir l'appli.
 - **Les mots de passe à créer** : on se sert de son compte Google.
 - **Les passeports, cartes bancaires, mots de passe** : à ne jamais saisir, tout l'équipage lit les listes.
-- **Changer les dates d'un second voyage créé, ou le supprimer** : pas encore. Il n'a pas non plus de carte détaillée hors de la zone de l'Ionienne.
+- **Changer les dates d'un second voyage créé, ou le supprimer** : pas encore. Hors de la zone de l'Ionienne, sa carte détaillée demande du réseau : elle ne se télécharge pas.
 
 ## Les choix qui structurent
 
